@@ -115,3 +115,25 @@ To have the CLI and MCP server load the pack automatically, import the pack modu
 ## 7. Release Packaging Boundary
 
 Everything under `tools/`, `scripts/`, and `schemas/` is Node-only development tooling and MUST NOT be imported by `src/main.ts` or bundled into `dist-zip/*.zip`.
+
+## 8. Testing
+
+Toolchain behaviour is checked with property-based tests (fast-check) and fuzzing. There are no example-based unit tests.
+
+| Command | What it runs |
+| --- | --- |
+| `npm test` | Property tests in `tests/*.props.test.ts`. Default seed `20270101`, 100 runs per property. |
+| `npm run test:fuzz` | `tests/registry.fuzz.ts` via `vitest.fuzz.config.ts`. Default 10 cases per target. |
+| `npm run test:e2e` | Playwright dev-loop end-to-end test. Unchanged, and not part of `npm test`. |
+| `npm run lint:toolchain` | ESLint plus type-aware rules (`no-floating-promises`, `no-explicit-any`, `no-misused-promises`, `await-thenable`) on toolchain code. |
+
+Seeds and run counts:
+
+- `PROP_SEED` / `PROP_RUNS` control property tests. `FUZZ_SEED` / `FUZZ_RUNS` control the fuzzer. Either seed may be `random`; the seed actually used is printed so a failure can be reproduced.
+- On failure the seed, shrink path and shrunk counterexample are printed and written to `test-failures/<label>.json`.
+
+Property files: `engine` (RNG, save/load, stepper, viewport), `content` (schemas, migrations, effect text, tables, validator), `levels`, `assets` (PNG codec, image ops, art/audio tools with mocked providers), `devloop`, `qa` (simulation, playtime, catalog, CSV round trip, drafting), `zip`, `llm`, and `tools` (registry, CLI, MCP stdio).
+
+The registry fuzzer calls every registered tool, including dev bridge operations, with generated valid inputs and mutated invalid inputs (wrong types, extra keys, deleted keys, `__proto__` / `constructor` keys, huge strings, unicode). Write and generate tools run with `dryRun: true`. Image, audio, ffmpeg and structured-generation providers are stubbed, the dev bridge is a local stub WebSocket server, and file access is rooted in a temporary sandbox. It asserts that calls never throw past the registry, failures are structured envelopes with declared error codes (never `INTERNAL_ERROR`), successful outputs match the tool output schema, nothing is written outside the sandbox, and each call finishes within 10 seconds. It also fuzzes the CLI with malformed JSON and the MCP stdio server with malformed lines.
+
+CI: `.github/workflows/ci.yml` covers the game build. `.github/workflows/toolchain.yml` runs when toolchain paths change and uploads `test-failures/` if a check fails.

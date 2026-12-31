@@ -24,6 +24,9 @@ export interface TableSampleResult {
   remainingBudget: number | null;
 }
 
+/** Upper bound on picks when sampling is limited only by a budget (prevents unbounded output). */
+export const MAX_BUDGET_PICKS = 10_000;
+
 function pickWeightedIndex(entries: readonly WeightedTableEntry[], rng: SeededRng): number {
   let totalWeight = 0;
   for (const e of entries) totalWeight += e.weight;
@@ -57,7 +60,10 @@ export function sampleWeightedTable(
   let totalCost = 0;
   let remainingBudget = budget !== undefined ? budget : null;
 
-  while (picks.length < maxCount && pool.length > 0) {
+  // Hard ceiling for budget-driven sampling without an explicit count.
+  const pickLimit = options.count === undefined && budget !== undefined ? Math.min(maxCount, MAX_BUDGET_PICKS) : maxCount;
+
+  while (picks.length < pickLimit && pool.length > 0) {
     const budgetCap = remainingBudget;
     const eligible =
       budgetCap === null
@@ -71,9 +77,15 @@ export function sampleWeightedTable(
     totalCost += chosen.cost;
 
     if (remainingBudget !== null) {
+      const before = remainingBudget;
       remainingBudget = Math.max(0, remainingBudget - chosen.cost);
-      // Guard against infinite loops if cost is 0 and count wasn't explicitly set.
-      if (chosen.cost === 0 && options.count === undefined) {
+      // Guard against non-terminating sampling when count wasn't explicitly set: a zero
+      // cost never spends budget, and a cost too small to change the remaining budget in
+      // floating point (or small enough to need billions of picks) would otherwise loop
+      // until memory runs out. Such an entry is removed from the pool after being picked,
+      // exactly like a zero-cost entry.
+      const madeProgress = remainingBudget < before && before - remainingBudget > before * 1e-4;
+      if ((chosen.cost === 0 || !madeProgress) && options.count === undefined) {
         const poolIndex = pool.indexOf(chosen);
         if (poolIndex >= 0) pool.splice(poolIndex, 1);
         continue;

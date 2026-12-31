@@ -143,5 +143,5 @@ The release preview has no tuning panel, bridge or capture. Use `--dev` to test 
 
 ## 6. Tests
 
-- `npm test`: unit tests, including `tests/devloop.test.ts` (hot slots, swap rules, tunables, jumps, logs, operation schemas, path safety). Offline.
+- `npm test`: property-based tests, including `tests/devloop.props.test.ts` (hot slots, swap rules, tunables, jumps, logs, operation schemas, path safety). Offline.
 - `npm run test:e2e`: `e2e/devloop.e2e.test.ts`. Starts an in-process dev server on an OS-assigned port and headless Chrome (or Playwright Chromium with `CHROME_PATH=playwright`), then checks every bridge operation, URL jumps and the error overlay, in-place system swaps, and state kept across a full reload. It restores `data/tunables.json` and edited source files afterwards.

@@ -177,7 +177,7 @@ export function registerContentOpsTools(registry: ToolRegistry): void {
           }),
         ),
       }),
-      errorCodes: ['INVALID_INPUT', 'VALIDATION_FAILED', 'IO_ERROR'],
+      errorCodes: ['INVALID_INPUT', 'NOT_FOUND', 'VALIDATION_FAILED', 'IO_ERROR'],
       sideEffect: 'write',
       supportsDryRun: true,
       idempotency: 'idempotent',

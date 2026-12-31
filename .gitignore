@@ -167,3 +167,6 @@ captures/
 reports/
 content/_drafts/
 .staging/
+
+# Property test and fuzzer failure records
+test-failures/

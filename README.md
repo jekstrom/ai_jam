@@ -24,7 +24,10 @@ npm run dev        # http://localhost:5173
 | `npm run dev` | Dev server (capture hotkey F9 is available here only) |
 | `npm run build` | Type-check (`src`, `tools`, `tools/llm`) and build to `dist/` with relative asset paths |
 | `npm run lint` | ESLint (flat config) |
-| `npm test` | Vitest suite (offline, no secrets needed) |
+| `npm test` | Property-based Vitest suite (fast-check, fixed seed, offline, no secrets needed) |
+| `npm run test:fuzz` | Registry fuzzer plus CLI/MCP fuzz (fixed seed; override with `FUZZ_SEED` / `FUZZ_RUNS`) |
+| `npm run lint:toolchain` | ESLint with type-aware rules for toolchain code |
+| `npm run typecheck` | Type-check `src`, `tools`, and `tools/llm` |
 | `npm run content:validate` | Validate `content/` against Zod schemas, IDs, references, reachability, assets, and text templates |
 | `npm run schemas:export` | Emit JSON Schema files from Zod into `schemas/*.schema.json` |
 | `npm run schemas:check` | Fail if committed `schemas/*.schema.json` drift from Zod definitions |
@@ -128,4 +131,4 @@ The LLM helper is Gemini-only for now: it reads `GEMINI_API_KEY` from the enviro
 
 ## Continuous integration
 
-[CI](.github/workflows/ci.yml) runs on pushes to `master` and on manual dispatch: install, lint, schema drift check, content validation, test, build, and package. It uploads the ZIP as the `ai-jam-build` artifact with `overwrite: true`.
+[CI](.github/workflows/ci.yml) runs on pushes to `master` and on manual dispatch: install, lint, schema drift check, content validation, test, build, and package. It uploads the ZIP as the `ai-jam-build` artifact with `overwrite: true`. A separate [toolchain workflow](.github/workflows/toolchain.yml) runs on pushes and pull requests to `master` that touch toolchain paths: toolchain lint, typecheck, schema drift check, content validation, property tests, and the fuzzer at a higher run count. Failures upload `test-failures/` as the `toolchain-failures` artifact.

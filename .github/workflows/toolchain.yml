@@ -1,0 +1,96 @@
+name: Toolchain
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'tools/**'
+      - 'scripts/**'
+      - 'schemas/**'
+      - 'src/content/**'
+      - 'src/level/**'
+      - 'src/assets/**'
+      - 'src/devloop/**'
+      - 'src/tuning/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tools/tsconfig.json'
+      - 'tools/llm/tsconfig.json'
+      - 'eslint.config.js'
+      - 'eslint.toolchain.config.js'
+      - 'vite.config.ts'
+      - 'vitest.fuzz.config.ts'
+      - 'docs/TOOLING.md'
+      - '.github/workflows/toolchain.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'tools/**'
+      - 'scripts/**'
+      - 'schemas/**'
+      - 'src/content/**'
+      - 'src/level/**'
+      - 'src/assets/**'
+      - 'src/devloop/**'
+      - 'src/tuning/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tools/tsconfig.json'
+      - 'tools/llm/tsconfig.json'
+      - 'eslint.config.js'
+      - 'eslint.toolchain.config.js'
+      - 'vite.config.ts'
+      - 'vitest.fuzz.config.ts'
+      - 'docs/TOOLING.md'
+      - '.github/workflows/toolchain.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  toolchain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint toolchain (type-aware rules)
+        run: npm run lint:toolchain
+
+      - name: Typecheck all projects
+        run: npm run typecheck
+
+      - name: Check exported JSON Schemas
+        run: npm run schemas:check
+
+      - name: Validate content
+        run: npm run content:validate
+
+      - name: Property tests
+        run: npm test
+
+      - name: Registry fuzzer
+        run: npm run test:fuzz
+        env:
+          FUZZ_RUNS: 40
+
+      - name: Upload failing seeds and counterexamples
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-failures
+          path: test-failures/
+          if-no-files-found: ignore

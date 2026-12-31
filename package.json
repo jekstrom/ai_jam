@@ -22,7 +22,10 @@
     "bridge": "node tools/devbridge/cli.ts",
     "preview:serve": "node scripts/preview-serve.mjs",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
-    "qa:playtime": "node tools/qa/playtimeGate.ts"
+    "qa:playtime": "node tools/qa/playtimeGate.ts",
+    "test:fuzz": "vitest run --config vitest.fuzz.config.ts",
+    "lint:toolchain": "eslint -c eslint.toolchain.config.js .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tools/tsconfig.json && tsc --noEmit -p tools/llm/tsconfig.json"
   },
   "dependencies": {
     "zod": "^4.6.7"
@@ -33,6 +36,7 @@
     "@types/node": "^24.0.0",
     "@types/ws": "^8.18.2",
     "eslint": "^9.39.5",
+    "fast-check": "^5.0.1",
     "globals": "^17.15.1",
     "lil-gui": "^0.21.0",
     "playwright-core": "^1.66.0",
