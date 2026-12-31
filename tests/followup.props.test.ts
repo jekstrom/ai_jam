@@ -12,6 +12,28 @@ import { checkAsync } from './support/params.ts';
 const repo = resolve(new URL('..', import.meta.url).pathname);
 const seg = fc.stringMatching(/^[a-z][a-z0-9]{2,8}$/);
 
+
+/** Minimal 16-bit mono PCM WAV of a 440 Hz sine, so tests do not depend on ffmpeg being installed. */
+function sineWav(seconds: number, sampleRate = 22050): Buffer {
+  const n = Math.round(seconds * sampleRate);
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVE', 8);
+  buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sampleRate, 24); buf.writeUInt32LE(sampleRate * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+  buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * i) / sampleRate) * 12000), 44 + i * 2);
+  return buf;
+}
+
+const hasFfprobe = spawnSyncSafe('ffprobe');
+function spawnSyncSafe(bin: string): boolean {
+  try {
+    return spawnSync(bin, ['-version']).status === 0;
+  } catch {
+    return false;
+  }
+}
+
 function sandbox(): string {
   const dir = mkdtempSync(join(tmpdir(), 'aijam-followup-'));
   cpSync(join(repo, 'content'), join(dir, 'content'), { recursive: true });
@@ -165,15 +187,14 @@ describe('follow-up tooling fixes', () => {
       const dir = sandbox();
       try {
         const ctx = ctxFor(dir);
-        const ext = tool === 'art.promote' ? 'png' : 'ogg';
+        const ext = tool === 'art.promote' ? 'png' : 'wav';
         mkdirSync(join(dir, '.staging'), { recursive: true });
         const src = join(dir, '.staging', `a.${ext}`);
         if (ext === 'png') {
           const { writePngFile } = await import('../tools/assets/png.ts');
           writePngFile(src, { width: 2, height: 2, data: new Uint8Array(16).fill(255) } as never);
         } else {
-          cpSync('/dev/null', src);
-          spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=0.3', src]);
+          writeFileSync(src, sineWav(0.3));
         }
         const first = await registry.invoke(tool, { id: 'tagged_asset', sourcePath: `.staging/a.${ext}`, tags, recordAiLog: false }, ctx);
         if (!first.ok) return false;
@@ -193,13 +214,13 @@ describe('follow-up tooling fixes', () => {
       const dir = sandbox();
       try {
         mkdirSync(join(dir, '.staging'), { recursive: true });
-        spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `sine=duration=${dur.toFixed(2)}`, join(dir, '.staging', 'tone.wav')]);
+        writeFileSync(join(dir, '.staging', 'tone.wav'), sineWav(dur));
         const r = await registry.invoke('audio.inspect', { path: '.staging/tone.wav' }, ctxFor(dir));
-        if (!r.ok) { console.error('inspect failed', JSON.stringify(r)); return false; }
+        if (!r.ok) return false;
         const d = r.data as { durationSeconds: number; format: string; loudness: { integratedLufs: number | null } | null };
         const list = await registry.invoke('audio.list', { includeStaged: true, stagingDir: '.staging' }, ctxFor(dir));
-        console.error('inspect data', dur, JSON.stringify(d), JSON.stringify(list));
-        return Math.abs(d.durationSeconds - dur) < 0.1 && d.format.includes('wav') && d.loudness !== null && list.ok && (list.data as { stagedFiles: string[] }).stagedFiles.includes('.staging/tone.wav');
+        if (!hasFfprobe) return d.durationSeconds === null && list.ok && (list.data as { stagedFiles: string[] }).stagedFiles.includes('.staging/tone.wav');
+        return Math.abs((d.durationSeconds ?? -1) - dur) < 0.1 && (d.format ?? '').includes('wav') && d.loudness !== null && list.ok && (list.data as { stagedFiles: string[] }).stagedFiles.includes('.staging/tone.wav');
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

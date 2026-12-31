@@ -13,6 +13,20 @@ import { createDefaultToolContext, createDefaultToolRegistry } from '../tools/co
 import { writePngFile } from '../tools/assets/png.ts';
 
 const repo = resolve(new URL('..', import.meta.url).pathname);
+
+/** Minimal 16-bit mono PCM WAV of a 440 Hz sine, so tests do not depend on ffmpeg being installed. */
+function sineWav(seconds: number, sampleRate = 22050): Buffer {
+  const n = Math.round(seconds * sampleRate);
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVE', 8);
+  buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sampleRate, 24); buf.writeUInt32LE(sampleRate * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+  buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * i) / sampleRate) * 12000), 44 + i * 2);
+  return buf;
+}
+
+
 let root = '';
 let browser: Browser;
 let dev: ViteDevServer | undefined;
@@ -74,12 +88,12 @@ beforeAll(async () => {
     schemaVersion: 1, id: 'e2e_atlas', image: '.staging/art/sheet.png', width: 16, height: 8,
     frames: { a: { x: 0, y: 0, w: 8, h: 8 } },
   }));
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=0.5', join(root, '.staging', 'audio', 'sound.ogg')]);
+  writeFileSync(join(root, '.staging', 'audio', 'sound.wav'), sineWav(0.5));
   const calls: Array<[string, Record<string, unknown>]> = [
     ['art.promote', { id: 'e2e_icon', sourcePath: '.staging/art/icon.png', recordAiLog: false }],
     ['art.promote', { id: 'e2e_atlas_image', sourcePath: '.staging/art/sheet.png', targetPath: 'public/assets/art/sheet.png', recordAiLog: false }],
     ['art.promote', { id: 'e2e_atlas_data', sourcePath: '.staging/art/sheet.json', kind: 'data', recordAiLog: false }],
-    ['audio.promote', { id: 'e2e_sound', sourcePath: '.staging/audio/sound.ogg', recordAiLog: false }],
+    ['audio.promote', { id: 'e2e_sound', sourcePath: '.staging/audio/sound.wav', recordAiLog: false }],
   ];
   for (const [name, input] of calls) {
     const r = await registry.invoke(name, input, ctx);
