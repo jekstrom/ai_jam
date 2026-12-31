@@ -1,0 +1,40 @@
+{
+  "$id": "https://ai-jam.local/schemas/tool-error.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "INVALID_INPUT",
+        "INVALID_OUTPUT",
+        "TOOL_NOT_FOUND",
+        "NOT_FOUND",
+        "ALREADY_EXISTS",
+        "VALIDATION_FAILED",
+        "IO_ERROR",
+        "SCHEMA_DRIFT",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "path": {
+      "type": "string"
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "code",
+    "message"
+  ],
+  "additionalProperties": false
+}

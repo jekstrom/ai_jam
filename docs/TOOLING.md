@@ -1,0 +1,117 @@
+# Tooling Conventions & Formal Contract
+
+Every tool in this repository is built **headless-first** so AI agents and humans operate through the exact same validated interface (CLI and MCP). No workflow may require a GUI-only step.
+
+## 1. Tool Definition Contract
+
+Every tool MUST be registered in `ToolRegistry` (`tools/core/registry.ts`) via `defineTool(...)` (`tools/core/types.ts`) with the following fields:
+
+| Field | Requirement |
+| --- | --- |
+| `name` | Namespaced identifier matching `/^[a-z][a-z0-9_]*\.[a-z][a-zA-Z0-9_]*$/` (e.g. `content.validate`, `table.sample`, `dev.jump`). |
+| `description` | Concise description of what the tool does and its invariants. |
+| `inputSchema` | Strict Zod schema (`z.strictObject` or discriminated union of strict objects; no passthrough). |
+| `outputSchema` | Strict Zod schema validated on every return before emitting JSON. |
+| `errorCodes` | Exhaustive list of `ToolErrorCode` values the tool may raise. |
+| `sideEffect` | `"read"` \| `"write"` \| `"generate"`. |
+| `supportsDryRun` | MUST be `true` for all `write` tools; `input.dryRun` defaults to `false` and prevents disk/state mutation when `true`. |
+| `idempotency` | `"idempotent"` \| `"non-idempotent"` \| `"conditionally-idempotent"`, paired with `idempotencyNotes`. |
+| `deterministicSeedField` | Required whenever randomness is involved (e.g. `"seed"` on `table.sample`). Randomness MUST use `SeededRng` (`src/engine/rng.ts`). |
+
+## 2. Result Envelope & Structured Errors
+
+Every invocation (CLI or MCP) returns JSON matching one of two shapes:
+
+```json
+{
+  "ok": true,
+  "tool": "content.validate",
+  "data": { ... },
+  "dryRun": false
+}
+```
+
+```json
+{
+  "ok": false,
+  "tool": "content.get",
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "entry \"missing_id\" not found",
+    "path": "id",
+    "details": {}
+  }
+}
+```
+
+Allowed `ToolErrorCode` values (also exported in `schemas/tool-error.schema.json`):
+`INVALID_INPUT`, `INVALID_OUTPUT`, `TOOL_NOT_FOUND`, `NOT_FOUND`, `ALREADY_EXISTS`, `VALIDATION_FAILED`, `IO_ERROR`, `SCHEMA_DRIFT`, `INTERNAL_ERROR`.
+
+The CLI exits with code `0` on `ok: true`, code `1` on tool execution failure, and code `2` on CLI argument/JSON parse errors. The MCP server sets `isError: !result.ok`.
+
+## 3. Schema Single Source of Truth & Versioning
+
+- **Zod is the single source of truth** (`src/content/ids.ts`, `src/content/blocks.ts`, `src/content/schemas.ts`).
+- All objects use `z.strictObject(...)` (unknown keys fail validation).
+- Entity, effect, table, asset, and tag identifiers use **branded types** (`ContentId`, `EffectId`, `TableId`, `AssetId`, `Tag`).
+- JSON Schema files are emitted into `schemas/*.schema.json` via `npm run schemas:export` and checked for drift in CI via `npm run schemas:check`.
+- Every persisted content document carries `schemaVersion: number` (currently `1`). Breaking schema changes increment `CURRENT_SCHEMA_VERSION` in `src/content/migrations.ts` and register a deterministic `MigrationStep` in `MigrationRegistry`.
+
+## 4. Effect Blocks & Drift-Free Rules Text
+
+Items and abilities compose effects from typed **Trigger**, **Condition**, and **Action** blocks registered in `BlockRegistry` (`src/content/blocks.ts`).
+Each block kind is declared **once** with:
+1. Its strict Zod `schema`
+2. Its deterministic runtime `matches` / `evaluate` / `execute` implementation (DOM-free, seeded RNG)
+3. Its `formatText` template
+
+Rules text is always generated from the effect data via `renderEffectText()` (`src/content/text.ts`) or the `content.renderText` tool. Hand-written duplicate descriptions are avoided so tooltips cannot drift from gameplay logic.
+
+## 5. Provenance & AI Disclosure Log
+
+Tools with `sideEffect: "generate"` (and asset manifest entries) record a `ProvenanceEntry` (`schemas/provenance.schema.json`) containing `schemaVersion`, `timestamp`, `tool`, `discipline`, optional `model`, `promptHash`, `seed`, `inputs`, and `outputs`. This feeds directly into `docs/AI_LOG.md` for jam disclosure.
+
+## 6. Registering Additional Tools (e.g. Phase B Dev Bridge)
+
+Other modules register their tools without modifying `builtinTools.ts` by importing `defineTool` and `registerToolPack` from `tools/core/index.ts`:
+
+```ts
+import { z } from 'zod';
+import { defineTool, registerToolPack, type ToolRegistry } from '../core/index.ts';
+
+export function registerDevTools(registry: ToolRegistry): void {
+  registry.register(
+    defineTool({
+      name: 'dev.jump',
+      description: 'Jump the running dev game instance to a scene and seed.',
+      inputSchema: z.strictObject({
+        scene: z.string().min(1),
+        seed: z.union([z.number().int(), z.string().min(1)]).optional(),
+        dryRun: z.boolean().default(false),
+      }),
+      outputSchema: z.strictObject({
+        url: z.string(),
+        applied: z.boolean(),
+      }),
+      errorCodes: ['INVALID_INPUT', 'IO_ERROR'],
+      sideEffect: 'write',
+      supportsDryRun: true,
+      idempotency: 'idempotent',
+      idempotencyNotes: 'Jumping to the same scene and seed resets to the same state.',
+      deterministicSeedField: 'seed',
+      handler: async (input) => {
+        const url = `http://localhost:5173/?scene=${encodeURIComponent(input.scene)}`;
+        return { url, applied: !input.dryRun };
+      },
+    }),
+  );
+}
+
+registerToolPack(registerDevTools);
+```
+
+To have the CLI and MCP server load the pack automatically, import the pack module in `tools/core/index.ts` (or pass `extraPacks: [registerDevTools]` to `createDefaultToolRegistry()`).
+
+## 7. Release Packaging Boundary
+
+Everything under `tools/`, `scripts/`, and `schemas/` is Node-only development tooling and MUST NOT be imported by `src/main.ts` or bundled into `dist-zip/*.zip`.

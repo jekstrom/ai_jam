@@ -1,0 +1,79 @@
+{
+  "$id": "https://ai-jam.local/schemas/provenance.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool": {
+      "type": "string",
+      "minLength": 1
+    },
+    "discipline": {
+      "default": "other",
+      "type": "string",
+      "enum": [
+        "design",
+        "code",
+        "art",
+        "audio",
+        "writing",
+        "video",
+        "other"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "promptHash": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "inputs": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outputs": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "timestamp",
+    "tool",
+    "discipline",
+    "inputs",
+    "outputs"
+  ],
+  "additionalProperties": false
+}

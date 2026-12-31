@@ -1,0 +1,144 @@
+import { z } from 'zod';
+import {
+  ActionBlockSchema,
+  ConditionBlockSchema,
+  TriggerBlockSchema,
+} from './blocks.ts';
+import {
+  AssetIdSchema,
+  ContentIdSchema,
+  EffectIdSchema,
+  TableIdSchema,
+  TagSchema,
+} from './ids.ts';
+import { CURRENT_SCHEMA_VERSION } from './migrations.ts';
+
+export const SchemaVersionSchema = z.literal(CURRENT_SCHEMA_VERSION);
+
+export const EffectSchema = z.strictObject({
+  id: EffectIdSchema,
+  trigger: TriggerBlockSchema,
+  conditions: z.array(ConditionBlockSchema).default([]),
+  actions: z.array(ActionBlockSchema).min(1),
+});
+
+export type EffectDefinition = z.infer<typeof EffectSchema>;
+
+export const ContentKindSchema = z.enum(['item', 'entity', 'ability', 'modifier', 'room']);
+export type ContentKind = z.infer<typeof ContentKindSchema>;
+
+export const ContentEntrySchema = z.strictObject({
+  schemaVersion: SchemaVersionSchema,
+  id: ContentIdSchema,
+  kind: ContentKindSchema,
+  name: z.string().min(1).max(80),
+  tags: z.array(TagSchema).default([]),
+  cost: z.number().min(0).finite().optional(),
+  difficulty: z.number().min(0).finite().optional(),
+  assetId: AssetIdSchema.optional(),
+  stats: z.record(z.string().min(1).max(48), z.number().finite()).default({}),
+  effects: z.array(EffectSchema).default([]),
+  refs: z.array(ContentIdSchema).default([]),
+});
+
+export type ContentEntry = z.infer<typeof ContentEntrySchema>;
+
+export const WeightedTableEntrySchema = z.strictObject({
+  refId: ContentIdSchema,
+  weight: z.number().positive().finite(),
+  cost: z.number().min(0).finite().default(0),
+  minTier: z.number().int().min(0).optional(),
+  maxTier: z.number().int().min(0).optional(),
+}).refine(
+  (entry) => entry.minTier === undefined || entry.maxTier === undefined || entry.maxTier >= entry.minTier,
+  { message: 'maxTier must be greater than or equal to minTier', path: ['maxTier'] },
+);
+
+export type WeightedTableEntry = z.infer<typeof WeightedTableEntrySchema>;
+
+export const WeightedTableSchema = z.strictObject({
+  schemaVersion: SchemaVersionSchema,
+  id: TableIdSchema,
+  tags: z.array(TagSchema).default([]),
+  defaultBudget: z.number().min(0).finite().optional(),
+  entries: z.array(WeightedTableEntrySchema).min(1),
+});
+
+export type WeightedTable = z.infer<typeof WeightedTableSchema>;
+
+export const ProvenanceEntrySchema = z.strictObject({
+  schemaVersion: SchemaVersionSchema,
+  timestamp: z.string().min(1),
+  tool: z.string().min(1),
+  discipline: z.enum(['design', 'code', 'art', 'audio', 'writing', 'video', 'other']).default('other'),
+  model: z.string().min(1).optional(),
+  promptHash: z.string().min(1).optional(),
+  seed: z.union([z.number().int(), z.string().min(1)]).optional(),
+  inputs: z.array(z.string()).default([]),
+  outputs: z.array(z.string()).default([]),
+  notes: z.string().optional(),
+});
+
+export type ProvenanceEntry = z.infer<typeof ProvenanceEntrySchema>;
+
+export const AssetKindSchema = z.enum(['image', 'audio', 'data']);
+
+export const AssetManifestEntrySchema = z.strictObject({
+  id: AssetIdSchema,
+  kind: AssetKindSchema,
+  path: z.string().min(1),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  tags: z.array(TagSchema).default([]),
+  provenance: ProvenanceEntrySchema.optional(),
+});
+
+export type AssetManifestEntry = z.infer<typeof AssetManifestEntrySchema>;
+
+export const AssetManifestSchema = z.strictObject({
+  schemaVersion: SchemaVersionSchema,
+  assets: z.array(AssetManifestEntrySchema),
+});
+
+export type AssetManifest = z.infer<typeof AssetManifestSchema>;
+
+export const ContentBundleSchema = z.strictObject({
+  schemaVersion: SchemaVersionSchema,
+  entries: z.array(ContentEntrySchema),
+  tables: z.array(WeightedTableSchema),
+  assetManifest: AssetManifestSchema,
+});
+
+export type ContentBundle = z.infer<typeof ContentBundleSchema>;
+
+export const ToolErrorCodeSchema = z.enum([
+  'INVALID_INPUT',
+  'INVALID_OUTPUT',
+  'TOOL_NOT_FOUND',
+  'NOT_FOUND',
+  'ALREADY_EXISTS',
+  'VALIDATION_FAILED',
+  'IO_ERROR',
+  'SCHEMA_DRIFT',
+  'INTERNAL_ERROR',
+]);
+
+export type ToolErrorCode = z.infer<typeof ToolErrorCodeSchema>;
+
+export const ToolErrorSchema = z.strictObject({
+  code: ToolErrorCodeSchema,
+  message: z.string().min(1),
+  path: z.string().optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
+});
+
+export type ToolError = z.infer<typeof ToolErrorSchema>;
+
+export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
+  'content-entry': ContentEntrySchema,
+  'effect-block': EffectSchema,
+  'weighted-table': WeightedTableSchema,
+  'asset-manifest': AssetManifestSchema,
+  'content-bundle': ContentBundleSchema,
+  provenance: ProvenanceEntrySchema,
+  'tool-error': ToolErrorSchema,
+};

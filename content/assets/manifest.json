@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "example_placeholder_icon",
+      "kind": "data",
+      "path": "content/assets/manifest.json",
+      "tags": [
+        "example",
+        "neutral"
+      ]
+    }
+  ]
+}

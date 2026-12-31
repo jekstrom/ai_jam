@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "example_table_a",
+  "tags": [
+    "example",
+    "neutral"
+  ],
+  "defaultBudget": 3,
+  "entries": [
+    {
+      "refId": "example_item_a",
+      "weight": 3,
+      "cost": 1,
+      "minTier": 0,
+      "maxTier": 5
+    },
+    {
+      "refId": "example_item_b",
+      "weight": 1,
+      "cost": 2,
+      "minTier": 0,
+      "maxTier": 5
+    }
+  ]
+}

@@ -29,6 +29,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Check exported JSON Schemas
+        run: npm run schemas:check
+
+      - name: Validate content
+        run: npm run content:validate
+
       - name: Test
         run: npm test
 

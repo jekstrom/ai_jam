@@ -10,12 +10,14 @@ The jam rules require disclosing substantial reuse of earlier work. The followin
 | `src/engine/save.ts` | `src/engine/save.ts` (localStorage save/load with defaults) | Generalized: versioned envelope, injected storage, recursive defaults for missing fields, migrations |
 | Build setup | `package.json`, `tsconfig.json`, `vite.config.ts` | Same Vite + TypeScript + Vitest setup |
 
-Everything else (test scene, HUD, capture, packaging, validation, trailer, evidence, LLM helper, docs) was written for this repo.
+Everything else (test scene, HUD, capture, packaging, validation, trailer, evidence, LLM helper, schema core, generic content/effect engine, CLI/MCP tool registry, docs) was written for this repo.
 
 ## Third-party libraries
 
 | Package | Use | License |
 | --- | --- | --- |
+| zod | Runtime schema validation and JSON Schema generation | MIT |
+| @modelcontextprotocol/sdk | Node-only stdio MCP server (not bundled in browser build) | MIT |
 | vite | Dev server and bundler | MIT |
 | vitest | Tests | MIT |
 | typescript | Type checking | Apache-2.0 |
@@ -25,5 +27,5 @@ Everything else (test scene, HUD, capture, packaging, validation, trailer, evide
 | typescript-eslint | TypeScript linting | MIT |
 | globals | ESLint global definitions | MIT |
 
-Runtime: none. The browser build ships only this repo's own code.
+Runtime browser bundle: only this repo's code (and `zod` if content validation is imported at runtime; `@modelcontextprotocol/sdk` and `tools/` are Node-only and excluded from the browser ZIP).
 External tools: ffmpeg/ffprobe (LGPL/GPL depending on build) are called as separate command-line programs and are not bundled.

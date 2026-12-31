@@ -4,13 +4,13 @@ Genre-neutral starter and tooling prepared **before** Asmongold's AI Game Jam 20
 There is no game here: the only scene is a neutral test scene (a bouncing square with an FPS counter) that exercises the tooling.
 
 **Game-specific work begins only after Jan 1, 2027 00:00 Central (Dec 31, 2026 10:00 PM Pacific).**
-Until then this repo holds only general-purpose tooling. The git history is the primary evidence of when work happened; `docs/DEVLOG.md` and `evidence/` are supporting, dated records. See `docs/JAM.md` for the rules summary.
+Until then this repo holds only general-purpose tooling. The git history is the primary evidence of when work happened; `docs/DEVLOG.md` and `evidence/` are supporting, dated records. See `docs/JAM.md` for the rules summary and `docs/TOOLING.md` for the formal tool/schema contract.
 
 Code adapted from an earlier prototype is disclosed in [REUSE.md](REUSE.md).
 
 ## Setup
 
-Requires Node 22.18+ (Node 24 recommended; the LLM helper runs TypeScript directly), npm, and ffmpeg/ffprobe for trailer conversion.
+Requires Node 22.18+ (Node 24 recommended; tooling runs TypeScript directly), npm, and ffmpeg/ffprobe for trailer conversion.
 
 ```bash
 npm install
@@ -22,9 +22,14 @@ npm run dev        # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server (capture hotkey F9 is available here only) |
-| `npm run build` | Type-check and build to `dist/` with relative asset paths |
+| `npm run build` | Type-check (`src`, `tools`, `tools/llm`) and build to `dist/` with relative asset paths |
 | `npm run lint` | ESLint (flat config) |
 | `npm test` | Vitest suite (offline, no secrets needed) |
+| `npm run content:validate` | Validate `content/` against Zod schemas, IDs, references, reachability, assets, and text templates |
+| `npm run schemas:export` | Emit JSON Schema files from Zod into `schemas/*.schema.json` |
+| `npm run schemas:check` | Fail if committed `schemas/*.schema.json` drift from Zod definitions |
+| `npm run tool -- <name> --input '<json>'` | Invoke any registered tool headlessly via CLI (JSON in / JSON out) |
+| `npm run mcp` | Start the stdio MCP server exposing all registered tools |
 | `npm run package` | Build, write `dist-zip/<name>-<version>.zip` (index.html at root), validate it, print SHA-256 |
 | `npm run validate-zip -- <file.zip>` | Validate any ZIP against the itch.io upload rules |
 | `npm run trailer -- convert <in.webm> [out.mp4]` | Convert a capture to 1920x1080 MP4 |
@@ -33,6 +38,64 @@ npm run dev        # http://localhost:5173
 | `npm run evidence -- "what changed"` | Screenshot into `evidence/YYYY-MM-DD/` and append to `docs/DEVLOG.md` |
 | `npm run llm -- --role heavy --prompt "..."` | Send a heavy-job prompt to Gemini |
 | `npm run llm -- --list-models` | List Gemini model IDs that support generateContent |
+
+## Connecting an AI Agent via MCP
+
+`.mcp.json` at the repository root defines the stdio MCP server:
+
+```json
+{
+  "mcpServers": {
+    "ai-jam-tooling": {
+      "command": "node",
+      "args": ["tools/mcp/server.ts"],
+      "cwd": "."
+    }
+  }
+}
+```
+
+Any MCP client (Cursor, Claude Desktop, custom agent harness) can launch `node tools/mcp/server.ts` with `cwd` set to the repo root. Every registered tool is exposed with its generated JSON Schema.
+
+### Worked Example: Adding a Content Entry via MCP
+
+1. **Inspect available tools** by calling `tool.list` (or MCP `tools/list`).
+2. **Dry-run the write** with `content.upsert` (`dryRun: true`) to verify schema compliance and see the canonical formatted output without touching disk:
+
+```json
+{
+  "recordType": "entry",
+  "dryRun": true,
+  "record": {
+    "schemaVersion": 1,
+    "id": "example_item_c",
+    "kind": "item",
+    "name": "Example Item C",
+    "tags": ["example"],
+    "cost": 1,
+    "assetId": "example_placeholder_icon",
+    "stats": { "power": 1 },
+    "effects": [
+      {
+        "id": "example_effect_c",
+        "trigger": { "kind": "on_hit" },
+        "conditions": [],
+        "actions": [{ "kind": "deal_damage", "amount": 2, "target": "target" }]
+      }
+    ],
+    "refs": []
+  }
+}
+```
+
+3. **Commit the entry** by calling `content.upsert` again with `"dryRun": false`, then add `example_item_c` to a weighted table via `content.upsert` (`"recordType": "table"`).
+4. **Verify rules text & integrity** by calling `content.renderText` (`{"entryId": "example_item_c"}` -> `"On hit: deal 2 damage to target."`) and `content.validate` (`{}` -> `"valid": true`).
+
+The exact same calls work from the CLI:
+```bash
+npm run tool -- content.renderText --input '{"entryId":"example_item_a"}'
+npm run tool -- table.sample --input '{"tableId":"example_table_a","seed":42,"budget":3}'
+```
 
 ## Controls (test scene)
 
@@ -44,11 +107,16 @@ npm run dev        # http://localhost:5173
 ## Layout
 
 - `src/engine/` DOM-free logic: seeded RNG, stepper, versioned save/load, test scene
+- `src/content/` DOM-free schema core, branded IDs, migrations, extensible effect blocks, deterministic resolver, weighted tables, validator
 - `src/ui/` viewport scaling + fullscreen, DOM HUD layer
 - `src/dev/capture.ts` dev-only MediaRecorder capture
-- `scripts/` packaging, ZIP validation, trailer, evidence
+- `content/` neutral fixture entries, tables, and asset manifest
+- `schemas/` generated JSON Schema files (checked for drift in CI)
+- `tools/core/` central tool registry and builtin tools
+- `tools/cli.ts` & `tools/mcp/server.ts` headless CLI and stdio MCP server sharing the registry
 - `tools/llm/` model routing CLI and `models.json`
-- `docs/` jam rules, trailer notes, devlog, AI disclosure log
+- `scripts/` packaging, ZIP validation, trailer, evidence, content/schema CI checks
+- `docs/` jam rules, formal tooling contract (`TOOLING.md`), trailer notes, devlog, AI disclosure log
 
 ## Model keys
 
@@ -56,4 +124,4 @@ The LLM helper is Gemini-only for now: it reads `GEMINI_API_KEY` from the enviro
 
 ## Continuous integration
 
-[CI](.github/workflows/ci.yml) runs on pushes to `master` and on manual dispatch: install, lint, test, build, and package. It uploads the ZIP as the `ai-jam-build` artifact with `overwrite: true`.
+[CI](.github/workflows/ci.yml) runs on pushes to `master` and on manual dispatch: install, lint, schema drift check, content validation, test, build, and package. It uploads the ZIP as the `ai-jam-build` artifact with `overwrite: true`.
