@@ -195,9 +195,10 @@ describe('follow-up tooling fixes', () => {
         mkdirSync(join(dir, '.staging'), { recursive: true });
         spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `sine=duration=${dur.toFixed(2)}`, join(dir, '.staging', 'tone.wav')]);
         const r = await registry.invoke('audio.inspect', { path: '.staging/tone.wav' }, ctxFor(dir));
-        if (!r.ok) return false;
+        if (!r.ok) { console.error('inspect failed', JSON.stringify(r)); return false; }
         const d = r.data as { durationSeconds: number; format: string; loudness: { integratedLufs: number | null } | null };
         const list = await registry.invoke('audio.list', { includeStaged: true, stagingDir: '.staging' }, ctxFor(dir));
+        console.error('inspect data', dur, JSON.stringify(d), JSON.stringify(list));
         return Math.abs(d.durationSeconds - dur) < 0.1 && d.format.includes('wav') && d.loudness !== null && list.ok && (list.data as { stagedFiles: string[] }).stagedFiles.includes('.staging/tone.wav');
       } finally {
         rmSync(dir, { recursive: true, force: true });
