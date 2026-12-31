@@ -1,18 +1,32 @@
 /**
- * Runtime: owns the frame loop, input, HUD and the hot-swap slots, and exposes a
- * typed control API used by the keyboard, the HUD, URL jumps and the dev bridge.
+ * Runtime: owns the frame loop, reusable game systems, input, HUD, screens,
+ * and hot-swap slots, and exposes a typed control API used by keyboard/gamepad,
+ * UI screens, URL jumps and the dev bridge.
  *
  * The runtime object itself lives in a hot slot. When main.ts is re-evaluated
  * (full reload), the previous runtime is disposed (listeners removed, loop
  * cancelled) and a new one attaches to the SAME game store, so the run continues.
  */
-import { FIXED_DT } from '../engine/config.ts';
+import { z } from 'zod';
+import { CANVAS_H, CANVAS_W, FIXED_DT } from '../engine/config.ts';
 import { SaveSlot } from '../engine/save.ts';
-import { defaultSceneState, type SceneState } from '../engine/testScene.ts';
+import { defaultSceneState, type SceneEvent, type SceneState } from '../engine/testScene.ts';
 import { Hud } from '../ui/hud.ts';
+import { ScreenManager } from '../ui/screens.ts';
 import { startViewport, toggleFullscreen } from '../ui/viewport.ts';
 import type { SceneSystem } from '../systems/sceneSystem.ts';
 import type { SceneRenderer } from '../systems/sceneRenderer.ts';
+import { AccessibilityStore } from '../systems/accessibility.ts';
+import { applyAccessibilityToDocument, detectSystemReducedMotion } from '../ui/accessibilityDom.ts';
+import { AudioMixer } from '../ui/audioWeb.ts';
+import { Camera2D } from '../systems/camera.ts';
+import { GameFeel } from '../systems/gameFeel.ts';
+import { InputManager } from '../systems/input.ts';
+import { attachBrowserInput, pollBrowserGamepads } from '../ui/inputDom.ts';
+import { TimerManager, TweenManager } from '../systems/motion.ts';
+import { ParticleSystem } from '../systems/particles.ts';
+import { SaveSlotManager } from '../systems/saveSlots.ts';
+import { SceneFlow, type FlowSceneId } from '../systems/sceneFlow.ts';
 import { getTunables } from '../tuning/index.ts';
 import type { TunablesRegistry, TunableValue } from '../tuning/registry.ts';
 import { getOrCreateHotSlot } from './hotState.ts';
@@ -26,6 +40,18 @@ import { DevloopError, toToolError, type ToolError } from './errors.ts';
 const SAVE_KEY = 'starter_save';
 const SAVE_VERSION = 1;
 
+const SceneStateSchema: z.ZodType<SceneState> = z.strictObject({
+  seed: z.number().int(),
+  rngState: z.number().int(),
+  tick: z.number().int().min(0),
+  x: z.number().finite(),
+  y: z.number().finite(),
+  vx: z.number().finite(),
+  vy: z.number().finite(),
+  bounces: z.number().int().min(0),
+  hue: z.number().finite(),
+});
+
 export interface RuntimeHooks {
   flash(text: string): void;
 }
@@ -33,12 +59,24 @@ export interface RuntimeHooks {
 export class Runtime {
   readonly store: GameStore;
   readonly tunables: TunablesRegistry;
+  readonly accessibility: AccessibilityStore;
+  readonly flow: SceneFlow;
+  readonly input: InputManager;
+  readonly audio: AudioMixer;
+  readonly camera: Camera2D;
+  readonly tweens: TweenManager;
+  readonly timers: TimerManager;
+  readonly particles: ParticleSystem;
+  readonly feel: GameFeel;
+  readonly saveSlots: SaveSlotManager<SceneState>;
+
   system: HotSlot<SceneSystem>;
   renderer: HotSlot<SceneRenderer>;
   jumpError: ToolError | null = null;
   readonly storeRestored: boolean;
 
   private hud: Hud | null = null;
+  private screens: ScreenManager | null = null;
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private saves: SaveSlot<SceneState>;
@@ -62,12 +100,75 @@ export class Runtime {
     this.ctx = this.canvas.getContext('2d') as CanvasRenderingContext2D;
     this.overlay = document.getElementById('ui-overlay') as HTMLElement;
     this.saves = new SaveSlot<SceneState>({ key: SAVE_KEY, version: SAVE_VERSION, defaults: () => defaultSceneState() });
+
+    this.accessibility = new AccessibilityStore({ preferReducedMotion: detectSystemReducedMotion() });
+    const isReduced = () => this.accessibility.get().reducedMotion;
+
+    this.flow = new SceneFlow({ initial: 'boot', defaultFadeSeconds: 0.22, getReducedMotion: isReduced });
+    this.input = new InputManager();
+    this.audio = new AudioMixer();
+    this.camera = new Camera2D(
+      {
+        viewportWidth: CANVAS_W,
+        viewportHeight: CANVAS_H,
+        x: CANVAS_W * 0.5,
+        y: CANVAS_H * 0.5,
+        deadzoneWidth: 160,
+        deadzoneHeight: 100,
+        bounds: { x: 0, y: 0, width: CANVAS_W, height: CANVAS_H },
+        followLerp: 0.14,
+      },
+      { getReducedMotion: isReduced },
+    );
+    this.tweens = new TweenManager();
+    this.timers = new TimerManager();
+    this.particles = new ParticleSystem({ maxParticles: 300, seed: 4242, getReducedMotion: isReduced });
+    this.feel = new GameFeel({ getReducedMotion: isReduced });
+    this.saveSlots = new SaveSlotManager<SceneState>({
+      namespace: 'starter_slots',
+      currentVersion: 1,
+      schema: SceneStateSchema,
+    });
+
+    applyAccessibilityToDocument(this.accessibility.get());
+    const unsubAcc = this.accessibility.subscribe((s) => applyAccessibilityToDocument(s));
+    this.cleanups.push(unsubAcc);
+
     this.bindSystem();
   }
 
   private bindSystem(): void {
     const ref = this.store.advanceRef;
-    ref.fn = (state) => this.system.current.step(state, FIXED_DT, this.sceneTuning());
+    ref.fn = (state) => {
+      const event = this.system.current.step(state, FIXED_DT, this.sceneTuning());
+      this.onSimulationEvent(state, event);
+      return event;
+    };
+  }
+
+  private onSimulationEvent(state: SceneState, event: SceneEvent): void {
+    if (this.flow.current !== 'game') return;
+    if (event.walls.length > 0) {
+      const size = this.tunables.getNumber('scene.squareSize');
+      const cx = state.x + size * 0.5;
+      const cy = state.y + size * 0.5;
+      const color = `hsl(${state.hue} 70% 60%)`;
+      this.camera.addTrauma(0.26);
+      this.particles.emitBurst(cx, cy, {
+        burstCount: 10,
+        color,
+        shape: 'square',
+        speed: [50, 170],
+        lifetime: [0.2, 0.45],
+        size: [3, 6],
+        gravityY: 140,
+      });
+      this.feel.triggerHitPause(0.025);
+      this.feel.triggerSquash('square', { scaleX: 1.28, scaleY: 0.76, duration: 0.16 });
+      this.feel.triggerFlash({ color: '#ffffff', alpha: 0.1, duration: 0.1 });
+      this.feel.spawnPopup({ x: cx, y: cy - 10, text: `#${state.bounces}`, color: '#ffffff', duration: 0.65, rise: 32 });
+      this.audio.playTone({ bus: 'sfx', frequency: 240 + (state.bounces % 8) * 45, duration: 0.07, volume: 0.15 });
+    }
   }
 
   sceneTuning() {
@@ -89,8 +190,16 @@ export class Runtime {
 
   mount(options: { applyUrlJump: boolean }): void {
     this.overlay.replaceChildren();
-    if (options.applyUrlJump) this.applyUrlJump(location.search);
-    else if (this.jumpError) showJumpError(this.jumpError);
+    let jumpedViaUrl = false;
+    if (options.applyUrlJump) {
+      const res = this.applyUrlJump(location.search);
+      jumpedViaUrl = res.ok && res.present;
+    } else if (this.jumpError) {
+      showJumpError(this.jumpError);
+    }
+
+    // Boot -> Title by default, or Boot -> Game when a URL debug jump is present.
+    this.flow.transition(jumpedViaUrl ? 'game' : 'title', { instant: true });
 
     this.hud = new Hud(this.overlay, {
       togglePause: () => this.store.stepper.togglePause(),
@@ -103,49 +212,133 @@ export class Runtime {
     });
     for (const h of this.devHelp) this.hud.setDevHelp(h);
 
+    this.screens = new ScreenManager({
+      root: this.overlay,
+      flow: this.flow,
+      input: this.input,
+      audio: this.audio,
+      accessibility: this.accessibility,
+      hasContinueSave: () => this.saveSlots.getLatestSlot() !== null || this.saves.load() !== null,
+      onStartNew: () => {
+        this.resetScene();
+        this.particles.clear();
+        this.feel.clear();
+        this.flow.transition('game');
+      },
+      onContinue: () => {
+        const latest = this.saveSlots.getLatestSlot();
+        const loaded = latest ? this.saveSlots.readSlot(latest.slotId)?.data ?? null : this.saves.load();
+        if (loaded) replaceScene(this.store, this.store.sceneId, loaded);
+        this.flow.transition('game');
+      },
+      onSaveSlot: () => {
+        this.saveSlots.writeSlot('slot-1', this.store.scene, {
+          label: `Seed ${this.store.scene.seed}`,
+          playtimeSeconds: this.store.scene.tick * FIXED_DT,
+        });
+        this.saves.save(this.store.scene);
+      },
+      onToggleFullscreen: () => { void toggleFullscreen(); },
+      getRunStats: () => ({
+        tick: this.store.scene.tick,
+        bounces: this.store.scene.bounces,
+        seed: this.store.scene.seed,
+      }),
+    });
+
+    const detachInput = attachBrowserInput(this.input);
+    this.cleanups.push(detachInput);
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')) return;
-      const stepper = this.store.stepper;
-      switch (e.key) {
-        case 'p': case 'P': stepper.togglePause(); break;
-        case '.': stepper.step(); break;
-        case 's': case 'S': this.flash(this.saves.save(this.store.scene) ? 'saved' : 'save failed'); break;
-        case 'l': case 'L': this.loadSave(); break;
-        case 'r': case 'R': this.resetScene(); break;
-        case 'f': case 'F': void toggleFullscreen(); break;
-        case 'h': case 'H': document.body.classList.toggle('clean-shot'); break;
-      }
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      if (this.flow.current !== 'game' || this.screens?.isSettingsOpen) return;
+      if (e.code === 'Space') { e.preventDefault(); this.store.stepper.togglePause(); }
+      else if (e.key === '.') this.store.stepper.step();
+      else if (e.key === 's' || e.key === 'S') this.flash(this.saves.save(this.store.scene) ? 'saved' : 'save failed');
+      else if (e.key === 'l' || e.key === 'L') this.loadSave();
+      else if (e.key === 'r' || e.key === 'R') this.resetScene();
+      else if (e.key === 'f' || e.key === 'F') void toggleFullscreen();
+      else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean-shot');
     };
     window.addEventListener('keydown', onKey);
     this.cleanups.push(() => window.removeEventListener('keydown', onKey));
 
     this.viewport = startViewport(this.canvas, this.ctx);
+
     let last = performance.now();
     let fps = 60;
     let hudTimer = 0;
+
     const frame = (now: number) => {
       if (this.disposed) return;
-      const elapsed = (now - last) / 1000;
+      const elapsed = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (elapsed > 0) fps = fps * 0.9 + (1 / elapsed) * 0.1;
-      const stepper = this.store.stepper;
-      const clock = this.store.clock;
-      const due = clock.add(elapsed);
-      if (stepper.isPaused) clock.clear();
-      else stepper.run(due);
 
-      this.viewport!.beginFrame();
+      this.input.update(pollBrowserGamepads());
+      this.flow.update(elapsed);
+      this.screens?.updateFade();
+      this.screens?.pollGamepadNav();
+      this.audio.update(elapsed);
+      this.tweens.update(elapsed, { reducedMotion: this.accessibility.get().reducedMotion });
+      this.timers.update(elapsed);
+
+      if (this.flow.current === 'game' && !this.screens?.isSettingsOpen) {
+        if (this.input.justPressed('pause')) {
+          this.flow.transition('pause', { instant: true });
+        } else {
+          const move = this.input.getMoveVector();
+          if (move.x !== 0 || move.y !== 0) {
+            const speed = this.tunables.getNumber('scene.speed');
+            this.store.scene.vx = move.x !== 0 ? Math.sign(move.x) * speed : this.store.scene.vx;
+            this.store.scene.vy = move.y !== 0 ? Math.sign(move.y) * speed : this.store.scene.vy;
+          }
+          if (this.input.justPressed('primary')) {
+            const size = this.tunables.getNumber('scene.squareSize');
+            const cx = this.store.scene.x + size * 0.5;
+            const cy = this.store.scene.y + size * 0.5;
+            this.particles.emitBurst(cx, cy, { burstCount: 14, color: this.accessibility.palette().accent, shape: 'ring' });
+            this.feel.triggerSquash('square', { scaleX: 1.35, scaleY: 0.72, duration: 0.18 });
+            this.feel.spawnPopup({ x: cx, y: cy - 16, text: '+1', color: this.accessibility.palette().accent });
+            this.audio.playTone({ bus: 'sfx', frequency: 660, duration: 0.08, volume: 0.2 });
+          }
+        }
+      }
+
+      const { stepper, clock } = this.store;
+      const shouldStepSim = this.flow.current !== 'pause';
+      const simDt = shouldStepSim ? this.feel.consumeSimulationDt(elapsed) : 0;
+      if (shouldStepSim && !stepper.isPaused) {
+        const steps = clock.add(simDt);
+        if (steps > 0) stepper.run(steps);
+      } else if (!shouldStepSim) {
+        clock.clear();
+      }
+
       const s = this.store.scene;
       const t = this.tunables;
+      const sqSize = t.getNumber('scene.squareSize');
+      this.camera.follow({ x: s.x + sqSize * 0.5, y: s.y + sqSize * 0.5 }, elapsed);
+      this.particles.update(elapsed);
+      this.feel.update(elapsed);
+
+      this.viewport?.beginFrame();
+      this.ctx.save();
+      this.camera.applyToContext(this.ctx);
+      const squash = this.feel.getSquash('square');
       this.renderer.current.draw(this.ctx, s, {
-        squareSize: t.getNumber('scene.squareSize'),
+        squareSize: sqSize,
         showBorder: t.getBoolean('render.showBorder'),
         saturation: t.getNumber('render.saturation'),
         lightness: t.getNumber('render.lightness'),
         background: String(t.get('render.background')),
+        scaleX: squash.scaleX,
+        scaleY: squash.scaleY,
       });
+      this.particles.draw(this.ctx);
+      this.feel.drawPopups(this.ctx);
+      this.ctx.restore();
+      this.feel.drawFlash(this.ctx, CANVAS_W, CANVAS_H);
 
       hudTimer += elapsed;
       if (hudTimer > 0.1 || stepper.isPaused) {
@@ -168,6 +361,9 @@ export class Runtime {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.screens?.dispose();
+    this.screens = null;
+    this.audio.dispose();
     for (const c of this.cleanups) c();
     this.cleanups = [];
   }
@@ -201,6 +397,14 @@ export class Runtime {
       this.store.scene = loaded;
       this.flash('loaded save');
     }
+  }
+
+  // ---------- flow control ----------
+
+  transitionFlow(to: FlowSceneId, instant = false) {
+    const res = this.flow.transition(to, { instant });
+    if (!res.ok) throw new DevloopError('INVALID_INPUT', res.reason);
+    return res.snapshot;
   }
 
   // ---------- jumps ----------

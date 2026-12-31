@@ -80,13 +80,13 @@ if (import.meta.hot) {
 // Dev-only modules. Each dynamic import is removed from release builds.
 if (import.meta.env.DEV) {
   void import('./dev/capture.ts').then(({ CanvasRecorder }) => {
-    const recorder = new CanvasRecorder(runtime.getCanvas(), 60);
+    const recorder = new CanvasRecorder(runtime.getCanvas(), { fps: 60, getAudioStream: () => runtime.audio.getMediaStream() });
     // Dev bridge access (capture.recordStart / capture.recordStop).
     (globalThis as unknown as { __devCapture?: InstanceType<typeof CanvasRecorder> }).__devCapture = recorder;
     runtime.addCleanup(() => {
       delete (globalThis as unknown as { __devCapture?: InstanceType<typeof CanvasRecorder> }).__devCapture;
     });
-    runtime.recordingLabel = () => (recorder.isRecording ? `● REC ${recorder.elapsedSeconds.toFixed(1)}s` : null);
+    runtime.recordingLabel = () => (recorder.isRecording ? `● REC ${recorder.hasAudio ? '(A+V) ' : ''}${recorder.elapsedSeconds.toFixed(1)}s` : null);
     runtime.devHelp.push('F9 record (dev)');
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'F9') return;

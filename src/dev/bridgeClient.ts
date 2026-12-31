@@ -100,6 +100,48 @@ export function connectBridge(runtime: Runtime): () => void {
       const opts = parseInput<{ limit?: number; level?: 'debug' | 'log' | 'info' | 'warn' | 'error'; sinceSeq?: number }>('logs.recent', input);
       return logs.recent(opts);
     },
+    'flow.status': (input) => {
+      parseInput('flow.status', input);
+      return runtime.flow.snapshot();
+    },
+    'flow.transition': (input) => {
+      const req = parseInput<{ to: 'boot' | 'title' | 'game' | 'pause' | 'ending' | 'credits'; instant?: boolean }>('flow.transition', input);
+      return runtime.transitionFlow(req.to, req.instant ?? false);
+    },
+    'input.inject': (input) => {
+      const req = parseInput<{ action: 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight' | 'confirm' | 'cancel' | 'pause' | 'primary' | 'secondary'; pressed?: boolean; value?: number; durationTicks?: number }>('input.inject', input);
+      const pressed = req.pressed ?? true;
+      const value = req.value ?? (pressed ? 1 : 0);
+      const durationTicks = req.durationTicks ?? 0;
+      runtime.input.injectAction(req.action, pressed, value, durationTicks);
+      return { action: req.action, pressed, value, durationTicks };
+    },
+    'input.bindings': (input) => {
+      parseInput('input.bindings', input);
+      return { bindings: runtime.input.getBindings() };
+    },
+    'audio.status': (input) => {
+      parseInput('audio.status', input);
+      return runtime.audio.snapshot();
+    },
+    'audio.setVolume': (input) => {
+      const req = parseInput<{ bus?: 'master' | 'music' | 'sfx' | 'ui'; volume?: number; muted?: boolean }>('audio.setVolume', input);
+      if (req.bus !== undefined && req.volume !== undefined) runtime.audio.model.setVolume(req.bus, req.volume);
+      if (req.muted !== undefined) runtime.audio.model.setMuted(req.muted);
+      return runtime.audio.snapshot();
+    },
+    'accessibility.get': (input) => {
+      parseInput('accessibility.get', input);
+      return runtime.accessibility.get();
+    },
+    'accessibility.set': (input) => {
+      const req = parseInput<Record<string, unknown>>('accessibility.set', input);
+      return runtime.accessibility.update(req);
+    },
+    'saves.list': (input) => {
+      parseInput('saves.list', input);
+      return { slots: runtime.saveSlots.listSlots() };
+    },
   };
 
   async function handle(call: GameCall): Promise<void> {

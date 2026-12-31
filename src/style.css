@@ -1,73 +1,354 @@
+:root {
+  --ui-bg: #111318;
+  --ui-surface: #1b1f28;
+  --ui-border: #32394a;
+  --ui-text: #eef1f6;
+  --ui-muted: #9ba3b4;
+  --ui-accent: #4f8ff7;
+  --ui-accent-text: #0b0e14;
+  --ui-success: #3fb950;
+  --ui-warning: #d29922;
+  --ui-danger: #f85149;
+  --ui-radius: 8px;
+  --ui-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ui-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --ui-text-scale: 1;
+}
+
+* { box-sizing: border-box; }
+
 html, body {
+  margin: 0;
+  padding: 0;
   width: 100%;
   height: 100%;
-  margin: 0;
   overflow: hidden;
-  background: #111;
-  color: #eee;
-  font-family: system-ui, sans-serif;
-}
-
-#app {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background: #111;
-}
-
-/* Canvas and DOM HUD share one logical 16:9 stage, scaled together by viewport.ts. */
-#stage-shell {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 960px;
-  height: 540px;
-  transform-origin: 0 0;
-  background: #1b1b1b;
-  overflow: hidden;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: var(--ui-font);
+  font-size: calc(14px * var(--ui-text-scale));
 }
 
 #game-canvas {
-  position: absolute;
-  inset: 0;
-  width: 960px;
-  height: 540px;
   display: block;
+  width: 100vw;
+  height: 100vh;
 }
 
 #ui-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- Existing minimal HUD ---------- */
+.hud-bar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--ui-surface) 82%, transparent);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  font: calc(12px * var(--ui-text-scale))/1.3 var(--ui-mono);
+  pointer-events: auto;
+}
+
+.hud-bar button {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hud-bar button:hover { border-color: var(--ui-accent); }
+
+.hud-help {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--ui-surface) 75%, transparent);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  font: calc(12px * var(--ui-text-scale))/1.4 var(--ui-mono);
+  color: var(--ui-muted);
+}
+
+.hud-rec {
+  color: var(--ui-danger);
+  font-weight: 700;
+}
+
+.hud-hidden { display: none; }
+
+/* ---------- Screen layer & panels ---------- */
+.ui-screen-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-#ui-overlay button {
+.ui-screen-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--ui-bg) 72%, transparent);
+  backdrop-filter: blur(4px);
   pointer-events: auto;
+}
+
+.ui-panel {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  padding: 24px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.ui-menu-panel {
+  width: min(380px, 92vw);
+  text-align: center;
+}
+
+.ui-settings-panel {
+  width: min(780px, 95vw);
+  padding: 16px 20px;
+}
+
+.ui-settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.ui-settings-header .ui-heading {
+  margin: 0;
+}
+
+.ui-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.ui-section {
+  background: color-mix(in srgb, var(--ui-bg) 55%, transparent);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ui-section--wide {
+  grid-column: 1 / -1;
+}
+
+.ui-section-title {
+  margin: 0 0 4px;
+  font-size: 0.95em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ui-muted);
+}
+
+.ui-title {
+  margin: 0 0 6px;
+  font-size: 2em;
+  letter-spacing: -0.02em;
+}
+
+.ui-subtitle {
+  margin: 0 0 20px;
+  color: var(--ui-muted);
+}
+
+.ui-heading {
+  margin: 0 0 12px;
+  font-size: 1.4em;
+}
+
+.ui-body {
+  margin: 0 0 16px;
+  color: var(--ui-muted);
+  line-height: 1.5;
+}
+
+.ui-menu-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ui-row-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* ---------- Controls ---------- */
+.ui-btn {
+  appearance: none;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  padding: 7px 12px;
   font: inherit;
-  font-size: 13px;
-  padding: 3px 8px;
-  background: #2a2a2a;
-  color: #eee;
-  border: 1px solid #555;
-  border-radius: 3px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.hud-panel {
-  position: absolute;
-  background: rgba(0, 0, 0, 0.55);
-  padding: 6px 8px;
-  border-radius: 4px;
-  font-size: 13px;
-  line-height: 1.45;
+.ui-btn:hover:not(:disabled) {
+  border-color: var(--ui-accent);
 }
 
-.hud-top-left { left: 8px; top: 8px; }
-.hud-top-right { position: absolute; right: 8px; top: 40px; display: flex; gap: 4px; flex-wrap: wrap; max-width: 400px; justify-content: flex-end; }
-.hud-bottom-left { left: 8px; bottom: 8px; max-width: 460px; }
-.hud-bottom-right { right: 8px; bottom: 8px; font-size: 11px; opacity: 0.8; }
+.ui-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
-.hud-log { margin: 4px 0 0; padding-left: 18px; font-family: ui-monospace, monospace; font-size: 11px; }
+.ui-btn--primary {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+}
 
-/* Clean-shot mode: hide every HUD/debug overlay. */
+.ui-btn--danger {
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
+}
+
+.ui-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ui-control-label {
+  flex: 1 1 auto;
+  color: var(--ui-text);
+}
+
+.ui-control-value {
+  min-width: 44px;
+  text-align: right;
+  font-family: var(--ui-mono);
+  color: var(--ui-muted);
+}
+
+.ui-slider {
+  flex: 1 1 120px;
+  accent-color: var(--ui-accent);
+}
+
+.ui-toggle {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ui-accent);
+}
+
+.ui-select {
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: inherit;
+}
+
+.ui-keybind-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 16px;
+}
+
+:root[data-high-contrast-focus="true"] :focus-visible,
+.ui-panel :focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+:root[data-high-contrast-focus="true"] :focus-visible {
+  outline-width: 3px;
+}
+
+/* ---------- Tooltip, Toast, Dialog, Fade ---------- */
+.ui-tooltip {
+  position: fixed;
+  z-index: 900;
+  max-width: 240px;
+  padding: 6px 10px;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  font-size: 0.85em;
+  pointer-events: none;
+}
+
+.ui-toast-host {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 910;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.ui-toast {
+  padding: 8px 14px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-left: 4px solid var(--ui-accent);
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.ui-toast--success { border-left-color: var(--ui-success); }
+.ui-toast--warning { border-left-color: var(--ui-warning); }
+.ui-toast--danger { border-left-color: var(--ui-danger); }
+
+.ui-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+}
+
+.ui-dialog {
+  width: min(360px, 90vw);
+}
+
+.ui-fade-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  background: #000000;
+  pointer-events: none;
+}
+
 body.clean-shot #ui-overlay { display: none; }

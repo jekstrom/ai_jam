@@ -9,6 +9,12 @@
  * docs/DEVLOOP.md "Registering with the tool registry".
  */
 import { z } from 'zod';
+import { FlowSceneIdSchema, FlowSnapshotSchema } from '../systems/sceneFlow.ts';
+import { InputActionSchema, KeybindMapSchema } from '../systems/input.ts';
+import { AudioBusNameSchema, AudioMixerSnapshotSchema } from '../systems/audioMixer.ts';
+import { AccessibilityPatchSchema, AccessibilitySettingsSchema } from '../systems/accessibility.ts';
+import { SaveSlotMetaSchema } from '../systems/saveSlots.ts';
+
 import { ToolErrorSchema } from './errors.ts';
 import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from './jumps.ts';
 
@@ -260,6 +266,96 @@ export const logsRecent = op({
   output: z.object({ entries: z.array(LogEntrySchema), latestSeq: z.number(), dropped: z.number() }),
 });
 
+
+export const flowStatus = op({
+  name: 'flow.status',
+  description: 'Returns the current scene flow state, fade phase, and allowed transitions.',
+  target: 'game',
+  input: Empty,
+  output: FlowSnapshotSchema,
+});
+
+export const flowTransition = op({
+  name: 'flow.transition',
+  description: 'Transitions the scene flow state machine to a declared target scene.',
+  target: 'game',
+  input: z.strictObject({
+    to: FlowSceneIdSchema,
+    instant: z.boolean().optional(),
+  }),
+  output: FlowSnapshotSchema,
+});
+
+export const inputInject = op({
+  name: 'input.inject',
+  description: 'Injects a typed input action state into the running game.',
+  target: 'game',
+  input: z.strictObject({
+    action: InputActionSchema,
+    pressed: z.boolean().default(true),
+    value: z.number().min(0).max(1).optional(),
+    durationTicks: z.int().min(0).max(600).optional(),
+  }),
+  output: z.object({
+    action: InputActionSchema,
+    pressed: z.boolean(),
+    value: z.number(),
+    durationTicks: z.number(),
+  }),
+});
+
+export const inputBindings = op({
+  name: 'input.bindings',
+  description: 'Returns the active action-to-device keybind map.',
+  target: 'game',
+  input: Empty,
+  output: z.object({ bindings: KeybindMapSchema }),
+});
+
+export const audioStatus = op({
+  name: 'audio.status',
+  description: 'Returns the audio mixer bus settings, effective gains, ducking factor, and MediaStream tap status.',
+  target: 'game',
+  input: Empty,
+  output: AudioMixerSnapshotSchema,
+});
+
+export const audioSetVolume = op({
+  name: 'audio.setVolume',
+  description: 'Sets an audio mixer bus volume (0..1) and/or global mute state.',
+  target: 'game',
+  input: z.strictObject({
+    bus: AudioBusNameSchema.optional(),
+    volume: z.number().min(0).max(1).optional(),
+    muted: z.boolean().optional(),
+  }),
+  output: AudioMixerSnapshotSchema,
+});
+
+export const accessibilityGet = op({
+  name: 'accessibility.get',
+  description: 'Returns current persisted accessibility settings.',
+  target: 'game',
+  input: Empty,
+  output: AccessibilitySettingsSchema,
+});
+
+export const accessibilitySet = op({
+  name: 'accessibility.set',
+  description: 'Updates and persists accessibility settings (reducedMotion, colorblindMode, textScale, highContrastFocus).',
+  target: 'game',
+  input: AccessibilityPatchSchema,
+  output: AccessibilitySettingsSchema,
+});
+
+export const savesList = op({
+  name: 'saves.list',
+  description: 'Lists saved slot metadata ordered by most recent save.',
+  target: 'game',
+  input: Empty,
+  output: z.object({ slots: z.array(SaveSlotMetaSchema) }),
+});
+
 export const DEVLOOP_OPERATIONS = [
   bridgeStatus,
   opsList,
@@ -277,6 +373,15 @@ export const DEVLOOP_OPERATIONS = [
   captureRecordStart,
   captureRecordStop,
   logsRecent,
+  flowStatus,
+  flowTransition,
+  inputInject,
+  inputBindings,
+  audioStatus,
+  audioSetVolume,
+  accessibilityGet,
+  accessibilitySet,
+  savesList,
 ] as const;
 
 export type DevloopOperation = (typeof DEVLOOP_OPERATIONS)[number];

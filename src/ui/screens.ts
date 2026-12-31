@@ -1,0 +1,571 @@
+/**
+ * Genre-neutral screens mounted in the DOM HUD layer:
+ * Title, Pause, Settings (audio volumes, keybinds, accessibility, fullscreen),
+ * Ending, Credits, and the SceneFlow fade curtain.
+ */
+import type { SceneFlow, FlowSnapshot } from '../systems/sceneFlow.ts';
+import type { InputManager, InputAction } from '../systems/input.ts';
+import { ALL_INPUT_ACTIONS, formatBindingLabel } from '../systems/input.ts';
+import type { AudioMixer } from './audioWeb.ts';
+import type { AccessibilityStore, ColorblindMode } from '../systems/accessibility.ts';
+import {
+  DialogManager,
+  FocusGroup,
+  ToastManager,
+  TooltipManager,
+  createButton,
+  createSelect,
+  createSlider,
+  createToggle,
+} from './uiKit.ts';
+
+export interface ScreenManagerDeps {
+  root: HTMLElement;
+  flow: SceneFlow;
+  input: InputManager;
+  audio: AudioMixer;
+  accessibility: AccessibilityStore;
+  hasContinueSave: () => boolean;
+  onStartNew: () => void;
+  onContinue: () => void;
+  onSaveSlot: () => void;
+  onToggleFullscreen: () => void;
+  getRunStats: () => { tick: number; bounces: number; seed: number };
+}
+
+const ACTION_LABELS: Readonly<Record<InputAction, string>> = {
+  moveUp: 'Move Up',
+  moveDown: 'Move Down',
+  moveLeft: 'Move Left',
+  moveRight: 'Move Right',
+  confirm: 'Confirm',
+  cancel: 'Cancel',
+  pause: 'Pause',
+  primary: 'Primary Action',
+  secondary: 'Secondary Action',
+};
+
+const COLORBLIND_CHOICES: readonly { value: ColorblindMode; label: string }[] = [
+  { value: 'none', label: 'Default' },
+  { value: 'protanopia', label: 'Protanopia' },
+  { value: 'deuteranopia', label: 'Deuteranopia' },
+  { value: 'tritanopia', label: 'Tritanopia' },
+  { value: 'high-contrast', label: 'High Contrast' },
+];
+
+export class ScreenManager {
+  private readonly deps: ScreenManagerDeps;
+  private readonly layer: HTMLDivElement;
+  private readonly curtain: HTMLDivElement;
+  private readonly tooltips: TooltipManager;
+  readonly toasts: ToastManager;
+  readonly dialogs: DialogManager;
+
+  private activeFocus: FocusGroup | null = null;
+  private settingsOpen = false;
+  private rebindingAction: InputAction | null = null;
+  private rebindCleanup: (() => void) | null = null;
+  private unsubFlow: (() => void) | null = null;
+
+  constructor(deps: ScreenManagerDeps) {
+    this.deps = deps;
+
+    this.layer = document.createElement('div');
+    this.layer.className = 'ui-screen-layer';
+    deps.root.appendChild(this.layer);
+
+    this.curtain = document.createElement('div');
+    this.curtain.className = 'ui-fade-curtain';
+    this.curtain.style.opacity = '0';
+    deps.root.appendChild(this.curtain);
+
+    this.tooltips = new TooltipManager(deps.root);
+    this.toasts = new ToastManager(deps.root);
+    this.dialogs = new DialogManager(deps.root);
+
+    this.unsubFlow = deps.flow.subscribe((snap) => this.render(snap));
+    this.render(deps.flow.snapshot());
+  }
+
+  get isSettingsOpen(): boolean {
+    return this.settingsOpen;
+  }
+
+  openSettings(): void {
+    this.settingsOpen = true;
+    this.render(this.deps.flow.snapshot());
+  }
+
+  closeSettings(): void {
+    this.cancelRebind();
+    this.settingsOpen = false;
+    this.render(this.deps.flow.snapshot());
+  }
+
+  updateFade(): void {
+    const alpha = this.deps.flow.alpha;
+    this.curtain.style.opacity = alpha > 0.001 ? String(alpha) : '0';
+    this.curtain.style.pointerEvents = alpha > 0.05 ? 'auto' : 'none';
+  }
+
+  pollGamepadNav(): void {
+    if (this.rebindingAction || this.dialogs.isOpen) return;
+    if (this.activeFocus && (this.settingsOpen || this.deps.flow.current !== 'game')) {
+      this.activeFocus.pollInput(this.deps.input);
+    }
+  }
+
+  render(snap: FlowSnapshot): void {
+    this.cancelRebind();
+    this.activeFocus?.dispose();
+    this.activeFocus = null;
+    this.layer.replaceChildren();
+    this.updateFade();
+
+    if (this.settingsOpen) {
+      this.renderSettings();
+      return;
+    }
+
+    switch (snap.current) {
+      case 'boot':
+        this.renderBoot();
+        break;
+      case 'title':
+        this.renderTitle();
+        break;
+      case 'pause':
+        this.renderPause();
+        break;
+      case 'ending':
+        this.renderEnding();
+        break;
+      case 'credits':
+        this.renderCredits();
+        break;
+      case 'game':
+        this.layer.dataset.screen = 'game';
+        break;
+    }
+  }
+
+  private mountScreen(name: string, panel: HTMLElement, onCancel?: () => void): void {
+    this.layer.dataset.screen = name;
+    const backdrop = document.createElement('div');
+    backdrop.className = 'ui-screen-backdrop';
+    backdrop.appendChild(panel);
+    this.layer.appendChild(backdrop);
+    this.activeFocus = new FocusGroup({ container: panel, onCancel });
+    this.activeFocus.focusFirst();
+  }
+
+  private renderBoot(): void {
+    const panel = document.createElement('div');
+    panel.className = 'ui-panel ui-menu-panel';
+    const h = document.createElement('h1');
+    h.className = 'ui-title';
+    h.textContent = 'Loading...';
+    panel.appendChild(h);
+    this.mountScreen('boot', panel);
+  }
+
+  private renderTitle(): void {
+    const panel = document.createElement('div');
+    panel.className = 'ui-panel ui-menu-panel';
+    panel.dataset.testid = 'title-screen';
+
+    const title = document.createElement('h1');
+    title.className = 'ui-title';
+    title.textContent = 'Starter Sandbox';
+
+    const sub = document.createElement('p');
+    sub.className = 'ui-subtitle';
+    sub.textContent = 'Reusable Engine & Systems Harness';
+
+    const nav = document.createElement('div');
+    nav.className = 'ui-menu-stack';
+
+    const startBtn = createButton({
+      label: 'Start',
+      variant: 'primary',
+      tooltip: 'Begin a new session in the neutral test scene',
+      testId: 'btn-start',
+      onClick: () => {
+        this.deps.audio.playTone({ bus: 'ui', frequency: 520, duration: 0.08 });
+        this.deps.onStartNew();
+      },
+    });
+
+    const continueBtn = createButton({
+      label: 'Continue',
+      disabled: !this.deps.hasContinueSave(),
+      tooltip: 'Load the most recent saved slot',
+      testId: 'btn-continue',
+      onClick: () => {
+        this.deps.audio.playTone({ bus: 'ui', frequency: 480, duration: 0.08 });
+        this.deps.onContinue();
+      },
+    });
+
+    const settingsBtn = createButton({
+      label: 'Settings',
+      tooltip: 'Audio, keybinds, accessibility, and display options',
+      testId: 'btn-settings',
+      onClick: () => {
+        this.deps.audio.playTone({ bus: 'ui', frequency: 440, duration: 0.06 });
+        this.openSettings();
+      },
+    });
+
+    const creditsBtn = createButton({
+      label: 'Credits',
+      tooltip: 'View engine & systems credits',
+      testId: 'btn-credits',
+      onClick: () => {
+        this.deps.audio.playTone({ bus: 'ui', frequency: 400, duration: 0.06 });
+        this.deps.flow.transition('credits');
+      },
+    });
+
+    nav.append(startBtn, continueBtn, settingsBtn, creditsBtn);
+    panel.append(title, sub, nav);
+    this.mountScreen('title', panel);
+  }
+
+  private renderPause(): void {
+    const panel = document.createElement('div');
+    panel.className = 'ui-panel ui-menu-panel';
+    panel.dataset.testid = 'pause-screen';
+
+    const heading = document.createElement('h2');
+    heading.className = 'ui-heading';
+    heading.textContent = 'Paused';
+
+    const nav = document.createElement('div');
+    nav.className = 'ui-menu-stack';
+
+    nav.append(
+      createButton({
+        label: 'Resume',
+        variant: 'primary',
+        testId: 'btn-resume',
+        onClick: () => {
+          this.deps.audio.playTone({ bus: 'ui', frequency: 520, duration: 0.06 });
+          this.deps.flow.transition('game', { instant: true });
+        },
+      }),
+      createButton({
+        label: 'Settings',
+        testId: 'btn-pause-settings',
+        onClick: () => this.openSettings(),
+      }),
+      createButton({
+        label: 'Save Slot 1',
+        testId: 'btn-save-slot',
+        onClick: () => {
+          this.deps.onSaveSlot();
+          this.toasts.show('Saved to Slot 1', 'success');
+        },
+      }),
+      createButton({
+        label: 'End Run',
+        testId: 'btn-end-run',
+        onClick: () => this.deps.flow.transition('ending'),
+      }),
+      createButton({
+        label: 'Return to Title',
+        variant: 'danger',
+        testId: 'btn-return-title',
+        onClick: () => this.deps.flow.transition('title'),
+      }),
+    );
+
+    panel.append(heading, nav);
+    this.mountScreen('pause', panel, () => {
+      this.deps.flow.transition('game', { instant: true });
+    });
+  }
+
+  private renderEnding(): void {
+    const stats = this.deps.getRunStats();
+    const panel = document.createElement('div');
+    panel.className = 'ui-panel ui-menu-panel';
+    panel.dataset.testid = 'ending-screen';
+
+    const heading = document.createElement('h2');
+    heading.className = 'ui-heading';
+    heading.textContent = 'Run Complete';
+
+    const summary = document.createElement('p');
+    summary.className = 'ui-body';
+    summary.textContent = `Seed ${stats.seed} · Ticks ${stats.tick} · Bounces ${stats.bounces}`;
+
+    const nav = document.createElement('div');
+    nav.className = 'ui-menu-stack';
+
+    nav.append(
+      createButton({
+        label: 'Play Again',
+        variant: 'primary',
+        testId: 'btn-play-again',
+        onClick: () => this.deps.onStartNew(),
+      }),
+      createButton({
+        label: 'Credits',
+        testId: 'btn-ending-credits',
+        onClick: () => this.deps.flow.transition('credits'),
+      }),
+      createButton({
+        label: 'Title Screen',
+        testId: 'btn-ending-title',
+        onClick: () => this.deps.flow.transition('title'),
+      }),
+    );
+
+    panel.append(heading, summary, nav);
+    this.mountScreen('ending', panel, () => this.deps.flow.transition('title'));
+  }
+
+  private renderCredits(): void {
+    const panel = document.createElement('div');
+    panel.className = 'ui-panel ui-menu-panel';
+    panel.dataset.testid = 'credits-screen';
+
+    const heading = document.createElement('h2');
+    heading.className = 'ui-heading';
+    heading.textContent = 'Credits';
+
+    const body = document.createElement('p');
+    body.className = 'ui-body';
+    body.textContent = 'Reusable game systems harness: scene flow, input, UI kit, WebAudio mixer, camera, motion, particles, game feel, accessibility, and versioned save slots.';
+
+    const nav = document.createElement('div');
+    nav.className = 'ui-menu-stack';
+    nav.append(
+      createButton({
+        label: 'Back to Title',
+        variant: 'primary',
+        testId: 'btn-credits-back',
+        onClick: () => this.deps.flow.transition('title'),
+      }),
+    );
+
+    panel.append(heading, body, nav);
+    this.mountScreen('credits', panel, () => this.deps.flow.transition('title'));
+  }
+
+  private renderSettings(): void {
+    const panel = document.createElement('div');
+    panel.className = 'ui-panel ui-settings-panel';
+    panel.dataset.testid = 'settings-screen';
+
+    const header = document.createElement('div');
+    header.className = 'ui-settings-header';
+    const heading = document.createElement('h2');
+    heading.className = 'ui-heading';
+    heading.textContent = 'Settings';
+    const closeBtn = createButton({
+      label: 'Back',
+      variant: 'primary',
+      testId: 'btn-settings-back',
+      onClick: () => this.closeSettings(),
+    });
+    header.append(heading, closeBtn);
+
+    const grid = document.createElement('div');
+    grid.className = 'ui-settings-grid';
+
+    // --- Audio section ---
+    const audioSec = document.createElement('section');
+    audioSec.className = 'ui-section';
+    const audioH = document.createElement('h3');
+    audioH.className = 'ui-section-title';
+    audioH.textContent = 'Audio';
+    audioSec.appendChild(audioH);
+
+    const audioSettings = this.deps.audio.model.getSettings();
+    audioSec.append(
+      createSlider({
+        label: 'Master',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        value: audioSettings.master,
+        testId: 'slider-master',
+        onChange: (v) => this.deps.audio.model.setVolume('master', v),
+      }).row,
+      createSlider({
+        label: 'Music',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        value: audioSettings.music,
+        testId: 'slider-music',
+        onChange: (v) => this.deps.audio.model.setVolume('music', v),
+      }).row,
+      createSlider({
+        label: 'SFX',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        value: audioSettings.sfx,
+        testId: 'slider-sfx',
+        onChange: (v) => this.deps.audio.model.setVolume('sfx', v),
+      }).row,
+      createSlider({
+        label: 'UI',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        value: audioSettings.ui,
+        testId: 'slider-ui',
+        onChange: (v) => this.deps.audio.model.setVolume('ui', v),
+      }).row,
+      createToggle({
+        label: 'Mute All',
+        checked: audioSettings.muted,
+        testId: 'toggle-mute',
+        onChange: (checked) => this.deps.audio.model.setMuted(checked),
+      }).row,
+      createButton({
+        label: 'Test Sound',
+        testId: 'btn-test-sound',
+        onClick: () => {
+          this.deps.audio.playTone({ bus: 'sfx', frequency: 587, duration: 0.14, duckMusic: true });
+          this.toasts.show('Played test tone on SFX bus', 'info', 1400);
+        },
+      }),
+    );
+
+    // --- Accessibility & Display section ---
+    const accessSec = document.createElement('section');
+    accessSec.className = 'ui-section';
+    const accessH = document.createElement('h3');
+    accessH.className = 'ui-section-title';
+    accessH.textContent = 'Accessibility & Display';
+    accessSec.appendChild(accessH);
+
+    const acc = this.deps.accessibility.get();
+    accessSec.append(
+      createToggle({
+        label: 'Reduced Motion',
+        checked: acc.reducedMotion,
+        tooltip: 'Disables camera shake, flashes, hit-pause, and fade animations',
+        testId: 'toggle-reduced-motion',
+        onChange: (checked) => this.deps.accessibility.update({ reducedMotion: checked }),
+      }).row,
+      createSelect<ColorblindMode>({
+        label: 'Color Palette',
+        value: acc.colorblindMode,
+        choices: COLORBLIND_CHOICES,
+        tooltip: 'Colorblind-safe neutral UI & indicator palette',
+        testId: 'select-colorblind',
+        onChange: (mode) => this.deps.accessibility.update({ colorblindMode: mode }),
+      }).row,
+      createSlider({
+        label: 'Text Scale',
+        min: 0.75,
+        max: 1.75,
+        step: 0.05,
+        value: acc.textScale,
+        format: (v) => `${Math.round(v * 100)}%`,
+        testId: 'slider-text-scale',
+        onChange: (v) => this.deps.accessibility.update({ textScale: v }),
+      }).row,
+      createToggle({
+        label: 'High-Contrast Focus',
+        checked: acc.highContrastFocus,
+        testId: 'toggle-focus-ring',
+        onChange: (checked) => this.deps.accessibility.update({ highContrastFocus: checked }),
+      }).row,
+      createButton({
+        label: 'Toggle Fullscreen',
+        testId: 'btn-fullscreen',
+        onClick: () => this.deps.onToggleFullscreen(),
+      }),
+    );
+
+    // --- Keybinds section ---
+    const keysSec = document.createElement('section');
+    keysSec.className = 'ui-section ui-section--wide';
+    const keysH = document.createElement('h3');
+    keysH.className = 'ui-section-title';
+    keysH.textContent = 'Keybinds';
+    keysSec.appendChild(keysH);
+
+    const keyGrid = document.createElement('div');
+    keyGrid.className = 'ui-keybind-list';
+    const bindings = this.deps.input.getBindings();
+
+    for (const action of ALL_INPUT_ACTIONS) {
+      const row = document.createElement('div');
+      row.className = 'ui-control-row';
+      const lbl = document.createElement('span');
+      lbl.className = 'ui-control-label';
+      lbl.textContent = ACTION_LABELS[action];
+
+      const primary = bindings[action].find((b) => b.device === 'keyboard') ?? bindings[action][0];
+      const btn = createButton({
+        label: primary ? formatBindingLabel(primary) : 'Unbound',
+        testId: `keybind-${action}`,
+        tooltip: 'Click and press a key to rebind',
+        onClick: () => this.beginRebind(action, btn),
+      });
+      row.append(lbl, btn);
+      keyGrid.appendChild(row);
+    }
+
+    const resetKeysBtn = createButton({
+      label: 'Reset Keybinds',
+      testId: 'btn-reset-keybinds',
+      onClick: () => {
+        this.deps.input.resetBindings();
+        this.toasts.show('Keybinds reset to defaults', 'info');
+        this.render(this.deps.flow.snapshot());
+      },
+    });
+    keysSec.append(keyGrid, resetKeysBtn);
+
+    grid.append(audioSec, accessSec, keysSec);
+    panel.append(header, grid);
+    this.mountScreen('settings', panel, () => this.closeSettings());
+  }
+
+  private beginRebind(action: InputAction, btn: HTMLButtonElement): void {
+    this.cancelRebind();
+    this.rebindingAction = action;
+    btn.textContent = 'Press key...';
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.code === 'Escape') {
+        this.cancelRebind();
+        this.render(this.deps.flow.snapshot());
+        return;
+      }
+      this.deps.input.setPrimaryKeyboardBinding(action, e.code);
+      this.cancelRebind();
+      this.toasts.show(`Rebound ${ACTION_LABELS[action]} to ${e.code}`, 'success');
+      this.render(this.deps.flow.snapshot());
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    this.rebindCleanup = () => window.removeEventListener('keydown', onKey, { capture: true });
+  }
+
+  private cancelRebind(): void {
+    this.rebindCleanup?.();
+    this.rebindCleanup = null;
+    this.rebindingAction = null;
+  }
+
+  dispose(): void {
+    this.cancelRebind();
+    this.unsubFlow?.();
+    this.activeFocus?.dispose();
+    this.tooltips.dispose();
+    this.toasts.dispose();
+    this.dialogs.dispose();
+    this.layer.remove();
+    this.curtain.remove();
+  }
+}

@@ -32,9 +32,13 @@ const WRITE_OPS = new Set([
   'capture.screenshot',
   'capture.recordStart',
   'capture.recordStop',
+  'flow.transition',
+  'input.inject',
+  'audio.setVolume',
+  'accessibility.set',
 ]);
 
-const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent']);
+const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list']);
 
 const ERROR_MAP: Record<ErrorCode, ToolErrorCode> = {
   INVALID_INPUT: 'INVALID_INPUT',
@@ -165,6 +169,25 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
       await client.call('state.snapshot');
       const rel = (input.path as string) ?? `captures/recordings/${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
       return { path: rel, absolutePath: join(status.root, rel), bytes: 0, seconds: 0, mimeType: 'video/webm' };
+    }
+    case 'flow.transition': {
+      const snap = await client.call('flow.status');
+      return { ...snap, pending: input.to };
+    }
+    case 'input.inject': {
+      const pressed = typeof input.pressed === 'boolean' ? input.pressed : true;
+      const value = typeof input.value === 'number' ? input.value : (pressed ? 1 : 0);
+      const durationTicks = typeof input.durationTicks === 'number' ? input.durationTicks : 0;
+      return { action: input.action, pressed, value, durationTicks };
+    }
+    case 'audio.setVolume': {
+      const snap = await client.call('audio.status');
+      return snap;
+    }
+    case 'accessibility.set': {
+      const cur = await client.call('accessibility.get');
+      return { ...cur, ...input };
+
     }
     default:
       throw new ToolExecutionError('INTERNAL_ERROR', `No dry-run implementation for ${op}`);
