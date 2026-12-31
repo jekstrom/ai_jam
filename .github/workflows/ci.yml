@@ -38,6 +38,9 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Playtime gate (skipped until tools/qa/playtime.config.json names a game adapter)
+        run: npm run qa:playtime
+
       - name: Build
         run: npm run build
 

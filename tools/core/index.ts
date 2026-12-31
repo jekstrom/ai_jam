@@ -1,6 +1,10 @@
 import { join, resolve } from 'node:path';
 import { registerBuiltinTools } from './builtinTools.ts';
 import { ToolRegistry } from './registry.ts';
+// Tool packs (side-effect imports register themselves via registerToolPack).
+import '../qa/tools.ts';
+import '../contentops/tools.ts';
+import '../contentops/drafts.ts';
 import type { ToolContext, ToolDefinition } from './types.ts';
 import { registerLevelTools } from '../level/levelTools.ts';
 
@@ -18,15 +22,22 @@ export type {
 
 export type ToolRegistrar = (registry: ToolRegistry) => void;
 
-const registeredPacks: ToolRegistrar[] = [];
+// Stored on globalThis so packs imported above (which import this module back) can
+// register during the circular module evaluation without hitting a TDZ error.
 
 /**
  * Register an additional pack of tools (e.g. Phase B dev/runtime bridge tools)
  * so every CLI invocation and MCP server automatically exposes them.
  */
+function packList(): ToolRegistrar[] {
+  const store = globalThis as unknown as Record<symbol, ToolRegistrar[] | undefined>;
+  return (store[Symbol.for('ai-jam.toolPacks')] ??= []);
+}
+
 export function registerToolPack(registrar: ToolRegistrar): void {
-  if (!registeredPacks.includes(registrar)) {
-    registeredPacks.push(registrar);
+  const packs = packList();
+  if (!packs.includes(registrar)) {
+    packs.push(registrar);
   }
 }
 
@@ -39,7 +50,7 @@ export function createDefaultToolRegistry(options?: CreateRegistryOptions): Tool
   const registry = new ToolRegistry();
   registerBuiltinTools(registry);
   registerLevelTools(registry);
-  for (const pack of registeredPacks) {
+  for (const pack of packList()) {
     pack(registry);
   }
   if (options?.extraPacks) {

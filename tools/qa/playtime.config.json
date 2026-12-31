@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "adapter": null,
+  "seeds": { "start": 1, "count": 200 },
+  "masterSeed": 1,
+  "policy": { "kind": "random" },
+  "config": {},
+  "maxActions": 100000,
+  "timeCosts": {
+    "schemaVersion": 1,
+    "defaultActionSeconds": 5,
+    "perActionSeconds": {},
+    "fixedOverheadSeconds": 0,
+    "multiplier": 1
+  },
+  "thresholds": {
+    "minMinutes": 30,
+    "statistic": "median",
+    "minCompleteRunRate": 0.9,
+    "requireBeginning": true,
+    "requireEnding": true
+  }
+}

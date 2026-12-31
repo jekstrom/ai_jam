@@ -162,3 +162,7 @@ dist-zip/
 captures/
 *.webm
 *-1080p.mp4
+
+# QA / content ops outputs (generated reports and AI-drafted staging area)
+reports/
+content/_drafts/

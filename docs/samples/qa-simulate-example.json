@@ -1,0 +1,6334 @@
+{
+  "schemaVersion": 1,
+  "kind": "qa.simulationReport",
+  "adapter": "example.counter",
+  "policy": {
+    "kind": "random"
+  },
+  "masterSeed": 1,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200
+  ],
+  "workers": 4,
+  "maxActions": 10000,
+  "config": {
+    "goal": 30,
+    "maxTurns": 40,
+    "offerCount": 3
+  },
+  "runs": 200,
+  "outcomes": {
+    "win": 189,
+    "loss": 11,
+    "draw": 0,
+    "incomplete": 0
+  },
+  "winRate": 0.945,
+  "endingRate": 1,
+  "lengthActions": {
+    "count": 200,
+    "min": 20,
+    "max": 40,
+    "mean": 31.495,
+    "stddev": 4.863124,
+    "p10": 25,
+    "p25": 28,
+    "median": 32,
+    "p75": 35,
+    "p90": 38
+  },
+  "adapterGameTimeSeconds": {
+    "count": 200,
+    "min": 200,
+    "max": 400,
+    "mean": 314.95,
+    "stddev": 48.63124,
+    "p10": 250,
+    "p25": 280,
+    "median": 320,
+    "p75": 350,
+    "p90": 380
+  },
+  "metrics": {
+    "total": {
+      "count": 200,
+      "min": 23,
+      "max": 31,
+      "mean": 30.1,
+      "stddev": 0.984886,
+      "p10": 30,
+      "p25": 30,
+      "median": 30,
+      "p75": 31,
+      "p90": 31
+    },
+    "turns": {
+      "count": 200,
+      "min": 20,
+      "max": 40,
+      "mean": 31.495,
+      "stddev": 4.863124,
+      "p10": 25,
+      "p25": 28,
+      "median": 32,
+      "p75": 35,
+      "p90": 38
+    }
+  },
+  "actionKinds": {
+    "pick": 3996,
+    "skip": 2303
+  },
+  "content": [
+    {
+      "id": "example_item_a",
+      "runsOffered": 200,
+      "runsPicked": 200,
+      "runsUsed": 200,
+      "totalOffered": 9605,
+      "totalPicked": 2024,
+      "totalUsed": 2024,
+      "pickRate": 0.210724,
+      "winRateWhenPicked": 0.945,
+      "winRateWhenNotPicked": null,
+      "winContribution": null
+    },
+    {
+      "id": "example_item_b",
+      "runsOffered": 200,
+      "runsPicked": 200,
+      "runsUsed": 200,
+      "totalOffered": 9892,
+      "totalPicked": 1972,
+      "totalUsed": 1972,
+      "pickRate": 0.199353,
+      "winRateWhenPicked": 0.945,
+      "winRateWhenNotPicked": null,
+      "winContribution": null
+    }
+  ],
+  "outliers": [
+    {
+      "seed": 40,
+      "kind": "short",
+      "actions": 20,
+      "status": "win",
+      "detail": "z=-2.363707"
+    },
+    {
+      "seed": 82,
+      "kind": "short",
+      "actions": 21,
+      "status": "win",
+      "detail": "z=-2.158078"
+    },
+    {
+      "seed": 186,
+      "kind": "short",
+      "actions": 21,
+      "status": "win",
+      "detail": "z=-2.158078"
+    }
+  ],
+  "records": [
+    {
+      "seed": 1,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 58,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 47,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 30,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 48,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 45,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 17,
+        "skip": 23
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 24,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 59,
+          "picked": 7,
+          "used": 7
+        },
+        "example_item_b": {
+          "offered": 64,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 39,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 45,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 5,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 38,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 17
+      },
+      "adapterGameTimeSeconds": 380,
+      "metrics": {
+        "total": 30,
+        "turns": 38
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 54,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 63,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 6,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 31,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 54,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 8,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 20
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 27,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 7,
+          "used": 7
+        },
+        "example_item_b": {
+          "offered": 71,
+          "picked": 13,
+          "used": 13
+        }
+      }
+    },
+    {
+      "seed": 9,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 26,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 260,
+      "metrics": {
+        "total": 31,
+        "turns": 26
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 51,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 30,
+          "picked": 7,
+          "used": 7
+        }
+      }
+    },
+    {
+      "seed": 10,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 26,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 260,
+      "metrics": {
+        "total": 30,
+        "turns": 26
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 41,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 12,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 31,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 59,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 13,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 31,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 38,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 55,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 14,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 17,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 4,
+          "used": 4
+        }
+      }
+    },
+    {
+      "seed": 15,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 46,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 38,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 16,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 42,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 57,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 17,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 15
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 31,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 61,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 53,
+          "picked": 13,
+          "used": 13
+        }
+      }
+    },
+    {
+      "seed": 18,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 31,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 49,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 19,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 23,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 41,
+          "picked": 7,
+          "used": 7
+        },
+        "example_item_b": {
+          "offered": 58,
+          "picked": 16,
+          "used": 16
+        }
+      }
+    },
+    {
+      "seed": 20,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 39,
+      "actionKinds": {
+        "pick": 23,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 390,
+      "metrics": {
+        "total": 30,
+        "turns": 39
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 56,
+          "picked": 7,
+          "used": 7
+        },
+        "example_item_b": {
+          "offered": 64,
+          "picked": 16,
+          "used": 16
+        }
+      }
+    },
+    {
+      "seed": 21,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 53,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 22,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 35,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 350,
+      "metrics": {
+        "total": 30,
+        "turns": 35
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 61,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 23,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 35,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 17
+      },
+      "adapterGameTimeSeconds": 350,
+      "metrics": {
+        "total": 31,
+        "turns": 35
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 58,
+          "picked": 5,
+          "used": 5
+        }
+      }
+    },
+    {
+      "seed": 24,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 21
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 28,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 70,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 53,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 25,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 31,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 56,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 40,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 26,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 35,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 350,
+      "metrics": {
+        "total": 31,
+        "turns": 35
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 46,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 62,
+          "picked": 13,
+          "used": 13
+        }
+      }
+    },
+    {
+      "seed": 27,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 30,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 40,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 28,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 36,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 48,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 30,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 40,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 31,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 21
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 26,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 7,
+          "used": 7
+        },
+        "example_item_b": {
+          "offered": 68,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 32,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 41,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 33,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 22,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 3
+      },
+      "adapterGameTimeSeconds": 220,
+      "metrics": {
+        "total": 30,
+        "turns": 22
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 39,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 30,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 34,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 31,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 43,
+          "picked": 5,
+          "used": 5
+        }
+      }
+    },
+    {
+      "seed": 35,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 17
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 31,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 64,
+          "picked": 7,
+          "used": 7
+        }
+      }
+    },
+    {
+      "seed": 36,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 30,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 32,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 37,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 38,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 31,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 48,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 57,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 39,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 38,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 17
+      },
+      "adapterGameTimeSeconds": 380,
+      "metrics": {
+        "total": 30,
+        "turns": 38
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 59,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 58,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 40,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 20,
+      "actionKinds": {
+        "pick": 17,
+        "skip": 3
+      },
+      "adapterGameTimeSeconds": 200,
+      "metrics": {
+        "total": 30,
+        "turns": 20
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 31,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 32,
+          "picked": 4,
+          "used": 4
+        }
+      }
+    },
+    {
+      "seed": 41,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 31,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 59,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 55,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 42,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 31,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 46,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 53,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 44,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 30,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 61,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 45,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 23,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 5
+      },
+      "adapterGameTimeSeconds": 230,
+      "metrics": {
+        "total": 30,
+        "turns": 23
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 36,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 36,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 46,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 31,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 43,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 47,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 23,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 30,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 54,
+          "picked": 7,
+          "used": 7
+        },
+        "example_item_b": {
+          "offered": 57,
+          "picked": 16,
+          "used": 16
+        }
+      }
+    },
+    {
+      "seed": 48,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 35,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 350,
+      "metrics": {
+        "total": 30,
+        "turns": 35
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 58,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 49,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 5
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 31,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 37,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 38,
+          "picked": 7,
+          "used": 7
+        }
+      }
+    },
+    {
+      "seed": 50,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 51,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 5
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 30,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 35,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 40,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 52,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 30,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 56,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 53,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 39,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 20
+      },
+      "adapterGameTimeSeconds": 390,
+      "metrics": {
+        "total": 30,
+        "turns": 39
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 73,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 54,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 55,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 37,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 56,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 45,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 57,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 39,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 58,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 20
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 26,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 58,
+          "picked": 6,
+          "used": 6
+        },
+        "example_item_b": {
+          "offered": 65,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 59,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 31,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 60,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 30,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 61,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 31,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 45,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 62,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 21
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 29,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 62,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 61,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 63,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 42,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 64,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 23,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 5
+      },
+      "adapterGameTimeSeconds": 230,
+      "metrics": {
+        "total": 30,
+        "turns": 23
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 37,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 35,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 65,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 3
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 31,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 34,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 41,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 66,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 21
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 31,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 59,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 64,
+          "picked": 7,
+          "used": 7
+        }
+      }
+    },
+    {
+      "seed": 67,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 30,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 57,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 54,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 68,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 69,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 26,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 260,
+      "metrics": {
+        "total": 30,
+        "turns": 26
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 41,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 40,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 70,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 46,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 59,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 71,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 55,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 72,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 73,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 35,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 350,
+      "metrics": {
+        "total": 30,
+        "turns": 35
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 64,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 74,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 17,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 30,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 42,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 33,
+          "picked": 4,
+          "used": 4
+        }
+      }
+    },
+    {
+      "seed": 75,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 52,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 76,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 25,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 250,
+      "metrics": {
+        "total": 30,
+        "turns": 25
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 31,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 77,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 38,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 19
+      },
+      "adapterGameTimeSeconds": 380,
+      "metrics": {
+        "total": 30,
+        "turns": 38
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 62,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 78,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 25,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 250,
+      "metrics": {
+        "total": 30,
+        "turns": 25
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 36,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 42,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 79,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 46,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 80,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 31,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 59,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 81,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 42,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 82,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 21,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 3
+      },
+      "adapterGameTimeSeconds": 210,
+      "metrics": {
+        "total": 30,
+        "turns": 21
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 29,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 37,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 83,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 30,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 48,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 84,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 85,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 38,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 17
+      },
+      "adapterGameTimeSeconds": 380,
+      "metrics": {
+        "total": 30,
+        "turns": 38
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 57,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 60,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 86,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 26,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 260,
+      "metrics": {
+        "total": 30,
+        "turns": 26
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 36,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 87,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 35,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 350,
+      "metrics": {
+        "total": 31,
+        "turns": 35
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 57,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 13,
+          "used": 13
+        }
+      }
+    },
+    {
+      "seed": 88,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 54,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 89,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 41,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 90,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 30,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 38,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 37,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 91,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 54,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 92,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 39,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 18
+      },
+      "adapterGameTimeSeconds": 390,
+      "metrics": {
+        "total": 31,
+        "turns": 39
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 49,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 71,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 93,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 51,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 36,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 94,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 39,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 95,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 31,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 96,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 30,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 48,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 97,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 31,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 48,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 36,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 98,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 4
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 31,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 42,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 33,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 99,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 59,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 100,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 31,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 52,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 101,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 102,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 23,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 31,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 63,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 15,
+          "used": 15
+        }
+      }
+    },
+    {
+      "seed": 103,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 60,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 104,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 53,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 105,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 23,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 7,
+          "used": 7
+        },
+        "example_item_b": {
+          "offered": 56,
+          "picked": 16,
+          "used": 16
+        }
+      }
+    },
+    {
+      "seed": 106,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 15
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 30,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 56,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 55,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 107,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 21
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 29,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 59,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 64,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 108,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 23,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 31,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 49,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 62,
+          "picked": 15,
+          "used": 15
+        }
+      }
+    },
+    {
+      "seed": 109,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 36,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 110,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 111,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 15
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 30,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 49,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 62,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 112,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 51,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 54,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 113,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 38,
+      "actionKinds": {
+        "pick": 24,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 380,
+      "metrics": {
+        "total": 30,
+        "turns": 38
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 67,
+          "picked": 6,
+          "used": 6
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 18,
+          "used": 18
+        }
+      }
+    },
+    {
+      "seed": 114,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 51,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 115,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 25,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 250,
+      "metrics": {
+        "total": 30,
+        "turns": 25
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 41,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 37,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 116,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 31,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 43,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 117,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 23,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 4
+      },
+      "adapterGameTimeSeconds": 230,
+      "metrics": {
+        "total": 30,
+        "turns": 23
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 41,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 31,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 118,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 19
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 29,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 64,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 59,
+          "picked": 13,
+          "used": 13
+        }
+      }
+    },
+    {
+      "seed": 119,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 22
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 27,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 64,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 59,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 120,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 37,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 121,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 18
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 30,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 59,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 55,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 122,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 31,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 55,
+          "picked": 13,
+          "used": 13
+        }
+      }
+    },
+    {
+      "seed": 123,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 47,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 124,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 30,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 58,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 125,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 25,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 5,
+          "used": 5
+        },
+        "example_item_b": {
+          "offered": 55,
+          "picked": 20,
+          "used": 20
+        }
+      }
+    },
+    {
+      "seed": 126,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 127,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 52,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 128,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 5
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 30,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 38,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 37,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 129,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 38,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 19
+      },
+      "adapterGameTimeSeconds": 380,
+      "metrics": {
+        "total": 31,
+        "turns": 38
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 58,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 59,
+          "picked": 7,
+          "used": 7
+        }
+      }
+    },
+    {
+      "seed": 130,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 57,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 48,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 131,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 31,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 37,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 38,
+          "picked": 5,
+          "used": 5
+        }
+      }
+    },
+    {
+      "seed": 132,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 26,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 260,
+      "metrics": {
+        "total": 31,
+        "turns": 26
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 41,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 133,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 35,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 350,
+      "metrics": {
+        "total": 30,
+        "turns": 35
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 55,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 134,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 39,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 45,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 135,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 136,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 47,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 137,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 50,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 138,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 17,
+        "skip": 23
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 23,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 62,
+          "picked": 6,
+          "used": 6
+        },
+        "example_item_b": {
+          "offered": 61,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 139,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 31,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 43,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 140,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 15
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 31,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 51,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 60,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 141,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 142,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 31,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 51,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 54,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 143,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 15
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 30,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 56,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 58,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 144,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 45,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 42,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 145,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 34,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 146,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 39,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 147,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 23,
+        "skip": 5
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 31,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 41,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 15,
+          "used": 15
+        }
+      }
+    },
+    {
+      "seed": 148,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 149,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 43,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 150,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 31,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 46,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 47,
+          "picked": 5,
+          "used": 5
+        }
+      }
+    },
+    {
+      "seed": 151,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 152,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 52,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 153,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 31,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 65,
+          "picked": 13,
+          "used": 13
+        }
+      }
+    },
+    {
+      "seed": 154,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 30,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 51,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 42,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 155,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 31,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 42,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 48,
+          "picked": 5,
+          "used": 5
+        }
+      }
+    },
+    {
+      "seed": 156,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 24,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 31,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 57,
+          "picked": 7,
+          "used": 7
+        },
+        "example_item_b": {
+          "offered": 66,
+          "picked": 17,
+          "used": 17
+        }
+      }
+    },
+    {
+      "seed": 157,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 19
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 31,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 71,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 52,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 158,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 17,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 46,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 56,
+          "picked": 4,
+          "used": 4
+        }
+      }
+    },
+    {
+      "seed": 159,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 25,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 250,
+      "metrics": {
+        "total": 30,
+        "turns": 25
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 42,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 36,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 160,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 22,
+      "actionKinds": {
+        "pick": 17,
+        "skip": 5
+      },
+      "adapterGameTimeSeconds": 220,
+      "metrics": {
+        "total": 31,
+        "turns": 22
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 34,
+          "picked": 14,
+          "used": 14
+        },
+        "example_item_b": {
+          "offered": 35,
+          "picked": 3,
+          "used": 3
+        }
+      }
+    },
+    {
+      "seed": 161,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 41,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 162,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 30,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 58,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 53,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 163,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 56,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 164,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 13
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 31,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 62,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 165,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 17,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 40,
+          "picked": 4,
+          "used": 4
+        }
+      }
+    },
+    {
+      "seed": 166,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 167,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 30,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 58,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 56,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 168,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 169,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 26,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 260,
+      "metrics": {
+        "total": 30,
+        "turns": 26
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 38,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 170,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 38,
+      "actionKinds": {
+        "pick": 22,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 380,
+      "metrics": {
+        "total": 30,
+        "turns": 38
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 8,
+          "used": 8
+        },
+        "example_item_b": {
+          "offered": 62,
+          "picked": 14,
+          "used": 14
+        }
+      }
+    },
+    {
+      "seed": 171,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 39,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 19
+      },
+      "adapterGameTimeSeconds": 390,
+      "metrics": {
+        "total": 31,
+        "turns": 39
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 63,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 57,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 172,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 48,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 173,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 31,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 38,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 174,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 31,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 39,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 51,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 175,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 43,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 47,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 176,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 30,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 52,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 62,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 177,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 34,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 340,
+      "metrics": {
+        "total": 30,
+        "turns": 34
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 52,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 178,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 31,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 9,
+          "used": 9
+        }
+      }
+    },
+    {
+      "seed": 179,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 28,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 280,
+      "metrics": {
+        "total": 30,
+        "turns": 28
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 48,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 39,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 180,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 49,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 53,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 181,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 31,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 10
+      },
+      "adapterGameTimeSeconds": 310,
+      "metrics": {
+        "total": 30,
+        "turns": 31
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 182,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 14
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 31,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 55,
+          "picked": 13,
+          "used": 13
+        },
+        "example_item_b": {
+          "offered": 44,
+          "picked": 5,
+          "used": 5
+        }
+      }
+    },
+    {
+      "seed": 183,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 22,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 3
+      },
+      "adapterGameTimeSeconds": 220,
+      "metrics": {
+        "total": 30,
+        "turns": 22
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 35,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 34,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 184,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 58,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 185,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 31,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 49,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 186,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 21,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 3
+      },
+      "adapterGameTimeSeconds": 210,
+      "metrics": {
+        "total": 30,
+        "turns": 21
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 33,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 33,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 187,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 27,
+      "actionKinds": {
+        "pick": 18,
+        "skip": 9
+      },
+      "adapterGameTimeSeconds": 270,
+      "metrics": {
+        "total": 30,
+        "turns": 27
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 47,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 37,
+          "picked": 6,
+          "used": 6
+        }
+      }
+    },
+    {
+      "seed": 188,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 24,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 4
+      },
+      "adapterGameTimeSeconds": 240,
+      "metrics": {
+        "total": 30,
+        "turns": 24
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 30,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 45,
+          "picked": 10,
+          "used": 10
+        }
+      }
+    },
+    {
+      "seed": 189,
+      "status": "loss",
+      "win": false,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "maxTurns reached",
+      "actions": 40,
+      "actionKinds": {
+        "pick": 20,
+        "skip": 20
+      },
+      "adapterGameTimeSeconds": 400,
+      "metrics": {
+        "total": 29,
+        "turns": 40
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 56,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 67,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 190,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 44,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 46,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 191,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 32,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 320,
+      "metrics": {
+        "total": 30,
+        "turns": 32
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 59,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 192,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 29,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 8
+      },
+      "adapterGameTimeSeconds": 290,
+      "metrics": {
+        "total": 30,
+        "turns": 29
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 49,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 41,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 193,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 30,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 11
+      },
+      "adapterGameTimeSeconds": 300,
+      "metrics": {
+        "total": 30,
+        "turns": 30
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 46,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 47,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 194,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 25,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 250,
+      "metrics": {
+        "total": 30,
+        "turns": 25
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 38,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 195,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 25,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 6
+      },
+      "adapterGameTimeSeconds": 250,
+      "metrics": {
+        "total": 31,
+        "turns": 25
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 36,
+          "picked": 12,
+          "used": 12
+        },
+        "example_item_b": {
+          "offered": 42,
+          "picked": 7,
+          "used": 7
+        }
+      }
+    },
+    {
+      "seed": 196,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 33,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 12
+      },
+      "adapterGameTimeSeconds": 330,
+      "metrics": {
+        "total": 30,
+        "turns": 33
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 52,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 197,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 36,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 15
+      },
+      "adapterGameTimeSeconds": 360,
+      "metrics": {
+        "total": 31,
+        "turns": 36
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 59,
+          "picked": 10,
+          "used": 10
+        },
+        "example_item_b": {
+          "offered": 52,
+          "picked": 11,
+          "used": 11
+        }
+      }
+    },
+    {
+      "seed": 198,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 26,
+      "actionKinds": {
+        "pick": 19,
+        "skip": 7
+      },
+      "adapterGameTimeSeconds": 260,
+      "metrics": {
+        "total": 30,
+        "turns": 26
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 40,
+          "picked": 11,
+          "used": 11
+        },
+        "example_item_b": {
+          "offered": 41,
+          "picked": 8,
+          "used": 8
+        }
+      }
+    },
+    {
+      "seed": 199,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 38,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 17
+      },
+      "adapterGameTimeSeconds": 380,
+      "metrics": {
+        "total": 30,
+        "turns": 38
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 50,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 67,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    },
+    {
+      "seed": 200,
+      "status": "win",
+      "win": true,
+      "reachedEnding": true,
+      "beganAtStart": true,
+      "reason": "goal reached",
+      "actions": 37,
+      "actionKinds": {
+        "pick": 21,
+        "skip": 16
+      },
+      "adapterGameTimeSeconds": 370,
+      "metrics": {
+        "total": 30,
+        "turns": 37
+      },
+      "content": {
+        "example_item_a": {
+          "offered": 53,
+          "picked": 9,
+          "used": 9
+        },
+        "example_item_b": {
+          "offered": 61,
+          "picked": 12,
+          "used": 12
+        }
+      }
+    }
+  ]
+}

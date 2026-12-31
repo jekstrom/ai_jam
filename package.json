@@ -21,7 +21,8 @@
     "schemas:check": "node scripts/schemas-export.ts --check",
     "bridge": "node tools/devbridge/cli.ts",
     "preview:serve": "node scripts/preview-serve.mjs",
-    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "qa:playtime": "node tools/qa/playtimeGate.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"
