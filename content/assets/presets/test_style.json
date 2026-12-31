@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "test_style",
+  "name": "Neutral Test Style Preset",
+  "description": "Generic neutral preset for pipeline verification and smoke testing. Contains no game-specific art direction.",
+  "palette": [
+    "#000000",
+    "#404040",
+    "#808080",
+    "#C0C0C0",
+    "#FFFFFF",
+    "#FF0000",
+    "#00FF00",
+    "#0000FF"
+  ],
+  "gridSize": 16,
+  "targetResolutions": {
+    "sprite": {
+      "width": 32,
+      "height": 32
+    },
+    "part": {
+      "width": 16,
+      "height": 16
+    },
+    "tile": {
+      "width": 16,
+      "height": 16
+    },
+    "icon": {
+      "width": 16,
+      "height": 16
+    },
+    "portrait": {
+      "width": 64,
+      "height": 64
+    },
+    "background": {
+      "width": 320,
+      "height": 180
+    }
+  },
+  "referenceImages": [],
+  "promptTemplate": "A clean flat {subject} centered in frame, crisp edges, simple geometric shading, on a solid pure magenta (#FF00FF) background.",
+  "requiredSlots": [
+    "subject"
+  ],
+  "negativeConstraints": [
+    "no animation frames",
+    "no sprite sheets",
+    "no text or labels",
+    "no watermarks",
+    "no background clutter"
+  ],
+  "backgroundMode": "chroma_magenta",
+  "chromaKeyHex": "#FF00FF",
+  "seedPolicy": {
+    "mode": "required"
+  },
+  "defaultOutline": {
+    "enabled": false,
+    "color": "#000000",
+    "thickness": 1
+  },
+  "defaultDither": "none"
+}

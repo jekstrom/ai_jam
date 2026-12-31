@@ -1,0 +1,301 @@
+import { readFileSync } from 'node:fs';
+import { extname } from 'node:path';
+import { ToolExecutionError } from '../core/types.ts';
+
+export interface ReferenceImageInput {
+  path: string;
+  mimeType: string;
+  base64: string;
+}
+
+export interface ImageGenerateRequest {
+  model: string;
+  prompt: string;
+  seed: number;
+  referenceImages: readonly ReferenceImageInput[];
+}
+
+export interface ImageGenerateResponse {
+  model: string;
+  mimeType: string;
+  bytes: Uint8Array;
+  textNote?: string;
+}
+
+export interface ImageGenerationProvider {
+  readonly providerName: string;
+  generate(req: ImageGenerateRequest): Promise<ImageGenerateResponse>;
+}
+
+export interface AudioGenerateRequest {
+  kind: 'sfx' | 'music';
+  prompt: string;
+  durationSeconds?: number;
+  promptInfluence?: number;
+  outputFormat: string;
+  baseUrl: string;
+  sfxEndpoint: string;
+  musicEndpoint: string;
+}
+
+export interface AudioGenerateResponse {
+  provider: string;
+  endpoint: string;
+  mimeType: string;
+  bytes: Uint8Array;
+}
+
+export interface AudioGenerationProvider {
+  readonly providerName: string;
+  generate(req: AudioGenerateRequest): Promise<AudioGenerateResponse>;
+}
+
+export type FetchLike = typeof fetch;
+
+let customImageProvider: ImageGenerationProvider | null = null;
+let customAudioProvider: AudioGenerationProvider | null = null;
+let customFetch: FetchLike | null = null;
+
+/** Test hooks to inject mock providers or fetch without hitting the network. */
+export function setImageProviderOverride(provider: ImageGenerationProvider | null): void {
+  customImageProvider = provider;
+}
+
+export function setAudioProviderOverride(provider: AudioGenerationProvider | null): void {
+  customAudioProvider = provider;
+}
+
+export function setAssetFetchOverride(fetchImpl: FetchLike | null): void {
+  customFetch = fetchImpl;
+}
+
+function getFetch(): FetchLike {
+  return customFetch ?? globalThis.fetch;
+}
+
+export function mimeTypeFromPath(filePath: string): string {
+  const ext = extname(filePath).toLowerCase();
+  if (ext === '.png') return 'image/png';
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
+  if (ext === '.webp') return 'image/webp';
+  return 'application/octet-stream';
+}
+
+export function loadReferenceImage(absPath: string, relPath: string): ReferenceImageInput {
+  const bytes = readFileSync(absPath);
+  return {
+    path: relPath,
+    mimeType: mimeTypeFromPath(absPath),
+    base64: bytes.toString('base64'),
+  };
+}
+
+export class GeminiImageProvider implements ImageGenerationProvider {
+  readonly providerName = 'gemini';
+  private readonly apiKey: string;
+  private readonly fetchImpl: FetchLike;
+
+  constructor(apiKey: string, fetchImpl?: FetchLike) {
+    this.apiKey = apiKey;
+    this.fetchImpl = fetchImpl ?? getFetch();
+  }
+
+  async generate(req: ImageGenerateRequest): Promise<ImageGenerateResponse> {
+    const modelName = req.model.replace(/^models\//, '');
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+
+    const parts: Array<Record<string, unknown>> = [];
+    for (const ref of req.referenceImages) {
+      parts.push({
+        inlineData: {
+          mimeType: ref.mimeType,
+          data: ref.base64,
+        },
+      });
+    }
+    parts.push({ text: req.prompt });
+
+    const body = {
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        responseModalities: ['IMAGE', 'TEXT'],
+        seed: req.seed,
+      },
+    };
+
+    const resp = await this.fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      throw new ToolExecutionError(
+        'IO_ERROR',
+        `Gemini image generation failed (HTTP ${resp.status}) for model "${modelName}"`,
+        {
+          details: {
+            status: resp.status,
+            model: modelName,
+            responseSnippet: errText.slice(0, 400),
+          },
+        },
+      );
+    }
+
+    const json = (await resp.json()) as {
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{
+            text?: string;
+            inlineData?: { mimeType?: string; data?: string };
+            inline_data?: { mime_type?: string; data?: string };
+          }>;
+        };
+      }>;
+    };
+
+    const responseParts = json.candidates?.[0]?.content?.parts ?? [];
+    let imageData: { mimeType: string; base64: string } | null = null;
+    const textNotes: string[] = [];
+
+    for (const part of responseParts) {
+      if (part.text) textNotes.push(part.text);
+      const inline = part.inlineData ?? (part.inline_data ? { mimeType: part.inline_data.mime_type, data: part.inline_data.data } : undefined);
+      if (!imageData && inline?.data) {
+        imageData = {
+          mimeType: inline.mimeType ?? 'image/png',
+          base64: inline.data,
+        };
+      }
+    }
+
+    if (!imageData) {
+      throw new ToolExecutionError(
+        'IO_ERROR',
+        `Gemini model "${modelName}" returned no image data in response`,
+        { details: { model: modelName, textNote: textNotes.join(' ').slice(0, 300) } },
+      );
+    }
+
+    return {
+      model: modelName,
+      mimeType: imageData.mimeType,
+      bytes: new Uint8Array(Buffer.from(imageData.base64, 'base64')),
+      ...(textNotes.length > 0 ? { textNote: textNotes.join(' ').trim() } : {}),
+    };
+  }
+}
+
+export async function discoverGeminiImageModels(
+  apiKey: string,
+  fetchImpl?: FetchLike,
+): Promise<string[]> {
+  const f = fetchImpl ?? getFetch();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`;
+  const resp = await f(url);
+  if (!resp.ok) {
+    throw new ToolExecutionError('IO_ERROR', `Failed to list Gemini models (HTTP ${resp.status})`);
+  }
+  const data = (await resp.json()) as {
+    models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+  };
+  return (data.models ?? [])
+    .filter(
+      (m) =>
+        typeof m.name === 'string' &&
+        /image|imagen/i.test(m.name) &&
+        (m.supportedGenerationMethods ?? []).includes('generateContent'),
+    )
+    .map((m) => (m.name as string).replace(/^models\//, ''));
+}
+
+export function getImageProvider(): ImageGenerationProvider {
+  if (customImageProvider) return customImageProvider;
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || apiKey.trim().length === 0) {
+    throw new ToolExecutionError(
+      'MISSING_KEY',
+      'GEMINI_API_KEY environment variable is not set. Set GEMINI_API_KEY to generate art via Gemini.',
+    );
+  }
+  return new GeminiImageProvider(apiKey.trim());
+}
+
+export class ElevenLabsAudioProvider implements AudioGenerationProvider {
+  readonly providerName = 'elevenlabs';
+  private readonly apiKey: string;
+  private readonly fetchImpl: FetchLike;
+
+  constructor(apiKey: string, fetchImpl?: FetchLike) {
+    this.apiKey = apiKey;
+    this.fetchImpl = fetchImpl ?? getFetch();
+  }
+
+  async generate(req: AudioGenerateRequest): Promise<AudioGenerateResponse> {
+    const endpoint = req.kind === 'sfx' ? req.sfxEndpoint : req.musicEndpoint;
+    const baseUrl = req.baseUrl.replace(/\/$/, '');
+    const qs = req.outputFormat ? `?output_format=${encodeURIComponent(req.outputFormat)}` : '';
+    const url = `${baseUrl}${endpoint}${qs}`;
+
+    const payload: Record<string, unknown> =
+      req.kind === 'sfx'
+        ? {
+            text: req.prompt,
+            ...(req.durationSeconds !== undefined ? { duration_seconds: req.durationSeconds } : {}),
+            ...(req.promptInfluence !== undefined ? { prompt_influence: req.promptInfluence } : {}),
+          }
+        : {
+            prompt: req.prompt,
+            ...(req.durationSeconds !== undefined
+              ? { music_length_ms: Math.round(req.durationSeconds * 1000) }
+              : {}),
+          };
+
+    const resp = await this.fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'xi-api-key': this.apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      throw new ToolExecutionError(
+        'IO_ERROR',
+        `ElevenLabs ${req.kind} generation failed (HTTP ${resp.status})`,
+        {
+          details: {
+            status: resp.status,
+            endpoint,
+            responseSnippet: errText.slice(0, 400),
+          },
+        },
+      );
+    }
+
+    const mimeType = resp.headers.get('content-type') ?? 'audio/mpeg';
+    const arrBuf = await resp.arrayBuffer();
+    return {
+      provider: this.providerName,
+      endpoint,
+      mimeType,
+      bytes: new Uint8Array(arrBuf),
+    };
+  }
+}
+
+export function getAudioProvider(): AudioGenerationProvider {
+  if (customAudioProvider) return customAudioProvider;
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey || apiKey.trim().length === 0) {
+    throw new ToolExecutionError(
+      'MISSING_KEY',
+      'ELEVENLABS_API_KEY environment variable is not set. Set ELEVENLABS_API_KEY to generate audio via ElevenLabs.',
+    );
+  }
+  return new ElevenLabsAudioProvider(apiKey.trim());
+}

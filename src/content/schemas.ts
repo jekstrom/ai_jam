@@ -18,6 +18,7 @@ import {
   PopulatedFloorSchema,
   RoomChunkSchema,
 } from '../level/schemas.ts';
+import { SpriteAtlasSchema, StylePresetSchema } from '../assets/schemas.ts';
 
 export const SchemaVersionSchema = z.literal(CURRENT_SCHEMA_VERSION);
 
@@ -125,6 +126,7 @@ export const ToolErrorCodeSchema = z.enum([
   'VALIDATION_FAILED',
   'IO_ERROR',
   'SCHEMA_DRIFT',
+  'MISSING_KEY',
   'INTERNAL_ERROR',
 ]);
 
@@ -151,4 +153,6 @@ export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'floor-spec': FloorSpecSchema,
   'generated-floor': GeneratedFloorSchema,
   'populated-floor': PopulatedFloorSchema,
+  'style-preset': StylePresetSchema,
+  'sprite-atlas': SpriteAtlasSchema,
 };

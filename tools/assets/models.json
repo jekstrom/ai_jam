@@ -1,0 +1,19 @@
+{
+  "_comment": "Model configuration for art & audio generation. Discovered via Gemini ListModels API (GEMINI_API_KEY). Never hardcode model IDs in source code.",
+  "image": {
+    "provider": "gemini",
+    "model": "gemini-3.1-flash-image",
+    "fallbackModels": [
+      "gemini-3-pro-image",
+      "gemini-2.5-flash-image",
+      "gemini-3.1-flash-lite-image"
+    ]
+  },
+  "audio": {
+    "provider": "elevenlabs",
+    "baseUrl": "https://api.elevenlabs.io",
+    "sfxEndpoint": "/v1/sound-generation",
+    "musicEndpoint": "/v1/music",
+    "defaultOutputFormat": "mp3_44100_128"
+  }
+}

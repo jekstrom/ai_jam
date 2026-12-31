@@ -1,5 +1,6 @@
 import { join, resolve } from 'node:path';
 import { registerBuiltinTools } from './builtinTools.ts';
+import { registerAssetTools } from '../assets/index.ts';
 import { ToolRegistry } from './registry.ts';
 // Tool packs (side-effect imports register themselves via registerToolPack).
 import '../qa/tools.ts';
@@ -50,6 +51,7 @@ export function createDefaultToolRegistry(options?: CreateRegistryOptions): Tool
   const registry = new ToolRegistry();
   registerBuiltinTools(registry);
   registerLevelTools(registry);
+  registerAssetTools(registry);
   for (const pack of packList()) {
     pack(registry);
   }

@@ -14,6 +14,7 @@
         "VALIDATION_FAILED",
         "IO_ERROR",
         "SCHEMA_DRIFT",
+        "MISSING_KEY",
         "INTERNAL_ERROR"
       ]
     },
