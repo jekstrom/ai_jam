@@ -8,6 +8,7 @@ import {
   type WeightedTable,
 } from './schemas.ts';
 import { renderEffectText } from './text.ts';
+import { validateLevels } from '../level/validate.ts';
 
 export type ValidationIssueCode =
   | 'SCHEMA_ERROR'
@@ -15,7 +16,14 @@ export type ValidationIssueCode =
   | 'DANGLING_REF'
   | 'UNREACHABLE_ENTRY'
   | 'MISSING_ASSET_REF'
-  | 'MISSING_TEXT_TEMPLATE';
+  | 'MISSING_TEXT_TEMPLATE'
+  | 'LEVEL_SCHEMA_ERROR'
+  | 'LEVEL_DUPLICATE_ID'
+  | 'UNMATCHABLE_CONNECTOR'
+  | 'UNUSED_ROOM'
+  | 'MISSING_TABLE_REF'
+  | 'MISSING_ROOM_REF'
+  | 'UNSATISFIABLE_SPEC';
 
 export type ValidationSeverity = 'error' | 'warning';
 
@@ -38,6 +46,10 @@ export interface ValidationInput {
   assetManifest?: RawContentSource;
   blockRegistry?: BlockRegistry;
   unreachableSeverity?: ValidationSeverity;
+  /** Optional level sources (content/levels/rooms, content/levels/specs). */
+  rooms?: ReadonlyArray<RawContentSource>;
+  floorSpecs?: ReadonlyArray<RawContentSource>;
+  unusedRoomSeverity?: ValidationSeverity;
 }
 
 export interface ValidationReport {
@@ -46,6 +58,8 @@ export interface ValidationReport {
     entriesChecked: number;
     tablesChecked: number;
     assetsChecked: number;
+    roomsChecked?: number;
+    floorSpecsChecked?: number;
     errorCount: number;
     warningCount: number;
   };
@@ -245,6 +259,21 @@ export function validateContent(input: ValidationInput): ValidationReport {
     }
   }
 
+  // 5. Level checks (rooms and floor specs), only when level sources are supplied.
+  let roomsChecked: number | undefined;
+  let floorSpecsChecked: number | undefined;
+  if (input.rooms || input.floorSpecs) {
+    const levelReport = validateLevels({
+      rooms: input.rooms ?? [],
+      specs: input.floorSpecs ?? [],
+      tableIds: new Set(parsedTables.map((t) => t.table.id as string)),
+      unusedRoomSeverity: input.unusedRoomSeverity,
+    });
+    issues.push(...levelReport.issues);
+    roomsChecked = levelReport.roomsChecked;
+    floorSpecsChecked = levelReport.specsChecked;
+  }
+
   const errorCount = issues.filter((i) => i.severity === 'error').length;
   const warningCount = issues.filter((i) => i.severity === 'warning').length;
 
@@ -254,6 +283,8 @@ export function validateContent(input: ValidationInput): ValidationReport {
       entriesChecked: input.entries.length,
       tablesChecked: input.tables.length,
       assetsChecked: parsedManifest ? parsedManifest.assets.length : 0,
+      ...(roomsChecked !== undefined ? { roomsChecked } : {}),
+      ...(floorSpecsChecked !== undefined ? { floorSpecsChecked } : {}),
       errorCount,
       warningCount,
     },

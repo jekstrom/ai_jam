@@ -12,6 +12,7 @@ import { ContentIdSchema, TableIdSchema, TagSchema } from '../../src/content/ids
 import { sampleWeightedTable } from '../../src/content/tables.ts';
 import { renderEffectText } from '../../src/content/text.ts';
 import { validateContent } from '../../src/content/validator.ts';
+import { loadLevelSources } from '../level/store.ts';
 import {
   deleteContentFile,
   formatCanonicalJson,
@@ -259,9 +260,10 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
   registry.register(
     defineTool({
       name: 'content.validate',
-      description: 'Validate all content entries, weighted tables, and asset manifest for schema compliance, unique IDs, references, reachability, asset refs, and text templates.',
+      description: 'Validate all content entries, weighted tables, asset manifest, and level rooms/floor specs (content/levels) for schema compliance, unique IDs, references, reachability, asset refs, and text templates.',
       inputSchema: z.strictObject({
         unreachableSeverity: z.enum(['error', 'warning']).default('error'),
+        unusedRoomSeverity: z.enum(['error', 'warning']).default('warning'),
       }),
       outputSchema: z.strictObject({
         valid: z.boolean(),
@@ -269,6 +271,8 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
           entriesChecked: z.number().int().min(0),
           tablesChecked: z.number().int().min(0),
           assetsChecked: z.number().int().min(0),
+          roomsChecked: z.number().int().min(0).optional(),
+          floorSpecsChecked: z.number().int().min(0).optional(),
           errorCount: z.number().int().min(0),
           warningCount: z.number().int().min(0),
         }),
@@ -281,6 +285,13 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
               'UNREACHABLE_ENTRY',
               'MISSING_ASSET_REF',
               'MISSING_TEXT_TEMPLATE',
+              'LEVEL_SCHEMA_ERROR',
+              'LEVEL_DUPLICATE_ID',
+              'UNMATCHABLE_CONNECTOR',
+              'UNUSED_ROOM',
+              'MISSING_TABLE_REF',
+              'MISSING_ROOM_REF',
+              'UNSATISFIABLE_SPEC',
             ]),
             severity: z.enum(['error', 'warning']),
             message: z.string(),
@@ -296,11 +307,15 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
       idempotencyNotes: 'Read-only validation pass over the content directory.',
       handler: async (input, ctx) => {
         const sources = await loadContentSources(ctx.contentDir);
+        const levels = loadLevelSources(ctx.contentDir);
         return validateContent({
           entries: sources.entries,
           tables: sources.tables,
           assetManifest: sources.assetManifest,
           unreachableSeverity: input.unreachableSeverity,
+          rooms: levels.rooms,
+          floorSpecs: levels.specs,
+          unusedRoomSeverity: input.unusedRoomSeverity,
         });
       },
     }),

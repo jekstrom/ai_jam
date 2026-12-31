@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path';
 import { registerBuiltinTools } from './builtinTools.ts';
 import { ToolRegistry } from './registry.ts';
 import type { ToolContext, ToolDefinition } from './types.ts';
+import { registerLevelTools } from '../level/levelTools.ts';
 
 export { ToolRegistry, zodToJsonSchema } from './registry.ts';
 export { defineTool, ToolExecutionError } from './types.ts';
@@ -37,6 +38,7 @@ export interface CreateRegistryOptions {
 export function createDefaultToolRegistry(options?: CreateRegistryOptions): ToolRegistry {
   const registry = new ToolRegistry();
   registerBuiltinTools(registry);
+  registerLevelTools(registry);
   for (const pack of registeredPacks) {
     pack(registry);
   }

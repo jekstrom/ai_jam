@@ -1,0 +1,315 @@
+{
+  "$id": "https://ai-jam.local/schemas/floor-spec.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "roomPoolTags": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48,
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "roomIds": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "excludeRoomIds": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "minRooms": {
+      "default": 4,
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 256
+    },
+    "maxRooms": {
+      "default": 8,
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 256
+    },
+    "minCriticalPath": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 256
+    },
+    "maxCriticalPath": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 256
+    },
+    "start": {
+      "type": "object",
+      "properties": {
+        "roomIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          }
+        }
+      },
+      "required": [
+        "roomIds",
+        "tags"
+      ],
+      "additionalProperties": false
+    },
+    "end": {
+      "type": "object",
+      "properties": {
+        "roomIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          }
+        }
+      },
+      "required": [
+        "roomIds",
+        "tags"
+      ],
+      "additionalProperties": false
+    },
+    "requiredRoomTags": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48,
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "branchChance": {
+      "default": 0.5,
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "maxBranchLength": {
+      "default": 3,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    },
+    "allowLoops": {
+      "default": true,
+      "type": "boolean"
+    },
+    "maxAttempts": {
+      "default": 60,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "placement": {
+      "type": "object",
+      "properties": {
+        "budget": {
+          "default": 0,
+          "type": "number",
+          "minimum": 0
+        },
+        "rules": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "markerKinds": {
+                "default": [
+                  "spawn"
+                ],
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "spawn",
+                    "loot",
+                    "player_start",
+                    "exit",
+                    "marker"
+                  ]
+                }
+              },
+              "tableId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "markerTags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "pattern": "^[a-z][a-z0-9_-]*$"
+                }
+              },
+              "roomTags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "pattern": "^[a-z][a-z0-9_-]*$"
+                }
+              },
+              "excludeRoomTags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "pattern": "^[a-z][a-z0-9_-]*$"
+                }
+              },
+              "requireEntryTags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "pattern": "^[a-z][a-z0-9_-]*$"
+                }
+              },
+              "excludeEntryTags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "pattern": "^[a-z][a-z0-9_-]*$"
+                }
+              },
+              "minDistance": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 256
+              },
+              "maxPerMarker": {
+                "default": 1,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "budgetShare": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "tier": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "markerKinds",
+              "markerTags",
+              "roomTags",
+              "excludeRoomTags",
+              "requireEntryTags",
+              "excludeEntryTags",
+              "minDistance",
+              "maxPerMarker"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "budget",
+        "rules"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "roomPoolTags",
+    "roomIds",
+    "excludeRoomIds",
+    "minRooms",
+    "maxRooms",
+    "start",
+    "end",
+    "requiredRoomTags",
+    "branchChance",
+    "maxBranchLength",
+    "allowLoops",
+    "maxAttempts"
+  ],
+  "additionalProperties": false
+}

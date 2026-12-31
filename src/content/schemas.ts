@@ -12,6 +12,12 @@ import {
   TagSchema,
 } from './ids.ts';
 import { CURRENT_SCHEMA_VERSION } from './migrations.ts';
+import {
+  FloorSpecSchema,
+  GeneratedFloorSchema,
+  PopulatedFloorSchema,
+  RoomChunkSchema,
+} from '../level/schemas.ts';
 
 export const SchemaVersionSchema = z.literal(CURRENT_SCHEMA_VERSION);
 
@@ -141,4 +147,8 @@ export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'content-bundle': ContentBundleSchema,
   provenance: ProvenanceEntrySchema,
   'tool-error': ToolErrorSchema,
+  'room-chunk': RoomChunkSchema,
+  'floor-spec': FloorSpecSchema,
+  'generated-floor': GeneratedFloorSchema,
+  'populated-floor': PopulatedFloorSchema,
 };

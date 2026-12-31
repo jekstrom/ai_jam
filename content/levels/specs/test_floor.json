@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "test_floor",
+  "roomPoolTags": [
+    "test"
+  ],
+  "roomIds": [],
+  "excludeRoomIds": [],
+  "minRooms": 5,
+  "maxRooms": 10,
+  "minCriticalPath": 3,
+  "maxCriticalPath": 6,
+  "start": {
+    "roomIds": [],
+    "tags": [
+      "start"
+    ]
+  },
+  "end": {
+    "roomIds": [],
+    "tags": [
+      "end"
+    ]
+  },
+  "requiredRoomTags": [],
+  "branchChance": 0.6,
+  "maxBranchLength": 3,
+  "allowLoops": true,
+  "maxAttempts": 60,
+  "placement": {
+    "budget": 8,
+    "rules": [
+      {
+        "id": "spawns",
+        "markerKinds": [
+          "spawn"
+        ],
+        "markerTags": [],
+        "roomTags": [],
+        "excludeRoomTags": [],
+        "requireEntryTags": [],
+        "excludeEntryTags": [],
+        "minDistance": 0,
+        "maxPerMarker": 1
+      },
+      {
+        "id": "loot",
+        "markerKinds": [
+          "loot"
+        ],
+        "markerTags": [],
+        "roomTags": [],
+        "excludeRoomTags": [],
+        "requireEntryTags": [],
+        "excludeEntryTags": [],
+        "minDistance": 0,
+        "maxPerMarker": 1,
+        "budgetShare": 0.5
+      }
+    ]
+  }
+}

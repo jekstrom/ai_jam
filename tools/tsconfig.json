@@ -21,7 +21,8 @@
   "include": [
     "./**/*.ts",
     "../src/content/**/*.ts",
-    "../src/engine/rng.ts"
+    "../src/engine/rng.ts",
+    "../src/level/**/*.ts"
   ],
   "exclude": [
     "./llm/**"

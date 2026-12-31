@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "test_room_cross",
+  "width": 6,
+  "height": 5,
+  "layers": [
+    {
+      "name": "collision",
+      "kind": "intgrid",
+      "width": 6,
+      "height": 5,
+      "gridSize": 8,
+      "data": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "n",
+      "direction": "north",
+      "offset": 3,
+      "tags": []
+    },
+    {
+      "id": "e",
+      "direction": "east",
+      "offset": 2,
+      "tags": []
+    },
+    {
+      "id": "s",
+      "direction": "south",
+      "offset": 3,
+      "tags": []
+    },
+    {
+      "id": "w",
+      "direction": "west",
+      "offset": 2,
+      "tags": []
+    }
+  ],
+  "markers": [
+    {
+      "id": "m0",
+      "kind": "spawn",
+      "x": 2,
+      "y": 2,
+      "tableId": "example_table_a",
+      "tags": [],
+      "count": 1
+    },
+    {
+      "id": "m1",
+      "kind": "loot",
+      "x": 4,
+      "y": 3,
+      "tableId": "example_table_a",
+      "tags": [],
+      "count": 1
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t0",
+      "kind": "zone",
+      "x": 2,
+      "y": 1,
+      "width": 2,
+      "height": 1,
+      "tags": []
+    }
+  ],
+  "tags": [
+    "test"
+  ],
+  "difficulty": 0,
+  "weight": 1
+}

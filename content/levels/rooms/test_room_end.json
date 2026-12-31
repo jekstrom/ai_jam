@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "test_room_end",
+  "width": 6,
+  "height": 5,
+  "layers": [
+    {
+      "name": "collision",
+      "kind": "intgrid",
+      "width": 6,
+      "height": 5,
+      "gridSize": 8,
+      "data": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "w",
+      "direction": "west",
+      "offset": 2,
+      "tags": []
+    },
+    {
+      "id": "n",
+      "direction": "north",
+      "offset": 3,
+      "tags": []
+    },
+    {
+      "id": "s",
+      "direction": "south",
+      "offset": 3,
+      "tags": []
+    }
+  ],
+  "markers": [
+    {
+      "id": "m0",
+      "kind": "exit",
+      "x": 3,
+      "y": 2,
+      "tags": [],
+      "count": 1
+    },
+    {
+      "id": "m1",
+      "kind": "loot",
+      "x": 2,
+      "y": 3,
+      "tableId": "example_table_a",
+      "tags": [],
+      "count": 1
+    }
+  ],
+  "triggers": [],
+  "tags": [
+    "test",
+    "end"
+  ],
+  "difficulty": 0,
+  "weight": 1
+}

@@ -1,0 +1,228 @@
+{
+  "jsonVersion": "1.5.3",
+  "defaultGridSize": 8,
+  "levels": [
+    {
+      "identifier": "Ldtk_Room_A",
+      "pxWid": 48,
+      "pxHei": 40,
+      "fieldInstances": [
+        {
+          "__identifier": "tags",
+          "__value": [
+            "test",
+            "ldtk"
+          ]
+        }
+      ],
+      "layerInstances": [
+        {
+          "__identifier": "Entities",
+          "__type": "Entities",
+          "__cWid": 6,
+          "__cHei": 5,
+          "__gridSize": 8,
+          "entityInstances": [
+            {
+              "__identifier": "Connector",
+              "px": [
+                40,
+                16
+              ],
+              "width": 8,
+              "height": 8,
+              "fieldInstances": [
+                {
+                  "__identifier": "direction",
+                  "__value": "East"
+                }
+              ]
+            },
+            {
+              "__identifier": "Connector",
+              "px": [
+                24,
+                32
+              ],
+              "width": 8,
+              "height": 8,
+              "fieldInstances": [
+                {
+                  "__identifier": "direction",
+                  "__value": "South"
+                }
+              ]
+            },
+            {
+              "__identifier": "Spawn",
+              "px": [
+                16,
+                16
+              ],
+              "width": 8,
+              "height": 8,
+              "fieldInstances": [
+                {
+                  "__identifier": "table",
+                  "__value": "example_table_a"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__identifier": "Collision",
+          "__type": "IntGrid",
+          "__cWid": 6,
+          "__cHei": 5,
+          "__gridSize": 8,
+          "intGridCsv": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "Ldtk_Room_B",
+      "pxWid": 48,
+      "pxHei": 40,
+      "fieldInstances": [
+        {
+          "__identifier": "tags",
+          "__value": [
+            "test",
+            "ldtk"
+          ]
+        },
+        {
+          "__identifier": "difficulty",
+          "__value": 1
+        }
+      ],
+      "layerInstances": [
+        {
+          "__identifier": "Entities",
+          "__type": "Entities",
+          "__cWid": 6,
+          "__cHei": 5,
+          "__gridSize": 8,
+          "entityInstances": [
+            {
+              "__identifier": "Connector",
+              "px": [
+                0,
+                16
+              ],
+              "width": 8,
+              "height": 8,
+              "fieldInstances": [
+                {
+                  "__identifier": "direction",
+                  "__value": "West"
+                }
+              ]
+            },
+            {
+              "__identifier": "Loot",
+              "px": [
+                32,
+                24
+              ],
+              "width": 8,
+              "height": 8,
+              "fieldInstances": [
+                {
+                  "__identifier": "table",
+                  "__value": "example_table_a"
+                }
+              ]
+            },
+            {
+              "__identifier": "Trigger",
+              "px": [
+                16,
+                8
+              ],
+              "width": 16,
+              "height": 8,
+              "fieldInstances": [
+                {
+                  "__identifier": "kind",
+                  "__value": "zone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "__identifier": "Collision",
+          "__type": "IntGrid",
+          "__cWid": 6,
+          "__cHei": 5,
+          "__gridSize": 8,
+          "intGridCsv": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}
