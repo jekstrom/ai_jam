@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+// Side-effect import: registers the dev-loop (dev bridge) tool pack.
+import '../devbridge/toolPack.ts';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
   CallToolRequestSchema,

@@ -13,7 +13,7 @@
  * Options: --url <dev server origin> (default http://localhost:5173 or $DEVLOOP_URL)
  */
 import { DevBridgeClient, BridgeCallError } from './client.ts';
-import { describeOperations } from './operations.ts';
+import { describeOperations } from '../../src/devloop/operations.ts';
 import { toToolError } from '../../src/devloop/errors.ts';
 
 const argv = process.argv.slice(2);

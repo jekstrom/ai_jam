@@ -8,7 +8,7 @@
 import WebSocket from 'ws';
 import { BRIDGE_PATH } from '../../src/devloop/protocol.ts';
 import { DevloopError, type ToolError } from '../../src/devloop/errors.ts';
-import { DEVLOOP_OPERATIONS, findOperation, type DevloopOperationName } from './operations.ts';
+import { DEVLOOP_OPERATIONS, findOperation, type DevloopOperationName } from '../../src/devloop/operations.ts';
 import type { z } from 'zod';
 
 type OpByName<N extends DevloopOperationName> = Extract<(typeof DEVLOOP_OPERATIONS)[number], { name: N }>;

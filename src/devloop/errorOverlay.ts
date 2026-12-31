@@ -7,7 +7,7 @@ export function showJumpError(error: { code: string; message: string; details?: 
   el.id = id;
   el.setAttribute('role', 'alert');
   el.style.cssText = [
-    'position:fixed', 'left:50%', 'top:12px', 'transform:translateX(-50%)', 'z-index:9999',
+    'position:fixed', 'left:12px', 'bottom:44px', 'z-index:9999',
     'max-width:min(640px,90vw)', 'background:#4a1020', 'color:#ffd6de', 'border:2px solid #ff5c7a',
     'border-radius:6px', 'padding:10px 14px', 'font:14px/1.4 system-ui,sans-serif', 'white-space:pre-wrap',
   ].join(';');

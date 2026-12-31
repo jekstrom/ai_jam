@@ -6,7 +6,7 @@ import { BRIDGE_PATH, BRIDGE_PROTOCOL, type GameCall } from '../devloop/protocol
 import { DevloopError, toToolError } from '../devloop/errors.ts';
 import { getLogBuffer, installLogCapture } from '../devloop/logs.ts';
 import type { Runtime } from '../devloop/runtime.ts';
-import { findOperation } from '../../tools/devbridge/operations.ts';
+import { findOperation } from '../devloop/operations.ts';
 
 type Handler = (input: unknown) => unknown | Promise<unknown>;
 

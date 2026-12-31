@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+// Side-effect import: registers the dev-loop (dev bridge) tool pack.
+import './devbridge/toolPack.ts';
 import { createDefaultToolContext, createDefaultToolRegistry } from './core/index.ts';
 
 function parseArgs(argv: string[]): {

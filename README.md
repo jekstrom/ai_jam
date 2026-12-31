@@ -38,6 +38,9 @@ npm run dev        # http://localhost:5173
 | `npm run evidence -- "what changed"` | Screenshot into `evidence/YYYY-MM-DD/` and append to `docs/DEVLOG.md` |
 | `npm run llm -- --role heavy --prompt "..."` | Send a heavy-job prompt to Gemini |
 | `npm run llm -- --list-models` | List Gemini model IDs that support generateContent |
+| `npm run bridge -- list` / `call <op> [json]` | Dev bridge CLI: drive the running dev game (see `docs/DEVLOOP.md`) |
+| `npm run preview:serve` | Build and serve the release build on all interfaces (phone/tailnet preview) |
+| `npm run test:e2e` | Dev-loop end-to-end test (dev server + headless Chrome; not in CI) |
 
 ## Connecting an AI Agent via MCP
 
@@ -116,6 +119,7 @@ npm run tool -- table.sample --input '{"tableId":"example_table_a","seed":42,"bu
 - `tools/cli.ts` & `tools/mcp/server.ts` headless CLI and stdio MCP server sharing the registry
 - `tools/llm/` model routing CLI and `models.json`
 - `scripts/` packaging, ZIP validation, trailer, evidence, content/schema CI checks
+- `src/devloop/`, `src/tuning/`, `src/systems/`, `tools/devbridge/` dev loop: hot reload, tunables, debug jumps, dev bridge (`docs/DEVLOOP.md`)
 - `docs/` jam rules, formal tooling contract (`TOOLING.md`), trailer notes, devlog, AI disclosure log
 
 ## Model keys

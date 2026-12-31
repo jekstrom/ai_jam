@@ -18,7 +18,7 @@ import { BRIDGE_PATH, BRIDGE_PROTOCOL, ClientRequestSchema, GameMessageSchema } 
 import { DevloopError, toToolError, type ToolError } from '../../src/devloop/errors.ts';
 import { TunablesRegistry, serializeTunablesFile, type TunableValue } from '../../src/tuning/registry.ts';
 import { TUNABLE_DEFS } from '../../src/tuning/defs.ts';
-import { describeOperations, findOperation } from './operations.ts';
+import { describeOperations, findOperation } from '../../src/devloop/operations.ts';
 
 export const TUNABLES_PATH = '/__devloop/tunables';
 export const OPS_PATH = '/__devloop/ops';

@@ -11,6 +11,10 @@ export function mountTuningPanel(runtime: Runtime): () => void {
   const reg = runtime.tunables;
   const gui = new GUI({ title: 'Tunables (dev)' });
   gui.domElement.style.zIndex = '1000';
+  // Left side, under the HUD stats, so it never covers the HUD buttons on the right.
+  gui.domElement.style.top = '48px';
+  gui.domElement.style.right = 'auto';
+  gui.domElement.style.left = '8px';
   const proxy: Record<string, unknown> = { ...reg.all() };
   const controllers: { key: string; updateDisplay(): unknown }[] = [];
 

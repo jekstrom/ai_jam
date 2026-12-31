@@ -6,7 +6,7 @@ import { TUNABLE_DEFS } from '../src/tuning/defs.ts';
 import { parseJumpRequest, parseJumpSearch } from '../src/devloop/jumps.ts';
 import { stateForJump } from '../src/devloop/jumpState.ts';
 import { LogBuffer } from '../src/devloop/logs.ts';
-import { DEVLOOP_OPERATIONS, describeOperations, findOperation } from '../tools/devbridge/operations.ts';
+import { DEVLOOP_OPERATIONS, describeOperations, findOperation } from '../src/devloop/operations.ts';
 import { buildTunablesFile, safeOutputPath } from '../tools/devbridge/vitePlugin.ts';
 import { DevloopError } from '../src/devloop/errors.ts';
 

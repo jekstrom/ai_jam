@@ -9,8 +9,8 @@
  * docs/DEVLOOP.md "Registering with the tool registry".
  */
 import { z } from 'zod';
-import { ToolErrorSchema } from '../../src/devloop/errors.ts';
-import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from '../../src/devloop/jumps.ts';
+import { ToolErrorSchema } from './errors.ts';
+import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from './jumps.ts';
 
 export type OperationTarget = 'game' | 'server';
 
