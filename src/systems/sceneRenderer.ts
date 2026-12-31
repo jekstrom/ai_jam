@@ -11,6 +11,8 @@ export interface RenderTuning {
   saturation: number;
   lightness: number;
   background: string;
+  scaleX?: number;
+  scaleY?: number;
 }
 
 export interface SceneRenderer extends HotSwappable {
@@ -35,8 +37,16 @@ export const renderer: SceneRenderer = {
       ctx.lineWidth = 2;
       ctx.strokeRect(1, 1, CANVAS_W - 2, CANVAS_H - 2);
     }
+    const sx = t.scaleX ?? 1;
+    const sy = t.scaleY ?? 1;
+    const cx = s.x + t.squareSize * 0.5;
+    const cy = s.y + t.squareSize * 0.5;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sx, sy);
     ctx.fillStyle = `hsl(${s.hue} ${t.saturation}% ${t.lightness}%)`;
-    ctx.fillRect(s.x, s.y, t.squareSize, t.squareSize);
+    ctx.fillRect(-t.squareSize * 0.5, -t.squareSize * 0.5, t.squareSize, t.squareSize);
+    ctx.restore();
   },
 };
 
