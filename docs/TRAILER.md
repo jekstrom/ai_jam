@@ -34,3 +34,13 @@ npm run trailer -- check --gameplay gameplay1.mp4 gameplay2.mp4 --other intro.mp
 ```
 
 `check` sums the clips, and passes only if the total is at least 60 s and the `--gameplay` clips total at least 30 s. It measures length only; a person still has to confirm the gameplay clips are unedited and that the trailer has no links or QR codes.
+
+## Decision (2026-12-31)
+
+The trailer uses in-game footage only. No AI-generated video (Kling or similar).
+
+- Capture: the dev canvas recorder (F9) with clean-shot mode (H).
+- Edit: scripted `ffmpeg` (cuts, title cards, crossfades, music), so the trailer can be rebuilt from new captures.
+- Music/SFX: from the Sound Designer or ElevenLabs, with rights cleared and listed in docs/AI_LOG.md.
+- Plan one continuous take of 30+ s unedited gameplay; total length 60+ s. Verify with `npm run trailer`.
+- TODO: route game audio (WebAudio) into the recording stream.
