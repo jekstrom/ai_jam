@@ -216,11 +216,13 @@ describe('follow-up tooling fixes', () => {
         mkdirSync(join(dir, '.staging'), { recursive: true });
         writeFileSync(join(dir, '.staging', 'tone.wav'), sineWav(dur));
         const r = await registry.invoke('audio.inspect', { path: '.staging/tone.wav' }, ctxFor(dir));
-        if (!r.ok) return false;
-        const d = r.data as { durationSeconds: number; format: string; loudness: { integratedLufs: number | null } | null };
         const list = await registry.invoke('audio.list', { includeStaged: true, stagingDir: '.staging' }, ctxFor(dir));
-        if (!hasFfprobe) return d.durationSeconds === null && list.ok && (list.data as { stagedFiles: string[] }).stagedFiles.includes('.staging/tone.wav');
-        return Math.abs((d.durationSeconds ?? -1) - dur) < 0.1 && (d.format ?? '').includes('wav') && d.loudness !== null && list.ok && (list.data as { stagedFiles: string[] }).stagedFiles.includes('.staging/tone.wav');
+        const staged = list.ok && (list.data as { stagedFiles: string[] }).stagedFiles.includes('.staging/tone.wav');
+        // CI runners may not have ffprobe; then inspection reports a structured IO_ERROR.
+        if (!hasFfprobe) return !r.ok && r.error.code === 'IO_ERROR' && staged;
+        if (!r.ok) return false;
+        const d = r.data as { durationSeconds: number | null; format: string | null; loudness: { integratedLufs: number | null } | null };
+        return Math.abs((d.durationSeconds ?? -1) - dur) < 0.1 && (d.format ?? '').includes('wav') && d.loudness !== null && staged;
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
