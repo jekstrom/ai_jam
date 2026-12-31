@@ -54,3 +54,28 @@ jobs:
           path: dist-zip/*.zip
           if-no-files-found: error
           overwrite: true
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright-core install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+        env:
+          CHROME_PATH: playwright
+
+      - name: Check the suite restored tracked files
+        run: git diff --exit-code

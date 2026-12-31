@@ -15,7 +15,7 @@ All of this is **dev-only** unless noted. The tuning panel, dev bridge client, c
 | `npm run tool -- <op> [--input '<json>']` | Same operations through the shared tool registry (see below). |
 | `npm run mcp` | MCP server exposing the same registry. |
 | `npm run preview:serve [-- --port 4173] [--no-build] [--dev]` | Builds and serves the release build on all interfaces for phone testing. `--dev` serves the dev server instead. |
-| `npm run test:e2e` | Starts the dev server and headless Chrome and exercises the bridge. Not part of `npm test`; not run in CI. |
+| `npm run test:e2e` | Starts the dev server and headless Chrome and exercises the bridge. Not part of `npm test`; runs in a separate CI job (`e2e`). |
 
 ## 1. State-preserving hot reload
 
@@ -46,7 +46,7 @@ Limits:
 - **Registry:** `src/tuning/registry.ts`. `get`, `set`, `setMany` (atomic: if any value is invalid nothing changes), `reset`, `resetAll`, `onChange`, `describe` (includes JSON Schema per tunable), `loadFile`.
 - **Data file:** `data/tunables.json` (`{ "version": 1, "values": { ... } }`). Loaded at startup; unknown keys and invalid values produce warnings and are ignored.
 - **Panel:** lil-gui, dev only, top left under the stats. `?tune=0` hides it. "Save to data/tunables.json" posts to the dev server.
-- **Write-back:** `POST /__devloop/tunables` with `{ "values": { ... } }`, or the `tunables.write` operation. The dev server validates against the declarations and writes atomically (temp file + rename, sorted keys). Invalid input returns HTTP 400 with a structured error and leaves the file untouched.
+- **Write-back:** `POST /__devloop/tunables` with `{ "values": { ... } }`, or the `tunables.write` operation. The dev server validates against the declarations and writes atomically (temp file + rename, sorted keys). Invalid input returns HTTP 400 with a structured error and leaves the file untouched. Writing or editing `data/tunables.json` updates the running game in place without reloading it. Explicit values passed to `tunables.write` are applied to the running game before the call returns. Manual edits apply the entries whose file values changed.
 
 ## 3. Debug jumps
 
@@ -144,4 +144,4 @@ The release preview has no tuning panel, bridge or capture. Use `--dev` to test 
 ## 6. Tests
 
 - `npm test`: unit tests, including `tests/devloop.test.ts` (hot slots, swap rules, tunables, jumps, logs, operation schemas, path safety). Offline.
-- `npm run test:e2e`: `e2e/devloop.e2e.test.ts`. Starts the dev server on port 5197 and headless Chrome, then checks every bridge operation, URL jumps and the error overlay, in-place system swaps, and state kept across a full reload. It restores `data/tunables.json` and edited source files afterwards.
+- `npm run test:e2e`: `e2e/devloop.e2e.test.ts`. Starts an in-process dev server on an OS-assigned port and headless Chrome (or Playwright Chromium with `CHROME_PATH=playwright`), then checks every bridge operation, URL jumps and the error overlay, in-place system swaps, and state kept across a full reload. It restores `data/tunables.json` and edited source files afterwards.

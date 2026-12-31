@@ -7,7 +7,7 @@
  * - POST /__devloop/tunables: validates and atomically writes data/tunables.json.
  * - GET  /__devloop/ops: JSON list of operations with schemas.
  */
-import { mkdirSync, renameSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync, existsSync, readFileSync, watch } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -23,6 +23,9 @@ import { describeOperations, findOperation } from '../../src/devloop/operations.
 export const TUNABLES_PATH = '/__devloop/tunables';
 export const OPS_PATH = '/__devloop/ops';
 export const TUNABLES_FILE = 'data/tunables.json';
+
+// Content last written by the dev server, to distinguish write-backs from manual edits.
+const devWrites = new Map<string, string>();
 
 interface GameConn {
   id: string;
@@ -108,8 +111,60 @@ export function devloopPlugin(): Plugin {
   return {
     name: 'aijam-devloop',
     apply: 'serve',
+    hotUpdate({ file, server }) {
+      const abs = resolve(server.config.root, TUNABLES_FILE);
+      if (resolve(file) !== abs) return;
+      let data = { file: '', dev: false };
+      try {
+        const text = readFileSync(abs, 'utf8');
+        data = { file: JSON.stringify(JSON.parse(text)), dev: devWrites.get(abs) === text };
+      } catch {
+        // The client reports invalid files; keep the running values.
+      }
+      // Atomic rename produces both an unlink and an add event. Keep the marker
+      // until different content appears, so the second event is also recognized.
+      if (!data.dev) devWrites.delete(abs);
+      server.ws.send({ type: 'custom', event: 'ai-jam:tunables-written', data });
+      // The client boundary in src/tuning/index.ts applies the change in place.
+    },
     configureServer(server: ViteDevServer) {
       const root = server.config.root;
+      // Atomic renames can leave Vite's watcher attached to the replaced inode,
+      // missing later manual edits. Watching the directory survives replacement.
+      const tunablesAbs = resolve(root, TUNABLES_FILE);
+      let observed = existsSync(tunablesAbs) ? readFileSync(tunablesAbs, 'utf8') : '';
+      let directoryTimer: NodeJS.Timeout | undefined;
+      const checkTunables = () => {
+        directoryTimer = undefined;
+        let text: string;
+        try {
+          text = readFileSync(tunablesAbs, 'utf8');
+        } catch {
+          return;
+        }
+        if (text === observed) return;
+        observed = text;
+        server.watcher.emit('change', tunablesAbs);
+      };
+      server.watcher.on('change', (file) => {
+        if (resolve(file) !== tunablesAbs) return;
+        try {
+          observed = readFileSync(tunablesAbs, 'utf8');
+        } catch {
+          // Deletion is handled by Vite.
+        }
+      });
+      if (existsSync(dirname(tunablesAbs))) {
+        const directoryWatcher = watch(dirname(tunablesAbs), (_event, name) => {
+          if (name !== null && name.toString() !== 'tunables.json') return;
+          if (directoryTimer) clearTimeout(directoryTimer);
+          directoryTimer = setTimeout(checkTunables, 30);
+        });
+        server.httpServer?.once('close', () => {
+          if (directoryTimer) clearTimeout(directoryTimer);
+          directoryWatcher.close();
+        });
+      }
       const games: GameConn[] = [];
       const clients = new Set<WebSocket>();
       const pending = new Map<string, Pending>();
@@ -149,6 +204,22 @@ export function devloopPlugin(): Plugin {
           atomicWrite(abs, text);
         } catch (err) {
           throw new DevloopError('WRITE_FAILED', `Could not write ${TUNABLES_FILE}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+        devWrites.set(abs, text);
+        // Notify immediately instead of waiting for the (sometimes delayed)
+        // filesystem event from an atomic rename.
+        server.ws.send({
+          type: 'custom',
+          event: 'ai-jam:tunables-written',
+          data: { file: JSON.stringify(JSON.parse(text)), dev: true },
+        });
+        const graph = server.environments.client.moduleGraph;
+        graph.onFileChange(abs);
+        for (const mod of graph.getModulesByFile(abs) ?? []) {
+          await server.environments.client.reloadModule(mod);
+        }
+        if (values !== undefined && activeGame()) {
+          await callGame('tunables.set', { values });
         }
         server.config.logger.info(`[devloop] wrote ${TUNABLES_FILE}`);
         return { path: TUNABLES_FILE, written, bytes: Buffer.byteLength(text) };

@@ -3,7 +3,8 @@
  * headless Chrome and drives it through the dev bridge Node client.
  * Run with: npm run test:e2e   (not part of npm test; uses the network)
  */
-import { spawn, type ChildProcess } from 'node:child_process';
+import type { AddressInfo } from 'node:net';
+import { createServer, type ViteDevServer } from 'vite';
 import { existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -11,11 +12,10 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import { DevBridgeClient, BridgeCallError } from '../tools/devbridge/client.ts';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
-const port = 5197;
-const base = `http://localhost:${port}`;
+let base = '';
 const tunablesPath = join(root, 'data', 'tunables.json');
 
-let server: ChildProcess;
+let server: ViteDevServer | undefined;
 let browser: Browser;
 let page: Page;
 let bridge: DevBridgeClient;
@@ -23,6 +23,8 @@ let originalTunables = '';
 const pageErrors: string[] = [];
 
 function findChrome(): string | undefined {
+  // CI uses the Chromium installed by Playwright.
+  if (process.env.CHROME_PATH === 'playwright') return undefined;
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
   for (const p of ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']) {
     if (existsSync(p)) return p;
@@ -30,31 +32,82 @@ function findChrome(): string | undefined {
   return undefined;
 }
 
-async function waitFor(url: string): Promise<void> {
-  for (let i = 0; i < 120; i++) {
-    try { const r = await fetch(url); if (r.ok) return; } catch { /* not up */ }
-    await new Promise((r) => setTimeout(r, 250));
+async function documentId(): Promise<string> {
+  return page.evaluate(() => (window as unknown as { __e2eDoc?: string }).__e2eDoc ?? '');
+}
+
+// Wait until the current document has booted and is the only game connected to the bridge.
+async function waitForCurrentPage(): Promise<void> {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    try {
+      const ready = await page.evaluate(() => Boolean((window as unknown as { __devloop?: unknown }).__devloop));
+      if (ready) {
+        const status = await bridge.call('bridge.status');
+        if (status.games.length === 1 && status.games[0].page === page.url()) {
+          const snap = await bridge.call('state.snapshot');
+          if (snap.page.url === page.url()) return;
+        }
+      }
+    } catch {
+      // The document may be navigating; try again.
+    }
+    await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error('dev server did not start');
+  throw new Error('Current game page did not connect to the dev bridge: ' + page.url());
+}
+
+async function waitForNewDocument(previous: string): Promise<string> {
+  let current = previous;
+  await expect.poll(async () => {
+    try {
+      current = await documentId();
+      return current !== '' && current !== previous;
+    } catch {
+      return false;
+    }
+  }, { timeout: 15000, interval: 100 }).toBe(true);
+  await waitForCurrentPage();
+  return current;
 }
 
 beforeAll(async () => {
   originalTunables = readFileSync(tunablesPath, 'utf8');
-  server = spawn('npx', ['vite', '--port', String(port), '--strictPort'], { cwd: root, stdio: 'ignore' });
-  await waitFor(base + '/');
+  // In-process server on an OS-assigned port. Closing it really stops it, and
+  // parallel worktrees cannot connect to a leftover server from another run.
+  server = await createServer({
+    root,
+    configFile: join(root, 'vite.config.ts'),
+    mode: 'development',
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: 0, strictPort: true },
+  });
+  await server.listen();
+  const address = server.httpServer!.address() as AddressInfo;
+  base = 'http://127.0.0.1:' + String(address.port);
   browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-sandbox'] });
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await page.addInitScript(() => {
+    (window as unknown as { __e2eDoc: string }).__e2eDoc = String(Math.random());
+  });
   page.on('pageerror', (e) => pageErrors.push(String(e)));
   await page.goto(base + '/');
   bridge = await DevBridgeClient.connect({ url: base });
-  await bridge.waitForGame();
+  await waitForCurrentPage();
+  expect((await bridge.call('bridge.status')).root).toBe(root);
 });
 
 afterAll(async () => {
-  bridge?.close();
-  await browser?.close();
-  server?.kill();
-  if (originalTunables) writeFileSync(tunablesPath, originalTunables);
+  try {
+    try {
+      bridge?.close();
+      await browser?.close();
+    } finally {
+      await server?.close();
+    }
+  } finally {
+    if (originalTunables) writeFileSync(tunablesPath, originalTunables);
+  }
 });
 
 describe('dev bridge', () => {
@@ -112,6 +165,41 @@ describe('dev bridge', () => {
     await bridge.call('tunables.reset');
   });
 
+  it('applies tunables file changes in place without reloading the page', async () => {
+    await waitForCurrentPage();
+    const doc = await documentId();
+    await page.evaluate(() => {
+      const w = window as unknown as { __e2eTunableEvents: number };
+      w.__e2eTunableEvents = 0;
+      window.addEventListener('ai-jam:tunables-file', () => { w.__e2eTunableEvents += 1; });
+    });
+    const events = () => page.evaluate(() => (window as unknown as { __e2eTunableEvents: number }).__e2eTunableEvents);
+    try {
+      await bridge.call('tunables.write', { values: { 'scene.speed': 350 } });
+      expect((await bridge.call('state.snapshot')).tunables['scene.speed']).toBe(350);
+      await bridge.call('tunables.set', { values: { 'scene.speed': 360 } });
+      await expect.poll(events, { timeout: 10000 }).toBeGreaterThanOrEqual(1);
+      // The delayed watcher event must not overwrite the newer live value.
+      expect((await bridge.call('state.snapshot')).tunables['scene.speed']).toBe(360);
+
+      let count = await events();
+      const file = JSON.parse(originalTunables) as { values: Record<string, unknown> };
+      file.values['scene.speed'] = 410;
+      writeFileSync(tunablesPath, JSON.stringify(file, null, 2) + '\n');
+      await expect.poll(events, { timeout: 10000 }).toBeGreaterThan(count);
+      expect((await bridge.call('state.snapshot')).tunables['scene.speed']).toBe(410);
+      expect(await documentId()).toBe(doc);
+
+      count = await events();
+      writeFileSync(tunablesPath, originalTunables);
+      await expect.poll(events, { timeout: 10000 }).toBeGreaterThan(count);
+      expect(await documentId()).toBe(doc);
+    } finally {
+      writeFileSync(tunablesPath, originalTunables);
+      await bridge.call('tunables.reset');
+    }
+  });
+
   it('jumps to a seed and preset, and reports invalid jumps', async () => {
     const j = await bridge.call('debug.jump', { seed: 42, preset: 'topLeft' });
     expect(j.scene.seed).toBe(42);
@@ -143,7 +231,7 @@ describe('dev bridge', () => {
 describe('debug jump URL params', () => {
   it('applies valid params', async () => {
     await page.goto(base + '/?scene=test&seed=777&preset=bottomRight');
-    await bridge.waitForGame();
+    await waitForCurrentPage();
     const s = await bridge.call('state.snapshot');
     expect(s.scene.seed).toBe(777);
     expect(s.lastJump?.preset).toBe('bottomRight');
@@ -154,7 +242,7 @@ describe('debug jump URL params', () => {
     await page.waitForSelector('#devloop-jump-error');
     const text = await page.textContent('#devloop-jump-error');
     expect(text).toContain('missing');
-    await bridge.waitForGame();
+    await waitForCurrentPage();
     const s = await bridge.call('state.snapshot');
     expect(s.jumpError?.code).toBe('UNKNOWN_SCENE');
   });
@@ -167,7 +255,7 @@ describe('state-preserving hot reload', () => {
   it('keeps the run going when the system module is edited', async () => {
     original = readFileSync(systemPath, 'utf8');
     await page.goto(base + '/?seed=5');
-    await bridge.waitForGame();
+    await waitForCurrentPage();
     await bridge.call('sim.run', { ticks: 120 });
     const before = await bridge.call('state.snapshot');
     expect(before.scene.tick).toBeGreaterThanOrEqual(120);
@@ -184,7 +272,8 @@ describe('state-preserving hot reload', () => {
       expect(after.scene.seed).toBe(5);
     } finally {
       writeFileSync(systemPath, original);
-      await new Promise((r) => setTimeout(r, 800));
+      await expect.poll(async () => (await bridge.call('state.snapshot')).hot.systemSwaps, { timeout: 15000 })
+        .toBe(before.hot.systemSwaps + 2);
     }
   });
 
@@ -195,19 +284,19 @@ describe('state-preserving hot reload', () => {
     await bridge.call('sim.run', { ticks: 200 });
     await bridge.call('sim.pause');
     const before = await bridge.call('state.snapshot');
+    const doc = await documentId();
+    let reloaded = doc;
     try {
       writeFileSync(runtimePath, orig + '\n// e2e edit\n');
-      await new Promise((r) => setTimeout(r, 2500));
-      await bridge.waitForGame();
+      reloaded = await waitForNewDocument(doc);
       const after = await bridge.call('state.snapshot');
       expect(after.scene.tick).toBe(before.scene.tick);
       expect(after.scene.seed).toBe(11);
       expect(after.sim.mode).toBe('paused');
-      expect(after.hot.reloads).toBeGreaterThan(before.hot.reloads);
+      expect(after.hot.reloads).toBe(before.hot.reloads + 1);
     } finally {
       writeFileSync(runtimePath, orig);
-      await new Promise((r) => setTimeout(r, 2500));
-      await bridge.waitForGame();
+      await waitForNewDocument(reloaded);
     }
   });
 

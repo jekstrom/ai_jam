@@ -40,7 +40,7 @@ npm run dev        # http://localhost:5173
 | `npm run llm -- --list-models` | List Gemini model IDs that support generateContent |
 | `npm run bridge -- list` / `call <op> [json]` | Dev bridge CLI: drive the running dev game (see `docs/DEVLOOP.md`) |
 | `npm run preview:serve` | Build and serve the release build on all interfaces (phone/tailnet preview) |
-| `npm run test:e2e` | Dev-loop end-to-end test (dev server + headless Chrome; not in CI) |
+| `npm run test:e2e` | Dev-loop end-to-end test (dev server + headless Chrome; separate CI job) |
 
 ## Connecting an AI Agent via MCP
 
