@@ -10,7 +10,7 @@ Code adapted from an earlier prototype is disclosed in [REUSE.md](REUSE.md).
 
 ## Setup
 
-Requires Node 22.18+ (Node 24 recommended; the LLM helper runs TypeScript directly), npm, Python 3 only for the validator tests, and ffmpeg/ffprobe for trailer conversion.
+Requires Node 22.18+ (Node 24 recommended; the LLM helper runs TypeScript directly), npm, and ffmpeg/ffprobe for trailer conversion.
 
 ```bash
 npm install
@@ -23,7 +23,8 @@ npm run dev        # http://localhost:5173
 | --- | --- |
 | `npm run dev` | Dev server (capture hotkey F9 is available here only) |
 | `npm run build` | Type-check and build to `dist/` with relative asset paths |
-| `npm test` | Vitest suite |
+| `npm run lint` | ESLint (flat config) |
+| `npm test` | Vitest suite (offline, no secrets needed) |
 | `npm run package` | Build, write `dist-zip/<name>-<version>.zip` (index.html at root), validate it, print SHA-256 |
 | `npm run validate-zip -- <file.zip>` | Validate any ZIP against the itch.io upload rules |
 | `npm run trailer -- convert <in.webm> [out.mp4]` | Convert a capture to 1920x1080 MP4 |
@@ -52,3 +53,7 @@ npm run dev        # http://localhost:5173
 ## Model keys
 
 The LLM helper is Gemini-only for now: it reads `GEMINI_API_KEY` from the environment and fails with a clear message if it is missing. Grunt work is done by the Grok Bot orchestrator; only heavy jobs go to Gemini. `--role grunt` is kept as a disabled stub that says so. Put the model IDs in `tools/llm/models.json` (they are placeholders). Never commit keys; `.env` is ignored.
+
+## Continuous integration
+
+[CI](.github/workflows/ci.yml) runs on pushes to `master` and on manual dispatch: install, lint, test, build, and package. It uploads the ZIP as the `ai-jam-build` artifact with `overwrite: true`.

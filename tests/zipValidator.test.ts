@@ -1,32 +1,73 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { crc32, deflateRawSync } from 'node:zlib';
 // @ts-expect-error plain JS module
 import { validateZip } from '../scripts/zip-validate.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'zipval-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-/** Builds fixture ZIPs with Python's zipfile so the test does not rely on our own writer. */
-function fixture(name: string, spec: object): string {
+interface FixtureSpec {
+  compression?: 'deflate' | 'store' | 'bzip2';
+  files: Record<string, string | number[]>;
+  symlinks?: Record<string, string>;
+}
+
+/** Builds fixture ZIPs independently of the packaging script's writer. */
+function fixture(name: string, spec: FixtureSpec): string {
   const path = join(dir, name);
-  const py = `
-import json, sys, zipfile, stat
-spec = json.loads(sys.argv[2])
-comp = {'deflate': zipfile.ZIP_DEFLATED, 'store': zipfile.ZIP_STORED, 'bzip2': zipfile.ZIP_BZIP2}[spec.get('compression', 'deflate')]
-with zipfile.ZipFile(sys.argv[1], 'w', comp) as z:
-    for n, content in spec.get('files', {}).items():
-        z.writestr(n, content.encode('latin1') if isinstance(content, str) else bytes(content))
-    for n, target in spec.get('symlinks', {}).items():
-        zi = zipfile.ZipInfo(n)
-        zi.create_system = 3
-        zi.external_attr = (stat.S_IFLNK | 0o777) << 16
-        z.writestr(zi, target)
-`;
-  writeFileSync(join(dir, 'mk.py'), py);
-  execFileSync('python3', [join(dir, 'mk.py'), path, JSON.stringify(spec)]);
+  const locals: Buffer[] = [];
+  const centrals: Buffer[] = [];
+  let offset = 0;
+  const entries: { name: string; data: Buffer; link: boolean }[] = [];
+  for (const [n, content] of Object.entries(spec.files)) {
+    entries.push({ name: n, data: typeof content === 'string' ? Buffer.from(content, 'latin1') : Buffer.from(content), link: false });
+  }
+  for (const [n, target] of Object.entries(spec.symlinks ?? {})) {
+    entries.push({ name: n, data: Buffer.from(target), link: true });
+  }
+  for (const e of entries) {
+    const filename = Buffer.from(e.name);
+    const mode = spec.compression ?? 'deflate';
+    const method = mode === 'store' ? 0 : mode === 'bzip2' ? 12 : 8;
+    const body = mode === 'deflate' ? deflateRawSync(e.data) : e.data;
+    const crc = crc32(e.data);
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(method, 8);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(body.length, 18);
+    local.writeUInt32LE(e.data.length, 22);
+    local.writeUInt16LE(filename.length, 26);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE((3 << 8) | 20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(method, 10);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(body.length, 20);
+    central.writeUInt32LE(e.data.length, 24);
+    central.writeUInt16LE(filename.length, 28);
+    central.writeUInt32LE(((e.link ? 0o120777 : 0o100644) << 16) >>> 0, 38);
+    central.writeUInt32LE(offset, 42);
+
+    locals.push(local, filename, body);
+    centrals.push(central, filename);
+    offset += local.length + filename.length + body.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cd.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  writeFileSync(path, Buffer.concat([...locals, cd, eocd]));
   return path;
 }
 

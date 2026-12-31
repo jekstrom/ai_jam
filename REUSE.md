@@ -21,6 +21,9 @@ Everything else (test scene, HUD, capture, packaging, validation, trailer, evide
 | typescript | Type checking | Apache-2.0 |
 | playwright-core | Headless screenshots for `npm run evidence` | Apache-2.0 |
 | @types/node | Node type definitions | MIT |
+| eslint, @eslint/js | Linting | MIT |
+| typescript-eslint | TypeScript linting | MIT |
+| globals | ESLint global definitions | MIT |
 
 Runtime: none. The browser build ships only this repo's own code.
 External tools: ffmpeg/ffprobe (LGPL/GPL depending on build) are called as separate command-line programs and are not bundled.

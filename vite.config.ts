@@ -5,5 +5,5 @@ export default defineConfig({
   base: './',
   server: { port: 5173, host: true },
   build: { target: 'es2022' },
-  test: { include: ['tests/**/*.test.ts'] },
+  test: { include: ['tests/**/*.test.ts'], setupFiles: ['tests/no-network.ts'] },
 });
