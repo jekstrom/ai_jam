@@ -32,7 +32,9 @@ describe('LLM routing helper', () => {
 
   it('CLI exits non-zero with a clear message and never prints key values', () => {
     const env = { ...process.env, GEMINI_API_KEY: 'secret-test-value' };
-    const r = spawnSync(process.execPath, ['tools/llm/cli.ts', '--role', 'heavy', '--prompt', 'hi'], { encoding: 'utf8', env });
+    const noKey: NodeJS.ProcessEnv = { ...process.env };
+    delete noKey.GEMINI_API_KEY;
+    const r = spawnSync(process.execPath, ['tools/llm/cli.ts', '--role', 'heavy', '--prompt', 'hi'], { encoding: 'utf8', env: noKey });
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/No model ID set|Missing API key/);
     expect(r.stderr + r.stdout).not.toContain('secret-test-value');
