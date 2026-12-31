@@ -5,7 +5,7 @@
  * and all file access is rooted in a temporary sandbox copy of the repo.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -19,6 +19,8 @@ import { setStructuredGenerator } from '../tools/contentops/drafts.ts';
 import { setAudioProviderOverride, setImageProviderOverride, setFfmpegRunnerOverride } from '../tools/assets/index.ts';
 import { arbFromZod, invalidArbFromZod } from './support/zodArbitrary.ts';
 import { fuzzCheck, FUZZ_SEED } from './support/params.ts';
+import { setReleaseDepsOverride } from '../tools/release/deps.ts';
+import { createReleaseMock } from './support/releaseMock.ts';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const CALL_TIMEOUT_MS = 10_000;
@@ -83,11 +85,13 @@ beforeAll(async () => {
   sandboxParent = mkdtempSync(join(tmpdir(), 'aijam-fuzz-'));
   sandbox = join(sandboxParent, 'repo');
   mkdirSync(sandbox);
-  for (const sub of ['content', 'schemas', 'docs', 'data', 'tools/assets/models.json', 'tools/qa']) copyInto(sub);
+  for (const sub of ['content', 'schemas', 'docs', 'data', 'tools/assets/models.json', 'tools/qa', 'release.config.json']) copyInto(sub);
   ctx = createDefaultToolContext({ repoRoot: sandbox });
   setImageProviderOverride({ providerName: 'mock-image', async generate() { return { provider: 'mock-image', mimeType: 'image/png', bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) }; } } as never);
   setAudioProviderOverride({ providerName: 'mock-elevenlabs', async generate(req: { sfxEndpoint: string }) { return { provider: 'mock-elevenlabs', endpoint: req.sfxEndpoint, mimeType: 'audio/mpeg', bytes: new Uint8Array([0x49, 0x44, 0x33]) }; } } as never);
   setFfmpegRunnerOverride(async () => ({ stdout: '', stderr: '' }));
+  setReleaseDepsOverride(createReleaseMock().deps);
+  writeFileSync(join(sandbox, 'package.json'), JSON.stringify({ name: 'test-game', version: '1.0.0' }));
   setStructuredGenerator(async () => ({ model: 'mock-gemini', text: '[]' }));
   wss = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   wss.on('connection', (ws: WebSocket) => {
@@ -108,6 +112,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  setReleaseDepsOverride(null);
   setImageProviderOverride(null);
   setAudioProviderOverride(null);
   setFfmpegRunnerOverride(null);

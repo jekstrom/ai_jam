@@ -11,6 +11,8 @@
     "test": "vitest run",
     "package": "node scripts/package.mjs",
     "validate-zip": "node scripts/validate-zip.mjs",
+    "release:status": "node tools/cli.ts release.status",
+    "release:push": "node tools/cli.ts release.push",
     "trailer": "node scripts/trailer.mjs",
     "evidence": "node scripts/evidence.mjs",
     "llm": "node tools/llm/cli.ts",

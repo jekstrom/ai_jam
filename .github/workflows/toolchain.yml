@@ -25,6 +25,10 @@ on:
       - 'vitest.config.ts'
       - 'docs/TOOLING.md'
       - '.github/workflows/toolchain.yml'
+      - '.github/workflows/release.yml'
+      - 'release.config.json'
+      - 'e2e/**'
+      - 'vitest.e2e.config.ts'
   pull_request:
     branches: [master]
     paths:
@@ -49,6 +53,10 @@ on:
       - 'vitest.config.ts'
       - 'docs/TOOLING.md'
       - '.github/workflows/toolchain.yml'
+      - '.github/workflows/release.yml'
+      - 'release.config.json'
+      - 'e2e/**'
+      - 'vitest.e2e.config.ts'
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,16 @@
+{
+  "$schema": "./schemas/release-config.schema.json",
+  "schemaVersion": 1,
+  "itchUser": "jekstromjam",
+  "gameSlug": null,
+  "channel": "html5",
+  "uploadPolicy": {
+    "mode": "single-upload",
+    "maxUploads": 1,
+    "allowReplaceSameChannel": true
+  },
+  "viewport": {
+    "width": 960,
+    "height": 540
+  }
+}

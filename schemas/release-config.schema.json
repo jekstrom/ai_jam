@@ -1,0 +1,90 @@
+{
+  "$id": "https://ai-jam.local/schemas/release-config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "itchUser": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "gameSlug": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "channel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "uploadPolicy": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "const": "single-upload"
+        },
+        "maxUploads": {
+          "type": "number",
+          "const": 1
+        },
+        "allowReplaceSameChannel": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mode",
+        "maxUploads",
+        "allowReplaceSameChannel"
+      ],
+      "additionalProperties": false
+    },
+    "viewport": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "itchUser",
+    "gameSlug",
+    "channel",
+    "uploadPolicy",
+    "viewport"
+  ],
+  "additionalProperties": false
+}

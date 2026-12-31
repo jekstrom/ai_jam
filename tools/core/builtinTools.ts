@@ -20,7 +20,14 @@ import {
   writeEntryFile,
   writeTableFile,
 } from './contentStore.ts';
+import { ReleaseConfigSchema, ReleaseLogSchema } from '../release/schemas.ts';
 import { ToolRegistry, zodToJsonSchema } from './registry.ts';
+
+const ALL_EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
+  ...EXPORTED_SCHEMAS,
+  'release-config': ReleaseConfigSchema,
+  'release-log': ReleaseLogSchema,
+};
 import { defineTool, ToolExecutionError } from './types.ts';
 
 const ToolSummaryOutputSchema = z.strictObject({
@@ -577,8 +584,8 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
       idempotencyNotes: 'Re-exporting from unchanged Zod schemas produces byte-identical JSON Schema files.',
       handler: (input, ctx) => {
         const names = input.only
-          ? input.only.filter((n) => n in EXPORTED_SCHEMAS)
-          : Object.keys(EXPORTED_SCHEMAS).sort();
+          ? input.only.filter((n) => n in ALL_EXPORTED_SCHEMAS)
+          : Object.keys(ALL_EXPORTED_SCHEMAS).sort();
 
         if (!input.dryRun) {
           mkdirSync(ctx.schemasDir, { recursive: true });
@@ -592,7 +599,7 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
         let inSync = true;
 
         for (const name of names) {
-          const schema = EXPORTED_SCHEMAS[name];
+          const schema = ALL_EXPORTED_SCHEMAS[name];
           const jsonSchema = {
             $id: `https://ai-jam.local/schemas/${name}.schema.json`,
             ...zodToJsonSchema(schema),

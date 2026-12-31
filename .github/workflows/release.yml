@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (build and validate only; do not upload to itch.io)'
+        required: true
+        type: boolean
+        default: true
+      version:
+        description: 'Optional user version (defaults to the version in package.json)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: github.ref == 'refs/heads/master'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install butler
+        run: |
+          node tools/release/installButler.ts
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check content
+        run: |
+          npm run schemas:check
+          npm run content:validate
+          npm run qa:playtime
+
+      - name: Run release.push
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          input="$(node --input-type=module -e '
+            const input = { dryRun: process.env.DRY_RUN !== "false" };
+            if (process.env.RELEASE_VERSION) input.version = process.env.RELEASE_VERSION;
+            process.stdout.write(JSON.stringify(input));
+          ')"
+          set +e
+          npm run --silent release:push -- --input "$input" > reports/release-result.json
+          code=$?
+          set -e
+          cat reports/release-result.json
+          exit "$code"
+
+      - name: Summarize release
+        if: always()
+        run: node tools/release/summary.ts
+
+      - name: Preserve release ZIP and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: itch-release-record
+          path: |
+            dist-zip/*.zip
+            docs/releases.json
+            reports/release-dry-runs.json
+            reports/release-result.json
+          if-no-files-found: ignore
+          retention-days: 90

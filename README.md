@@ -34,6 +34,7 @@ npm run dev        # http://localhost:5173
 | `npm run tool -- <name> --input '<json>'` | Invoke any registered tool headlessly via CLI (JSON in / JSON out) |
 | `npm run mcp` | Start the stdio MCP server exposing all registered tools |
 | `npm run package` | Build, write `dist-zip/<name>-<version>.zip` (index.html at root), validate it, print SHA-256 |
+| `npm run release:status` / `npm run release:push` | Check itch.io release status; build and validate a release (dry run unless `dryRun` is false). See `docs/RELEASE.md` |
 | `npm run validate-zip -- <file.zip>` | Validate any ZIP against the itch.io upload rules |
 | `npm run trailer -- convert <in.webm> [out.mp4]` | Convert a capture to 1920x1080 MP4 |
 | `npm run trailer -- duration <file...>` | Print clip durations |
