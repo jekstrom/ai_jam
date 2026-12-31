@@ -1,0 +1,272 @@
+/**
+ * Typed operation definitions for the dev loop.
+ *
+ * Each operation has a name, a description, where it executes, and Zod input and
+ * output schemas. Failures are structured { code, message, details? } (see errors.ts).
+ *
+ * These definitions are transport-neutral so the Phase A tool registry
+ * (CLI `npm run tool`, MCP `npm run mcp`) can register them as-is. See
+ * docs/DEVLOOP.md "Registering with the tool registry".
+ */
+import { z } from 'zod';
+import { ToolErrorSchema } from '../../src/devloop/errors.ts';
+import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from '../../src/devloop/jumps.ts';
+
+export type OperationTarget = 'game' | 'server';
+
+export interface OperationDef<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.ZodType> {
+  name: string;
+  description: string;
+  target: OperationTarget;
+  input: I;
+  output: O;
+  errors: z.ZodType;
+}
+
+function op<const N extends string, I extends z.ZodType, O extends z.ZodType>(def: Omit<OperationDef<I, O>, 'errors' | 'name'> & { name: N }): Omit<OperationDef<I, O>, 'name'> & { name: N } {
+  return { ...def, errors: ToolErrorSchema };
+}
+
+const TunableValueSchema = z.union([z.number(), z.boolean(), z.string()]);
+
+export const TunableDescriptorSchema = z.object({
+  key: z.string(),
+  kind: z.enum(['number', 'boolean', 'enum']),
+  group: z.string(),
+  description: z.string(),
+  default: TunableValueSchema,
+  value: TunableValueSchema,
+  min: z.number().optional(),
+  max: z.number().optional(),
+  step: z.number().optional(),
+  integer: z.boolean().optional(),
+  options: z.array(z.string()).optional(),
+  schema: z.unknown(),
+});
+
+export const SceneStateSchema = z.object({
+  seed: z.number(),
+  rngState: z.number(),
+  tick: z.number(),
+  x: z.number(),
+  y: z.number(),
+  vx: z.number(),
+  vy: z.number(),
+  bounces: z.number(),
+  hue: z.number(),
+});
+
+export const SceneEventSchema = z.object({
+  kind: z.enum(['tick', 'bounce']),
+  tick: z.number(),
+  walls: z.array(z.string()),
+});
+
+export const StepRecordSchema = z.object({ index: z.number(), event: SceneEventSchema });
+
+export const SimStatusSchema = z.object({
+  mode: z.enum(['running', 'paused']),
+  eventsApplied: z.number(),
+  last: StepRecordSchema.nullable(),
+});
+
+export const JumpInfoSchema = z.object({
+  scene: z.string(),
+  seed: z.number().nullable(),
+  preset: z.string().nullable(),
+  source: z.enum(['url', 'api', 'bridge']),
+});
+
+export const StateSnapshotSchema = z.object({
+  sceneId: z.string(),
+  scene: SceneStateSchema,
+  sim: SimStatusSchema,
+  tunables: z.record(z.string(), TunableValueSchema),
+  lastJump: JumpInfoSchema.nullable(),
+  jumpError: ToolErrorSchema.nullable(),
+  hot: z.object({
+    reloads: z.number(),
+    systemSwaps: z.number(),
+    rendererSwaps: z.number(),
+    storeRestored: z.boolean(),
+  }),
+  page: z.object({ url: z.string(), dev: z.boolean(), uptimeMs: z.number() }),
+});
+
+export const LogEntrySchema = z.object({
+  seq: z.number(),
+  time: z.string(),
+  level: z.enum(['debug', 'log', 'info', 'warn', 'error']),
+  source: z.enum(['console', 'window', 'rejection', 'hmr']),
+  message: z.string(),
+});
+
+const Empty = z.strictObject({});
+
+export const bridgeStatus = op({
+  name: 'bridge.status',
+  description: 'Dev server and bridge status: connected game pages, protocol version, project root.',
+  target: 'server',
+  input: Empty,
+  output: z.object({
+    protocol: z.number(),
+    games: z.array(z.object({ id: z.string(), page: z.string().nullable(), connectedAt: z.string() })),
+    clients: z.number(),
+    root: z.string(),
+    tunablesFile: z.string(),
+  }),
+});
+
+export const opsList = op({
+  name: 'ops.list',
+  description: 'Lists every dev bridge operation with JSON Schema for its input and output.',
+  target: 'server',
+  input: Empty,
+  output: z.object({
+    operations: z.array(z.object({
+      name: z.string(),
+      description: z.string(),
+      target: z.enum(['game', 'server']),
+      inputSchema: z.unknown(),
+      outputSchema: z.unknown(),
+    })),
+  }),
+});
+
+export const stateSnapshot = op({
+  name: 'state.snapshot',
+  description: 'Returns the running game state as JSON: scene state, stepper mode, tunables, last jump and HMR counters.',
+  target: 'game',
+  input: Empty,
+  output: StateSnapshotSchema,
+});
+
+export const tunablesList = op({
+  name: 'tunables.list',
+  description: 'Lists tunable declarations (kind, group, range, default, JSON Schema) with current values.',
+  target: 'game',
+  input: z.strictObject({ group: z.string().optional() }),
+  output: z.object({ tunables: z.array(TunableDescriptorSchema) }),
+});
+
+export const tunablesSet = op({
+  name: 'tunables.set',
+  description: 'Sets one or more tunables in the running game. Atomic: if any value is invalid nothing changes.',
+  target: 'game',
+  input: z.strictObject({ values: z.record(z.string(), TunableValueSchema) }),
+  output: z.object({ changed: z.array(z.string()), values: z.record(z.string(), TunableValueSchema) }),
+});
+
+export const tunablesReset = op({
+  name: 'tunables.reset',
+  description: 'Resets the given tunables (or all) to their declared defaults in the running game.',
+  target: 'game',
+  input: z.strictObject({ keys: z.array(z.string()).optional() }),
+  output: z.object({ values: z.record(z.string(), TunableValueSchema) }),
+});
+
+export const tunablesWrite = op({
+  name: 'tunables.write',
+  description: 'Persists tunables to data/tunables.json (validated, atomic write). Without "values", writes the running game\'s current values.',
+  target: 'server',
+  input: z.strictObject({ values: z.record(z.string(), TunableValueSchema).optional() }),
+  output: z.object({ path: z.string(), written: z.record(z.string(), TunableValueSchema), bytes: z.number() }),
+});
+
+export const debugJump = op({
+  name: 'debug.jump',
+  description: `Restarts the chosen scene with a seed and/or state preset. Scenes: ${SCENE_IDS.join(', ')}. Presets: ${PRESET_IDS.join(', ')}.`,
+  target: 'game',
+  input: JumpRequestSchema,
+  output: z.object({ jump: JumpInfoSchema, scene: SceneStateSchema }),
+});
+
+export const simPause = op({
+  name: 'sim.pause',
+  description: 'Pauses the simulation.',
+  target: 'game',
+  input: Empty,
+  output: SimStatusSchema,
+});
+
+export const simResume = op({
+  name: 'sim.resume',
+  description: 'Resumes the simulation.',
+  target: 'game',
+  input: Empty,
+  output: SimStatusSchema,
+});
+
+export const simStep = op({
+  name: 'sim.step',
+  description: 'Applies exactly N simulation events (default 1) and leaves the simulation paused.',
+  target: 'game',
+  input: z.strictObject({ count: z.int().min(1).max(100000).optional() }),
+  output: SimStatusSchema.extend({ stepped: z.array(StepRecordSchema) }),
+});
+
+export const simRun = op({
+  name: 'sim.run',
+  description: 'Runs N simulation events as fast as possible, ignoring pause and real time, then restores the previous pause mode.',
+  target: 'game',
+  input: z.strictObject({ ticks: z.int().min(1).max(1000000) }),
+  output: SimStatusSchema.extend({ ran: z.number(), elapsedMs: z.number(), bounces: z.number() }),
+});
+
+export const captureScreenshot = op({
+  name: 'capture.screenshot',
+  description: 'Saves a PNG of the game canvas (optionally the whole page) under the project root. Default captures/screenshots/<timestamp>.png.',
+  target: 'game',
+  input: z.strictObject({
+    path: z.string().optional().describe('Relative path under the project root ending in .png'),
+    target: z.enum(['canvas', 'page']).optional(),
+  }),
+  output: z.object({ path: z.string(), absolutePath: z.string(), width: z.number(), height: z.number(), bytes: z.number(), target: z.enum(['canvas', 'page']) }),
+});
+
+export const logsRecent = op({
+  name: 'logs.recent',
+  description: 'Returns recent console output, uncaught errors and HMR errors from the game page.',
+  target: 'game',
+  input: z.strictObject({
+    limit: z.int().min(1).max(1000).optional(),
+    level: z.enum(['debug', 'log', 'info', 'warn', 'error']).optional(),
+    sinceSeq: z.int().min(0).optional(),
+  }),
+  output: z.object({ entries: z.array(LogEntrySchema), latestSeq: z.number(), dropped: z.number() }),
+});
+
+export const DEVLOOP_OPERATIONS = [
+  bridgeStatus,
+  opsList,
+  stateSnapshot,
+  tunablesList,
+  tunablesSet,
+  tunablesReset,
+  tunablesWrite,
+  debugJump,
+  simPause,
+  simResume,
+  simStep,
+  simRun,
+  captureScreenshot,
+  logsRecent,
+] as const;
+
+export type DevloopOperation = (typeof DEVLOOP_OPERATIONS)[number];
+export type DevloopOperationName = DevloopOperation['name'];
+
+export function findOperation(name: string): DevloopOperation | undefined {
+  return DEVLOOP_OPERATIONS.find((o) => o.name === name);
+}
+
+/** JSON-Schema description of every operation, for docs, CLI help and registry adapters. */
+export function describeOperations() {
+  return DEVLOOP_OPERATIONS.map((o) => ({
+    name: o.name,
+    description: o.description,
+    target: o.target,
+    inputSchema: z.toJSONSchema(o.input, { io: 'input', unrepresentable: 'any' }),
+    outputSchema: z.toJSONSchema(o.output, { io: 'output', unrepresentable: 'any' }),
+  }));
+}

@@ -26,6 +26,8 @@
   "include": [
     "src",
     "tests",
-    "vite.config.ts"
+    "vite.config.ts",
+    "tools/devbridge",
+    "e2e"
   ]
 }

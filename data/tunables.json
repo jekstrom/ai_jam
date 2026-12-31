@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "values": {
+    "render.background": "dark",
+    "render.lightness": 55,
+    "render.saturation": 60,
+    "render.showBorder": true,
+    "scene.hueStepMax": 90,
+    "scene.hueStepMin": 30,
+    "scene.speed": 180,
+    "scene.squareSize": 48
+  }
+}

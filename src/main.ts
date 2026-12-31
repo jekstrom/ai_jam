@@ -1,140 +1,126 @@
-import { CANVAS_H, CANVAS_W, FIXED_DT } from './engine/config.ts';
-import { SaveSlot } from './engine/save.ts';
-import { FixedTimestep, Stepper } from './engine/stepper.ts';
-import { defaultSceneState, SQUARE_SIZE, TestScene, type SceneEvent, type SceneState } from './engine/testScene.ts';
-import { Hud } from './ui/hud.ts';
-import { startViewport, toggleFullscreen } from './ui/viewport.ts';
+import { bootRuntime, markStoreRestored } from './devloop/runtime.ts';
+import { hasHotSlot } from './devloop/hotState.ts';
+import { getGameStore } from './devloop/store.ts';
+import { loadMirror, saveMirror } from './devloop/persist.ts';
+import { getTunables } from './tuning/index.ts';
+// Value imports (not `import type`): Vite only treats a module as an HMR dependency of this
+// file if it is imported at runtime, and the accept callbacks below rely on that.
+import * as SceneSystemModule from './systems/sceneSystem.ts';
+import * as SceneRendererModule from './systems/sceneRenderer.ts';
 
-const SAVE_KEY = 'starter_save';
-const SAVE_VERSION = 1;
-
-const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
-const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-const overlay = document.getElementById('ui-overlay') as HTMLElement;
-
-const saves = new SaveSlot<SceneState>({ key: SAVE_KEY, version: SAVE_VERSION, defaults: () => defaultSceneState() });
-
-let scene = new TestScene(saves.load() ?? defaultSceneState());
-const stepper = new Stepper<SceneEvent>(() => scene.step(FIXED_DT));
-const clock = new FixedTimestep(FIXED_DT);
-
-let message = saves.load() ? 'loaded save' : '';
-let messageUntil = message ? performance.now() + 2500 : 0;
-
-function flash(text: string): void {
-  message = text;
-  messageUntil = performance.now() + 2500;
+let storeRestored = hasHotSlot('gameStore');
+// Dev only: if the in-memory store is gone (full reload or dev-server restart), restore the
+// sessionStorage mirror when this load is a reload rather than a fresh navigation.
+if (!storeRestored && import.meta.env.DEV && !new URLSearchParams(location.search).has('fresh')) {
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  const mirror = nav?.type === 'reload' ? loadMirror() : null;
+  if (mirror) {
+    const store = getGameStore();
+    store.sceneId = mirror.sceneId;
+    store.scene = mirror.scene;
+    if (mirror.stepperMode === 'paused') store.stepper.pause();
+    store.lastJump = mirror.lastJump;
+    store.reloads = mirror.reloads + 1;
+    store.restoredFrom = 'session';
+    getTunables().registry.setMany(mirror.tunables, { ignoreUnknown: true });
+    storeRestored = true;
+  }
 }
+markStoreRestored(storeRestored);
 
-function resetScene(): void {
-  scene = new TestScene(defaultSceneState(scene.state.seed));
-  stepper.reset();
-  clock.clear();
-  flash('reset');
-}
+const { runtime } = bootRuntime(SceneSystemModule.system, SceneRendererModule.renderer);
 
-const hud = new Hud(overlay, {
-  togglePause: () => stepper.togglePause(),
-  step: () => stepper.step(),
-  save: () => flash(saves.save(scene.state) ? 'saved' : 'save failed'),
-  load: () => {
-    const loaded = saves.load();
-    if (!loaded) return flash('no save');
-    scene = new TestScene(loaded);
-    stepper.reset();
-    flash('loaded');
-  },
-  reset: resetScene,
-  toggleFullscreen: () => void toggleFullscreen(),
-  toggleClean: () => document.body.classList.toggle('clean-shot'),
-});
-
-// Dev-only capture (F9). The dynamic import is removed from release builds.
-let recordingLabel: () => string | null = () => null;
 if (import.meta.env.DEV) {
-  void import('./dev/capture.ts').then(({ CanvasRecorder }) => {
-    const recorder = new CanvasRecorder(canvas, 60);
-    recordingLabel = () => (recorder.isRecording ? `● REC ${recorder.elapsedSeconds.toFixed(1)}s` : null);
-    hud.setDevHelp('F9 record (dev)');
-    window.addEventListener('keydown', (e) => {
-      if (e.key !== 'F9') return;
-      e.preventDefault();
-      if (recorder.isRecording) {
-        void recorder.stop().then((r) => r && flash(`saved ${r.fileName} (${r.seconds.toFixed(1)}s)`));
-      } else if (!recorder.start()) {
-        flash('recording not supported');
-      }
+  const mirrorNow = () => {
+    const s = runtime.store;
+    saveMirror({
+      version: 1,
+      savedAt: Date.now(),
+      sceneId: s.sceneId,
+      scene: s.scene,
+      stepperMode: s.stepper.currentMode,
+      eventsApplied: s.stepper.eventsApplied,
+      lastJump: s.lastJump,
+      reloads: s.reloads,
+      tunables: runtime.tunables.all(),
     });
+  };
+  const timer = setInterval(mirrorNow, 250);
+  window.addEventListener('pagehide', mirrorNow);
+  runtime.addCleanup(() => {
+    mirrorNow();
+    clearInterval(timer);
+    window.removeEventListener('pagehide', mirrorNow);
   });
 }
 
-window.addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  switch (e.key) {
-    case 'p': case 'P': stepper.togglePause(); break;
-    case '.': stepper.step(); break;
-    case 's': case 'S': flash(saves.save(scene.state) ? 'saved' : 'save failed'); break;
-    case 'l': case 'L': {
-      const loaded = saves.load();
-      if (loaded) { scene = new TestScene(loaded); stepper.reset(); flash('loaded'); }
-      else flash('no save');
-      break;
+
+
+// Hot-swap systems and renderer in place: the store (and the run) is untouched.
+// Vite only detects literal import.meta.hot.accept(...) calls, so these cannot be wrapped in a helper.
+if (import.meta.hot) {
+  import.meta.hot.accept('./systems/sceneSystem.ts', (mod) => {
+    try {
+      runtime.system.swap((mod as typeof SceneSystemModule | undefined)?.system as typeof SceneSystemModule.system);
+      runtime.flash('system hot-swapped');
+    } catch (err) {
+      console.error('[hot] system swap refused:', err);
     }
-    case 'r': case 'R': resetScene(); break;
-    case 'f': case 'F': void toggleFullscreen(); break;
-    case 'h': case 'H': document.body.classList.toggle('clean-shot'); break;
-  }
-});
-
-const viewport = startViewport(canvas, ctx);
-
-function draw(): void {
-  const s = scene.state;
-  ctx.fillStyle = '#1b1b1b';
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-  ctx.strokeStyle = '#444';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, CANVAS_W - 2, CANVAS_H - 2);
-  ctx.fillStyle = `hsl(${s.hue} 60% 55%)`;
-  ctx.fillRect(s.x, s.y, SQUARE_SIZE, SQUARE_SIZE);
+  });
+  import.meta.hot.accept('./systems/sceneRenderer.ts', (mod) => {
+    try {
+      runtime.renderer.swap((mod as typeof SceneRendererModule | undefined)?.renderer as typeof SceneRendererModule.renderer);
+      runtime.flash('renderer hot-swapped');
+    } catch (err) {
+      console.error('[hot] renderer swap refused:', err);
+    }
+  });
 }
 
-let last = performance.now();
-let fps = 60;
-let hudTimer = 0;
-
-function frame(now: number): void {
-  const elapsed = (now - last) / 1000;
-  last = now;
-  if (elapsed > 0) fps = fps * 0.9 + (1 / elapsed) * 0.1;
-
-  const due = clock.add(elapsed);
-  if (stepper.isPaused) clock.clear();
-  else stepper.run(due);
-
-  viewport.beginFrame();
-  draw();
-
-  hudTimer += elapsed;
-  if (hudTimer > 0.1 || stepper.isPaused) {
-    hudTimer = 0;
-    if (now > messageUntil) message = '';
-    hud.update(stepper, {
-      fps,
-      tick: scene.state.tick,
-      bounces: scene.state.bounces,
-      seed: scene.state.seed,
-      message,
-      recording: recordingLabel(),
+// Dev-only modules. Each dynamic import is removed from release builds.
+if (import.meta.env.DEV) {
+  void import('./dev/capture.ts').then(({ CanvasRecorder }) => {
+    const recorder = new CanvasRecorder(runtime.getCanvas(), 60);
+    runtime.recordingLabel = () => (recorder.isRecording ? `● REC ${recorder.elapsedSeconds.toFixed(1)}s` : null);
+    runtime.devHelp.push('F9 record (dev)');
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'F9') return;
+      e.preventDefault();
+      if (recorder.isRecording) {
+        void recorder.stop().then((r) => r && runtime.flash(`saved ${r.fileName} (${r.seconds.toFixed(1)}s)`));
+      } else if (!recorder.start()) {
+        runtime.flash('recording not supported');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    runtime.addCleanup(() => window.removeEventListener('keydown', onKey));
+  });
+  void import('./dev/bridgeClient.ts').then(({ connectBridge }) => {
+    const disconnect = connectBridge(runtime);
+    runtime.addCleanup(disconnect);
+  });
+  if (new URLSearchParams(location.search).get('tune') !== '0') {
+    void import('./dev/tuningPanel.ts').then(({ mountTuningPanel }) => {
+      const unmount = mountTuningPanel(runtime);
+      runtime.addCleanup(unmount);
     });
   }
-  requestAnimationFrame(frame);
 }
 
-requestAnimationFrame(frame);
+runtime.mount({ applyUrlJump: !storeRestored });
 
 // Exposed for automated checks (evidence screenshots, QA). Read-only use.
 (window as unknown as { __starter: unknown }).__starter = {
-  get state() { return scene.state; },
-  get paused() { return stepper.isPaused; },
+  get state() { return runtime.store.scene; },
+  get paused() { return runtime.store.stepper.isPaused; },
 };
+
+if (import.meta.env.DEV) {
+  // Typed debug API for the console and browser automation.
+  (window as unknown as { __devloop: unknown }).__devloop = {
+    snapshot: () => runtime.snapshot(),
+    jump: (req: unknown) => runtime.jump(req, 'api'),
+    tunables: runtime.tunables,
+    runtime,
+  };
+}
