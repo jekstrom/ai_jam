@@ -18,76 +18,80 @@
 * { box-sizing: border-box; }
 
 html, body {
-  margin: 0;
-  padding: 0;
   width: 100%;
   height: 100%;
+  margin: 0;
   overflow: hidden;
   background: var(--ui-bg);
   color: var(--ui-text);
   font-family: var(--ui-font);
-  font-size: calc(14px * var(--ui-text-scale));
+  font-size: calc(13px * var(--ui-text-scale));
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ui-bg);
+}
+
+/* Canvas and DOM HUD share one logical 16:9 stage, scaled together by viewport.ts. */
+#stage-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 960px;
+  height: 540px;
+  transform-origin: 0 0;
+  background: var(--ui-surface);
+  overflow: hidden;
 }
 
 #game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 960px;
+  height: 540px;
   display: block;
-  width: 100vw;
-  height: 100vh;
 }
 
 #ui-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   user-select: none;
 }
 
 /* ---------- Existing minimal HUD ---------- */
-.hud-bar {
+.hud-panel {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 10px;
-  background: color-mix(in srgb, var(--ui-surface) 82%, transparent);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  font: calc(12px * var(--ui-text-scale))/1.3 var(--ui-mono);
-  pointer-events: auto;
+  background: color-mix(in srgb, var(--ui-bg) 70%, transparent);
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: calc(12px * var(--ui-text-scale));
+  line-height: 1.45;
 }
 
-.hud-bar button {
+.hud-panel button {
+  pointer-events: auto;
+  font: inherit;
+  font-size: calc(12px * var(--ui-text-scale));
+  padding: 3px 8px;
   background: var(--ui-surface);
   color: var(--ui-text);
   border: 1px solid var(--ui-border);
-  border-radius: 4px;
-  padding: 3px 8px;
-  font: inherit;
+  border-radius: 3px;
   cursor: pointer;
 }
 
-.hud-bar button:hover { border-color: var(--ui-accent); }
+.hud-top-left { left: 8px; top: 8px; }
+.hud-top-right { position: absolute; right: 8px; top: 40px; display: flex; gap: 4px; flex-wrap: wrap; max-width: 400px; justify-content: flex-end; }
+.hud-bottom-left { left: 8px; bottom: 8px; max-width: 460px; }
+.hud-bottom-right { right: 8px; bottom: 8px; font-size: 11px; opacity: 0.8; }
+.hud-log { margin: 4px 0 0; padding-left: 18px; font-family: var(--ui-mono); font-size: 11px; }
 
-.hud-help {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  padding: 6px 10px;
-  background: color-mix(in srgb, var(--ui-surface) 75%, transparent);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  font: calc(12px * var(--ui-text-scale))/1.4 var(--ui-mono);
-  color: var(--ui-muted);
-}
-
-.hud-rec {
-  color: var(--ui-danger);
-  font-weight: 700;
-}
-
-.hud-hidden { display: none; }
+/* Clean-shot mode: hide every HUD/debug overlay. */
+body.clean-shot #ui-overlay { display: none; }
 
 /* ---------- Screen layer & panels ---------- */
 .ui-screen-layer {
@@ -102,8 +106,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: color-mix(in srgb, var(--ui-bg) 72%, transparent);
+  padding: 14px;
+  background: color-mix(in srgb, var(--ui-bg) 76%, transparent);
   backdrop-filter: blur(4px);
   pointer-events: auto;
 }
@@ -113,46 +117,47 @@ html, body {
   color: var(--ui-text);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
-  padding: 24px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
-  max-height: 92vh;
+  padding: 18px 20px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  max-height: 94%;
   overflow-y: auto;
 }
 
 .ui-menu-panel {
-  width: min(380px, 92vw);
+  width: min(360px, 90%);
   text-align: center;
 }
 
 .ui-settings-panel {
-  width: min(780px, 95vw);
-  padding: 16px 20px;
+  width: min(780px, 94%);
+  padding: 12px 16px;
 }
 
 .ui-settings-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
+
 .ui-settings-header .ui-heading {
   margin: 0;
 }
 
 .ui-settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .ui-section {
   background: color-mix(in srgb, var(--ui-bg) 55%, transparent);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
-  padding: 10px 12px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .ui-section--wide {
@@ -160,55 +165,56 @@ html, body {
 }
 
 .ui-section-title {
-  margin: 0 0 4px;
-  font-size: 0.95em;
+  margin: 0 0 2px;
+  font-size: 0.85em;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--ui-muted);
 }
 
 .ui-title {
-  margin: 0 0 6px;
-  font-size: 2em;
+  margin: 0 0 4px;
+  font-size: 1.9em;
   letter-spacing: -0.02em;
 }
 
 .ui-subtitle {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
   color: var(--ui-muted);
 }
 
 .ui-heading {
-  margin: 0 0 12px;
-  font-size: 1.4em;
+  margin: 0 0 10px;
+  font-size: 1.3em;
 }
 
 .ui-body {
-  margin: 0 0 16px;
+  margin: 0 0 14px;
   color: var(--ui-muted);
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .ui-menu-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ui-row-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   justify-content: flex-end;
 }
 
 /* ---------- Controls ---------- */
 .ui-btn {
   appearance: none;
+  pointer-events: auto;
   background: var(--ui-bg);
   color: var(--ui-text);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
-  padding: 7px 12px;
+  padding: 6px 11px;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -238,7 +244,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ui-control-label {
@@ -247,20 +253,20 @@ html, body {
 }
 
 .ui-control-value {
-  min-width: 44px;
+  min-width: 40px;
   text-align: right;
   font-family: var(--ui-mono);
   color: var(--ui-muted);
 }
 
 .ui-slider {
-  flex: 1 1 120px;
+  flex: 1 1 110px;
   accent-color: var(--ui-accent);
 }
 
 .ui-toggle {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   accent-color: var(--ui-accent);
 }
 
@@ -269,14 +275,14 @@ html, body {
   color: var(--ui-text);
   border: 1px solid var(--ui-border);
   border-radius: 6px;
-  padding: 5px 8px;
+  padding: 4px 6px;
   font: inherit;
 }
 
 .ui-keybind-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 8px 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
 }
 
 :root[data-high-contrast-focus="true"] :focus-visible,
@@ -293,8 +299,8 @@ html, body {
 .ui-tooltip {
   position: fixed;
   z-index: 900;
-  max-width: 240px;
-  padding: 6px 10px;
+  max-width: 220px;
+  padding: 5px 8px;
   background: var(--ui-bg);
   color: var(--ui-text);
   border: 1px solid var(--ui-border);
@@ -304,18 +310,18 @@ html, body {
 }
 
 .ui-toast-host {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
   z-index: 910;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   pointer-events: none;
 }
 
 .ui-toast {
-  padding: 8px 14px;
+  padding: 7px 12px;
   background: var(--ui-surface);
   color: var(--ui-text);
   border: 1px solid var(--ui-border);
@@ -329,7 +335,7 @@ html, body {
 .ui-toast--danger { border-left-color: var(--ui-danger); }
 
 .ui-dialog-backdrop {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 950;
   display: flex;
@@ -340,15 +346,13 @@ html, body {
 }
 
 .ui-dialog {
-  width: min(360px, 90vw);
+  width: min(340px, 88%);
 }
 
 .ui-fade-curtain {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 980;
   background: #000000;
   pointer-events: none;
 }
-
-body.clean-shot #ui-overlay { display: none; }

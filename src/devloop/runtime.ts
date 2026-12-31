@@ -251,13 +251,13 @@ export class Runtime {
 
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      if (e.key === 'f' || e.key === 'F') { void toggleFullscreen(); return; }
       if (this.flow.current !== 'game' || this.screens?.isSettingsOpen) return;
       if (e.code === 'Space') { e.preventDefault(); this.store.stepper.togglePause(); }
       else if (e.key === '.') this.store.stepper.step();
       else if (e.key === 's' || e.key === 'S') this.flash(this.saves.save(this.store.scene) ? 'saved' : 'save failed');
       else if (e.key === 'l' || e.key === 'L') this.loadSave();
       else if (e.key === 'r' || e.key === 'R') this.resetScene();
-      else if (e.key === 'f' || e.key === 'F') void toggleFullscreen();
       else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean-shot');
     };
     window.addEventListener('keydown', onKey);

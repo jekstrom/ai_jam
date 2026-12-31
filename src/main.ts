@@ -80,7 +80,7 @@ if (import.meta.hot) {
 // Dev-only modules. Each dynamic import is removed from release builds.
 if (import.meta.env.DEV) {
   void import('./dev/capture.ts').then(({ CanvasRecorder }) => {
-    const recorder = new CanvasRecorder(runtime.getCanvas(), { fps: 60, getAudioStream: () => runtime.audio.getMediaStream() });
+    const recorder = new CanvasRecorder(runtime.getCanvas(), { fps: 60, getAudioStream: () => runtime.audio.getActiveMediaStream() });
     // Dev bridge access (capture.recordStart / capture.recordStop).
     (globalThis as unknown as { __devCapture?: InstanceType<typeof CanvasRecorder> }).__devCapture = recorder;
     runtime.addCleanup(() => {

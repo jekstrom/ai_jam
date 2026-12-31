@@ -91,6 +91,15 @@ export class AudioMixer {
     return this.mediaDest?.stream ?? null;
   }
 
+  /**
+   * Returns the MediaStream tap only when the AudioContext is actively running,
+   * avoiding empty WebM captures in headless browsers where WebAudio is suspended.
+   */
+  getActiveMediaStream(): MediaStream | null {
+    if (!this.ctx || this.ctx.state !== 'running') return null;
+    return this.mediaDest?.stream ?? null;
+  }
+
   syncGains(): void {
     if (!this.ctx || !this.masterGain || !this.musicGain || !this.sfxGain || !this.uiGain) return;
     const now = this.ctx.currentTime;
