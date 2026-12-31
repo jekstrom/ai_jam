@@ -22,6 +22,7 @@ on:
       - 'eslint.toolchain.config.js'
       - 'vite.config.ts'
       - 'vitest.fuzz.config.ts'
+      - 'vitest.config.ts'
       - 'docs/TOOLING.md'
       - '.github/workflows/toolchain.yml'
   pull_request:
@@ -45,6 +46,7 @@ on:
       - 'eslint.toolchain.config.js'
       - 'vite.config.ts'
       - 'vitest.fuzz.config.ts'
+      - 'vitest.config.ts'
       - 'docs/TOOLING.md'
       - '.github/workflows/toolchain.yml'
   workflow_dispatch:
