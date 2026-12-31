@@ -1,0 +1,12 @@
+{
+  "_comment": "Model IDs are placeholders until filled in. heavy = Google Gemini API (GEMINI_API_KEY). grunt is disabled: grunt work is done by the Grok Bot orchestrator. Use `npm run llm -- --list-models` to see available Gemini model IDs.",
+  "heavy": {
+    "provider": "gemini",
+    "model": "REPLACE_WITH_GEMINI_MODEL_ID"
+  },
+  "grunt": {
+    "provider": "orchestrator",
+    "enabled": false,
+    "note": "Grunt work is done by the Grok Bot orchestrator; no external API."
+  }
+}

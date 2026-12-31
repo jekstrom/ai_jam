@@ -1,0 +1,73 @@
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #111;
+  color: #eee;
+  font-family: system-ui, sans-serif;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #111;
+}
+
+/* Canvas and DOM HUD share one logical 16:9 stage, scaled together by viewport.ts. */
+#stage-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 960px;
+  height: 540px;
+  transform-origin: 0 0;
+  background: #1b1b1b;
+  overflow: hidden;
+}
+
+#game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 960px;
+  height: 540px;
+  display: block;
+}
+
+#ui-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#ui-overlay button {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 8px;
+  background: #2a2a2a;
+  color: #eee;
+  border: 1px solid #555;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.hud-panel {
+  position: absolute;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.hud-top-left { left: 8px; top: 8px; }
+.hud-top-right { position: absolute; right: 8px; top: 40px; display: flex; gap: 4px; flex-wrap: wrap; max-width: 400px; justify-content: flex-end; }
+.hud-bottom-left { left: 8px; bottom: 8px; max-width: 460px; }
+.hud-bottom-right { right: 8px; bottom: 8px; font-size: 11px; opacity: 0.8; }
+
+.hud-log { margin: 4px 0 0; padding-left: 18px; font-family: ui-monospace, monospace; font-size: 11px; }
+
+/* Clean-shot mode: hide every HUD/debug overlay. */
+body.clean-shot #ui-overlay { display: none; }
