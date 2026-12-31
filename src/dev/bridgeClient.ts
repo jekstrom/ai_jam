@@ -76,6 +76,26 @@ export function connectBridge(runtime: Runtime): () => void {
       }
       return { dataUrl, width, height, target, path: req.path };
     },
+    'capture.recordStart': (input) => {
+      parseInput('capture.recordStart', input);
+      const recorder = (globalThis as unknown as { __devCapture?: { isRecording: boolean; start(): boolean } }).__devCapture;
+      if (!recorder) throw new DevloopError('NOT_DEV', 'Canvas recorder is not available on this page');
+      if (recorder.isRecording) return { recording: true, alreadyRecording: true };
+      if (!recorder.start()) throw new DevloopError('INTERNAL', 'Canvas recording is not supported in this browser');
+      return { recording: true, alreadyRecording: false };
+    },
+    'capture.recordStop': async (input) => {
+      const req = parseInput<{ path?: string }>('capture.recordStop', input);
+      const recorder = (globalThis as unknown as { __devCapture?: { isRecording: boolean; stopToBlob(): Promise<{ blob: Blob; seconds: number; mimeType: string } | null> } }).__devCapture;
+      if (!recorder) throw new DevloopError('NOT_DEV', 'Canvas recorder is not available on this page');
+      if (!recorder.isRecording) throw new DevloopError('INVALID_INPUT', 'No recording is in progress; call capture.recordStart first');
+      const stopped = await recorder.stopToBlob();
+      if (!stopped) throw new DevloopError('INTERNAL', 'Recording stopped unexpectedly');
+      const bytes = new Uint8Array(await stopped.blob.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return { dataBase64: btoa(bin), seconds: stopped.seconds, mimeType: stopped.mimeType, path: req.path };
+    },
     'logs.recent': (input) => {
       const opts = parseInput<{ limit?: number; level?: 'debug' | 'log' | 'info' | 'warn' | 'error'; sinceSeq?: number }>('logs.recent', input);
       return logs.recent(opts);

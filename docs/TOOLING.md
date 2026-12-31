@@ -137,3 +137,30 @@ Property files: `engine` (RNG, save/load, stepper, viewport), `content` (schemas
 The registry fuzzer calls every registered tool, including dev bridge operations, with generated valid inputs and mutated invalid inputs (wrong types, extra keys, deleted keys, `__proto__` / `constructor` keys, huge strings, unicode). Write and generate tools run with `dryRun: true`. Image, audio, ffmpeg and structured-generation providers are stubbed, the dev bridge is a local stub WebSocket server, and file access is rooted in a temporary sandbox. It asserts that calls never throw past the registry, failures are structured envelopes with declared error codes (never `INTERNAL_ERROR`), successful outputs match the tool output schema, nothing is written outside the sandbox, and each call finishes within 10 seconds. It also fuzzes the CLI with malformed JSON and the MCP stdio server with malformed lines.
 
 CI: `.github/workflows/ci.yml` covers the game build. `.github/workflows/toolchain.yml` runs when toolchain paths change and uploads `test-failures/` if a check fails.
+
+## 9. Workspace root (sandboxes outside the repo)
+
+By default every tool reads and writes inside the current working directory (the repo root). To aim the whole toolchain at another folder, for example a throwaway sandbox outside the repository, pass `--root <dir>` to `npm run tool` or to the MCP server, or set `AI_JAM_ROOT=<dir>`. Precedence: `--root`, then `AI_JAM_ROOT`, then `process.cwd()`.
+
+With a workspace root set:
+
+- `contentDir` defaults to `<root>/content` (override with `--content-dir`), and `schemasDir` defaults to `<root>/schemas`.
+- Relative tool paths (`.staging/...`, `public/assets/...`, `captures/...`, `reports/...`) resolve against `<root>`, and paths that escape `<root>` are refused.
+- `docs/AI_LOG.md` disclosure rows are appended under `<root>/docs/`.
+- Toolchain configuration (`tools/assets/models.json`, `tools/llm/models.json`) still loads from the toolchain installation, so the sandbox does not need a copy of `tools/`.
+
+```json
+{
+  "mcpServers": {
+    "ai-jam-sandbox": {
+      "command": "node",
+      "args": ["tools/mcp/server.ts", "--root", "/workspace/ai-jam-dryrun/toy"],
+      "cwd": "."
+    }
+  }
+}
+```
+
+The dev bridge writes screenshots, recordings and `data/tunables.json` under the Vite project root, so start the dev server with that root too (for example `npx vite --port 5199` from the sandbox, with the starter's `vite.config.ts`, `index.html`, `src/`, `tools/` and `data/` copied in and `node_modules` linked). Pass `devUrl` to bridge tools when the server is not on port 5173.
+
+Input JSON Schemas reported by MCP `tools/list` and `tool.describe` use input mode, so fields with defaults are not listed as `required`.

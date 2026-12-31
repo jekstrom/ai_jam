@@ -34,7 +34,7 @@ export function createMcpServer(
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const tools = registry.list().map((summary) => {
       const def = registry.get(summary.name);
-      const rawSchema = def ? zodToJsonSchema(def.inputSchema) : { type: 'object', properties: {} };
+      const rawSchema = def ? zodToJsonSchema(def.inputSchema, 'input') : { type: 'object', properties: {} };
       const normalizedSchema = rawSchema.type === 'object' ? rawSchema : { type: 'object', ...rawSchema };
       return {
         name: summary.name,

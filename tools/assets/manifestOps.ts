@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -327,8 +328,13 @@ export const AssetsModelsConfigSchema = z.strictObject({
 
 export type AssetsModelsConfig = z.infer<typeof AssetsModelsConfigSchema>;
 
+/** Model config shipped with the toolchain itself, used when the workspace root has no copy. */
+const TOOLCHAIN_MODELS_PATH = fileURLToPath(new URL('./models.json', import.meta.url));
+
 export function loadAssetsModelsConfig(repoRoot: string): AssetsModelsConfig {
-  const cfgPath = join(repoRoot, 'tools', 'assets', 'models.json');
+  const cfgPath = existsSync(join(repoRoot, 'tools', 'assets', 'models.json'))
+    ? join(repoRoot, 'tools', 'assets', 'models.json')
+    : TOOLCHAIN_MODELS_PATH;
   if (!existsSync(cfgPath)) {
     throw new ToolExecutionError('NOT_FOUND', `Asset model config missing at ${cfgPath}`);
   }

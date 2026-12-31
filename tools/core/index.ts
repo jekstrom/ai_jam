@@ -68,8 +68,30 @@ export function createDefaultToolRegistry(options?: CreateRegistryOptions): Tool
   return registry;
 }
 
+/**
+ * Workspace root resolution, in priority order:
+ * 1. explicit `repoRoot` override,
+ * 2. `--root <dir>` on the CLI / MCP server command line,
+ * 3. the `AI_JAM_ROOT` environment variable,
+ * 4. the current working directory.
+ * Point it at a sandbox outside the repository to keep generated content, assets and reports out of the repo.
+ */
+export function resolveWorkspaceRoot(argv: readonly string[] = process.argv, env: NodeJS.ProcessEnv = process.env): string {
+  const idx = argv.indexOf('--root');
+  if (idx >= 0) {
+    const value = argv[idx + 1];
+    if (value === undefined || value.startsWith('--')) {
+      throw new Error('--root requires a directory path');
+    }
+    return resolve(value);
+  }
+  const fromEnv = env.AI_JAM_ROOT;
+  if (fromEnv !== undefined && fromEnv.trim() !== '') return resolve(fromEnv);
+  return resolve(process.cwd());
+}
+
 export function createDefaultToolContext(overrides?: Partial<ToolContext>): ToolContext {
-  const repoRoot = resolve(overrides?.repoRoot ?? process.cwd());
+  const repoRoot = resolve(overrides?.repoRoot ?? resolveWorkspaceRoot());
   return {
     repoRoot,
     contentDir: resolve(overrides?.contentDir ?? join(repoRoot, 'content')),

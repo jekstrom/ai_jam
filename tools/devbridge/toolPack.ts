@@ -29,6 +29,8 @@ const WRITE_OPS = new Set([
   'sim.step',
   'sim.run',
   'capture.screenshot',
+  'capture.recordStart',
+  'capture.recordStop',
 ]);
 
 const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent']);
@@ -151,6 +153,15 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
       const status = await client.call('bridge.status');
       await client.call('state.snapshot');
       return { path: (input.path as string) ?? 'captures/screenshots/<timestamp>.png', absolutePath: status.root, width: 0, height: 0, bytes: 0, target: 'canvas' };
+    }
+    case 'capture.recordStart': {
+      await client.call('state.snapshot');
+      return { recording: true, alreadyRecording: false };
+    }
+    case 'capture.recordStop': {
+      const status = await client.call('bridge.status');
+      await client.call('state.snapshot');
+      return { path: (input.path as string) ?? 'captures/recordings/<timestamp>.webm', absolutePath: status.root, bytes: 0, seconds: 0, mimeType: 'video/webm' };
     }
     default:
       throw new ToolExecutionError('INTERNAL_ERROR', `No dry-run implementation for ${op}`);

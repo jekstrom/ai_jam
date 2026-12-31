@@ -24,8 +24,8 @@ export interface ToolDescription extends ToolSummary {
   outputJsonSchema: Record<string, unknown>;
 }
 
-export function zodToJsonSchema(schema: z.ZodType): Record<string, unknown> {
-  return z.toJSONSchema(schema, { unrepresentable: 'any' }) as Record<string, unknown>;
+export function zodToJsonSchema(schema: z.ZodType, io: 'input' | 'output' = 'output'): Record<string, unknown> {
+  return z.toJSONSchema(schema, { io, unrepresentable: 'any' }) as Record<string, unknown>;
 }
 
 export class ToolRegistry {
@@ -87,7 +87,7 @@ export class ToolRegistry {
       idempotencyNotes: t.idempotencyNotes,
       errorCodes: [...t.errorCodes],
       ...(t.deterministicSeedField ? { deterministicSeedField: t.deterministicSeedField } : {}),
-      inputJsonSchema: zodToJsonSchema(t.inputSchema),
+      inputJsonSchema: zodToJsonSchema(t.inputSchema, 'input'),
       outputJsonSchema: zodToJsonSchema(t.outputSchema),
     };
   }

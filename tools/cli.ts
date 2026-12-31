@@ -29,6 +29,8 @@ function parseArgs(argv: string[]): {
       out.contentDir = argv[++i];
     } else if (arg === '--schemas-dir' && i + 1 < argv.length) {
       out.schemasDir = argv[++i];
+    } else if (arg === '--root' && i + 1 < argv.length) {
+      i++; // Workspace root; consumed by resolveWorkspaceRoot() via process.argv.
     } else if (!arg.startsWith('-') && !out.toolName) {
       out.toolName = arg;
     } else {

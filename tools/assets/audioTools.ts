@@ -88,8 +88,13 @@ export function buildAudioFilterChain(opts: {
   if (opts.fadeInSeconds > 0) {
     filters.push(`afade=t=in:st=0:d=${opts.fadeInSeconds}`);
   }
-  if (opts.fadeOutSeconds > 0 && opts.fadeOutStartSeconds !== undefined) {
-    filters.push(`afade=t=out:st=${opts.fadeOutStartSeconds}:d=${opts.fadeOutSeconds}`);
+  if (opts.fadeOutSeconds > 0) {
+    if (opts.fadeOutStartSeconds !== undefined) {
+      filters.push(`afade=t=out:st=${opts.fadeOutStartSeconds}:d=${opts.fadeOutSeconds}`);
+    } else {
+      // No explicit start: fade out the last fadeOutSeconds by fading in on the reversed stream.
+      filters.push('areverse', `afade=t=in:st=0:d=${opts.fadeOutSeconds}`, 'areverse');
+    }
   }
   return filters;
 }

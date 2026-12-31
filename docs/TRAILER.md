@@ -7,7 +7,8 @@ Voting uses trailers only. Requirements: **60+ seconds total**, including **30+ 
 1. Run `npm run dev`.
 2. Press **H** to hide the HUD and debug overlays (clean shot). Press **H** again to show them.
 3. Press **F9** to start recording the canvas; press **F9** again to stop. The WebM downloads as `capture-<timestamp>.webm`.
-4. Recording uses `canvas.captureStream(60)` and MediaRecorder (VP9 if available, else VP8), at 12 Mbps.
+4. Headless alternative: call the dev bridge operations `capture.recordStart` and `capture.recordStop` (via MCP or `npm run tool`); the WebM is saved under `captures/recordings/` (see `docs/DEVLOOP.md`).
+5. Recording uses `canvas.captureStream(60)` and MediaRecorder (VP9 if available, else VP8), at 12 Mbps.
 
 Notes:
 - Only the canvas is recorded. DOM HUD elements are not in the canvas, but anything drawn on the canvas is.

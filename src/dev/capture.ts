@@ -46,14 +46,28 @@ export class CanvasRecorder {
     return true;
   }
 
-  /** Stops recording and downloads the WebM. Resolves with the file name and duration. */
-  stop(): Promise<{ fileName: string; seconds: number } | null> {
+  /** Stops recording and resolves with the WebM blob and duration (no download). */
+  stopToBlob(): Promise<{ blob: Blob; seconds: number; mimeType: string } | null> {
     const recorder = this.recorder;
     if (!recorder) return Promise.resolve(null);
     const seconds = (performance.now() - this.startedAt) / 1000;
     return new Promise((resolve) => {
       recorder.onstop = () => {
-        const blob = new Blob(this.chunks, { type: recorder.mimeType || 'video/webm' });
+        const mimeType = recorder.mimeType || 'video/webm';
+        const blob = new Blob(this.chunks, { type: mimeType });
+        this.recorder = null;
+        resolve({ blob, seconds, mimeType });
+      };
+      recorder.stop();
+    });
+  }
+
+  /** Stops recording and downloads the WebM. Resolves with the file name and duration. */
+  async stop(): Promise<{ fileName: string; seconds: number } | null> {
+    const stopped = await this.stopToBlob();
+    if (!stopped) return null;
+    const { blob, seconds } = stopped;
+    {
         const stamp = new Date().toISOString().replace(/[:.]/g, '-');
         const fileName = `capture-${stamp}.webm`;
         const url = URL.createObjectURL(blob);
@@ -64,11 +78,8 @@ export class CanvasRecorder {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
-        this.recorder = null;
         this.chunks = [];
-        resolve({ fileName, seconds });
-      };
-      recorder.stop();
-    });
+        return { fileName, seconds };
+    }
   }
 }

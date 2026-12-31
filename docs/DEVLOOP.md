@@ -97,6 +97,8 @@ Operation definitions (name, description, target, input and output schemas) are 
 | `sim.step` | game | `{ count?: 1..100000 }` | `{ mode: 'paused', eventsApplied, last, stepped: StepRecord[] }` |
 | `sim.run` | game | `{ ticks: 1..1000000 }` | `{ mode, eventsApplied, last, ran, elapsedMs, bounces }` (runs immediately, ignores pause, restores the previous mode) |
 | `capture.screenshot` | game + server | `{ path?: relative .png }` | `{ path, absolutePath, width, height, bytes, target: 'canvas' }` (default `captures/screenshots/<timestamp>.png`) |
+| `capture.recordStart` | game | `{}` | `{ recording, alreadyRecording }` (starts the same canvas recorder as F9) |
+| `capture.recordStop` | game + server | `{ path?: relative .webm }` | `{ path, absolutePath, bytes, seconds, mimeType }` (default `captures/recordings/<timestamp>.webm`) |
 | `logs.recent` | game | `{ limit?: 1..1000, level?, sinceSeq? }` | `{ entries: [{ seq, time, level, source, message }], latestSeq, dropped }` |
 
 All inputs are strict objects: unknown keys are rejected. `sim.step` and `sim.run` reuse the starter `Stepper`.
@@ -145,3 +147,7 @@ The release preview has no tuning panel, bridge or capture. Use `--dev` to test 
 
 - `npm test`: property-based tests, including `tests/devloop.props.test.ts` (hot slots, swap rules, tunables, jumps, logs, operation schemas, path safety). Offline.
 - `npm run test:e2e`: `e2e/devloop.e2e.test.ts`. Starts an in-process dev server on an OS-assigned port and headless Chrome (or Playwright Chromium with `CHROME_PATH=playwright`), then checks every bridge operation, URL jumps and the error overlay, in-place system swaps, and state kept across a full reload. It restores `data/tunables.json` and edited source files afterwards.
+
+## Headless recording
+
+`capture.recordStart` and `capture.recordStop` drive the dev canvas recorder over the bridge, so an agent can record gameplay without pressing F9 or handling a browser download. Both accept `dryRun: true`. `capture.recordStop` fails with `INVALID_INPUT` if no recording is running. Convert and check the result with `npm run trailer -- convert <file.webm>` and `npm run trailer -- check ...`.

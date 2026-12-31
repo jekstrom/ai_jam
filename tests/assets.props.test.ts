@@ -19,6 +19,7 @@ import {
   type RgbaImage,
 } from '../tools/assets/index.ts';
 import { check, checkAsync } from './support/params.ts';
+import { buildAudioFilterChain } from '../tools/assets/audioTools.ts';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 
@@ -310,5 +311,24 @@ describe('art and audio tool properties', () => {
     loader.onReload((ev) => events.push(ev.file));
     await loader.handleAssetChange({ file: 'public/assets/art/test.png', kind: 'image', timestamp: 12345 });
     if (events.length !== 1 || loaded.length !== 2 || !loaded[1].includes('?v=')) throw new Error('asset reload did not refresh');
+  });
+});
+
+describe('audio filter chain properties', () => {
+  it('a positive fadeOutSeconds always adds a fade-out, with or without an explicit start', async () => {
+    await check('audio.fadeOut', fc.property(fc.double({ min: 0.01, max: 10, noNaN: true }), fc.option(fc.double({ min: 0, max: 60, noNaN: true }), { nil: undefined }), (fade, start) => {
+      const chain = buildAudioFilterChain({
+        trimSilence: false, silenceThresholdDb: -45, normalizeLoudness: false, targetLufs: -16, truePeakDb: -1.5, lra: 11,
+        fadeInSeconds: 0, fadeOutSeconds: fade, ...(start !== undefined ? { fadeOutStartSeconds: start } : {}),
+      });
+      return chain.some((f) => f.startsWith('afade=t=out') || f.startsWith('afade=t=in')) && (start !== undefined || (chain.includes('areverse')));
+    }));
+  });
+
+  it('fadeOutSeconds of 0 never adds a fade-out', async () => {
+    await check('audio.noFadeOut', fc.property(fc.boolean(), (trim) => {
+      const chain = buildAudioFilterChain({ trimSilence: trim, silenceThresholdDb: -45, normalizeLoudness: false, targetLufs: -16, truePeakDb: -1.5, lra: 11, fadeInSeconds: 0, fadeOutSeconds: 0 });
+      return !chain.some((f) => f.includes('afade') || f === 'areverse');
+    }));
   });
 });

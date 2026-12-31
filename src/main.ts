@@ -81,6 +81,11 @@ if (import.meta.hot) {
 if (import.meta.env.DEV) {
   void import('./dev/capture.ts').then(({ CanvasRecorder }) => {
     const recorder = new CanvasRecorder(runtime.getCanvas(), 60);
+    // Dev bridge access (capture.recordStart / capture.recordStop).
+    (globalThis as unknown as { __devCapture?: InstanceType<typeof CanvasRecorder> }).__devCapture = recorder;
+    runtime.addCleanup(() => {
+      delete (globalThis as unknown as { __devCapture?: InstanceType<typeof CanvasRecorder> }).__devCapture;
+    });
     runtime.recordingLabel = () => (recorder.isRecording ? `● REC ${recorder.elapsedSeconds.toFixed(1)}s` : null);
     runtime.devHelp.push('F9 record (dev)');
     const onKey = (e: KeyboardEvent) => {

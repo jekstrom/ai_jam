@@ -97,6 +97,14 @@ npm run tool -- audio.promote --input '{"id":"sfx_ui_click","sourcePath":".stagi
 
 ---
 
+## Atlas promotion
+
+`art.pack` writes provenance sidecars for the atlas image and JSON, derived from the packed inputs. Promote the atlas image first, then promote the atlas JSON with `kind: "data"` into the same folder. `art.promote` rewrites the atlas `image` field to the sheet's file name, relative to the atlas JSON, which is what `AssetLoader.loadAtlas` fetches; it fails with `NOT_FOUND` if the sheet is not promoted next to it.
+
+`audio.process` applies `fadeOutSeconds` to the end of the clip even when `fadeOutStartSeconds` is omitted.
+
+Use `--root <dir>` (or `AI_JAM_ROOT`) to stage and promote assets in a folder outside the repo (see `docs/TOOLING.md`, section 9).
+
 ## Asset Hot Reload in Development
 
 During `npm run dev`, `assetHotReloadPlugin()` in `vite.config.ts` watches `content/assets/manifest.json` and `public/assets/**`. Whenever a tool promotes or overwrites an asset, Vite emits the custom HMR event `ai-jam:asset-changed`. Calling `loader.enableDevHotReload()` on `AssetLoader` (`src/assets/loader.ts`) reloads modified manifests, textures, and atlases in place with cache-busting query params without restarting the game state. Both the plugin (`apply: 'serve'`) and client listener (`import.meta.env.DEV`) are omitted from production builds and the release ZIP.

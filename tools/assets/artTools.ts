@@ -640,6 +640,24 @@ export function registerArtTools(registry: ToolRegistry): void {
           const encoded = writePngFile(outImgAbs, image);
           imageSha256 = sha256Buffer(encoded);
           writeFileSync(outAtlasAbs, JSON.stringify(atlas, null, 2) + '\n', 'utf8');
+          // Carry provenance from the packed inputs so promotion records the atlas in the AI log.
+          const sources = input.inputs.map((it) => readProvenanceSidecar(resolveInsideRepo(ctx.repoRoot, it.path)));
+          const prior = sources.find((p) => p !== null);
+          if (prior) {
+            const models = [...new Set(sources.flatMap((p) => (p?.model ? [p.model] : [])))];
+            const packed: ProvenanceEntry = {
+              schemaVersion: 1,
+              timestamp: new Date().toISOString(),
+              tool: 'art.pack',
+              discipline: 'art',
+              ...(models.length > 0 ? { model: models.join(', ') } : {}),
+              inputs: input.inputs.map((it) => toPosixRelPath(ctx.repoRoot, resolveInsideRepo(ctx.repoRoot, it.path))),
+              outputs: [relImgPath, toPosixRelPath(ctx.repoRoot, outAtlasAbs)],
+              notes: `Packed ${input.inputs.length} sprite(s) into atlas ${input.atlasId}`,
+            };
+            writeProvenanceSidecar(outImgAbs, packed);
+            writeProvenanceSidecar(outAtlasAbs, packed);
+          }
         }
 
         return {
@@ -797,11 +815,46 @@ export function registerArtTools(registry: ToolRegistry): void {
           input.overwrite,
         );
 
+        // Atlas JSON: its `image` points at the staged sheet, which is not shipped. Rewrite it to the
+        // promoted sheet next to the atlas, as a URL relative to the atlas file (what AssetLoader fetches).
+        let atlasOut: string | undefined;
+        let atlasProv: ProvenanceEntry | undefined;
+        if (input.kind === 'data' && ext === '.json') {
+          let rawJson: unknown;
+          try {
+            rawJson = JSON.parse(readFileSync(srcAbs, 'utf8')) as unknown;
+          } catch {
+            rawJson = undefined;
+          }
+          const atlasParsed = SpriteAtlasSchema.safeParse(rawJson);
+          if (atlasParsed.success) {
+            const atlas = atlasParsed.data;
+            const imageName = basename(atlas.image);
+            const imageAbs = join(dirname(targetAbs), imageName);
+            if (!existsSync(imageAbs)) {
+              throw new ToolExecutionError(
+                'NOT_FOUND',
+                `Atlas "${atlas.id}" references image "${atlas.image}", but ${toPosixRelPath(ctx.repoRoot, imageAbs)} does not exist. Promote the atlas image into the same folder first (same file name).`,
+                { path: 'sourcePath', details: { atlasImage: atlas.image, expected: toPosixRelPath(ctx.repoRoot, imageAbs) } },
+              );
+            }
+            atlasOut = JSON.stringify({ ...atlas, image: imageName }, null, 2) + '\\n';
+            atlasProv = readProvenanceSidecar(resolveInsideRepo(ctx.repoRoot, atlas.image)) ?? readProvenanceSidecar(imageAbs) ?? undefined;
+          }
+        }
+        const effectiveProv: ProvenanceEntry | undefined =
+          provenance ??
+          (atlasProv
+            ? { ...atlasProv, outputs: [toPosixRelPath(ctx.repoRoot, targetAbs)], notes: `Promoted atlas JSON${atlasProv.notes ? ` | prior: ${atlasProv.notes}` : ''}` }
+            : undefined);
+        if (effectiveProv && !provenance) entry.provenance = effectiveProv;
+        if (atlasOut !== undefined) entry.sha256 = sha256Text(atlasOut);
+
         const aiLogRow =
-          input.recordAiLog && provenance
+          input.recordAiLog && effectiveProv
             ? formatAiLogRow({
-                discipline: provenance.discipline,
-                toolAndModel: `${provenance.tool}${provenance.model ? ` (${provenance.model})` : ''}`,
+                discipline: effectiveProv.discipline,
+                toolAndModel: `${effectiveProv.tool}${effectiveProv.model ? ` (${effectiveProv.model})` : ''}`,
                 purpose: `Promoted asset ${entry.id} -> ${entry.path}`,
                 review: input.aiLogReviewNote,
               })
@@ -810,7 +863,9 @@ export function registerArtTools(registry: ToolRegistry): void {
         let manifestPath = toPosixRelPath(ctx.repoRoot, join(ctx.contentDir, 'assets', 'manifest.json'));
         if (!input.dryRun) {
           mkdirSync(dirname(targetAbs), { recursive: true });
-          if (srcAbs !== targetAbs) {
+          if (atlasOut !== undefined) {
+            writeFileSync(targetAbs, atlasOut, 'utf8');
+          } else if (srcAbs !== targetAbs) {
             copyFileSync(srcAbs, targetAbs);
           }
           manifestPath = toPosixRelPath(ctx.repoRoot, writeAssetManifest(ctx.contentDir, nextManifest));

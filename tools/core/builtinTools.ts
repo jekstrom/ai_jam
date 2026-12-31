@@ -333,11 +333,20 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
     defineTool({
       name: 'content.upsert',
       description: 'Validate and create or update a content entry or weighted table in canonical JSON format. Supports dryRun.',
-      inputSchema: z.strictObject({
-        recordType: z.enum(['entry', 'table']),
-        record: z.union([ContentEntrySchema, WeightedTableSchema]),
-        dryRun: z.boolean().default(false),
-      }),
+      // Discriminated on recordType so validation errors name the exact field and problem
+      // instead of a bare "Invalid input" from an undiscriminated union.
+      inputSchema: z.discriminatedUnion('recordType', [
+        z.strictObject({
+          recordType: z.literal('entry'),
+          record: ContentEntrySchema,
+          dryRun: z.boolean().default(false),
+        }),
+        z.strictObject({
+          recordType: z.literal('table'),
+          record: WeightedTableSchema,
+          dryRun: z.boolean().default(false),
+        }),
+      ]),
       outputSchema: z.strictObject({
         action: z.enum(['created', 'updated']),
         recordType: z.enum(['entry', 'table']),

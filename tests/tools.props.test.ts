@@ -8,7 +8,7 @@ import * as fc from 'fast-check';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import '../tools/devbridge/toolPack.ts';
-import { createDefaultToolContext, createDefaultToolRegistry } from '../tools/core/index.ts';
+import { createDefaultToolContext, createDefaultToolRegistry, resolveWorkspaceRoot } from '../tools/core/index.ts';
 import { check, checkAsync } from './support/params.ts';
 
 const repoRoot = resolve(import.meta.dirname, '..');
@@ -138,5 +138,51 @@ describe('MCP stdio properties', () => {
         return !g.isError && gp.ok;
       },
     ), { numRuns: 4 });
+  });
+});
+
+describe('workspace root properties', () => {
+  const seg = fc.stringMatching(/^[a-z][a-z0-9_]{0,8}$/);
+  const relDir = fc.array(seg, { minLength: 1, maxLength: 3 }).map((parts) => parts.join('/'));
+
+  it('--root wins over AI_JAM_ROOT, which wins over cwd', async () => {
+    await check('root.precedence', fc.property(relDir, relDir, (a, b) => {
+      const argvRoot = resolveWorkspaceRoot(['node', 'cli', '--root', a], { AI_JAM_ROOT: b });
+      const envRoot = resolveWorkspaceRoot(['node', 'cli'], { AI_JAM_ROOT: b });
+      const cwdRoot = resolveWorkspaceRoot(['node', 'cli'], {});
+      return argvRoot === resolve(a) && envRoot === resolve(b) && cwdRoot === resolve(process.cwd());
+    }));
+  });
+
+  it('the default context roots content and schemas under the chosen root', async () => {
+    await check('root.context', fc.property(relDir, (a) => {
+      const ctx = createDefaultToolContext({ repoRoot: resolveWorkspaceRoot(['node', 'x', '--root', a], {}) });
+      return ctx.repoRoot === resolve(a) && ctx.contentDir === join(resolve(a), 'content') && ctx.schemasDir === join(resolve(a), 'schemas');
+    }));
+  });
+
+  it('CLI writes land under --root and never in the repo', async () => {
+    await check('root.cliWrites', fc.property(seg, (name) => {
+      const dir = mkdtempSync(join(tmpdir(), 'aijam-root-'));
+      try {
+        const id = `root_${name}`;
+        const r = spawnSync(process.execPath, ['tools/cli.ts', 'content.upsert', '--root', dir, '--input', JSON.stringify({ recordType: 'entry', record: { schemaVersion: 1, id, kind: 'item', name: 'Root test' } })], { encoding: 'utf8' });
+        const written = existsSync(join(dir, 'content', 'entries', `${id}.json`));
+        const leaked = existsSync(resolve('content', 'entries', `${id}.json`));
+        return r.status === 0 && written && !leaked;
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }), { numRuns: 5 });
+  });
+
+  it('content.upsert reports the offending field for invalid records', async () => {
+    const registry = createDefaultToolRegistry();
+    const ctx = createDefaultToolContext();
+    await checkAsync('upsert.detailedErrors', fc.asyncProperty(fc.constantFrom('on_pickup', 'on_collect', 'nope'), async (kind) => {
+      const r = await registry.invoke('content.upsert', { recordType: 'entry', dryRun: true, record: { schemaVersion: 1, id: 'bad_trigger', kind: 'item', name: 'Bad', effects: [{ id: 'e_1', trigger: { kind }, conditions: [], actions: [] }] } }, ctx);
+      if (r.ok) return false;
+      return r.error.code === 'INVALID_INPUT' && r.error.message !== 'Invalid input' && (r.error.path ?? '').startsWith('record.effects.0.trigger');
+    }), { numRuns: 3 });
   });
 });

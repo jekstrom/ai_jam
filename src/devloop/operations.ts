@@ -224,6 +224,30 @@ export const captureScreenshot = op({
   output: z.object({ path: z.string(), absolutePath: z.string(), width: z.number(), height: z.number(), bytes: z.number(), target: z.enum(['canvas', 'page']) }),
 });
 
+export const captureRecordStart = op({
+  name: 'capture.recordStart',
+  description: 'Starts recording the game canvas to WebM (same recorder as the F9 hotkey), without a keyboard or download.',
+  target: 'game',
+  input: z.strictObject({}),
+  output: z.strictObject({ recording: z.boolean(), alreadyRecording: z.boolean() }),
+});
+
+export const captureRecordStop = op({
+  name: 'capture.recordStop',
+  description: 'Stops the canvas recording started by capture.recordStart and saves the WebM under the project root (default captures/recordings/<timestamp>.webm).',
+  target: 'game',
+  input: z.strictObject({
+    path: z.string().min(1).optional().describe('Relative .webm path inside the project root.'),
+  }),
+  output: z.strictObject({
+    path: z.string(),
+    absolutePath: z.string(),
+    bytes: z.number(),
+    seconds: z.number(),
+    mimeType: z.string(),
+  }),
+});
+
 export const logsRecent = op({
   name: 'logs.recent',
   description: 'Returns recent console output, uncaught errors and HMR errors from the game page.',
@@ -250,6 +274,8 @@ export const DEVLOOP_OPERATIONS = [
   simStep,
   simRun,
   captureScreenshot,
+  captureRecordStart,
+  captureRecordStop,
   logsRecent,
 ] as const;
 

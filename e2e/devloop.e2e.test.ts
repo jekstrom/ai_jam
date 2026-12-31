@@ -217,6 +217,21 @@ describe('dev bridge', () => {
     await expect(bridge.call('capture.screenshot', { path: '../escape.png' })).rejects.toMatchObject({ error: { code: 'INVALID_PATH' } });
   });
 
+  it('records the canvas headlessly and saves a WebM under the project root', async () => {
+    await expect(bridge.call('capture.recordStop', {})).rejects.toMatchObject({ error: { code: 'INVALID_INPUT' } });
+    const started = await bridge.call('capture.recordStart', {});
+    expect(started.recording).toBe(true);
+    await bridge.call('sim.run', { ticks: 30 });
+    await new Promise((r) => setTimeout(r, 700));
+    const stopped = await bridge.call('capture.recordStop', { path: 'captures/e2e-recording.webm' });
+    expect(stopped.path).toBe('captures/e2e-recording.webm');
+    expect(existsSync(stopped.absolutePath)).toBe(true);
+    const head = readFileSync(stopped.absolutePath).subarray(0, 4);
+    expect([...head]).toEqual([0x1a, 0x45, 0xdf, 0xa3]);
+    expect(stopped.bytes).toBeGreaterThan(500);
+    await expect(bridge.call('capture.recordStop', { path: '../escape.webm' })).rejects.toMatchObject({ error: { code: 'INVALID_PATH' } });
+  });
+
   it('reads recent logs', async () => {
     await page.evaluate(() => console.warn('e2e-marker-warning'));
     const logs = await bridge.call('logs.recent', { limit: 200 });

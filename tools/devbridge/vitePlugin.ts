@@ -237,6 +237,17 @@ export function devloopPlugin(): Plugin {
         return { path: rel, absolutePath: abs, width: shot.width, height: shot.height, bytes: buf.length, target: 'canvas' };
       }
 
+      async function recordStop(input: unknown): Promise<unknown> {
+        const req = (input ?? {}) as { path?: string };
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const rel = req.path ?? `captures/recordings/${stamp}.webm`;
+        const abs = safeOutputPath(root, rel, '.webm');
+        const rec = (await callGame('capture.recordStop', { path: req.path })) as { dataBase64: string; seconds: number; mimeType: string };
+        const buf = Buffer.from(rec.dataBase64, 'base64');
+        atomicWrite(abs, buf);
+        return { path: rel, absolutePath: abs, bytes: buf.length, seconds: rec.seconds, mimeType: rec.mimeType };
+      }
+
       async function dispatch(op: string, input: unknown): Promise<unknown> {
         const def = findOperation(op);
         if (!def) throw new DevloopError('UNKNOWN_OPERATION', `Unknown operation "${op}"`, { known: describeOperations().map((o) => o.name) });
@@ -257,6 +268,8 @@ export function devloopPlugin(): Plugin {
             return writeTunables((parsed.data as { values?: Record<string, unknown> }).values);
           case 'capture.screenshot':
             return screenshot(parsed.data);
+          case 'capture.recordStop':
+            return recordStop(parsed.data);
           default:
             return callGame(op, parsed.data);
         }
