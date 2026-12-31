@@ -48,8 +48,10 @@ export function checkTrailer(gameplay, other) {
   return { clips: [...g, ...o], gameplaySeconds, total, okTotal: total >= 60, okGameplay: gameplaySeconds >= 30 };
 }
 
+import { pathToFileURL } from 'node:url';
+const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 const [cmd, ...rest] = process.argv.slice(2);
-try {
+if (isMain) try {
   if (cmd === 'convert') {
     const [input, output] = rest;
     if (!input) throw new Error('Usage: trailer convert <in.webm> [out.mp4]');

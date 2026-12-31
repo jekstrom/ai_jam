@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
@@ -355,7 +355,7 @@ export function registerAudioTools(registry: ToolRegistry): void {
         id: AssetIdSchema,
         sourcePath: z.string().min(1),
         targetPath: z.string().min(1).optional(),
-        tags: z.array(TagSchema).default([]),
+        tags: z.array(TagSchema).optional().describe('Manifest tags. Omit to use [] for a new asset, or to keep the existing tags when overwriting.'),
         overwrite: z.boolean().default(false),
         provenance: ProvenanceEntrySchema.optional(),
         recordAiLog: z.boolean().default(true),
@@ -403,7 +403,7 @@ export function registerAudioTools(registry: ToolRegistry): void {
           kind: 'audio',
           path: toPosixRelPath(ctx.repoRoot, targetAbs),
           sha256,
-          tags: input.tags,
+          tags: input.tags ?? (input.overwrite ? (readAssetManifest(ctx.contentDir).assets.find((a) => a.id === input.id)?.tags ?? []) : []),
           ...(provenance ? { provenance } : {}),
         };
 
@@ -442,6 +442,161 @@ export function registerAudioTools(registry: ToolRegistry): void {
           manifestPath,
           ...(aiLogRow ? { aiLogRow } : {}),
           written: !input.dryRun,
+        };
+      },
+    }),
+  );
+
+  // 4. audio.list
+  registry.register(
+    defineTool({
+      name: 'audio.list',
+      description:
+        'List audio assets registered in content/assets/manifest.json (kind "audio"), optionally filtered by tag or id prefix, with file existence and size. Optionally include staged files.',
+      inputSchema: z.strictObject({
+        tag: TagSchema.optional(),
+        prefix: z.string().min(1).optional(),
+        includeStaged: z.boolean().default(false),
+        stagingDir: z.string().min(1).default('.staging/audio'),
+      }),
+      outputSchema: z.strictObject({
+        assets: z.array(
+          z.strictObject({
+            entry: AssetManifestEntrySchema,
+            exists: z.boolean(),
+            bytes: z.number().int().min(0).nullable(),
+          }),
+        ),
+        stagedFiles: z.array(z.string()),
+      }),
+      errorCodes: ['INVALID_INPUT', 'VALIDATION_FAILED', 'IO_ERROR'],
+      sideEffect: 'read',
+      supportsDryRun: false,
+      idempotency: 'idempotent',
+      idempotencyNotes: 'Read-only listing.',
+      handler: (input, ctx) => {
+        const manifest = readAssetManifest(ctx.contentDir);
+        const assets = manifest.assets
+          .filter((a) => a.kind === 'audio')
+          .filter((a) => !input.tag || a.tags.includes(input.tag))
+          .filter((a) => !input.prefix || a.id.startsWith(input.prefix))
+          .map((entry) => {
+            const abs = resolveInsideRepo(ctx.repoRoot, entry.path);
+            const exists = existsSync(abs);
+            return { entry, exists, bytes: exists ? statSync(abs).size : null };
+          });
+        const stagedFiles: string[] = [];
+        if (input.includeStaged) {
+          const dir = resolveInsideRepo(ctx.repoRoot, input.stagingDir);
+          if (existsSync(dir)) {
+            for (const f of readdirSync(dir).sort()) {
+              if (!f.endsWith('.provenance.json')) stagedFiles.push(toPosixRelPath(ctx.repoRoot, join(dir, f)));
+            }
+          }
+        }
+        return { assets, stagedFiles };
+      },
+    }),
+  );
+
+  // 5. audio.inspect
+  registry.register(
+    defineTool({
+      name: 'audio.inspect',
+      description:
+        'Inspect an audio asset by manifest id or repository path with ffprobe: duration, container format, codec, sample rate, channels, integrated loudness (EBU R128 LUFS) and loudness range, sha256, manifest entry, and provenance (manifest or sidecar).',
+      inputSchema: z
+        .strictObject({
+          id: AssetIdSchema.optional(),
+          path: z.string().min(1).optional(),
+        })
+        .refine((v) => Boolean(v.id) !== Boolean(v.path), { message: 'Provide exactly one of "id" or "path"' }),
+      outputSchema: z.strictObject({
+        path: z.string(),
+        exists: z.boolean(),
+        bytes: z.number().int().min(0).nullable(),
+        sha256: z.string().nullable(),
+        durationSeconds: z.number().nullable(),
+        format: z.string().nullable(),
+        codec: z.string().nullable(),
+        sampleRate: z.number().int().nullable(),
+        channels: z.number().int().nullable(),
+        loudness: z
+          .strictObject({
+            integratedLufs: z.number().nullable(),
+            loudnessRangeLu: z.number().nullable(),
+          })
+          .nullable(),
+        manifestEntry: AssetManifestEntrySchema.nullable(),
+        provenance: ProvenanceEntrySchema.nullable(),
+      }),
+      errorCodes: ['INVALID_INPUT', 'NOT_FOUND', 'VALIDATION_FAILED', 'IO_ERROR'],
+      sideEffect: 'read',
+      supportsDryRun: false,
+      idempotency: 'idempotent',
+      idempotencyNotes: 'Read-only inspection.',
+      handler: async (input, ctx) => {
+        const manifest = readAssetManifest(ctx.contentDir);
+        let manifestEntry: AssetManifestEntry | null = null;
+        let targetRel: string;
+        if (input.id) {
+          const found = manifest.assets.find((a) => a.id === input.id);
+          if (!found) throw new ToolExecutionError('NOT_FOUND', `Asset "${input.id}" not found in manifest`, { path: 'id' });
+          manifestEntry = found;
+          targetRel = found.path;
+        } else {
+          targetRel = input.path as string;
+          manifestEntry = manifest.assets.find((a) => a.path === targetRel) ?? null;
+        }
+        const abs = resolveInsideRepo(ctx.repoRoot, targetRel);
+        const rel = toPosixRelPath(ctx.repoRoot, abs);
+        if (!existsSync(abs)) {
+          if (input.id) throw new ToolExecutionError('NOT_FOUND', `Asset "${input.id}" is registered but ${rel} is missing`, { path: 'id' });
+          return { path: rel, exists: false, bytes: null, sha256: null, durationSeconds: null, format: null, codec: null, sampleRate: null, channels: null, loudness: null, manifestEntry, provenance: manifestEntry?.provenance ?? null };
+        }
+        const probe = await runBin('ffprobe', ['-v', 'error', '-show_entries', 'format=format_name,duration:stream=codec_type,codec_name,sample_rate,channels', '-of', 'json', abs]);
+        let format: string | null = null;
+        let durationSeconds: number | null = null;
+        let codec: string | null = null;
+        let sampleRate: number | null = null;
+        let channels: number | null = null;
+        try {
+          const j = JSON.parse(probe.stdout || '{}') as { format?: { format_name?: string; duration?: string }; streams?: Array<{ codec_type?: string; codec_name?: string; sample_rate?: string; channels?: number }> };
+          format = j.format?.format_name ?? null;
+          const d = Number(j.format?.duration);
+          durationSeconds = Number.isFinite(d) ? d : null;
+          const st = j.streams?.find((x) => x.codec_type === 'audio');
+          codec = st?.codec_name ?? null;
+          sampleRate = st?.sample_rate ? Number(st.sample_rate) : null;
+          channels = st?.channels ?? null;
+        } catch {
+          // Unparseable probe output (for example a stubbed runner): leave fields null.
+        }
+        let loudness: { integratedLufs: number | null; loudnessRangeLu: number | null } | null = null;
+        try {
+          const eb = await runBin('ffmpeg', ['-nostats', '-i', abs, '-af', 'ebur128', '-f', 'null', '-']);
+          const text = `${eb.stdout}\n${eb.stderr}`;
+          const summary = text.slice(text.lastIndexOf('Summary:'));
+          const i = /I:\s*(-?[\d.]+|-inf)\s*LUFS/.exec(summary);
+          const lra = /LRA:\s*(-?[\d.]+|-inf)\s*LU/.exec(summary);
+          const num = (m: RegExpExecArray | null): number | null => (m && m[1] !== '-inf' ? Number(m[1]) : null);
+          if (i || lra) loudness = { integratedLufs: num(i), loudnessRangeLu: num(lra) };
+        } catch {
+          loudness = null;
+        }
+        return {
+          path: rel,
+          exists: true,
+          bytes: statSync(abs).size,
+          sha256: sha256File(abs),
+          durationSeconds,
+          format,
+          codec,
+          sampleRate,
+          channels,
+          loudness,
+          manifestEntry,
+          provenance: manifestEntry?.provenance ?? readProvenanceSidecar(abs) ?? null,
         };
       },
     }),

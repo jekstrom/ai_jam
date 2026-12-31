@@ -1,11 +1,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { registerToolPack, type ToolRegistry } from '../core/index.ts';
 import { defineTool, ToolExecutionError } from '../core/types.ts';
-import { formatCanonicalJson, loadContentSources, writeEntryFile } from '../core/contentStore.ts';
+import { formatCanonicalJson, loadContentSources, writeEntryFile, writeTableFile } from '../core/contentStore.ts';
+import { WeightedTableSchema, type WeightedTable } from '../../src/content/schemas.ts';
 import { ContentEntrySchema, ContentKindSchema, ProvenanceEntrySchema, type ContentEntry } from '../../src/content/schemas.ts';
-import { ContentIdSchema } from '../../src/content/ids.ts';
+import { ContentIdSchema, TableIdSchema } from '../../src/content/ids.ts';
 import { createDefaultBlockRegistry } from '../../src/content/blocks.ts';
 import { renderEntryRulesText } from '../../src/content/text.ts';
 import { validateContent } from '../../src/content/validator.ts';
@@ -115,17 +117,29 @@ const DraftOutputSchema = z.strictObject({
   promptHash: z.string(),
   drafts: z.array(DraftResultSchema),
   aiLogAppended: z.boolean(),
+  dryRun: z.boolean(),
+  prompt: z.string().optional().describe('dryRun only: the prompt that would be sent to Gemini.'),
 });
+
+function configuredHeavyModel(): string {
+  try {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const cfg = JSON.parse(readFileSync(join(here, '..', 'llm', 'models.json'), 'utf8')) as { heavy?: { model?: string } };
+    return cfg.heavy?.model ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
 
 export function registerDraftTools(registry: ToolRegistry): void {
   registry.register(
     defineTool({
       name: 'content.draft',
       description:
-        'Ask Gemini (structured JSON output constrained to the content entry JSON Schema and registered block kinds) for N new content entries, validate each against the schema and content rules, render rules text, optionally score each with qa.simulate, and stage passing drafts in content/_drafts/ with provenance. Appends an AI disclosure row to docs/AI_LOG.md. Supports dryRun (calls the model but writes nothing).',
+        'Ask Gemini (structured JSON output constrained to the content entry JSON Schema and registered block kinds) for N new content entries, validate each against the schema and content rules, render rules text, optionally score each with qa.simulate, and stage passing drafts in content/_drafts/ with provenance. Appends an AI disclosure row to docs/AI_LOG.md. Supports dryRun: returns the prompt that would be sent and never calls Gemini, matching art.generate and audio.generate.',
       inputSchema: DraftInputSchema,
       outputSchema: DraftOutputSchema,
-      errorCodes: ['INVALID_INPUT', 'VALIDATION_FAILED', 'IO_ERROR', 'INTERNAL_ERROR'],
+      errorCodes: ['INVALID_INPUT', 'MISSING_KEY', 'VALIDATION_FAILED', 'IO_ERROR', 'INTERNAL_ERROR'],
       sideEffect: 'generate',
       supportsDryRun: true,
       idempotency: 'non-idempotent',
@@ -163,12 +177,28 @@ export function registerDraftTools(registry: ToolRegistry): void {
           .join('\n');
         const promptHash = sha256(`${system}\n${prompt}`);
 
+        if (input.dryRun) {
+          return {
+            model: configuredHeavyModel(),
+            requested: input.count,
+            received: 0,
+            staged: 0,
+            rejected: 0,
+            promptHash,
+            drafts: [],
+            aiLogAppended: false,
+            dryRun: true,
+            prompt: `${system}\n\n${prompt}`,
+          };
+        }
+
         let response;
         try {
           response = await generator({ prompt, system, jsonSchema: responseSchema, seed: input.seed });
         } catch (err) {
           if (err instanceof GeminiError) {
-            throw new ToolExecutionError(err.kind === 'config' ? 'INVALID_INPUT' : 'IO_ERROR', err.message);
+            const missingKey = err.kind === 'config' && /Missing API key/i.test(err.message);
+            throw new ToolExecutionError(missingKey ? 'MISSING_KEY' : err.kind === 'config' ? 'INVALID_INPUT' : 'IO_ERROR', err.message);
           }
           throw err;
         }
@@ -314,6 +344,7 @@ export function registerDraftTools(registry: ToolRegistry): void {
           rejected: drafts.length - staged,
           promptHash,
           drafts,
+          dryRun: false,
           aiLogAppended,
         };
       },
@@ -362,6 +393,14 @@ export function registerDraftTools(registry: ToolRegistry): void {
       inputSchema: z.strictObject({
         id: ContentIdSchema,
         keepDraft: z.boolean().default(false),
+        addToTable: z
+          .strictObject({
+            tableId: TableIdSchema,
+            weight: z.number().positive().finite().default(1),
+            cost: z.number().min(0).finite().default(0),
+          })
+          .optional()
+          .describe('Also add the promoted entry to this existing weighted table so it is reachable.'),
         dryRun: z.boolean().default(false),
       }),
       outputSchema: z.strictObject({
@@ -371,6 +410,7 @@ export function registerDraftTools(registry: ToolRegistry): void {
         draftRemoved: z.boolean(),
         entry: ContentEntrySchema,
         warnings: z.array(z.string()),
+        addedToTable: z.string().nullable(),
       }),
       errorCodes: ['INVALID_INPUT', 'NOT_FOUND', 'ALREADY_EXISTS', 'VALIDATION_FAILED', 'IO_ERROR'],
       sideEffect: 'write',
@@ -390,9 +430,21 @@ export function registerDraftTools(registry: ToolRegistry): void {
           throw new ToolExecutionError('ALREADY_EXISTS', `Entry "${entry.id}" already exists in content/entries/`, { path: 'id' });
         }
         const sources = await loadContentSources(ctx.contentDir);
+        let nextTable: WeightedTable | null = null;
+        let tables = sources.tables;
+        if (input.addToTable) {
+          const tSource = `tables/${input.addToTable.tableId}.json`;
+          const raw = sources.tables.find((t) => t.source === tSource);
+          if (!raw) throw new ToolExecutionError('NOT_FOUND', `Table "${input.addToTable.tableId}" not found in content/tables/`, { path: 'addToTable.tableId' });
+          const parsedTable = WeightedTableSchema.safeParse(raw.data);
+          if (!parsedTable.success) throw new ToolExecutionError('VALIDATION_FAILED', `Table "${input.addToTable.tableId}" is invalid`, { path: 'addToTable.tableId' });
+          const rows = parsedTable.data.entries.filter((e) => e.refId !== entry.id);
+          nextTable = { ...parsedTable.data, entries: [...rows, { refId: entry.id, weight: input.addToTable.weight, cost: input.addToTable.cost }] };
+          tables = [...sources.tables.filter((t) => t.source !== tSource), { source: tSource, data: nextTable }];
+        }
         const report = validateContent({
           entries: [...sources.entries, { source: `entries/${entry.id}.json`, data: entry }],
-          tables: sources.tables,
+          tables,
           assetManifest: sources.assetManifest,
           unreachableSeverity: 'warning',
         });
@@ -401,6 +453,7 @@ export function registerDraftTools(registry: ToolRegistry): void {
           throw new ToolExecutionError('VALIDATION_FAILED', `Draft "${input.id}" fails content validation`, { details: { issues: errors } });
         }
         const written = writeEntryFile(ctx.contentDir, entry, input.dryRun);
+        if (nextTable) writeTableFile(ctx.contentDir, nextTable, input.dryRun);
         let draftRemoved = false;
         if (!input.dryRun && !input.keepDraft) {
           unlinkSync(file);
@@ -413,6 +466,7 @@ export function registerDraftTools(registry: ToolRegistry): void {
           draftRemoved,
           entry,
           warnings: report.issues.filter((i) => i.severity === 'warning').map((i) => `${i.code}: ${i.message}`),
+          addedToTable: nextTable ? nextTable.id : null,
         };
       },
     }),

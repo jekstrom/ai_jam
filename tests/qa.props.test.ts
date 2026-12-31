@@ -209,9 +209,14 @@ describe('bulk drafting properties', () => {
 
   it('dryRun writes nothing', async () => {
     await checkAsync('draft.dryRun', fc.asyncProperty(fc.stringMatching(/^[a-z][a-z0-9_]{0,8}$/), async (id) => {
-      setStructuredGenerator(async () => ({ model: 'mock-gemini', text: JSON.stringify([{ ...base, id: `dry_${id}` }]) }));
-      const r = await call<{ staged: number; drafts: Array<{ written: boolean }> }>('content.draft', { count: 1, dryRun: true });
-      return r.staged === 1 && r.drafts[0].written === false && !existsSync(join(tmp, 'content/_drafts'));
+      // Dry runs preview the prompt and never call the model.
+      let called = false;
+      setStructuredGenerator(async () => {
+        called = true;
+        return { model: 'mock-gemini', text: JSON.stringify([{ ...base, id: `dry_${id}` }]) };
+      });
+      const r = await call<{ staged: number; dryRun: boolean; prompt?: string; drafts: Array<{ written: boolean }> }>('content.draft', { count: 1, dryRun: true });
+      return !called && r.staged === 0 && r.dryRun === true && typeof r.prompt === 'string' && r.drafts.length === 0 && !existsSync(join(tmp, 'content/_drafts'));
     }), { numRuns: 4 });
   });
 

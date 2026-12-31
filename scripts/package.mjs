@@ -7,7 +7,9 @@ import { join, relative, resolve, sep } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { validateZip, formatResult } from './zip-validate.mjs';
 
-const root = resolve(new URL('..', import.meta.url).pathname);
+// --root <dir> packages another workspace (for example a sandbox); default is the toolchain's own repo.
+const rootIdx = process.argv.indexOf('--root');
+const root = rootIdx >= 0 && process.argv[rootIdx + 1] ? resolve(process.argv[rootIdx + 1]) : resolve(new URL('..', import.meta.url).pathname);
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const dist = join(root, 'dist');
 const outDir = join(root, 'dist-zip');

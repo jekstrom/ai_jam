@@ -45,7 +45,27 @@ Every invocation (CLI or MCP) returns JSON matching one of two shapes:
 ```
 
 Allowed `ToolErrorCode` values (also exported in `schemas/tool-error.schema.json`):
-`INVALID_INPUT`, `INVALID_OUTPUT`, `TOOL_NOT_FOUND`, `NOT_FOUND`, `ALREADY_EXISTS`, `VALIDATION_FAILED`, `IO_ERROR`, `SCHEMA_DRIFT`, `INTERNAL_ERROR`.
+`INVALID_INPUT`, `INVALID_OUTPUT`, `TOOL_NOT_FOUND`, `NOT_FOUND`, `ALREADY_EXISTS`, `VALIDATION_FAILED`, `MISSING_KEY`, `IO_ERROR`, `SCHEMA_DRIFT`, `INTERNAL_ERROR`.
+
+`MISSING_KEY` means a required provider API key is not set in the environment (`GEMINI_API_KEY` for `art.generate` and `content.draft`, `ELEVENLABS_API_KEY` for `audio.generate`).
+
+### Validator results
+
+`content.validate`, `level.validate`, `art.validatePreset` and `art.check` are checks, so a completed check returns `ok: true` even when the content is invalid. They share these top-level fields in `data`:
+
+- `passed` (boolean): `true` when `errorCount` is 0. Warnings do not make `passed` false.
+- `errorCount` and `warningCount` (integers). For `art.check`, each failed asset counts as one error and `warningCount` is 0.
+- `failOnInvalid` (input, default `false`): when `true`, a check with `passed: false` returns `ok: false` with error code `VALIDATION_FAILED` instead, and the counts are in `error.details`.
+
+`content.validate`, `level.validate` and `art.validatePreset` keep their existing `valid` field, which equals `passed`.
+
+`qa.playtime` follows the same `passed` field. When no game adapter is configured it returns `skipped: true` together with `passed: false`, because a skipped gate has not passed. Otherwise `passed` is the playtime report's gate result.
+
+`trailer.check` also returns `passed`, true when both the total length (at least 60 s) and the unedited gameplay length (at least 30 s) are met.
+
+### CLI help
+
+`npm run tool -- --help` lists every tool with the CLI options. `npm run tool -- <tool.name> --help` prints that tool's description, side effect, error codes, and input and output JSON Schemas.
 
 The CLI exits with code `0` on `ok: true`, code `1` on tool execution failure, and code `2` on CLI argument/JSON parse errors. The MCP server sets `isError: !result.ok`.
 
@@ -161,6 +181,27 @@ With a workspace root set:
 }
 ```
 
+The dev bridge tools do not locate the dev server from the workspace root. They connect to a URL: `devUrl` in the tool input, then `$DEVLOOP_URL`, then `http://localhost:5173`. `--root` and `AI_JAM_ROOT` only choose where file tools read and write. The dev server itself serves and writes under the directory it was started in, which bridge tools report as `bridge.status.root`. So for a sandbox, start the dev server inside the sandbox and pass its URL as `devUrl` (or set `DEVLOOP_URL`).
+
 The dev bridge writes screenshots, recordings and `data/tunables.json` under the Vite project root, so start the dev server with that root too (for example `npx vite --port 5199` from the sandbox, with the starter's `vite.config.ts`, `index.html`, `src/`, `tools/` and `data/` copied in and `node_modules` linked). Pass `devUrl` to bridge tools when the server is not on port 5173.
 
 Input JSON Schemas reported by MCP `tools/list` and `tool.describe` use input mode, so fields with defaults are not listed as `required`.
+
+## 10. Runtime asset manifest
+
+`art.promote` and `audio.promote` register assets in `content/assets/manifest.json`, with repository paths such as `public/assets/art/<id>.png`. The runtime `AssetLoader` fetches `./assets/manifest.json`. The Vite plugin `runtimeAssetManifestPlugin()` (`tools/assets/runtimeManifestPlugin.ts`, registered in `vite.config.ts`) publishes the manifest there:
+
+- In dev, it serves `/assets/manifest.json` from `content/assets/manifest.json` on every request.
+- In builds, it writes `dist/assets/manifest.json`, which `npm run package` puts in the release ZIP.
+
+In both cases it rewrites `public/` path prefixes to site paths (`assets/art/...`). It also rewrites atlas JSON files listed in the manifest so a bare sheet file name becomes the sheet's site path, because `AssetLoader` fetches `atlas.image` relative to the page. Nothing is written into `public/`, and the canonical manifest stays in `content/assets/manifest.json`. `e2e/asset-manifest.e2e.test.ts` promotes an image, an atlas and a sound, then loads each by id in dev and from the extracted release ZIP.
+
+## 11. Packaging and trailer tools
+
+| Tool | Side effect | Dry run | Purpose |
+|---|---|---|---|
+| `build.package` | write | yes | Runs `npm run package` for the workspace root (`--root` / `AI_JAM_ROOT`): builds, writes `dist-zip/<name>-<version>.zip`, validates it, and returns `path`, `absolutePath`, `bytes`, `sha256`, `entries`, `valid`, `errors` and `warnings`. A failed ZIP validation returns `VALIDATION_FAILED`. |
+| `trailer.convert` | write | yes | Converts a recording to 1920x1080 H.264/AAC MP4 at 60 fps, like `npm run trailer -- convert`. Returns the output path, duration, size and SHA-256. |
+| `trailer.check` | read | no | Checks trailer lengths, like `npm run trailer -- check`: `gameplay` clips and optional `other` clips. Returns per-clip durations, `gameplaySeconds`, `totalSeconds`, `okTotal`, `okGameplay` and `passed`. |
+| `audio.list` | read | no | Lists audio assets in the manifest, optionally filtered by tag or id prefix, and optionally staged files. |
+| `audio.inspect` | read | no | Inspects an audio file by manifest `id` or `path` with ffprobe and ffmpeg: duration, container format, codec, sample rate, channels, integrated loudness (LUFS), loudness range, sha256, manifest entry and provenance. |

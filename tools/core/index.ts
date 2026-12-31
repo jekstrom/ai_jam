@@ -9,6 +9,7 @@ import '../contentops/drafts.ts';
 import type { ToolContext, ToolDefinition } from './types.ts';
 import { registerLevelTools } from '../level/levelTools.ts';
 import { registerReleaseTools } from '../release/index.ts';
+import { registerPackagingTools } from '../release/packageTools.ts';
 
 export { ToolRegistry, zodToJsonSchema } from './registry.ts';
 export { defineTool, ToolExecutionError } from './types.ts';
@@ -54,6 +55,7 @@ export function createDefaultToolRegistry(options?: CreateRegistryOptions): Tool
   registerLevelTools(registry);
   registerAssetTools(registry);
   registerReleaseTools(registry);
+  registerPackagingTools(registry);
   for (const pack of packList()) {
     pack(registry);
   }

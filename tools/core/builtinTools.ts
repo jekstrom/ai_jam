@@ -12,6 +12,7 @@ import { ContentIdSchema, TableIdSchema, TagSchema } from '../../src/content/ids
 import { sampleWeightedTable } from '../../src/content/tables.ts';
 import { renderEffectText } from '../../src/content/text.ts';
 import { validateContent } from '../../src/content/validator.ts';
+import { countsFromIssues, enforceFailOnInvalid, failOnInvalidField, validationResultFields } from './validation.ts';
 import { loadLevelSources } from '../level/store.ts';
 import {
   deleteContentFile,
@@ -271,8 +272,10 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
       inputSchema: z.strictObject({
         unreachableSeverity: z.enum(['error', 'warning']).default('error'),
         unusedRoomSeverity: z.enum(['error', 'warning']).default('warning'),
+        failOnInvalid: failOnInvalidField,
       }),
       outputSchema: z.strictObject({
+        ...validationResultFields,
         valid: z.boolean(),
         summary: z.strictObject({
           entriesChecked: z.number().int().min(0),
@@ -307,7 +310,7 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
           }),
         ),
       }),
-      errorCodes: ['INVALID_INPUT', 'IO_ERROR'],
+      errorCodes: ['INVALID_INPUT', 'VALIDATION_FAILED', 'IO_ERROR'],
       sideEffect: 'read',
       supportsDryRun: false,
       idempotency: 'idempotent',
@@ -315,7 +318,7 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
       handler: async (input, ctx) => {
         const sources = await loadContentSources(ctx.contentDir);
         const levels = loadLevelSources(ctx.contentDir);
-        return validateContent({
+        const report = validateContent({
           entries: sources.entries,
           tables: sources.tables,
           assetManifest: sources.assetManifest,
@@ -324,9 +327,47 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
           floorSpecs: levels.specs,
           unusedRoomSeverity: input.unusedRoomSeverity,
         });
+        const counts = countsFromIssues(report.issues);
+        enforceFailOnInvalid('content.validate', input.failOnInvalid, counts, report.issues);
+        return { ...counts, ...report };
       },
     }),
   );
+
+
+const UpsertIssueSchema = z.strictObject({
+  code: z.string(),
+  severity: z.enum(['warning']),
+  message: z.string(),
+  path: z.string(),
+  source: z.string().optional(),
+});
+
+/**
+ * Reference checks for a record about to be upserted, evaluated against current content with the
+ * record substituted in. Reported as warnings so entries and tables can be added in any order.
+ */
+async function upsertReferenceIssues(
+  contentDir: string,
+  recordType: 'entry' | 'table',
+  record: { id: string },
+): Promise<Array<z.infer<typeof UpsertIssueSchema>>> {
+  const sources = await loadContentSources(contentDir);
+  const source = `${recordType === 'entry' ? 'entries' : 'tables'}/${record.id}.json`;
+  const entries = recordType === 'entry' ? [...sources.entries.filter((e) => e.source !== source), { source, data: record }] : sources.entries;
+  const tables = recordType === 'table' ? [...sources.tables.filter((t) => t.source !== source), { source, data: record }] : sources.tables;
+  const report = validateContent({
+    entries,
+    tables,
+    assetManifest: sources.assetManifest,
+    unreachableSeverity: 'warning',
+  });
+  const refCodes = new Set(['MISSING_ASSET_REF', 'DANGLING_REF', 'UNREACHABLE_ENTRY']);
+  return report.issues
+    .filter((i) => refCodes.has(i.code))
+    .filter((i) => i.source === source || (recordType === 'entry' && i.code === 'DANGLING_REF' && i.message.includes(`"${record.id}"`)))
+    .map((i) => ({ code: i.code, severity: 'warning' as const, message: i.message, path: i.path, ...(i.source ? { source: i.source } : {}) }));
+}
 
   // 6. content.upsert
   registry.register(
@@ -354,13 +395,14 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
         path: z.string(),
         dryRun: z.boolean(),
         formatted: z.string(),
+        issues: z.array(UpsertIssueSchema),
       }),
       errorCodes: ['INVALID_INPUT', 'VALIDATION_FAILED', 'IO_ERROR'],
       sideEffect: 'write',
       supportsDryRun: true,
       idempotency: 'idempotent',
       idempotencyNotes: 'Upserting the same validated record produces the identical canonical file on disk.',
-      handler: (input, ctx) => {
+      handler: async (input, ctx) => {
         if (input.recordType === 'entry') {
           const parsed = ContentEntrySchema.safeParse(input.record);
           if (!parsed.success) {
@@ -378,6 +420,7 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
             path: res.path,
             dryRun: input.dryRun,
             formatted: res.formatted,
+            issues: await upsertReferenceIssues(ctx.contentDir, 'entry', parsed.data),
           };
         }
         const parsed = WeightedTableSchema.safeParse(input.record);
@@ -396,6 +439,7 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
           path: res.path,
           dryRun: input.dryRun,
           formatted: res.formatted,
+          issues: await upsertReferenceIssues(ctx.contentDir, 'table', parsed.data),
         };
       },
     }),
@@ -524,10 +568,12 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
             refId: z.string(),
             cost: z.number(),
             weight: z.number(),
+            entryExists: z.boolean(),
           }),
         ),
         totalCost: z.number(),
         remainingBudget: z.number().nullable(),
+        missingEntries: z.array(z.string()).describe('Distinct picked refIds with no file in content/entries/.'),
       }),
       errorCodes: ['INVALID_INPUT', 'NOT_FOUND', 'VALIDATION_FAILED'],
       sideEffect: 'read',
@@ -555,13 +601,16 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
         if (!targetTable) {
           throw new ToolExecutionError('INVALID_INPUT', 'Provide either tableId or inline table');
         }
-        return sampleWeightedTable(targetTable, {
+        const sampled = sampleWeightedTable(targetTable, {
           seed: input.seed,
           count: input.count,
           budget: input.budget,
           tier: input.tier,
           allowDuplicates: input.allowDuplicates,
         });
+        const picks = sampled.picks.map((p) => ({ ...p, entryExists: existsSync(join(ctx.contentDir, 'entries', `${p.refId}.json`)) }));
+        const missingEntries = [...new Set(picks.filter((p) => !p.entryExists).map((p) => p.refId))].sort();
+        return { ...sampled, picks, missingEntries };
       },
     }),
   );

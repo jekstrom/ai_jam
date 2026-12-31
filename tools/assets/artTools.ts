@@ -18,6 +18,7 @@ import {
 } from '../../src/content/schemas.ts';
 import { SeededRng } from '../../src/engine/rng.ts';
 import { defineTool, ToolExecutionError, type ToolRegistry } from '../core/index.ts';
+import { countsFromIssues, enforceFailOnInvalid, failOnInvalidField, validationResultFields } from '../core/validation.ts';
 import {
   applyOutline,
   checkImageConsistency,
@@ -103,8 +104,10 @@ export function registerArtTools(registry: ToolRegistry): void {
       inputSchema: z.strictObject({
         presetId: z.string().min(1).optional(),
         path: z.string().min(1).optional(),
+        failOnInvalid: failOnInvalidField,
       }),
       outputSchema: z.strictObject({
+        ...validationResultFields,
         valid: z.boolean(),
         checkedCount: z.number().int().min(0),
         reports: z.array(
@@ -123,7 +126,7 @@ export function registerArtTools(registry: ToolRegistry): void {
           }),
         ),
       }),
-      errorCodes: ['INVALID_INPUT', 'NOT_FOUND', 'IO_ERROR'],
+      errorCodes: ['INVALID_INPUT', 'NOT_FOUND', 'VALIDATION_FAILED', 'IO_ERROR'],
       sideEffect: 'read',
       supportsDryRun: false,
       idempotency: 'idempotent',
@@ -138,7 +141,10 @@ export function registerArtTools(registry: ToolRegistry): void {
           files.push(...listPresetFiles(ctx.contentDir));
         }
         const reports = files.map((f) => validatePresetFile(ctx.repoRoot, f));
+        const counts = countsFromIssues(reports.flatMap((r) => r.issues));
+        enforceFailOnInvalid('art.validatePreset', input.failOnInvalid, counts, reports.flatMap((r) => r.issues));
         return {
+          ...counts,
           valid: reports.every((r) => r.valid),
           checkedCount: reports.length,
           reports,
@@ -685,9 +691,10 @@ export function registerArtTools(registry: ToolRegistry): void {
         minPaletteCompliance: z.number().min(0).max(100).default(100),
         requireTransparentBg: z.boolean().optional(),
         requireExactSize: z.boolean().optional(),
+        failOnInvalid: failOnInvalidField,
       }),
       outputSchema: z.strictObject({
-        passed: z.boolean(),
+        ...validationResultFields,
         presetId: z.string(),
         checkedCount: z.number().int().min(1),
         failedCount: z.number().int().min(0),
@@ -734,8 +741,10 @@ export function registerArtTools(registry: ToolRegistry): void {
         });
 
         const failedCount = results.filter((r) => !r.passed).length;
+        const counts = { passed: failedCount === 0, errorCount: failedCount, warningCount: 0 };
+        enforceFailOnInvalid('art.check', input.failOnInvalid, counts, results.filter((r) => !r.passed));
         return {
-          passed: failedCount === 0,
+          ...counts,
           presetId: preset.id,
           checkedCount: results.length,
           failedCount,
@@ -756,7 +765,7 @@ export function registerArtTools(registry: ToolRegistry): void {
         sourcePath: z.string().min(1),
         targetPath: z.string().min(1).optional(),
         kind: z.enum(['image', 'data']).default('image'),
-        tags: z.array(TagSchema).default([]),
+        tags: z.array(TagSchema).optional().describe('Manifest tags. Omit to use [] for a new asset, or to keep the existing tags when overwriting.'),
         overwrite: z.boolean().default(false),
         provenance: ProvenanceEntrySchema.optional(),
         recordAiLog: z.boolean().default(true),
@@ -804,7 +813,7 @@ export function registerArtTools(registry: ToolRegistry): void {
           kind: input.kind,
           path: toPosixRelPath(ctx.repoRoot, targetAbs),
           sha256,
-          tags: input.tags,
+          tags: input.tags ?? (input.overwrite ? (readAssetManifest(ctx.contentDir).assets.find((a) => a.id === input.id)?.tags ?? []) : []),
           ...(provenance ? { provenance } : {}),
         };
 
@@ -838,7 +847,7 @@ export function registerArtTools(registry: ToolRegistry): void {
                 { path: 'sourcePath', details: { atlasImage: atlas.image, expected: toPosixRelPath(ctx.repoRoot, imageAbs) } },
               );
             }
-            atlasOut = JSON.stringify({ ...atlas, image: imageName }, null, 2) + '\\n';
+            atlasOut = JSON.stringify({ ...atlas, image: imageName }, null, 2) + '\n';
             atlasProv = readProvenanceSidecar(resolveInsideRepo(ctx.repoRoot, atlas.image)) ?? readProvenanceSidecar(imageAbs) ?? undefined;
           }
         }

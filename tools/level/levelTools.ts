@@ -17,6 +17,7 @@ import { importLdtkProject, LdtkMappingSchema } from '../../src/level/ldtk.ts';
 import { validateLevels } from '../../src/level/validate.ts';
 import { ContentIdSchema, TagSchema } from '../../src/content/ids.ts';
 import { defineTool, ToolExecutionError, type ToolContext, type ToolRegistry } from '../core/index.ts';
+import { countsFromIssues, enforceFailOnInvalid, failOnInvalidField, validationResultFields } from '../core/validation.ts';
 import {
   deleteLevelFile,
   levelFilePath,
@@ -271,14 +272,14 @@ export function registerLevelTools(registry: ToolRegistry): void {
         dryRun: z.boolean(),
         rooms: z.array(RoomChunkSchema),
         written: z.array(z.strictObject({ id: z.string(), action: z.enum(['created', 'updated', 'skipped']), path: z.string() })),
-        issues: z.array(z.strictObject({ level: z.string(), message: z.string(), path: z.string().optional() })),
+        issues: z.array(z.strictObject({ level: z.string(), message: z.string(), path: z.string().optional(), severity: z.enum(['error', 'warning']).optional(), code: z.string().optional() })),
       }),
       errorCodes: ['INVALID_INPUT', 'NOT_FOUND', 'IO_ERROR', 'VALIDATION_FAILED'],
       sideEffect: 'write',
       supportsDryRun: true,
       idempotency: 'idempotent',
       idempotencyNotes: 'Re-importing an unchanged LDtk file rewrites byte-identical room files.',
-      handler: (input, ctx) => {
+      handler: async (input, ctx) => {
         const full = resolveInRepo(ctx.repoRoot, input.path);
         const project = readJsonFile(full, `LDtk project "${input.path}"`);
         const result = importLdtkProject(project, {
@@ -301,7 +302,17 @@ export function registerLevelTools(registry: ToolRegistry): void {
           const res = writeLevelFile(ctx.repoRoot, ctx.contentDir, 'room', room, input.dryRun || !input.write);
           written.push({ id: room.id, action: res.action, path: res.path });
         }
-        return { path: relToRepo(ctx.repoRoot, full), dryRun: input.dryRun, rooms: result.rooms, written, issues: result.issues };
+        const { tables } = await loadTablesAndEntries(ctx.contentDir);
+        const tableIds = new Set(tables.map((t) => t.id as string));
+        const tableIssues: Array<{ level: string; message: string; path?: string; severity: 'warning'; code: string }> = [];
+        for (const room of result.rooms) {
+          room.markers.forEach((m, i) => {
+            if (m.tableId && !tableIds.has(m.tableId)) {
+              tableIssues.push({ level: room.id, message: `MISSING_TABLE_REF: marker "${m.id}" references missing table "${m.tableId}"`, path: `markers[${i}].tableId`, severity: 'warning', code: 'MISSING_TABLE_REF' });
+            }
+          });
+        }
+        return { path: relToRepo(ctx.repoRoot, full), dryRun: input.dryRun, rooms: result.rooms, written, issues: [...result.issues, ...tableIssues] };
       },
     }),
   );
@@ -322,7 +333,7 @@ export function registerLevelTools(registry: ToolRegistry): void {
         files: z.array(
           z.strictObject({
             path: z.string(),
-            status: z.enum(['reimported', 'up_to_date', 'failed']),
+            status: z.enum(['reimported', 'wouldReimport', 'up_to_date', 'failed']),
             rooms: z.array(z.string()),
             issues: z.array(z.string()),
           }),
@@ -335,7 +346,7 @@ export function registerLevelTools(registry: ToolRegistry): void {
       idempotencyNotes: 'Running twice without source changes reports up_to_date the second time.',
       handler: (input, ctx) => {
         const dir = resolveInRepo(ctx.repoRoot, input.dir);
-        const files: Array<{ path: string; status: 'reimported' | 'up_to_date' | 'failed'; rooms: string[]; issues: string[] }> = [];
+        const files: Array<{ path: string; status: 'reimported' | 'wouldReimport' | 'up_to_date' | 'failed'; rooms: string[]; issues: string[] }> = [];
         if (!existsSync(dir)) return { dir: relToRepo(ctx.repoRoot, dir), dryRun: input.dryRun, files };
         for (const name of readdirSync(dir).filter((f) => f.endsWith('.ldtk')).sort()) {
           const full = join(dir, name);
@@ -363,7 +374,7 @@ export function registerLevelTools(registry: ToolRegistry): void {
           if (stale) {
             for (const room of result.rooms) writeLevelFile(ctx.repoRoot, ctx.contentDir, 'room', room, input.dryRun);
           }
-          files.push({ path: rel, status: stale ? 'reimported' : 'up_to_date', rooms: result.rooms.map((r) => r.id), issues });
+          files.push({ path: rel, status: stale ? (input.dryRun ? 'wouldReimport' : 'reimported') : 'up_to_date', rooms: result.rooms.map((r) => r.id), issues });
         }
         return { dir: relToRepo(ctx.repoRoot, dir), dryRun: input.dryRun, files };
       },
@@ -577,8 +588,9 @@ export function registerLevelTools(registry: ToolRegistry): void {
       name: 'level.validate',
       description:
         'Validate room chunks and floor specs: schema, duplicate ids, connectors that can never match, rooms unused by any spec, spawn markers referencing missing tables, unsatisfiable specs.',
-      inputSchema: z.strictObject({ unusedRoomSeverity: z.enum(['error', 'warning']).default('warning') }),
+      inputSchema: z.strictObject({ unusedRoomSeverity: z.enum(['error', 'warning']).default('warning'), failOnInvalid: failOnInvalidField }),
       outputSchema: z.strictObject({
+        ...validationResultFields,
         valid: z.boolean(),
         roomsChecked: z.number().int(),
         specsChecked: z.number().int(),
@@ -592,7 +604,7 @@ export function registerLevelTools(registry: ToolRegistry): void {
           }),
         ),
       }),
-      errorCodes: ['INVALID_INPUT', 'IO_ERROR'],
+      errorCodes: ['INVALID_INPUT', 'VALIDATION_FAILED', 'IO_ERROR'],
       sideEffect: 'read',
       supportsDryRun: false,
       idempotency: 'idempotent',
@@ -606,7 +618,10 @@ export function registerLevelTools(registry: ToolRegistry): void {
           tableIds: new Set(tables.map((t) => t.id as string)),
           unusedRoomSeverity: input.unusedRoomSeverity,
         });
+        const counts = countsFromIssues(rep.issues);
+        enforceFailOnInvalid('level.validate', input.failOnInvalid, counts, rep.issues);
         return {
+          ...counts,
           valid: !rep.issues.some((i) => i.severity === 'error'),
           roomsChecked: rep.roomsChecked,
           specsChecked: rep.specsChecked,

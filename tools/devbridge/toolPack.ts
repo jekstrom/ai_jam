@@ -11,6 +11,7 @@
  * sideEffect, dryRun support on every write tool, idempotency notes.
  */
 import { z } from 'zod';
+import { join } from 'node:path';
 import { defineTool, registerToolPack, ToolExecutionError, type ToolRegistry } from '../core/index.ts';
 import type { ToolErrorCode } from '../../src/content/schemas.ts';
 import { DEVLOOP_OPERATIONS, type DevloopOperation } from '../../src/devloop/operations.ts';
@@ -152,7 +153,8 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
     case 'capture.screenshot': {
       const status = await client.call('bridge.status');
       await client.call('state.snapshot');
-      return { path: (input.path as string) ?? 'captures/screenshots/<timestamp>.png', absolutePath: status.root, width: 0, height: 0, bytes: 0, target: 'canvas' };
+      const rel = (input.path as string) ?? `captures/screenshots/${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+      return { path: rel, absolutePath: join(status.root, rel), width: 0, height: 0, bytes: 0, target: (input.target as 'canvas' | 'page') ?? 'canvas' };
     }
     case 'capture.recordStart': {
       await client.call('state.snapshot');
@@ -161,7 +163,8 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
     case 'capture.recordStop': {
       const status = await client.call('bridge.status');
       await client.call('state.snapshot');
-      return { path: (input.path as string) ?? 'captures/recordings/<timestamp>.webm', absolutePath: status.root, bytes: 0, seconds: 0, mimeType: 'video/webm' };
+      const rel = (input.path as string) ?? `captures/recordings/${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
+      return { path: rel, absolutePath: join(status.root, rel), bytes: 0, seconds: 0, mimeType: 'video/webm' };
     }
     default:
       throw new ToolExecutionError('INTERNAL_ERROR', `No dry-run implementation for ${op}`);

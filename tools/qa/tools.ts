@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { registerToolPack, type ToolRegistry } from '../core/index.ts';
+import { validationResultFields } from '../core/validation.ts';
 import { defineTool } from '../core/types.ts';
 import { ToolExecutionError } from '../core/types.ts';
 import { formatCanonicalJson } from '../core/contentStore.ts';
@@ -115,6 +116,7 @@ const PlaytimeInputSchema = z.strictObject({
 });
 
 const PlaytimeOutputSchema = z.strictObject({
+  ...validationResultFields,
   skipped: z.boolean(),
   skipReason: z.string().nullable(),
   report: PlaytimeReportSchema.nullable(),
@@ -193,6 +195,9 @@ export function registerQaTools(registry: ToolRegistry): void {
           const adapter = input.adapter ?? fileCfg?.adapter ?? null;
           if (!adapter) {
             return {
+              passed: false,
+              errorCount: 0,
+              warningCount: 0,
               skipped: true,
               skipReason: `No game adapter configured (set "adapter" in ${PLAYTIME_CONFIG_PATH} or pass "adapter").`,
               report: null,
@@ -223,7 +228,7 @@ export function registerQaTools(registry: ToolRegistry): void {
             details: { checks: report.checks.filter((c) => !c.passed) },
           });
         }
-        return { skipped: false, skipReason: null, report, reportPath, written: reportPath !== null && !input.dryRun };
+        return { passed: report.passed, errorCount: report.checks.filter((c) => !c.passed).length, warningCount: 0, skipped: false, skipReason: null, report, reportPath, written: reportPath !== null && !input.dryRun };
       },
     }),
   );
