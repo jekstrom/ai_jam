@@ -62,6 +62,21 @@ function bridgeReply(op: string): unknown {
     case 'sim.run': return { ...sim, ran: 1, elapsedMs: 0, bounces: 0 };
     case 'capture.screenshot': return { path: 'captures/x.png', absolutePath: join(sandbox, 'captures/x.png'), width: 1, height: 1, bytes: 1, target: 'canvas' };
     case 'logs.recent': return { entries: [], latestSeq: 0, dropped: 0 };
+    case 'flow.status':
+    case 'flow.transition':
+      return { current: 'title', previous: 'boot', pending: null, fadePhase: 'idle', fadeAlpha: 0, allowedTransitions: ['game', 'credits'], transitionCount: 1 };
+    case 'input.inject':
+      return { action: 'confirm', pressed: true, value: 1, durationTicks: 0 };
+    case 'input.bindings':
+      return { bindings: { moveUp: [], moveDown: [], moveLeft: [], moveRight: [], confirm: [], cancel: [], pause: [], primary: [], secondary: [] } };
+    case 'audio.status':
+    case 'audio.setVolume':
+      return { settings: { master: 0.8, music: 0.6, sfx: 0.85, ui: 0.75, muted: false }, effectiveGains: { master: 0.8, music: 0.48, sfx: 0.68, ui: 0.6 }, duckFactor: 1, activeMusicId: null, manifestAudioCount: 0, loadedBufferCount: 0, mediaStreamReady: false };
+    case 'accessibility.get':
+    case 'accessibility.set':
+      return { reducedMotion: false, colorblindMode: 'none', textScale: 1, highContrastFocus: false };
+    case 'saves.list':
+      return { slots: [] };
     default: return undefined;
   }
 }
