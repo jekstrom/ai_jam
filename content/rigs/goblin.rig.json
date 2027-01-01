@@ -1,0 +1,649 @@
+{
+  "schemaVersion": 1,
+  "id": "goblin",
+  "pixelsPerUnit": 1,
+  "atlasId": "goblin_parts_atlas",
+  "bones": [
+    {
+      "name": "pelvis",
+      "parent": null,
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 40,
+      "inheritRotation": 1
+    },
+    {
+      "name": "torso",
+      "parent": "pelvis",
+      "x": 0,
+      "y": 6,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 145,
+      "inheritRotation": 1
+    },
+    {
+      "name": "neck",
+      "parent": "torso",
+      "x": 12,
+      "y": 86,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 14,
+      "inheritRotation": 1
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 96,
+      "inheritRotation": 1
+    },
+    {
+      "name": "cape",
+      "parent": "torso",
+      "x": 24,
+      "y": 78,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 320,
+      "inheritRotation": 1
+    },
+    {
+      "name": "pauldron_l",
+      "parent": "torso",
+      "x": 34,
+      "y": 70,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 48,
+      "inheritRotation": 1
+    },
+    {
+      "name": "pauldron_r",
+      "parent": "torso",
+      "x": -30,
+      "y": 68,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 56,
+      "inheritRotation": 1
+    },
+    {
+      "name": "upper_arm_l",
+      "parent": "torso",
+      "x": 34,
+      "y": 70,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 69,
+      "inheritRotation": 1
+    },
+    {
+      "name": "forearm_l",
+      "parent": "upper_arm_l",
+      "x": 0,
+      "y": -69,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 65,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hand_l",
+      "parent": "forearm_l",
+      "x": 0,
+      "y": -65,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 45,
+      "inheritRotation": 1
+    },
+    {
+      "name": "upper_arm_r",
+      "parent": "torso",
+      "x": -30,
+      "y": 68,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 74.03,
+      "inheritRotation": 1
+    },
+    {
+      "name": "forearm_r",
+      "parent": "upper_arm_r",
+      "x": -2,
+      "y": -74,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 68,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hand_r",
+      "parent": "forearm_r",
+      "x": 0,
+      "y": -68,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 48,
+      "inheritRotation": 1
+    },
+    {
+      "name": "thigh_l",
+      "parent": "pelvis",
+      "x": 18,
+      "y": -36,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 76.66,
+      "inheritRotation": 1
+    },
+    {
+      "name": "shin_l",
+      "parent": "thigh_l",
+      "x": 10,
+      "y": -76,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 82.1,
+      "inheritRotation": 1
+    },
+    {
+      "name": "foot_l",
+      "parent": "shin_l",
+      "x": -4,
+      "y": -82,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 72,
+      "inheritRotation": 1
+    },
+    {
+      "name": "thigh_r",
+      "parent": "pelvis",
+      "x": -18,
+      "y": -36,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 78.64,
+      "inheritRotation": 1
+    },
+    {
+      "name": "shin_r",
+      "parent": "thigh_r",
+      "x": 10,
+      "y": -78,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 83.22,
+      "inheritRotation": 1
+    },
+    {
+      "name": "foot_r",
+      "parent": "shin_r",
+      "x": -6,
+      "y": -83,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 75,
+      "inheritRotation": 1
+    }
+  ],
+  "constraints": [
+    {
+      "kind": "copyRotation",
+      "bone": "pauldron_r",
+      "target": "upper_arm_r",
+      "mix": 0.55,
+      "offset": 0
+    }
+  ],
+  "slots": [
+    {
+      "name": "cape",
+      "bone": "cape",
+      "attachment": "default"
+    },
+    {
+      "name": "upper_arm_l",
+      "bone": "upper_arm_l",
+      "attachment": "default"
+    },
+    {
+      "name": "cleaver",
+      "bone": "hand_l",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_l",
+      "bone": "hand_l",
+      "attachment": "default"
+    },
+    {
+      "name": "shield",
+      "bone": "hand_l",
+      "attachment": null
+    },
+    {
+      "name": "forearm_l",
+      "bone": "forearm_l",
+      "attachment": "default"
+    },
+    {
+      "name": "thigh_l",
+      "bone": "thigh_l",
+      "attachment": "default"
+    },
+    {
+      "name": "foot_l",
+      "bone": "foot_l",
+      "attachment": "default"
+    },
+    {
+      "name": "shin_l",
+      "bone": "shin_l",
+      "attachment": "default"
+    },
+    {
+      "name": "thigh_r",
+      "bone": "thigh_r",
+      "attachment": "default"
+    },
+    {
+      "name": "foot_r",
+      "bone": "foot_r",
+      "attachment": "default"
+    },
+    {
+      "name": "shin_r",
+      "bone": "shin_r",
+      "attachment": "default"
+    },
+    {
+      "name": "pelvis",
+      "bone": "pelvis",
+      "attachment": "default"
+    },
+    {
+      "name": "torso",
+      "bone": "torso",
+      "attachment": "default"
+    },
+    {
+      "name": "belt",
+      "bone": "pelvis",
+      "attachment": "default"
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "attachment": "default"
+    },
+    {
+      "name": "helmet",
+      "bone": "head",
+      "attachment": null
+    },
+    {
+      "name": "pauldron_l",
+      "bone": "pauldron_l",
+      "attachment": "default"
+    },
+    {
+      "name": "upper_arm_r",
+      "bone": "upper_arm_r",
+      "attachment": "default"
+    },
+    {
+      "name": "pauldron_r",
+      "bone": "pauldron_r",
+      "attachment": "default"
+    },
+    {
+      "name": "oath",
+      "bone": "hand_r",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_r",
+      "bone": "hand_r",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_r_front",
+      "bone": "hand_r",
+      "attachment": null
+    },
+    {
+      "name": "forearm_r",
+      "bone": "forearm_r",
+      "attachment": "default"
+    }
+  ],
+  "attachments": {
+    "cape": {
+      "default": {
+        "part": "goblin/cape",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 150,
+        "pivotY": 14
+      }
+    },
+    "upper_arm_l": {
+      "default": {
+        "part": "goblin/upper_arm_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 20,
+        "pivotY": 15
+      }
+    },
+    "cleaver": {
+      "default": {
+        "part": "goblin/cleaver",
+        "x": 1,
+        "y": -23,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 26,
+        "pivotY": 18
+      }
+    },
+    "hand_l": {
+      "default": {
+        "part": "goblin/hand_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 19,
+        "pivotY": 9
+      }
+    },
+    "forearm_l": {
+      "default": {
+        "part": "goblin/forearm_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 12,
+        "pivotY": 13
+      }
+    },
+    "thigh_l": {
+      "default": {
+        "part": "goblin/thigh_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 30,
+        "pivotY": 16
+      }
+    },
+    "foot_l": {
+      "default": {
+        "part": "goblin/foot_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 19,
+        "pivotY": 12
+      }
+    },
+    "shin_l": {
+      "default": {
+        "part": "goblin/shin_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 24,
+        "pivotY": 16
+      }
+    },
+    "thigh_r": {
+      "default": {
+        "part": "goblin/thigh_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 30,
+        "pivotY": 16
+      }
+    },
+    "foot_r": {
+      "default": {
+        "part": "goblin/foot_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 20,
+        "pivotY": 13
+      }
+    },
+    "shin_r": {
+      "default": {
+        "part": "goblin/shin_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 30,
+        "pivotY": 17
+      }
+    },
+    "pelvis": {
+      "default": {
+        "part": "goblin/pelvis",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 52,
+        "pivotY": 16
+      }
+    },
+    "torso": {
+      "default": {
+        "part": "goblin/torso",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 54,
+        "pivotY": 102
+      }
+    },
+    "belt": {
+      "default": {
+        "part": "goblin/belt",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 50,
+        "pivotY": 20
+      }
+    },
+    "head": {
+      "default": {
+        "part": "goblin/head",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 72,
+        "pivotY": 74
+      }
+    },
+    "pauldron_l": {
+      "default": {
+        "part": "goblin/pauldron_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 40,
+        "pivotY": 30
+      }
+    },
+    "upper_arm_r": {
+      "default": {
+        "part": "goblin/upper_arm_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 26,
+        "pivotY": 16
+      }
+    },
+    "pauldron_r": {
+      "default": {
+        "part": "goblin/pauldron_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 48,
+        "pivotY": 46
+      }
+    },
+    "oath": {
+      "default": {
+        "part": "goblin/oath",
+        "x": 1,
+        "y": -23,
+        "rotation": 16,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 64,
+        "pivotY": 77.9
+      }
+    },
+    "hand_r": {
+      "default": {
+        "part": "goblin/hand_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 19,
+        "pivotY": 9
+      }
+    },
+    "hand_r_front": {},
+    "forearm_r": {
+      "default": {
+        "part": "goblin/forearm_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 14,
+        "pivotY": 14
+      }
+    },
+    "helmet": {},
+    "shield": {}
+  },
+  "skins": {
+    "default": {
+      "pauldron_l": "default",
+      "pauldron_r": "default",
+      "cape": "default",
+      "belt": "default",
+      "helmet": null,
+      "shield": null
+    },
+    "unarmored": {
+      "pauldron_l": null,
+      "pauldron_r": null,
+      "cape": null,
+      "belt": "default",
+      "helmet": null,
+      "shield": null
+    },
+    "cloak_only": {
+      "pauldron_l": null,
+      "pauldron_r": null,
+      "cape": "default",
+      "belt": null,
+      "helmet": null,
+      "shield": null
+    }
+  },
+  "sockets": {
+    "sword_r": {
+      "bone": "hand_r",
+      "x": 1,
+      "y": -23,
+      "rotation": 16,
+      "locked": true,
+      "part": "goblin/oath"
+    },
+    "prop_l": {
+      "bone": "hand_l",
+      "x": 1,
+      "y": -23,
+      "rotation": 0,
+      "locked": false,
+      "part": "goblin/cleaver"
+    }
+  }
+}

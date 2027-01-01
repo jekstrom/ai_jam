@@ -68,6 +68,7 @@ const PART_TO_BONE: Readonly<Record<string, string>> = {
   forearm_l: 'forearm_l',
   hand_l: 'hand_l',
   shield: 'hand_l',
+  cleaver: 'hand_l',
   upper_arm_r: 'upper_arm_r',
   forearm_r: 'forearm_r',
   hand_r: 'hand_r',
@@ -138,7 +139,9 @@ export function buildRigFromParts(
       const isSword = socketName === 'sword_r';
       const defaultPart = isSword
         ? (sidecar.parts.oath?.partTag ?? 'oath')
-        : undefined;
+        : socketName === 'prop_l'
+          ? sidecar.parts.cleaver?.partTag
+          : undefined;
       sockets[socketName] = {
         bone: boneName,
         x: s.offsetFromPivotYUp.x,
@@ -172,6 +175,13 @@ export function buildRigFromParts(
     rawOrder.splice(newHandIdx, 0, 'oath');
   }
 
+  const cleaverIdx = rawOrder.indexOf('cleaver');
+  const handLIdx = rawOrder.indexOf('hand_l');
+  if (cleaverIdx >= 0 && handLIdx >= 0 && cleaverIdx !== handLIdx - 1) {
+    rawOrder.splice(cleaverIdx, 1);
+    rawOrder.splice(rawOrder.indexOf('hand_l'), 0, 'cleaver');
+  }
+
   const slots: RigSlot[] = [];
   const attachments: Record<string, Record<string, RigAttachment>> = {};
   const addedSlots = new Set<string>();
@@ -189,6 +199,10 @@ export function buildRigFromParts(
         offX = sockets.sword_r.x;
         offY = sockets.sword_r.y;
         offRot = sockets.sword_r.rotation;
+      } else if (slotName === 'cleaver' && sockets.prop_l) {
+        offX = sockets.prop_l.x;
+        offY = sockets.prop_l.y;
+        offRot = sockets.prop_l.rotation;
       }
       slots.push({
         name: slotName,
@@ -251,6 +265,22 @@ export function buildRigFromParts(
   const constraints: RigConstraint[] = [
     { kind: 'copyRotation', bone: 'pauldron_r', target: 'upper_arm_r', mix: 0.55, offset: 0 },
   ];
+
+  // Keep constraint tuning saved on an existing rig.
+  if (existing) {
+    for (let i = 0; i < constraints.length; i++) {
+      const constraint = constraints[i];
+      const previous = existing.constraints.find(
+        (c) =>
+          c.kind === constraint.kind &&
+          c.bone === constraint.bone &&
+          'target' in c &&
+          'target' in constraint &&
+          c.target === constraint.target,
+      );
+      if (previous) constraints[i] = { ...previous };
+    }
+  }
 
   // Default skins for generated hosts and the ?spike=rig skin swap demo.
   const skins: RigDefinition['skins'] = existing?.skins

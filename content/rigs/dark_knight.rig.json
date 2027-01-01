@@ -1,0 +1,631 @@
+{
+  "schemaVersion": 1,
+  "id": "dark_knight",
+  "pixelsPerUnit": 1,
+  "atlasId": "dark_knight_parts_atlas",
+  "bones": [
+    {
+      "name": "pelvis",
+      "parent": null,
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 40,
+      "inheritRotation": 1
+    },
+    {
+      "name": "torso",
+      "parent": "pelvis",
+      "x": 0,
+      "y": 8,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 145,
+      "inheritRotation": 1
+    },
+    {
+      "name": "neck",
+      "parent": "torso",
+      "x": 6,
+      "y": 146,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 14,
+      "inheritRotation": 1
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 96,
+      "inheritRotation": 1
+    },
+    {
+      "name": "cape",
+      "parent": "torso",
+      "x": 32,
+      "y": 142,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 320,
+      "inheritRotation": 1
+    },
+    {
+      "name": "pauldron_l",
+      "parent": "torso",
+      "x": 64,
+      "y": 116,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 48,
+      "inheritRotation": 1
+    },
+    {
+      "name": "pauldron_r",
+      "parent": "torso",
+      "x": -62,
+      "y": 118,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 56,
+      "inheritRotation": 1
+    },
+    {
+      "name": "upper_arm_l",
+      "parent": "torso",
+      "x": 64,
+      "y": 116,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 112.07,
+      "inheritRotation": 1
+    },
+    {
+      "name": "forearm_l",
+      "parent": "upper_arm_l",
+      "x": -4,
+      "y": -112,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 105,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hand_l",
+      "parent": "forearm_l",
+      "x": 0,
+      "y": -105,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 45,
+      "inheritRotation": 1
+    },
+    {
+      "name": "upper_arm_r",
+      "parent": "torso",
+      "x": -62,
+      "y": 118,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 120.15,
+      "inheritRotation": 1
+    },
+    {
+      "name": "forearm_r",
+      "parent": "upper_arm_r",
+      "x": -6,
+      "y": -120,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 112,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hand_r",
+      "parent": "forearm_r",
+      "x": 0,
+      "y": -112,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 48,
+      "inheritRotation": 1
+    },
+    {
+      "name": "thigh_l",
+      "parent": "pelvis",
+      "x": 38,
+      "y": -58,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 124.02,
+      "inheritRotation": 1
+    },
+    {
+      "name": "shin_l",
+      "parent": "thigh_l",
+      "x": -2,
+      "y": -124,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 129,
+      "inheritRotation": 1
+    },
+    {
+      "name": "foot_l",
+      "parent": "shin_l",
+      "x": 0,
+      "y": -129,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 72,
+      "inheritRotation": 1
+    },
+    {
+      "name": "thigh_r",
+      "parent": "pelvis",
+      "x": -38,
+      "y": -58,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 128.02,
+      "inheritRotation": 1
+    },
+    {
+      "name": "shin_r",
+      "parent": "thigh_r",
+      "x": -2,
+      "y": -128,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 133,
+      "inheritRotation": 1
+    },
+    {
+      "name": "foot_r",
+      "parent": "shin_r",
+      "x": 0,
+      "y": -133,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 75,
+      "inheritRotation": 1
+    }
+  ],
+  "constraints": [
+    {
+      "kind": "copyRotation",
+      "bone": "pauldron_r",
+      "target": "upper_arm_r",
+      "mix": 0.75,
+      "offset": 0
+    }
+  ],
+  "slots": [
+    {
+      "name": "cape",
+      "bone": "cape",
+      "attachment": "default"
+    },
+    {
+      "name": "upper_arm_l",
+      "bone": "upper_arm_l",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_l",
+      "bone": "hand_l",
+      "attachment": "default"
+    },
+    {
+      "name": "shield",
+      "bone": "hand_l",
+      "attachment": null
+    },
+    {
+      "name": "forearm_l",
+      "bone": "forearm_l",
+      "attachment": "default"
+    },
+    {
+      "name": "thigh_l",
+      "bone": "thigh_l",
+      "attachment": "default"
+    },
+    {
+      "name": "foot_l",
+      "bone": "foot_l",
+      "attachment": "default"
+    },
+    {
+      "name": "shin_l",
+      "bone": "shin_l",
+      "attachment": "default"
+    },
+    {
+      "name": "thigh_r",
+      "bone": "thigh_r",
+      "attachment": "default"
+    },
+    {
+      "name": "foot_r",
+      "bone": "foot_r",
+      "attachment": "default"
+    },
+    {
+      "name": "shin_r",
+      "bone": "shin_r",
+      "attachment": "default"
+    },
+    {
+      "name": "pelvis",
+      "bone": "pelvis",
+      "attachment": "default"
+    },
+    {
+      "name": "torso",
+      "bone": "torso",
+      "attachment": "default"
+    },
+    {
+      "name": "belt",
+      "bone": "pelvis",
+      "attachment": "default"
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "attachment": "default"
+    },
+    {
+      "name": "helmet",
+      "bone": "head",
+      "attachment": null
+    },
+    {
+      "name": "pauldron_l",
+      "bone": "pauldron_l",
+      "attachment": "default"
+    },
+    {
+      "name": "upper_arm_r",
+      "bone": "upper_arm_r",
+      "attachment": "default"
+    },
+    {
+      "name": "pauldron_r",
+      "bone": "pauldron_r",
+      "attachment": "default"
+    },
+    {
+      "name": "oath",
+      "bone": "hand_r",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_r",
+      "bone": "hand_r",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_r_front",
+      "bone": "hand_r",
+      "attachment": null
+    },
+    {
+      "name": "forearm_r",
+      "bone": "forearm_r",
+      "attachment": "default"
+    }
+  ],
+  "attachments": {
+    "cape": {
+      "default": {
+        "part": "dark_knight/cape",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 100,
+        "pivotY": 24
+      }
+    },
+    "upper_arm_l": {
+      "default": {
+        "part": "dark_knight/upper_arm_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 48,
+        "pivotY": 24
+      }
+    },
+    "hand_l": {
+      "default": {
+        "part": "dark_knight/hand_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 28,
+        "pivotY": 15
+      }
+    },
+    "forearm_l": {
+      "default": {
+        "part": "dark_knight/forearm_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 27,
+        "pivotY": 21
+      }
+    },
+    "thigh_l": {
+      "default": {
+        "part": "dark_knight/thigh_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 46,
+        "pivotY": 26
+      }
+    },
+    "foot_l": {
+      "default": {
+        "part": "dark_knight/foot_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 32,
+        "pivotY": 15
+      }
+    },
+    "shin_l": {
+      "default": {
+        "part": "dark_knight/shin_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 36,
+        "pivotY": 27
+      }
+    },
+    "thigh_r": {
+      "default": {
+        "part": "dark_knight/thigh_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 48,
+        "pivotY": 26
+      }
+    },
+    "foot_r": {
+      "default": {
+        "part": "dark_knight/foot_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 34,
+        "pivotY": 17
+      }
+    },
+    "shin_r": {
+      "default": {
+        "part": "dark_knight/shin_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 35,
+        "pivotY": 27
+      }
+    },
+    "pelvis": {
+      "default": {
+        "part": "dark_knight/pelvis",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 104,
+        "pivotY": 26
+      }
+    },
+    "torso": {
+      "default": {
+        "part": "dark_knight/torso",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 92,
+        "pivotY": 168
+      }
+    },
+    "belt": {
+      "default": {
+        "part": "dark_knight/belt",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 92,
+        "pivotY": 34
+      }
+    },
+    "head": {
+      "default": {
+        "part": "dark_knight/head",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 80,
+        "pivotY": 118
+      }
+    },
+    "pauldron_l": {
+      "default": {
+        "part": "dark_knight/pauldron_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 58,
+        "pivotY": 30
+      }
+    },
+    "upper_arm_r": {
+      "default": {
+        "part": "dark_knight/upper_arm_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 56,
+        "pivotY": 26
+      }
+    },
+    "pauldron_r": {
+      "default": {
+        "part": "dark_knight/pauldron_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 62,
+        "pivotY": 70
+      }
+    },
+    "oath": {
+      "default": {
+        "part": "dark_knight/oath",
+        "x": 2,
+        "y": -41,
+        "rotation": 16,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 64,
+        "pivotY": 77.9
+      }
+    },
+    "hand_r": {
+      "default": {
+        "part": "dark_knight/hand_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 34,
+        "pivotY": 15
+      }
+    },
+    "hand_r_front": {},
+    "forearm_r": {
+      "default": {
+        "part": "dark_knight/forearm_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 31,
+        "pivotY": 22
+      }
+    },
+    "helmet": {},
+    "shield": {}
+  },
+  "skins": {
+    "default": {
+      "pauldron_l": "default",
+      "pauldron_r": "default",
+      "cape": "default",
+      "belt": "default",
+      "helmet": null,
+      "shield": null
+    },
+    "unarmored": {
+      "pauldron_l": null,
+      "pauldron_r": null,
+      "cape": null,
+      "belt": "default",
+      "helmet": null,
+      "shield": null
+    },
+    "cloak_only": {
+      "pauldron_l": null,
+      "pauldron_r": null,
+      "cape": "default",
+      "belt": null,
+      "helmet": null,
+      "shield": null
+    }
+  },
+  "sockets": {
+    "sword_r": {
+      "bone": "hand_r",
+      "x": 2,
+      "y": -41,
+      "rotation": 16,
+      "locked": true,
+      "part": "dark_knight/oath"
+    },
+    "prop_l": {
+      "bone": "hand_l",
+      "x": 2,
+      "y": -41,
+      "rotation": 0,
+      "locked": false
+    }
+  }
+}
