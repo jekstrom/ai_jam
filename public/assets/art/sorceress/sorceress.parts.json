@@ -1,0 +1,475 @@
+{
+  "schemaVersion": 1,
+  "characterId": "sorceress",
+  "bodyType": "lean_female",
+  "facing": "right_3q",
+  "units": "painted_pixels",
+  "rigSpaceConventions": {
+    "yAxis": "up",
+    "angles": "degrees_ccw",
+    "imagePixelOrigin": "top_left_x_right_y_down",
+    "atlasPivotFields": "pivotX and pivotY (normalized 0..1 from top-left in SpriteAtlasFrameSchema)"
+  },
+  "atlasId": "sorceress_parts_atlas",
+  "drawOrder": [
+    "cape",
+    "upper_arm_l",
+    "hand_l",
+    "forearm_l",
+    "thigh_l",
+    "foot_l",
+    "shin_l",
+    "thigh_r",
+    "foot_r",
+    "shin_r",
+    "pelvis",
+    "torso",
+    "belt",
+    "head",
+    "pauldron_l",
+    "upper_arm_r",
+    "pauldron_r",
+    "oath",
+    "hand_r",
+    "forearm_r"
+  ],
+  "parts": {
+    "pelvis": {
+      "partTag": "sorceress/pelvis",
+      "imagePath": "public/assets/art/sorceress/pelvis.png",
+      "width": 148,
+      "height": 190,
+      "pivotPx": {
+        "x": 74.0,
+        "y": 22.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.12
+      },
+      "childJoints": {
+        "waist": {
+          "x": 74.0,
+          "y": 34.2,
+          "offsetFromPivotYUp": {
+            "x": 0.0,
+            "y": -11.4
+          }
+        },
+        "hip_r": {
+          "x": 44.4,
+          "y": 64.6,
+          "offsetFromPivotYUp": {
+            "x": -29.6,
+            "y": -41.8
+          }
+        },
+        "hip_l": {
+          "x": 109.52,
+          "y": 64.6,
+          "offsetFromPivotYUp": {
+            "x": 35.52,
+            "y": -41.8
+          }
+        }
+      }
+    },
+    "belt": {
+      "partTag": "sorceress/belt",
+      "imagePath": "public/assets/art/sorceress/belt.png",
+      "width": 160,
+      "height": 76,
+      "pivotPx": {
+        "x": 83.2,
+        "y": 18.24
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.24
+      },
+      "childJoints": {}
+    },
+    "torso": {
+      "partTag": "sorceress/torso",
+      "imagePath": "public/assets/art/sorceress/torso.png",
+      "width": 146,
+      "height": 174,
+      "pivotPx": {
+        "x": 78.84,
+        "y": 156.6
+      },
+      "pivotNormalized": {
+        "pivotX": 0.54,
+        "pivotY": 0.9
+      },
+      "childJoints": {
+        "neck": {
+          "x": 75.92,
+          "y": 13.92,
+          "offsetFromPivotYUp": {
+            "x": -2.92,
+            "y": 142.68
+          }
+        },
+        "shoulder_r": {
+          "x": 32.12,
+          "y": 38.28,
+          "offsetFromPivotYUp": {
+            "x": -46.72,
+            "y": 118.32
+          }
+        },
+        "shoulder_l": {
+          "x": 122.64,
+          "y": 40.02,
+          "offsetFromPivotYUp": {
+            "x": 43.8,
+            "y": 116.58
+          }
+        },
+        "cape_anchor": {
+          "x": 49.64,
+          "y": 27.84,
+          "offsetFromPivotYUp": {
+            "x": -29.2,
+            "y": 128.76
+          }
+        }
+      }
+    },
+    "head": {
+      "partTag": "sorceress/head",
+      "imagePath": "public/assets/art/sorceress/head.png",
+      "width": 174,
+      "height": 144,
+      "pivotPx": {
+        "x": 111.36,
+        "y": 126.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.64,
+        "pivotY": 0.88
+      },
+      "childJoints": {}
+    },
+    "upper_arm_r": {
+      "partTag": "sorceress/upper_arm_r",
+      "imagePath": "public/assets/art/sorceress/upper_arm_r.png",
+      "width": 68,
+      "height": 142,
+      "pivotPx": {
+        "x": 38.08,
+        "y": 19.88
+      },
+      "pivotNormalized": {
+        "pivotX": 0.56,
+        "pivotY": 0.14
+      },
+      "childJoints": {
+        "elbow_r": {
+          "x": 29.92,
+          "y": 122.12,
+          "offsetFromPivotYUp": {
+            "x": -8.16,
+            "y": -102.24
+          }
+        }
+      }
+    },
+    "forearm_r": {
+      "partTag": "sorceress/forearm_r",
+      "imagePath": "public/assets/art/sorceress/forearm_r.png",
+      "width": 44,
+      "height": 144,
+      "pivotPx": {
+        "x": 23.76,
+        "y": 17.28
+      },
+      "pivotNormalized": {
+        "pivotX": 0.54,
+        "pivotY": 0.12
+      },
+      "childJoints": {
+        "wrist_r": {
+          "x": 22.0,
+          "y": 126.72,
+          "offsetFromPivotYUp": {
+            "x": -1.76,
+            "y": -109.44
+          }
+        }
+      }
+    },
+    "hand_r": {
+      "partTag": "sorceress/hand_r",
+      "imagePath": "public/assets/art/sorceress/hand_r.png",
+      "width": 49,
+      "height": 66,
+      "pivotPx": {
+        "x": 19.6,
+        "y": 9.24
+      },
+      "pivotNormalized": {
+        "pivotX": 0.4,
+        "pivotY": 0.14
+      },
+      "childJoints": {},
+      "sockets": {
+        "sword_r": {
+          "x": 28.42,
+          "y": 36.96,
+          "offsetFromPivotYUp": {
+            "x": 8.82,
+            "y": -27.72
+          },
+          "bladeAngleDeg": 14
+        }
+      }
+    },
+    "upper_arm_l": {
+      "partTag": "sorceress/upper_arm_l",
+      "imagePath": "public/assets/art/sorceress/upper_arm_l.png",
+      "width": 53,
+      "height": 136,
+      "pivotPx": {
+        "x": 24.38,
+        "y": 19.04
+      },
+      "pivotNormalized": {
+        "pivotX": 0.46,
+        "pivotY": 0.14
+      },
+      "childJoints": {
+        "elbow_l": {
+          "x": 30.74,
+          "y": 116.96,
+          "offsetFromPivotYUp": {
+            "x": 6.36,
+            "y": -97.92
+          }
+        }
+      }
+    },
+    "forearm_l": {
+      "partTag": "sorceress/forearm_l",
+      "imagePath": "public/assets/art/sorceress/forearm_l.png",
+      "width": 38,
+      "height": 138,
+      "pivotPx": {
+        "x": 17.48,
+        "y": 16.56
+      },
+      "pivotNormalized": {
+        "pivotX": 0.46,
+        "pivotY": 0.12
+      },
+      "childJoints": {
+        "wrist_l": {
+          "x": 19.76,
+          "y": 121.44,
+          "offsetFromPivotYUp": {
+            "x": 2.28,
+            "y": -104.88
+          }
+        }
+      }
+    },
+    "hand_l": {
+      "partTag": "sorceress/hand_l",
+      "imagePath": "public/assets/art/sorceress/hand_l.png",
+      "width": 49,
+      "height": 90,
+      "pivotPx": {
+        "x": 17.64,
+        "y": 10.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.36,
+        "pivotY": 0.12
+      },
+      "childJoints": {},
+      "sockets": {
+        "prop_l": {
+          "x": 26.46,
+          "y": 48.6,
+          "offsetFromPivotYUp": {
+            "x": 8.82,
+            "y": -37.8
+          },
+          "angleDeg": 0
+        }
+      }
+    },
+    "thigh_r": {
+      "partTag": "sorceress/thigh_r",
+      "imagePath": "public/assets/art/sorceress/thigh_r.png",
+      "width": 85,
+      "height": 168,
+      "pivotPx": {
+        "x": 45.9,
+        "y": 23.52
+      },
+      "pivotNormalized": {
+        "pivotX": 0.54,
+        "pivotY": 0.14
+      },
+      "childJoints": {
+        "knee_r": {
+          "x": 35.7,
+          "y": 147.84,
+          "offsetFromPivotYUp": {
+            "x": -10.2,
+            "y": -124.32
+          }
+        }
+      }
+    },
+    "shin_r": {
+      "partTag": "sorceress/shin_r",
+      "imagePath": "public/assets/art/sorceress/shin_r.png",
+      "width": 54,
+      "height": 172,
+      "pivotPx": {
+        "x": 27.0,
+        "y": 24.08
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.14
+      },
+      "childJoints": {
+        "ankle_r": {
+          "x": 27.0,
+          "y": 151.36,
+          "offsetFromPivotYUp": {
+            "x": 0.0,
+            "y": -127.28
+          }
+        }
+      }
+    },
+    "foot_r": {
+      "partTag": "sorceress/foot_r",
+      "imagePath": "public/assets/art/sorceress/foot_r.png",
+      "width": 95,
+      "height": 76,
+      "pivotPx": {
+        "x": 30.4,
+        "y": 16.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.32,
+        "pivotY": 0.22
+      },
+      "childJoints": {}
+    },
+    "thigh_l": {
+      "partTag": "sorceress/thigh_l",
+      "imagePath": "public/assets/art/sorceress/thigh_l.png",
+      "width": 67,
+      "height": 162,
+      "pivotPx": {
+        "x": 36.18,
+        "y": 22.68
+      },
+      "pivotNormalized": {
+        "pivotX": 0.54,
+        "pivotY": 0.14
+      },
+      "childJoints": {
+        "knee_l": {
+          "x": 28.14,
+          "y": 142.56,
+          "offsetFromPivotYUp": {
+            "x": -8.04,
+            "y": -119.88
+          }
+        }
+      }
+    },
+    "shin_l": {
+      "partTag": "sorceress/shin_l",
+      "imagePath": "public/assets/art/sorceress/shin_l.png",
+      "width": 51,
+      "height": 166,
+      "pivotPx": {
+        "x": 25.5,
+        "y": 23.24
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.14
+      },
+      "childJoints": {
+        "ankle_l": {
+          "x": 25.5,
+          "y": 146.08,
+          "offsetFromPivotYUp": {
+            "x": 0.0,
+            "y": -122.84
+          }
+        }
+      }
+    },
+    "foot_l": {
+      "partTag": "sorceress/foot_l",
+      "imagePath": "public/assets/art/sorceress/foot_l.png",
+      "width": 91,
+      "height": 72,
+      "pivotPx": {
+        "x": 29.12,
+        "y": 15.84
+      },
+      "pivotNormalized": {
+        "pivotX": 0.32,
+        "pivotY": 0.22
+      },
+      "childJoints": {}
+    },
+    "pauldron_l": {
+      "partTag": "sorceress/pauldron_l",
+      "imagePath": "public/assets/art/sorceress/pauldron_l.png",
+      "width": 78,
+      "height": 84,
+      "pivotPx": {
+        "x": 32.76,
+        "y": 21.84
+      },
+      "pivotNormalized": {
+        "pivotX": 0.42,
+        "pivotY": 0.26
+      },
+      "childJoints": {}
+    },
+    "cape": {
+      "partTag": "sorceress/cape",
+      "imagePath": "public/assets/art/sorceress/cape.png",
+      "width": 435,
+      "height": 450,
+      "pivotPx": {
+        "x": 400.2,
+        "y": 45.0
+      },
+      "pivotNormalized": {
+        "pivotX": 0.92,
+        "pivotY": 0.1
+      },
+      "childJoints": {}
+    },
+    "oath": {
+      "partTag": "sorceress/oath",
+      "imagePath": "public/assets/art/sorceress/oath.png",
+      "width": 128,
+      "height": 410,
+      "pivotPx": {
+        "x": 64.0,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.19
+      },
+      "childJoints": {}
+    }
+  }
+}

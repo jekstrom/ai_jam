@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "id": "sorceress_parts_atlas",
+  "image": "sorceress_atlas.png",
+  "width": 2002,
+  "height": 522,
+  "padding": 2,
+  "frames": {
+    "cape": {
+      "x": 2,
+      "y": 2,
+      "w": 435,
+      "h": 450,
+      "pivotX": 0.92,
+      "pivotY": 0.1,
+      "part": "sorceress/cape"
+    },
+    "oath": {
+      "x": 439,
+      "y": 2,
+      "w": 128,
+      "h": 410,
+      "pivotX": 0.5,
+      "pivotY": 0.19,
+      "part": "sorceress/oath"
+    },
+    "pelvis": {
+      "x": 569,
+      "y": 2,
+      "w": 148,
+      "h": 190,
+      "pivotX": 0.5,
+      "pivotY": 0.12,
+      "part": "sorceress/pelvis"
+    },
+    "torso": {
+      "x": 719,
+      "y": 2,
+      "w": 146,
+      "h": 174,
+      "pivotX": 0.54,
+      "pivotY": 0.9,
+      "part": "sorceress/torso"
+    },
+    "shin_r": {
+      "x": 867,
+      "y": 2,
+      "w": 54,
+      "h": 172,
+      "pivotX": 0.5,
+      "pivotY": 0.14,
+      "part": "sorceress/shin_r"
+    },
+    "thigh_r": {
+      "x": 923,
+      "y": 2,
+      "w": 85,
+      "h": 168,
+      "pivotX": 0.54,
+      "pivotY": 0.14,
+      "part": "sorceress/thigh_r"
+    },
+    "shin_l": {
+      "x": 1010,
+      "y": 2,
+      "w": 51,
+      "h": 166,
+      "pivotX": 0.5,
+      "pivotY": 0.14,
+      "part": "sorceress/shin_l"
+    },
+    "thigh_l": {
+      "x": 1063,
+      "y": 2,
+      "w": 67,
+      "h": 162,
+      "pivotX": 0.54,
+      "pivotY": 0.14,
+      "part": "sorceress/thigh_l"
+    },
+    "forearm_r": {
+      "x": 1132,
+      "y": 2,
+      "w": 44,
+      "h": 144,
+      "pivotX": 0.54,
+      "pivotY": 0.12,
+      "part": "sorceress/forearm_r"
+    },
+    "head": {
+      "x": 1178,
+      "y": 2,
+      "w": 174,
+      "h": 144,
+      "pivotX": 0.64,
+      "pivotY": 0.88,
+      "part": "sorceress/head"
+    },
+    "upper_arm_r": {
+      "x": 1354,
+      "y": 2,
+      "w": 68,
+      "h": 142,
+      "pivotX": 0.56,
+      "pivotY": 0.14,
+      "part": "sorceress/upper_arm_r"
+    },
+    "forearm_l": {
+      "x": 1424,
+      "y": 2,
+      "w": 38,
+      "h": 138,
+      "pivotX": 0.46,
+      "pivotY": 0.12,
+      "part": "sorceress/forearm_l"
+    },
+    "upper_arm_l": {
+      "x": 1464,
+      "y": 2,
+      "w": 53,
+      "h": 136,
+      "pivotX": 0.46,
+      "pivotY": 0.14,
+      "part": "sorceress/upper_arm_l"
+    },
+    "hand_l": {
+      "x": 1519,
+      "y": 2,
+      "w": 49,
+      "h": 90,
+      "pivotX": 0.36,
+      "pivotY": 0.12,
+      "part": "sorceress/hand_l"
+    },
+    "pauldron_l": {
+      "x": 1570,
+      "y": 2,
+      "w": 78,
+      "h": 84,
+      "pivotX": 0.42,
+      "pivotY": 0.26,
+      "part": "sorceress/pauldron_l"
+    },
+    "belt": {
+      "x": 1650,
+      "y": 2,
+      "w": 160,
+      "h": 76,
+      "pivotX": 0.52,
+      "pivotY": 0.24,
+      "part": "sorceress/belt"
+    },
+    "foot_r": {
+      "x": 1812,
+      "y": 2,
+      "w": 95,
+      "h": 76,
+      "pivotX": 0.32,
+      "pivotY": 0.22,
+      "part": "sorceress/foot_r"
+    },
+    "foot_l": {
+      "x": 1909,
+      "y": 2,
+      "w": 91,
+      "h": 72,
+      "pivotX": 0.32,
+      "pivotY": 0.22,
+      "part": "sorceress/foot_l"
+    },
+    "hand_r": {
+      "x": 2,
+      "y": 454,
+      "w": 49,
+      "h": 66,
+      "pivotX": 0.4,
+      "pivotY": 0.14,
+      "part": "sorceress/hand_r"
+    }
+  }
+}

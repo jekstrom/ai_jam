@@ -2367,6 +2367,595 @@
       }
     },
     {
+      "id": "sorceress_part_belt",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/belt.png",
+      "sha256": "096f4a409765ec028e3e1e96894690d27ed9da4b9337f79b9cc3c005f3e343be",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "belt"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:39.599Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_core_split_belt.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/belt.png"
+        ],
+        "notes": "Processed (resize:160x76)"
+      }
+    },
+    {
+      "id": "sorceress_part_cape",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/cape.png",
+      "sha256": "b7323cacdda0774f5f2a59ad2bb907ac23028be7a24117dae967898b8191f4cf",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "cape"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:09:51.991Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_kit_split_cape.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/cape.png"
+        ],
+        "notes": "Processed (resize:435x450)"
+      }
+    },
+    {
+      "id": "sorceress_part_foot_l",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/foot_l.png",
+      "sha256": "d453be3d108a319000c34317e7139340094c89ea90ac88c1e3748bf18168fe34",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "foot_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:09:02.484Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_legs_v2_split_foot_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/foot_l.png"
+        ],
+        "notes": "Processed (resize:91x72)"
+      }
+    },
+    {
+      "id": "sorceress_part_foot_r",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/foot_r.png",
+      "sha256": "42ffc59894dff483f0f05c0d885c3e04996262abc7a6106f31d48ea789f3240f",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "foot_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:56.811Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_legs_v2_split_foot_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/foot_r.png"
+        ],
+        "notes": "Processed (resize:95x76)"
+      }
+    },
+    {
+      "id": "sorceress_part_forearm_l",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/forearm_l.png",
+      "sha256": "2bc088cf1c7d54adffd41f1efc6ee4665edb1c4b0fdbd84844e84905d75daa10",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "forearm_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:49.354Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_arms_split_forearm_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/forearm_l.png"
+        ],
+        "notes": "Processed (resize:38x138)"
+      }
+    },
+    {
+      "id": "sorceress_part_forearm_r",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/forearm_r.png",
+      "sha256": "b06d4029e4c8c0abdfd4025154ece755be24ad12934cd648247a2b3b2c0780c6",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "forearm_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:43.101Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_arms_split_forearm_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/forearm_r.png"
+        ],
+        "notes": "Processed (resize:44x144)"
+      }
+    },
+    {
+      "id": "sorceress_part_hand_l",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/hand_l.png",
+      "sha256": "278818c0c20683c5d9d8bf52b496769139005ef15ecd855df1b45ae1d5249d6d",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "hand_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:50.959Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_arms_split_hand_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/hand_l.png"
+        ],
+        "notes": "Processed (resize:49x90)"
+      }
+    },
+    {
+      "id": "sorceress_part_hand_r",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/hand_r.png",
+      "sha256": "f7e99f2c4accfe63cf8914e3e96578f608a60ef437e0ebe5369ccfced2894aa5",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "hand_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:45.569Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_arms_split_hand_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/hand_r.png"
+        ],
+        "notes": "Processed (resize:49x66)"
+      }
+    },
+    {
+      "id": "sorceress_part_head",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/head.png",
+      "sha256": "5ebdb31bd1156ae98c4cc996f61abb795c08915ed1cbd964cec7f153b4ae2743",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "head"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:34.151Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_core_split_head.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/head.png"
+        ],
+        "notes": "Processed (resize:174x144)"
+      }
+    },
+    {
+      "id": "sorceress_part_oath",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/oath.png",
+      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:11:44.845Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
+        "seed": 7204,
+        "inputs": [
+          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/oath.png"
+        ],
+        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "sorceress_part_pauldron_l",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/pauldron_l.png",
+      "sha256": "c7b428cd1dcbc822d88b9384926c237efc86c695f128546d2b31900effc73744",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "pauldron_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:09:52.978Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_kit_split_pauldron_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/pauldron_l.png"
+        ],
+        "notes": "Processed (resize:78x84)"
+      }
+    },
+    {
+      "id": "sorceress_part_pelvis",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/pelvis.png",
+      "sha256": "dafdd4994089b9740ce3a20edca2ba2520ac509e84e761fc2746c44fa820868d",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "pelvis"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:37.798Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_core_split_pelvis.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/pelvis.png"
+        ],
+        "notes": "Processed (resize:148x190)"
+      }
+    },
+    {
+      "id": "sorceress_part_shin_l",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/shin_l.png",
+      "sha256": "33dd090d86617719614ed175ef6303dea18245fc88fe475cc53d7fb22e584c77",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "shin_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:09:00.714Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_legs_v2_split_shin_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/shin_l.png"
+        ],
+        "notes": "Processed (resize:51x166)"
+      }
+    },
+    {
+      "id": "sorceress_part_shin_r",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/shin_r.png",
+      "sha256": "69fa969a697985bc2f81066b27eeb81ba68ef6a532b6e1923a0b84113821afb7",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "shin_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:54.553Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_legs_v2_split_shin_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/shin_r.png"
+        ],
+        "notes": "Processed (resize:54x172)"
+      }
+    },
+    {
+      "id": "sorceress_part_thigh_l",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/thigh_l.png",
+      "sha256": "0cc3a2c4d3b02f183df736d154a5a9323d42d4785e82b112a6fa20242d7ca288",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "thigh_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:58.734Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_legs_v2_split_thigh_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/thigh_l.png"
+        ],
+        "notes": "Processed (resize:67x162)"
+      }
+    },
+    {
+      "id": "sorceress_part_thigh_r",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/thigh_r.png",
+      "sha256": "95ff999e60b249cc4de2f6b10fbbd4da41f5f0a1d47dff7d152c14039b649231",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "thigh_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:52.872Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_legs_v2_split_thigh_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/thigh_r.png"
+        ],
+        "notes": "Processed (resize:85x168)"
+      }
+    },
+    {
+      "id": "sorceress_part_torso",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/torso.png",
+      "sha256": "f59749d77f1c82e076b4a1407b8a4b909ef720f1e4aac463fdc0e36bd026b475",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "torso"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:36.102Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_core_split_torso.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/torso.png"
+        ],
+        "notes": "Processed (resize:146x174)"
+      }
+    },
+    {
+      "id": "sorceress_part_upper_arm_l",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/upper_arm_l.png",
+      "sha256": "5ff1f28b9cacec765e0d06c7b83aa62d13c002bced918a46604409234772514e",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "upper_arm_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:47.649Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_arms_split_upper_arm_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/upper_arm_l.png"
+        ],
+        "notes": "Processed (resize:53x136)"
+      }
+    },
+    {
+      "id": "sorceress_part_upper_arm_r",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/upper_arm_r.png",
+      "sha256": "fc2a364c9e20fecf6515ce18b85fb677585013d76e859fd22440a8ff97147d9f",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "upper_arm_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:08:41.298Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/sorceress_raw/sorceress_sheet_arms_split_upper_arm_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/upper_arm_r.png"
+        ],
+        "notes": "Processed (resize:68x142)"
+      }
+    },
+    {
+      "id": "sorceress_parts_atlas",
+      "kind": "data",
+      "path": "public/assets/art/sorceress/sorceress_atlas.json",
+      "sha256": "2409a52a7f07b9fde5f66bead4976350f1e974c790ad466ada3d06781f4f0af0",
+      "tags": [
+        "sorceress",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:09:55.424Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/sorceress_parts/pelvis.png",
+          ".staging/art/sorceress_parts/belt.png",
+          ".staging/art/sorceress_parts/torso.png",
+          ".staging/art/sorceress_parts/head.png",
+          ".staging/art/sorceress_parts/upper_arm_r.png",
+          ".staging/art/sorceress_parts/forearm_r.png",
+          ".staging/art/sorceress_parts/hand_r.png",
+          ".staging/art/sorceress_parts/upper_arm_l.png",
+          ".staging/art/sorceress_parts/forearm_l.png",
+          ".staging/art/sorceress_parts/hand_l.png",
+          ".staging/art/sorceress_parts/thigh_r.png",
+          ".staging/art/sorceress_parts/shin_r.png",
+          ".staging/art/sorceress_parts/foot_r.png",
+          ".staging/art/sorceress_parts/thigh_l.png",
+          ".staging/art/sorceress_parts/shin_l.png",
+          ".staging/art/sorceress_parts/foot_l.png",
+          ".staging/art/sorceress_parts/pauldron_l.png",
+          ".staging/art/sorceress_parts/cape.png",
+          ".staging/art/sorceress_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/sorceress_atlas.json"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas sorceress_parts_atlas"
+      }
+    },
+    {
+      "id": "sorceress_parts_atlas_image",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/sorceress_atlas.png",
+      "sha256": "0c56f6a597e71188d1735f4984a6d757dca91b1fe1cd504679fdb0be08a9d2b6",
+      "tags": [
+        "sorceress",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:09:55.424Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/sorceress_parts/pelvis.png",
+          ".staging/art/sorceress_parts/belt.png",
+          ".staging/art/sorceress_parts/torso.png",
+          ".staging/art/sorceress_parts/head.png",
+          ".staging/art/sorceress_parts/upper_arm_r.png",
+          ".staging/art/sorceress_parts/forearm_r.png",
+          ".staging/art/sorceress_parts/hand_r.png",
+          ".staging/art/sorceress_parts/upper_arm_l.png",
+          ".staging/art/sorceress_parts/forearm_l.png",
+          ".staging/art/sorceress_parts/hand_l.png",
+          ".staging/art/sorceress_parts/thigh_r.png",
+          ".staging/art/sorceress_parts/shin_r.png",
+          ".staging/art/sorceress_parts/foot_r.png",
+          ".staging/art/sorceress_parts/thigh_l.png",
+          ".staging/art/sorceress_parts/shin_l.png",
+          ".staging/art/sorceress_parts/foot_l.png",
+          ".staging/art/sorceress_parts/pauldron_l.png",
+          ".staging/art/sorceress_parts/cape.png",
+          ".staging/art/sorceress_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/sorceress_atlas.png"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas sorceress_parts_atlas"
+      }
+    },
+    {
+      "id": "sorceress_parts_sidecar",
+      "kind": "data",
+      "path": "public/assets/art/sorceress/sorceress.parts.json",
+      "sha256": "81de2e07d27a6d28915cf2a292420e03396d3fa2b85e4c70b4089fd786e86a87",
+      "tags": [
+        "sorceress",
+        "rig_sidecar"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T09:09:55.424Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/sorceress_parts/pelvis.png",
+          ".staging/art/sorceress_parts/belt.png",
+          ".staging/art/sorceress_parts/torso.png",
+          ".staging/art/sorceress_parts/head.png",
+          ".staging/art/sorceress_parts/upper_arm_r.png",
+          ".staging/art/sorceress_parts/forearm_r.png",
+          ".staging/art/sorceress_parts/hand_r.png",
+          ".staging/art/sorceress_parts/upper_arm_l.png",
+          ".staging/art/sorceress_parts/forearm_l.png",
+          ".staging/art/sorceress_parts/hand_l.png",
+          ".staging/art/sorceress_parts/thigh_r.png",
+          ".staging/art/sorceress_parts/shin_r.png",
+          ".staging/art/sorceress_parts/foot_r.png",
+          ".staging/art/sorceress_parts/thigh_l.png",
+          ".staging/art/sorceress_parts/shin_l.png",
+          ".staging/art/sorceress_parts/foot_l.png",
+          ".staging/art/sorceress_parts/pauldron_l.png",
+          ".staging/art/sorceress_parts/cape.png",
+          ".staging/art/sorceress_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/sorceress/sorceress.parts.json"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas sorceress_parts_atlas"
+      }
+    },
+    {
       "id": "thief_part_belt",
       "kind": "image",
       "path": "public/assets/art/thief/belt.png",
