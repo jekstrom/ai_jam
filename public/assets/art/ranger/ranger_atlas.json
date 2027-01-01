@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "ranger_parts_atlas",
   "image": "ranger_atlas.png",
-  "width": 2023,
-  "height": 532,
+  "width": 2047,
+  "height": 534,
   "padding": 2,
   "frames": {
     "cape": {
@@ -150,8 +150,17 @@
       "pivotY": 0.24,
       "part": "ranger/belt"
     },
-    "hand_r": {
+    "belt_back": {
       "x": 1836,
+      "y": 2,
+      "w": 146,
+      "h": 95,
+      "pivotX": 0.5,
+      "pivotY": 0.24,
+      "part": "ranger/belt_back"
+    },
+    "hand_r": {
+      "x": 1984,
       "y": 2,
       "w": 61,
       "h": 78,
@@ -160,8 +169,8 @@
       "part": "ranger/hand_r"
     },
     "foot_r": {
-      "x": 1899,
-      "y": 2,
+      "x": 2,
+      "y": 464,
       "w": 122,
       "h": 68,
       "pivotX": 0.28,
@@ -169,7 +178,7 @@
       "part": "ranger/foot_r"
     },
     "foot_l": {
-      "x": 2,
+      "x": 126,
       "y": 464,
       "w": 112,
       "h": 66,

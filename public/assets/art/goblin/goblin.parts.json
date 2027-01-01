@@ -24,6 +24,7 @@
     "foot_r",
     "shin_r",
     "pelvis",
+    "belt_back",
     "torso",
     "belt",
     "head",
@@ -78,6 +79,21 @@
     "belt": {
       "partTag": "goblin/belt",
       "imagePath": "public/assets/art/goblin/belt.png",
+      "width": 98,
+      "height": 48,
+      "pivotPx": {
+        "x": 50,
+        "y": 20
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5102,
+        "pivotY": 0.4167
+      },
+      "childJoints": {}
+    },
+    "belt_back": {
+      "partTag": "goblin/belt_back",
+      "imagePath": "public/assets/art/goblin/belt_back.png",
       "width": 98,
       "height": 48,
       "pivotPx": {

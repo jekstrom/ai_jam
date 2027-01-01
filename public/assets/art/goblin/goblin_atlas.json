@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "goblin_parts_atlas",
   "image": "goblin_atlas.png",
-  "width": 1606,
+  "width": 1706,
   "height": 414,
   "padding": 2,
   "frames": {
@@ -177,8 +177,17 @@
       "pivotY": 0.4167,
       "part": "goblin/belt"
     },
-    "foot_r": {
+    "belt_back": {
       "x": 1470,
+      "y": 2,
+      "w": 98,
+      "h": 48,
+      "pivotX": 0.5102,
+      "pivotY": 0.4167,
+      "part": "goblin/belt_back"
+    },
+    "foot_r": {
+      "x": 1570,
       "y": 2,
       "w": 68,
       "h": 48,
@@ -187,7 +196,7 @@
       "part": "goblin/foot_r"
     },
     "foot_l": {
-      "x": 1540,
+      "x": 1640,
       "y": 2,
       "w": 64,
       "h": 47,

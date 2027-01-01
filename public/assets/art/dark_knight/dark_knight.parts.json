@@ -23,6 +23,7 @@
     "foot_r",
     "shin_r",
     "pelvis",
+    "belt_back",
     "torso",
     "belt",
     "head",
@@ -77,6 +78,21 @@
     "belt": {
       "partTag": "dark_knight/belt",
       "imagePath": "public/assets/art/dark_knight/belt.png",
+      "width": 181,
+      "height": 78,
+      "pivotPx": {
+        "x": 92,
+        "y": 34
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5083,
+        "pivotY": 0.4359
+      },
+      "childJoints": {}
+    },
+    "belt_back": {
+      "partTag": "dark_knight/belt_back",
+      "imagePath": "public/assets/art/dark_knight/belt_back.png",
       "width": 181,
       "height": 78,
       "pivotPx": {

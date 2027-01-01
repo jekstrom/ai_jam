@@ -168,8 +168,17 @@
       "pivotY": 0.4359,
       "part": "dark_knight/belt"
     },
-    "foot_r": {
+    "belt_back": {
       "x": 185,
+      "y": 424,
+      "w": 181,
+      "h": 78,
+      "pivotX": 0.5083,
+      "pivotY": 0.4359,
+      "part": "dark_knight/belt_back"
+    },
+    "foot_r": {
+      "x": 368,
       "y": 424,
       "w": 109,
       "h": 65,
@@ -178,7 +187,7 @@
       "part": "dark_knight/foot_r"
     },
     "foot_l": {
-      "x": 296,
+      "x": 479,
       "y": 424,
       "w": 104,
       "h": 59,

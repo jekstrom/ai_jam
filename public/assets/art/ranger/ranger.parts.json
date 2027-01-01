@@ -23,6 +23,7 @@
     "foot_r",
     "shin_r",
     "pelvis",
+    "belt_back",
     "torso",
     "belt",
     "head",
@@ -77,6 +78,21 @@
     "belt": {
       "partTag": "ranger/belt",
       "imagePath": "public/assets/art/ranger/belt.png",
+      "width": 146,
+      "height": 95,
+      "pivotPx": {
+        "x": 73.0,
+        "y": 22.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.24
+      },
+      "childJoints": {}
+    },
+    "belt_back": {
+      "partTag": "ranger/belt_back",
+      "imagePath": "public/assets/art/ranger/belt_back.png",
       "width": 146,
       "height": 95,
       "pivotPx": {

@@ -23,6 +23,7 @@
     "foot_r",
     "shin_r",
     "pelvis",
+    "belt_back",
     "torso",
     "belt",
     "head",
@@ -77,6 +78,21 @@
     "belt": {
       "partTag": "thief/belt",
       "imagePath": "public/assets/art/thief/belt.png",
+      "width": 138,
+      "height": 92,
+      "pivotPx": {
+        "x": 66.24,
+        "y": 14.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.48,
+        "pivotY": 0.16
+      },
+      "childJoints": {}
+    },
+    "belt_back": {
+      "partTag": "thief/belt_back",
+      "imagePath": "public/assets/art/thief/belt_back.png",
       "width": 138,
       "height": 92,
       "pivotPx": {

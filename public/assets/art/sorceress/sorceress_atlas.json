@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "sorceress_parts_atlas",
   "image": "sorceress_atlas.png",
-  "width": 2002,
-  "height": 522,
+  "width": 1974,
+  "height": 532,
   "padding": 2,
   "frames": {
     "cape": {
@@ -150,9 +150,18 @@
       "pivotY": 0.24,
       "part": "sorceress/belt"
     },
-    "foot_r": {
+    "belt_back": {
       "x": 1812,
       "y": 2,
+      "w": 160,
+      "h": 76,
+      "pivotX": 0.52,
+      "pivotY": 0.24,
+      "part": "sorceress/belt_back"
+    },
+    "foot_r": {
+      "x": 2,
+      "y": 454,
       "w": 95,
       "h": 76,
       "pivotX": 0.32,
@@ -160,8 +169,8 @@
       "part": "sorceress/foot_r"
     },
     "foot_l": {
-      "x": 1909,
-      "y": 2,
+      "x": 99,
+      "y": 454,
       "w": 91,
       "h": 72,
       "pivotX": 0.32,
@@ -169,7 +178,7 @@
       "part": "sorceress/foot_l"
     },
     "hand_r": {
-      "x": 2,
+      "x": 192,
       "y": 454,
       "w": 49,
       "h": 66,

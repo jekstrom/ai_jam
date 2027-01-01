@@ -21,6 +21,7 @@ import { SeededRng } from '../../src/engine/rng.ts';
 import { defineTool, ToolExecutionError, type ToolRegistry } from '../core/index.ts';
 import { countsFromIssues, enforceFailOnInvalid, failOnInvalidField, validationResultFields } from '../core/validation.ts';
 import { despillEdges } from './edgeDespill.ts';
+import { applyShapeMask, ShapeMaskSchema } from './shapeMask.ts';
 import {
   applyOutline,
   checkImageConsistency,
@@ -536,6 +537,7 @@ export function registerArtTools(registry: ToolRegistry): void {
               .describe('Rectangles in pixels after resizing, before layer splitting. Matching colours inside these rectangles are replaced completely.'),
           })
           .optional(),
+        mask: ShapeMaskSchema.optional(),
         outline: z
           .strictObject({
             enabled: z.boolean().default(false),
@@ -659,6 +661,14 @@ export function registerArtTools(registry: ToolRegistry): void {
         if (outlineCfg?.enabled) {
           img = applyOutline(img, outlineCfg.color, outlineCfg.thickness);
           stepsApplied.push(`outline:${outlineCfg.color}:${outlineCfg.thickness}px`);
+        }
+
+        // Masking changes only alpha, preserving the canvas and its pivots.
+        if (input.mask) {
+          img = applyShapeMask(img, input.mask);
+          stepsApplied.push(
+            'mask:' + input.mask.shape.type + ':' + input.mask.keep + ':' + input.mask.feather + 'px',
+          );
         }
 
         // 5. Optional layer splitting for rig/tween parts

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "thief_parts_atlas",
   "image": "thief_atlas.png",
-  "width": 1693,
+  "width": 1833,
   "height": 414,
   "padding": 2,
   "frames": {
@@ -132,8 +132,17 @@
       "pivotY": 0.16,
       "part": "thief/belt"
     },
-    "hand_l": {
+    "belt_back": {
       "x": 1314,
+      "y": 2,
+      "w": 138,
+      "h": 92,
+      "pivotX": 0.48,
+      "pivotY": 0.16,
+      "part": "thief/belt_back"
+    },
+    "hand_l": {
+      "x": 1454,
       "y": 2,
       "w": 46,
       "h": 82,
@@ -142,7 +151,7 @@
       "part": "thief/hand_l"
     },
     "foot_r": {
-      "x": 1362,
+      "x": 1502,
       "y": 2,
       "w": 77,
       "h": 72,
@@ -151,7 +160,7 @@
       "part": "thief/foot_r"
     },
     "foot_l": {
-      "x": 1441,
+      "x": 1581,
       "y": 2,
       "w": 72,
       "h": 68,
@@ -160,7 +169,7 @@
       "part": "thief/foot_l"
     },
     "pauldron_l": {
-      "x": 1515,
+      "x": 1655,
       "y": 2,
       "w": 120,
       "h": 66,
@@ -169,7 +178,7 @@
       "part": "thief/pauldron_l"
     },
     "hand_r": {
-      "x": 1637,
+      "x": 1777,
       "y": 2,
       "w": 54,
       "h": 62,

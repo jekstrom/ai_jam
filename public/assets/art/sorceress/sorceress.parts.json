@@ -23,6 +23,7 @@
     "foot_r",
     "shin_r",
     "pelvis",
+    "belt_back",
     "torso",
     "belt",
     "head",
@@ -77,6 +78,21 @@
     "belt": {
       "partTag": "sorceress/belt",
       "imagePath": "public/assets/art/sorceress/belt.png",
+      "width": 160,
+      "height": 76,
+      "pivotPx": {
+        "x": 83.2,
+        "y": 18.24
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.24
+      },
+      "childJoints": {}
+    },
+    "belt_back": {
+      "partTag": "sorceress/belt_back",
+      "imagePath": "public/assets/art/sorceress/belt_back.png",
       "width": 160,
       "height": 76,
       "pivotPx": {

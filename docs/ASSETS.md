@@ -104,6 +104,10 @@ Set `art.process` `edgeDespill` to recolour spill near transparent pixels and im
 
 In each rectangle listed in `overlapZones`, the tool replaces matching pixels with nearby interior colours. Rectangle coordinates refer to the image after resizing and before splitting layers. Outside those rectangles, it keeps a darker version of the rim. `rimStrength` controls how much of that rim remains, from 0 (replace it completely) to 1. `rimMaxBrightness` limits its brightness, and `rimColor` optionally tints it. The tool changes only RGB values of visible pixels, so dimensions, crops and pivots stay the same. It runs after palette quantization and before adding an outline.
 
+### Splitting parts with a mask
+
+Set `art.process` `mask` to keep the inside or outside of a polygon or ellipse. For a polygon, use `{"shape":{"type":"polygon","points":[{"x":0,"y":0},...]}}`; for an ellipse, give `cx`, `cy`, `rx` and `ry`. Coordinates refer to the image after resizing. `keep` is `inside` or `outside`. The tool keeps the selected region at its original alpha and fades outward across the boundary over `feather` pixels (default 3; 0 gives a hard edge). Process the same source twice with opposite `keep` values to get two parts that overlap softly at the cut. The mask runs after the outline and before layer splitting, and it keeps the canvas size and pivots.
+
 ## Atlas promotion
 
 `art.pack` writes provenance sidecars for the atlas image and JSON, derived from the packed inputs. Promote the atlas image first, then promote the atlas JSON with `kind: "data"` into the same folder. `art.promote` rewrites the atlas `image` field to the sheet's file name, relative to the atlas JSON, which is what `AssetLoader.loadAtlas` fetches; it fails with `NOT_FOUND` if the sheet is not promoted next to it.
