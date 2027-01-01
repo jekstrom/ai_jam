@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "dark_pulp_concept",
+  "name": "Dark 70s Pulp Fantasy Concept Art",
+  "description": "Painterly 1970s sword-and-sorcery paperback oil painting style (Frazetta, Heavy Metal, Savage Sword of Conan, and Corben grit). Heavy shadows, muscular anatomy, emerald crypt firelight, crimson and sapphire accents, bone ivory, and violet-emerald arcane glow.",
+  "palette": [
+    "#0E0A0D",
+    "#241D22",
+    "#3D281D",
+    "#8C532A",
+    "#C78A5D",
+    "#D8A14B",
+    "#E8DEC4",
+    "#5C1418",
+    "#B8222B",
+    "#E35B24",
+    "#1C5AA6",
+    "#3A8CE8",
+    "#6E747A",
+    "#2FD17A",
+    "#481D4E",
+    "#9E3CE8"
+  ],
+  "gridSize": 64,
+  "targetResolutions": {
+    "sprite": {
+      "width": 768,
+      "height": 1024
+    },
+    "part": {
+      "width": 512,
+      "height": 512
+    },
+    "portrait": {
+      "width": 1024,
+      "height": 1024
+    },
+    "background": {
+      "width": 1536,
+      "height": 1024
+    }
+  },
+  "referenceImages": [],
+  "promptTemplate": "1970s dark sword-and-sorcery paperback cover and painted fantasy magazine oil painting concept art of {subject}. {pose}. Thick visible oil brushwork, heavy chiaroscuro shadows, eerie emerald crypt firelight rimming dark stone and metal, gritty battle-worn surfaces, sculptural muscular anatomy, bold unapologetic 1970s pulp fantasy energy, and earthy iron, weathered leather, and bone tones paired with lurid {palette_focus} accents. Painted against a dark smoky crypt-charcoal backdrop with subtle atmospheric depth and no clutter so the outer silhouette reads cleanly. Designed for 2D cutout rigging with clear joints and separable parts, entire subject visible with generous margin.",
+  "requiredSlots": [
+    "subject",
+    "pose",
+    "palette_focus"
+  ],
+  "negativeConstraints": [
+    "no nudity, no exposed breasts, no exposed genitals, no exposed buttocks, no explicit sexual content, streamable on Twitch and YouTube",
+    "no text, no labels, no titles, no letters, no signatures, no watermarks",
+    "no borders, no picture frames, no comic panels, no split screens",
+    "no anime style, no cartoon cel-shading, no sterile modern digital airbrush, no cute chibi proportions",
+    "no extra limbs, no extra fingers, no cropped head or feet"
+  ],
+  "backgroundMode": "opaque",
+  "seedPolicy": {
+    "mode": "required"
+  },
+  "defaultOutline": {
+    "enabled": false,
+    "color": "#0E0A0D",
+    "thickness": 1
+  },
+  "defaultDither": "none",
+  "imageQuality": "high"
+}

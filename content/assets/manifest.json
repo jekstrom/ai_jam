@@ -2,6 +2,335 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "id": "concept_dark_knight",
+      "kind": "image",
+      "path": "docs/concepts/picks/dark_knight.png",
+      "sha256": "362a625cb645fb92dae5899b1220876c96228cf5d7d638a866cecad1ae05a4c1",
+      "tags": [
+        "concept",
+        "enemy",
+        "dark_knight",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:34:18.595Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "962a4a54c6ac61072481511fe46e588125985ebccb9322319219f2957e36b871",
+        "seed": 6102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json"
+        ],
+        "outputs": [
+          "docs/concepts/picks/dark_knight.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_goblin",
+      "kind": "image",
+      "path": "docs/concepts/picks/goblin.png",
+      "sha256": "6e1d74981fe81a89426bfc9ef273403595e09b9b66c2dc6f8a9a54c34273e9ec",
+      "tags": [
+        "concept",
+        "enemy",
+        "goblin",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:35:13.126Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "fadf65a7681a5f87e88fc3df08515b79c0552a2cf355ad22afb593ac992b759c",
+        "seed": 7102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json"
+        ],
+        "outputs": [
+          "docs/concepts/picks/goblin.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_lineup_sheet",
+      "kind": "image",
+      "path": "docs/concepts/lineup.png",
+      "sha256": "1262c23e51b9af24e592008b1c8dc47e43b508895c8d5e66b93bc3a81da24780",
+      "tags": [
+        "concept",
+        "lineup",
+        "sheet"
+      ]
+    },
+    {
+      "id": "concept_modular_kit_sheet",
+      "kind": "image",
+      "path": "docs/concepts/modular_kit_sheet.png",
+      "sha256": "fc1f5bbf07ccefc702594234883bc196185e9a0984ada94290eacacf41099912",
+      "tags": [
+        "concept",
+        "modular_kit",
+        "rig",
+        "sheet"
+      ]
+    },
+    {
+      "id": "concept_moment_dice_flood",
+      "kind": "image",
+      "path": "docs/concepts/moments/moment_3_dice_flood.png",
+      "sha256": "f647e7cf9b41f60c3ef795e8d2259959fa2469b4b1f099787aeaa78ef0d8ce9a",
+      "tags": [
+        "concept",
+        "key_moment",
+        "dice_flood",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:42:18.256Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "f3ef4b29b39f30b0476fd8c01b5e67a135bd9c5da7d33f35cd250b23510021c2",
+        "seed": 9301,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          ".staging/art/oath_violet_v2_openai.png",
+          ".staging/art/sorceress_v2_openai.png",
+          ".staging/art/goblin_v2_openai.png"
+        ],
+        "outputs": [
+          "docs/concepts/moments/moment_3_dice_flood.png"
+        ],
+        "notes": "Generated background via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_moment_floor_mode",
+      "kind": "image",
+      "path": "docs/concepts/moments/moment_2_floor_mode.png",
+      "sha256": "30460502e4d786662dd125af7813c7cf69158d7d6a4cfd479c77e7b76db6a6fe",
+      "tags": [
+        "concept",
+        "key_moment",
+        "floor_mode",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:40:49.938Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "45767bdc8a2848a7835784d0b42a6b50fafea0bef4e32bdef9efb1fb9ae38287",
+        "seed": 9201,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          ".staging/art/oath_violet_v2_openai.png",
+          ".staging/art/thief_v2_openai.png"
+        ],
+        "outputs": [
+          "docs/concepts/moments/moment_2_floor_mode.png"
+        ],
+        "notes": "Generated background via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_moment_parry",
+      "kind": "image",
+      "path": "docs/concepts/moments/moment_1_parry.png",
+      "sha256": "5e9d2be7ecd8cf6a51ca6b87ef055f725ebeb59513e6e3c403a6813361540ae4",
+      "tags": [
+        "concept",
+        "key_moment",
+        "parry",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:40:05.371Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "2c3c673edf654ec844b7719d34c8c8178327864bd700edadb73326c1e524ada4",
+        "seed": 9102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          ".staging/art/oath_violet_v2_openai.png",
+          ".staging/art/warrior_v2_openai.png",
+          ".staging/art/dark_knight_v2_openai.png"
+        ],
+        "outputs": [
+          "docs/concepts/moments/moment_1_parry.png"
+        ],
+        "notes": "Generated background via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_oath_sword",
+      "kind": "image",
+      "path": "docs/concepts/picks/oath_sword.png",
+      "sha256": "a294a72bc495f1f2008dff66f4f94a0fe11758b8884a0c98e8873916eb203687",
+      "tags": [
+        "concept",
+        "weapon",
+        "oath",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:27:32.210Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "71445fa64424578ddccaffeae6fd5cb747d95dc75b332f50540a3320ae63f4c5",
+        "seed": 1102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json"
+        ],
+        "outputs": [
+          "docs/concepts/picks/oath_sword.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_ranger",
+      "kind": "image",
+      "path": "docs/concepts/picks/ranger.png",
+      "sha256": "9d9de95b20ea6ccef599d0e30dcac1e0fe233399937c9eec956e7f6d2735ab25",
+      "tags": [
+        "concept",
+        "hero",
+        "starter",
+        "ranger",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:31:43.026Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "f5d2b143f498367e83ede32a4755448e4526eccc62bc2237558833b603b03de7",
+        "seed": 4102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          ".staging/art/oath_violet_v2_openai.png"
+        ],
+        "outputs": [
+          "docs/concepts/picks/ranger.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_sorceress",
+      "kind": "image",
+      "path": "docs/concepts/picks/sorceress.png",
+      "sha256": "266ebf9174d89df111ac743c94c7700d8218b9ff1a9230653d873b3f5293ae2a",
+      "tags": [
+        "concept",
+        "hero",
+        "starter",
+        "sorceress",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:32:42.351Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "ea3976aded958138c2e3a89043212251f07f5396d653ad6f788903fd4cbba843",
+        "seed": 5102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          ".staging/art/oath_violet_v2_openai.png"
+        ],
+        "outputs": [
+          "docs/concepts/picks/sorceress.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_thief",
+      "kind": "image",
+      "path": "docs/concepts/picks/thief.png",
+      "sha256": "9e048d6ef8b4203cc177ee451a1cc021e275ff9636c2f4df44456350ac3f8fe9",
+      "tags": [
+        "concept",
+        "hero",
+        "starter",
+        "thief",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:30:48.488Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "6eacd5b940951296d85d8a724966877697b273c2dc00cd77de05176fed1b7c37",
+        "seed": 3102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          ".staging/art/oath_violet_v2_openai.png"
+        ],
+        "outputs": [
+          "docs/concepts/picks/thief.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_warrior",
+      "kind": "image",
+      "path": "docs/concepts/picks/warrior.png",
+      "sha256": "04de61ff7ed19805f43eab6847967661fdecf8ebc5349c23ff3a9b65837460cc",
+      "tags": [
+        "concept",
+        "hero",
+        "starter",
+        "warrior",
+        "pick"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:29:49.866Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-image-2.6-sunburst",
+        "promptHash": "d52da0729e1373cd01caf5349dc52c9131663433ca18ee72c93bcb2cbce1f629",
+        "seed": 2102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          ".staging/art/oath_violet_v2_openai.png"
+        ],
+        "outputs": [
+          "docs/concepts/picks/warrior.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept)"
+      }
+    },
+    {
       "id": "example_placeholder_icon",
       "kind": "data",
       "path": "content/assets/manifest.json",
