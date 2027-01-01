@@ -1,12 +1,9 @@
 import { afterAll } from 'vitest';
-
-const attempts: string[] = [];
-
-globalThis.fetch = (async (input: RequestInfo | URL) => {
-  attempts.push(String(input));
-  throw new Error('Network access is disabled in tests');
-}) as typeof fetch;
+import { readNetworkViolations } from './networkGuard.ts';
 
 afterAll(() => {
-  if (attempts.length > 0) throw new Error('Tests attempted network access: ' + attempts.join(', '));
+  const violations = readNetworkViolations();
+  if (violations.length > 0) {
+    throw new Error('Tests attempted outbound network access: ' + violations.join(' ; '));
+  }
 });
