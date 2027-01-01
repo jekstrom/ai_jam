@@ -5,8 +5,11 @@ import {
   OPTIMIZED_PHYSICS_OPTIONS,
   type PhysicsEngineStats,
   type PhysicsOptimizationOptions,
+  type ReshapeRequest,
+  type ReshapeResult,
   type SpawnDieSpec,
 } from './physicsCore.ts';
+import type { BigNum } from '../game/core/bigNum.ts';
 import { readTopFace } from './polyhedra.ts';
 import { FLOATS_PER_DIE, type DicePhysicsFrame } from './handoff.ts';
 import { getHeroDieCap } from '../game/core/diceFlow.ts';
@@ -77,6 +80,8 @@ export interface DiceBenchApi {
   measureMainThreadReceive(bodyCount?: number, frames?: number, seed?: number): Promise<MainThreadReceiveResult>;
   runTier2Benchmark(counts: number[], steps?: number, seed?: number): Promise<Tier2BenchResult[]>;
   verifyFaceAlignment(): { total: number; settled: number; matched: number; mismatches: Array<{ id: number; expected: number; actual: number }> };
+  reshapeDice(requests: readonly ReshapeRequest[], seed?: number): Promise<ReshapeResult>;
+  reshapeFirstN(count: number, newFaces: BigNum | number, seed?: number): Promise<ReshapeResult>;
   getStats(): Promise<PhysicsEngineStats>;
   getCachedStats(): PhysicsEngineStats;
   getLastFrame(): DicePhysicsFrame | null;
@@ -455,6 +460,21 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
         }
       }
       return { total: frame.count, settled, matched, mismatches };
+    },
+    async reshapeDice(requests: readonly ReshapeRequest[], seed = 2027) {
+      if (!client) await api.init('worker');
+      return client!.reshapeDice(requests, seed);
+    },
+    async reshapeFirstN(count: number, newFaces: BigNum | number, seed = 2027) {
+      if (!client) await api.init('worker');
+      const frame = client!.getLastFrame();
+      const n = frame ? Math.min(count, frame.count) : Math.min(count, lastSpecs.length);
+      const requests: ReshapeRequest[] = [];
+      for (let i = 0; i < n; i++) {
+        const id = frame ? frame.ids[i] : lastSpecs[i].id;
+        requests.push({ id, newFaces });
+      }
+      return client!.reshapeDice(requests, seed);
     },
     async getStats() {
       if (!client) return EMPTY_STATS;

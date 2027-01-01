@@ -1,4 +1,4 @@
-import { DicePhysicsEngine, type PhysicsEngineStats, type PhysicsOptimizationOptions, type SpawnDieSpec } from './physicsCore.ts';
+import { DicePhysicsEngine, type PhysicsEngineStats, type PhysicsOptimizationOptions, type ReshapeRequest, type ReshapeResult, type SpawnDieSpec } from './physicsCore.ts';
 import type { DicePhysicsFrame, DieType } from './handoff.ts';
 import { DiceFrameDriver } from './frameDriver.ts';
 import {
@@ -248,6 +248,16 @@ export class DicePhysicsClient {
     } else {
       this.mainEngine?.carveCrater(x, z, radius, 0, 'd6', seed);
     }
+  }
+
+  async reshapeDice(requests: readonly ReshapeRequest[], seed?: number): Promise<ReshapeResult> {
+    if (this.worker) {
+      const res = await this.send({ kind: 'reshape', requests: [...requests], seed });
+      if (res.ok && res.kind === 'reshape') return res.result;
+      throw new Error('Unexpected worker response for reshape');
+    }
+    if (!this.mainEngine) throw new Error('Main engine not initialized');
+    return this.mainEngine.reshapeDice(requests, seed);
   }
 
   async step(): Promise<DicePhysicsFrame> {

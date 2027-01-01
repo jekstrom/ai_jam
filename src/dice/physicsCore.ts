@@ -1,7 +1,7 @@
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { SeededRng } from '../engine/rng.ts';
-import { DIE_SIDES, DIE_TYPE_INDEX, INDEX_TO_DIE_TYPE, type DieType } from '../game/core/diceRoll.ts';
-import { BIG_ZERO, addBigNum, normalizeBigNum, type BigNum } from '../game/core/bigNum.ts';
+import { DIE_SIDES, DIE_TYPE_INDEX, INDEX_TO_DIE_TYPE, rollUniform, type DieType } from '../game/core/diceRoll.ts';
+import { BIG_ZERO, addBigNum, fromNumber, normalizeBigNum, toNumber, type BigNum } from '../game/core/bigNum.ts';
 import {
   HERO_DIE_CAP_DEFAULT,
   HERO_DIE_CAP_MAX,
@@ -14,15 +14,28 @@ import {
 } from '../game/core/diceFlow.ts';
 import {
   POLYHEDRA,
-  computeFaceUpQuat,
+  computeFaceUpQuatForShape,
+  computeSphereUpQuat,
+  getDieShape,
   normalizeQuat,
   slerpQuatInto,
   type Quat,
 } from './polyhedra.ts';
+import { selectDieColliderSpec } from './colliderPolicy.ts';
+import {
+  buildRapierColliderDesc,
+  reshapeDiceBatch,
+  type ReshapeRequest,
+  type ReshapeResult,
+} from './reshapeOps.ts';
+export type { ReshapeRequest, ReshapeResult };
 import {
   FLOATS_PER_DIE,
+  GEOMETRY_FACE_CUTOFF,
+  SPHERE_FACE_BUCKET,
   createEventRings,
   dieTypeIndexToFaceBucket,
+  facesToFaceBucket,
   resetEventRings,
   type CarveEvent,
   type DiceEventRings,
@@ -75,6 +88,8 @@ export const BASELINE_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = Ob
 export interface SpawnDieSpec {
   id: number;
   type: DieType;
+  /** Optional uncapped face count (integer >= 2 or BigNum). Defaults to DIE_SIDES[type]. */
+  faces?: number | BigNum;
   targetFace: number;
   value: BigNum;
   mass?: number;
@@ -112,6 +127,7 @@ interface ActiveDieBody {
   id: number;
   type: DieType;
   typeIndex: number;
+  faces: BigNum;
   faceBucket: number;
   targetFace: number;
   value: BigNum;
@@ -147,6 +163,7 @@ interface PendingSpawn {
   id: number;
   type: DieType;
   typeIndex: number;
+  faces: BigNum;
   faceBucket: number;
   targetFace: number;
   value: BigNum;
@@ -440,34 +457,14 @@ export class DicePhysicsEngine implements DiceSimBackend {
    * When simpleHulls is true, uses native cuboids for d6, 6-vertex octahedron for d8/d10,
    * and sphere stand-ins for d12/d20 (much faster broad/narrow phase while preserving visual face snaps).
    */
-  private createColliderDesc(typeIndex: number): RAPIER_NS.ColliderDesc {
+  private createColliderForFaces(faces: number | BigNum): { desc: RAPIER_NS.ColliderDesc; angularDamping: number } {
     const RAPIER = this.rapier!;
-    let desc: RAPIER_NS.ColliderDesc | null = null;
-    if (this.options.simpleHulls) {
-      switch (typeIndex) {
-        case 0: // d4: 4-vertex tetrahedron (already minimal)
-          desc = RAPIER.ColliderDesc.convexHull(POLYHEDRA[0].vertices);
-          break;
-        case 1: // d6: native cuboid avoids convex-hull GJK overhead
-          desc = RAPIER.ColliderDesc.cuboid(0.42, 0.42, 0.42);
-          break;
-        case 2: // d8: 6-vertex octahedron
-          desc = RAPIER.ColliderDesc.convexHull(POLYHEDRA[2].vertices);
-          break;
-        case 3: // d10: 6-vertex octahedron stand-in (vs 12-vertex hull)
-          desc = RAPIER.ColliderDesc.convexHull(POLYHEDRA[2].vertices);
-          break;
-        case 4: // d12: sphere stand-in (vs 20-vertex hull)
-        case 5: // d20: sphere stand-in (vs 12-vertex hull)
-          desc = RAPIER.ColliderDesc.ball(0.46);
-          break;
-      }
-    } else {
-      const spec = POLYHEDRA[typeIndex] ?? POLYHEDRA[1];
-      desc = RAPIER.ColliderDesc.convexHull(spec.vertices);
-    }
-    const finalDesc = desc ?? RAPIER.ColliderDesc.cuboid(0.42, 0.42, 0.42);
-    return finalDesc.setRestitution(0.28).setFriction(0.6).setDensity(1.0);
+    const spec = selectDieColliderSpec(faces);
+    const desc = buildRapierColliderDesc(RAPIER, spec)
+      .setRestitution(0.28)
+      .setFriction(0.6)
+      .setDensity(1.0);
+    return { desc, angularDamping: spec.angularDamping };
   }
 
 
@@ -513,16 +510,16 @@ export class DicePhysicsEngine implements DiceSimBackend {
   private materializeBody(item: PendingSpawn): void {
     const RAPIER = this.rapier!;
     const world = this.world!;
+    const { desc: colDesc, angularDamping } = this.createColliderForFaces(item.faces);
     const rbDesc = RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(item.px, item.py, item.pz)
       .setRotation({ x: item.qx, y: item.qy, z: item.qz, w: item.qw })
       .setLinearDamping(this.options.fastSleep ? 0.45 : 0.25)
-      .setAngularDamping(this.options.simpleHulls && item.typeIndex >= 4 ? 1.4 : (this.options.fastSleep ? 0.65 : 0.35))
+      .setAngularDamping(angularDamping)
       .setCcdEnabled(this.options.ccdEnabled)
       .setCanSleep(true);
 
     const body = world.createRigidBody(rbDesc);
-    const colDesc = this.createColliderDesc(item.typeIndex);
     world.createCollider(colDesc, body);
 
     body.setLinvel({ x: item.vx, y: item.vy, z: item.vz }, true);
@@ -532,6 +529,7 @@ export class DicePhysicsEngine implements DiceSimBackend {
       id: item.id,
       type: item.type,
       typeIndex: item.typeIndex,
+      faces: item.faces,
       faceBucket: item.faceBucket,
       targetFace: item.targetFace,
       value: item.value,
@@ -629,7 +627,9 @@ export class DicePhysicsEngine implements DiceSimBackend {
     for (let i = 0; i < specs.length; i++) {
       const spec = specs[i];
       const typeIndex = DIE_TYPE_INDEX[spec.type];
-      const faceBucket = DIE_SIDES[spec.type];
+      const rawFaces = spec.faces ?? DIE_SIDES[spec.type];
+      const faces = typeof rawFaces === 'number' ? fromNumber(rawFaces) : rawFaces;
+      const faceBucket = facesToFaceBucket(faces);
       const mass = spec.mass ?? defaultDieMass(spec.type);
 
       let px: number;
@@ -667,6 +667,7 @@ export class DicePhysicsEngine implements DiceSimBackend {
         id: spec.id,
         type: spec.type,
         typeIndex,
+        faces,
         faceBucket,
         targetFace: spec.targetFace,
         value: spec.value,
@@ -700,6 +701,7 @@ export class DicePhysicsEngine implements DiceSimBackend {
         id: scratch.id,
         type: typeName,
         typeIndex: scratch.typeIndex,
+        faces: fromNumber(faceBucket),
         faceBucket,
         targetFace: scratch.targetFace,
         value: normalizeBigNum(scratch.valueMantissa, scratch.valueExp10),
@@ -731,6 +733,53 @@ export class DicePhysicsEngine implements DiceSimBackend {
       }
     }
     return promoted;
+  }
+
+  /**
+   * Immediately swaps colliders for the requested dice, updates angular damping,
+   * re-rolls results via rollUniform(rng, newFaces), and writes reshape events to the event ring.
+   */
+  reshapeDice(requests: readonly ReshapeRequest[], seed = 20270101): ReshapeResult {
+    if (!this.rapier || !this.world) throw new Error('DicePhysicsEngine not initialized');
+    return reshapeDiceBatch(
+      this.rapier,
+      this.world,
+      this.byId,
+      requests,
+      this.options.simpleHulls,
+      seed,
+      this.eventRings,
+    );
+  }
+
+  /** Returns up to maxCount active Tier 1 die IDs. */
+  getActiveDieIds(maxCount = this.dies.length): number[] {
+    const n = Math.min(this.dies.length, Math.max(0, Math.trunc(maxCount)));
+    const ids: number[] = new Array(n);
+    for (let i = 0; i < n; i++) ids[i] = this.dies[i].id;
+    return ids;
+  }
+
+  /** Builds seeded specs for any uncapped face count N (integer >= 2 or BigNum). */
+  static makeSeededNFaceSpecs(count: number, faces: number | BigNum, seed: number, startId = 1): SpawnDieSpec[] {
+    const rng = new SeededRng(seed);
+    const facesBig = typeof faces === 'number' ? fromNumber(Math.max(2, Math.trunc(faces))) : faces;
+    const bucket = facesToFaceBucket(faces);
+    const specs: SpawnDieSpec[] = new Array(count);
+    for (let i = 0; i < count; i++) {
+      const value = rollUniform(rng, facesBig);
+      const targetFace = bucket === SPHERE_FACE_BUCKET
+        ? 1
+        : Math.max(1, Math.min(Math.min(bucket, GEOMETRY_FACE_CUTOFF), Math.round(toNumber(value))));
+      specs[i] = {
+        id: startId + i,
+        type: 'd6',
+        faces,
+        targetFace,
+        value,
+      };
+    }
+    return specs;
   }
 
   /** Total value conserved across Tier 1 active + queued spawns + Tier 2 active + Tier 2 baked + fluid. */
@@ -920,7 +969,9 @@ export class DicePhysicsEngine implements DiceSimBackend {
             die.settling = true;
             die.slerpT = 0;
             die.startQuat = this.startNormalizedQuat(rx, ry, rz, rw);
-            die.targetQuat = computeFaceUpQuat(die.typeIndex, die.startQuat, die.targetFace);
+            die.targetQuat = die.faceBucket === SPHERE_FACE_BUCKET
+              ? computeSphereUpQuat(die.startQuat)
+              : computeFaceUpQuatForShape(getDieShape(die.faceBucket), die.startQuat, die.targetFace);
             b.setLinvel(this.zeroVector, false);
             b.setAngvel(this.zeroVector, false);
           }

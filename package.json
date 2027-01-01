@@ -31,7 +31,9 @@
     "qa:sweep:ci": "node tools/qa/sweepGate.ts --profile ci",
     "qa:sweep": "node tools/qa/sweepGate.ts --profile nightly",
     "bench:dice": "node scripts/bench-dice.mjs",
-    "bench:dice:latency": "node scripts/bench-dice-latency.mjs"
+    "bench:dice:latency": "node scripts/bench-dice-latency.mjs",
+    "dice:bake": "node tools/dice/bakeShapes.ts",
+    "dice:bake:check": "node tools/dice/bakeShapes.ts --check"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

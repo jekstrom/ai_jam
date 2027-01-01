@@ -2,6 +2,8 @@ import {
   DicePhysicsEngine,
   type PhysicsEngineStats,
   type PhysicsOptimizationOptions,
+  type ReshapeRequest,
+  type ReshapeResult,
   type SpawnDieSpec,
 } from './physicsCore.ts';
 import {
@@ -41,6 +43,7 @@ export type WorkerRequest =
   | { id: number; kind: 'spawn'; specs: SpawnDieSpec[]; seed: number; capOverride?: number }
   | { id: number; kind: 'spawnTier2'; count: number; type: DieType; x: number; z: number; seed: number }
   | { id: number; kind: 'carve'; x: number; z: number; radius: number; seed: number }
+  | { id: number; kind: 'reshape'; requests: ReshapeRequest[]; seed?: number }
   | { id: number; kind: 'step' }
   | { id: number; kind: 'advance'; frameDtSeconds: number }
   | { id: number; kind: 'stepBatch'; steps: number; burstSpecs?: SpawnDieSpec[][]; burstIntervalSteps?: number; seed?: number; capOverride?: number; trace?: boolean }
@@ -51,6 +54,7 @@ export type WorkerResponse =
   | { id: number; ok: true; kind: 'frame'; frame: DicePhysicsFrame; slot?: TransferBufferSlot }
   | { id: number; ok: true; kind: 'snapshot'; frame: DicePhysicsFrame; slot: TransferBufferSlot; sentAtMs: number }
   | { id: number; ok: true; kind: 'batch'; frame: DicePhysicsFrame; slot?: TransferBufferSlot; stepTimesMs: number[]; sleepRatios: number[]; settledCounts: number[]; trace?: StepTrace }
+  | { id: number; ok: true; kind: 'reshape'; result: ReshapeResult }
   | { id: number; ok: true; kind: 'stats'; stats: PhysicsEngineStats }
   | { id: number; ok: false; error: string };
 
@@ -336,6 +340,11 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
       case 'carve': {
         engine.carveCrater(req.x, req.z, req.radius, 0, 'd6', req.seed);
         self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
+        break;
+      }
+      case 'reshape': {
+        const result = engine.reshapeDice(req.requests, req.seed);
+        self.postMessage({ id: req.id, ok: true, kind: 'reshape', result } satisfies WorkerResponse);
         break;
       }
       case 'step': {

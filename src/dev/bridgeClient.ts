@@ -3,6 +3,8 @@
  * server's bridge endpoint and executes typed operations against the runtime.
  */
 import { getHeroDieCap } from '../game/core/diceFlow.ts';
+import { facesToFaceBucket } from '../dice/handoff.ts';
+import type { BigNum } from '../game/core/bigNum.ts';
 import { BRIDGE_PATH, BRIDGE_PROTOCOL, type GameCall } from '../devloop/protocol.ts';
 import { DevloopError, toToolError } from '../devloop/errors.ts';
 import { getLogBuffer, installLogCapture } from '../devloop/logs.ts';
@@ -167,6 +169,23 @@ export function connectBridge(runtime: Runtime): () => void {
       const req = parseInput<{ enabled: boolean }>('telemetry.setEnabled', input);
       runtime.telemetry.setPlayerEnabled(req.enabled);
       return runtime.telemetry.status();
+    },
+    'dice.reshape': async (input) => {
+      const req = parseInput<{ ids?: number[]; count: number; newFaces: BigNum | number; seed: number }>('dice.reshape', input);
+      const toBucket = facesToFaceBucket(req.newFaces);
+      const bench = (globalThis as unknown as {
+        __diceBench?: {
+          reshapeDice: (requests: Array<{ id: number; newFaces: BigNum | number }>, seed?: number) => Promise<{ reshaped: number; elapsedMs: number }>;
+          reshapeFirstN: (count: number, newFaces: BigNum | number, seed?: number) => Promise<{ reshaped: number; elapsedMs: number }>;
+        };
+      }).__diceBench;
+      if (!bench) {
+        return { active: false, reshaped: 0, toBucket, elapsedMs: 0 };
+      }
+      const res = req.ids && req.ids.length > 0
+        ? await bench.reshapeDice(req.ids.map((id) => ({ id, newFaces: req.newFaces })), req.seed)
+        : await bench.reshapeFirstN(req.count, req.newFaces, req.seed);
+      return { active: true, reshaped: res.reshaped, toBucket, elapsedMs: res.elapsedMs };
     },
     'dice.spikeStats': async (input) => {
       parseInput('dice.spikeStats', input);

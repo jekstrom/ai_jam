@@ -117,3 +117,67 @@ The capacity search used increments of 250 bodies; 2,500 bodies exceeded the bud
 Call `DicePhysicsClient.advance(frameDtSeconds)` once per rendered frame. `DiceFrameDriver` (`src/dice/frameDriver.ts`) runs zero or more 1/60 s ticks and returns the previous and current transforms with `alpha`. `interpolateDiceFrame()` interpolates positions linearly and rotations spherically into an existing array. If a render frame runs several ticks, it returns all dice that settled during those ticks.
 
 The accumulator clamps one frame's elapsed time to 0.25 s and runs at most 5 ticks per frame. It discards any excess whole ticks and adds the discarded time to `droppedSeconds`. The simulation slows down relative to wall-clock time instead of accumulating an ever-growing backlog.
+
+## 9. Uncapped N-Face Dice System
+
+Dice support any face count `N >= 2` (including arbitrary `BigNum` counts with no cap, so runes can add faces indefinitely).
+
+### Geometry & Pre-Bake
+
+- **Pure, DOM-free generator** (`src/dice/nFaceGeometry.ts`):
+  - `N = 2`: 24-sided coin (bucket `2`) with opposite top/bottom planar faces and rim triangles.
+  - `N = 3`: triangular prism with capped pyramid ends (bucket `3`) and 3 planar side faces.
+  - Standard solids for `4, 6, 8, 12, 20`, pentagonal trapezohedron for `10`.
+  - Generic deterministic half-space intersection (`n_i · x <= 1`, 64 fixed relaxation iterations) for all other `N <= 100`: hemisphere + exact antipodal mirror for even `N` (opposite faces sum to `N + 1`), Fibonacci sphere + spread-out numbering for odd `N`.
+  - Across all `N = 4..100`: every mesh is closed and convex (`V - E + F = 2`), planar, deterministic, and has max face-area ratio `1.351` (at `N = 5`).
+  - Past `GEOMETRY_FACE_CUTOFF = 100`, dice render in `SPHERE_FACE_BUCKET = 255` and snap their top point up via `computeSphereUpQuat`.
+- **Pre-bake & LRU cache**: `npm run dice:bake` (`tools/dice/bakeShapes.ts`) pre-bakes 24 common counts (`N = 2..20, 24, 30, 48, 60, 100`) into `src/dice/bakedShapes.json` validated against `BakedDiceShapesSchema`.
+  - Raw size: **29.98 KB** (30,703 bytes)
+  - Gzipped size: **9.80 KB** (10,040 bytes)
+  - Unbaked `N <= 100` are generated lazily on demand and stored in a bounded 64-entry LRU cache.
+
+### Measured Collider Cutoffs (2,000 Bodies, Rapier 0.21, 5×400 Bursts, 240 Ticks)
+
+| Collider Option | Mean (ms) | p95 (ms) | Max (ms) | settle95 (s) | Settled % |
+|---|---:|---:|---:|---:|---:|
+| Exact cuboid (`d6`) | 6.91 | 23.78 | 36.22 | 2.35 | 100.0% |
+| Exact hull (`d8`, 6v) | 10.64 | 34.13 | 49.40 | 2.42 | 100.0% |
+| Exact hull (`d10`, 12v) | 9.70 | 32.03 | 50.85 | 2.38 | 100.0% |
+| Exact hull (`d12`, 20v) | 10.66 | 33.11 | 51.30 | 2.50 | 100.0% |
+| Exact hull (`d20`, 12v) | 10.46 | 34.78 | 49.91 | 2.53 | 100.0% |
+| Exact hull (`d30`, 56v) | 16.21 | 51.59 | 80.17 | 2.45 | 100.0% |
+| Exact hull (`d48`, 92v) | 19.67 | 67.81 | 110.90 | 2.45 | 100.0% |
+| Exact hull (`d60`, 116v) | 22.10 | 75.28 | 122.46 | 2.45 | 100.0% |
+| Exact hull (`d100`, 196v) | 33.27 | 112.18 | 183.75 | 2.42 | 100.0% |
+| Stand-in hull (`d8`, 6v) | 7.79 | 23.56 | 35.42 | 2.42 | 100.0% |
+| Stand-in hull (`d20`, 12v) | 8.08 | 24.23 | 37.90 | 2.53 | 100.0% |
+| Ball (`angDamp = 1.4`) | 3.43 | 8.15 | 15.87 | 2.65 | 99.9% |
+| **Ball (`angDamp = 2.6`, selected)** | **3.51** | **9.70** | **16.09** | **2.65** | **100.0%** |
+| Ball (`angDamp = 3.5`) | 4.85 | 13.65 | 24.53 | 2.68 | 99.7% |
+
+Selected policy (`src/dice/colliderPolicy.ts`):
+- `N = 2`: cylinder (`r = 0.45, hh = 0.14`), `angDamp = 1.4`
+- `N = 6`: cuboid (`hx = hy = hz = 0.36`), `angDamp = 1.4`
+- `N ∈ {3, 4, 5, 8}`: exact convex hull, `angDamp = 1.4`
+- `N ∈ {7, 9, 10, 11}`: 6-vertex octahedron (`d8`) stand-in hull, `angDamp = 1.4`
+- `N >= 12` (including all `BigNum`): ball (`r = 0.46`) with `angDamp = 2.6`, settling 100% of 2,000 bodies in 2.65 s (within 0.12 s of `d20` hulls) at 3× lower tick cost.
+
+### Mid-Run Reshape Cost (2,000 Active Bodies, 20 Trials Each)
+
+`DicePhysicsEngine.reshapeDice` swaps Rapier colliders immediately, unfreezes settled bodies, re-rolls via `rollUniform(rng, newFaces)`, and writes `reshape` events into the event ring. Exposed via the `dice.reshape` dev bridge op and `window.__diceBench.reshapeDice` / `reshapeFirstN`.
+
+| Batch | Mean (ms) | p95 (ms) | Max (ms) |
+|---|---:|---:|---:|
+| 10 dice → d24 (ball) | 0.275 | 1.392 | 1.392 |
+| 50 dice → d24 (ball) | 0.464 | 1.226 | 1.226 |
+| **100 dice → d24 (ball)** | **0.760** | **3.622** | **3.622** |
+| **100 dice → d8 (6v hull)** | **1.163** | **1.353** | **1.353** |
+| **100 dice → d6 (cuboid)** | **1.090** | **6.218** | **6.218** |
+| **100 dice → d2 (cylinder)** | **0.872** | **2.844** | **2.844** |
+| **100 dice → 1e6 (sphere)** | **0.630** | **0.979** | **0.979** |
+| 200 dice → d60 (ball) | 1.077 | 2.619 | 2.619 |
+
+### Buffer Sizing & Content Schema
+
+- Event rings (`createEventRings`), settled pools (`DicePhysicsEngine`, `DiceFrameDriver`), and frame buffers (`createFrameBuffers`) now initialize at `HERO_DIE_CAP_MAX = 3000` so no settled or reshape entries drop at 2,000+ bodies.
+- `ContentEntrySchema` accepts an optional `faces` field (`DieFacesSchema`: integer `>= 2` or canonical `BigNum >= 2`), and `DieContentSchema` defaults `faces` to `6`.

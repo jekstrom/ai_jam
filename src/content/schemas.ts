@@ -21,6 +21,7 @@ import {
 import { SpriteAtlasSchema, StylePresetSchema } from '../assets/schemas.ts';
 import { PartsSidecarSchema, RigSchema } from '../anim/rigSchema.ts';
 import { ClipSchema } from '../anim/clipSchema.ts';
+import { BakedDiceShapesSchema } from '../dice/bakedShapesSchema.ts';
 
 export const SchemaVersionSchema = z.literal(CURRENT_SCHEMA_VERSION);
 
@@ -32,6 +33,26 @@ export const EffectSchema = z.strictObject({
 });
 
 export type EffectDefinition = z.infer<typeof EffectSchema>;
+
+export const DEFAULT_DIE_FACES = 6;
+
+export const DieFacesBigNumSchema = z
+  .strictObject({
+    mantissa: z.number().finite().min(1).lt(10),
+    exp10: z.number().int().min(0).max(1_000_000_000_000),
+  })
+  .refine((v) => v.exp10 > 0 || v.mantissa >= 2, {
+    message: 'Die face count must be at least 2',
+    path: ['mantissa'],
+  });
+
+/** Uncapped die face count: either a positive integer >= 2 or a canonical BigNum >= 2. */
+export const DieFacesSchema = z.union([
+  z.number().int().min(2).finite(),
+  DieFacesBigNumSchema,
+]);
+
+export type DieFaces = z.infer<typeof DieFacesSchema>;
 
 export const ContentKindSchema = z.enum(['item', 'entity', 'ability', 'modifier', 'room']);
 export type ContentKind = z.infer<typeof ContentKindSchema>;
@@ -45,12 +66,20 @@ export const ContentEntrySchema = z.strictObject({
   cost: z.number().min(0).finite().optional(),
   difficulty: z.number().min(0).finite().optional(),
   assetId: AssetIdSchema.optional(),
+  faces: DieFacesSchema.optional().describe('Optional die face count (integer >= 2 or BigNum >= 2). Defaults to 6 for die entries.'),
   stats: z.record(z.string().min(1).max(48), z.number().finite()).default({}),
   effects: z.array(EffectSchema).default([]),
   refs: z.array(ContentIdSchema).default([]),
 });
 
 export type ContentEntry = z.infer<typeof ContentEntrySchema>;
+
+/** Content entry schema for dice, where faces defaults to 6. */
+export const DieContentSchema = ContentEntrySchema.extend({
+  faces: DieFacesSchema.default(DEFAULT_DIE_FACES),
+});
+
+export type DieContentEntry = z.infer<typeof DieContentSchema>;
 
 export const WeightedTableEntrySchema = z.strictObject({
   refId: ContentIdSchema,
@@ -164,4 +193,5 @@ export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   rig: RigSchema,
   'anim-clip': ClipSchema,
   'parts-sidecar': PartsSidecarSchema,
+  'baked-dice-shapes': BakedDiceShapesSchema,
 };

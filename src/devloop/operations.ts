@@ -17,7 +17,8 @@ import { AccessibilityPatchSchema, AccessibilitySettingsSchema } from '../system
 import { SaveSlotMetaSchema } from '../systems/saveSlots.ts';
 import { TelemetryEventSchema } from '../systems/telemetrySchema.ts';
 import { PerfGuardSettingsSchema } from '../dice/perfGuard.ts';
-import { HERO_DIE_CAP_MAX, HERO_DIE_CAP_MIN } from '../dice/handoff.ts';
+import { HERO_DIE_CAP_MAX, HERO_DIE_CAP_MIN, SPHERE_FACE_BUCKET } from '../dice/handoff.ts';
+import { DieFacesSchema } from '../content/schemas.ts';
 
 import { ToolErrorSchema } from './errors.ts';
 import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from './jumps.ts';
@@ -436,6 +437,24 @@ export const DiceSpikeStatsSchema = z.strictObject({
   fluidMass: z.number().min(0),
 });
 
+export const diceReshape = op({
+  name: 'dice.reshape',
+  description: 'Reshapes active dice in the physics spike to a new face count, swapping colliders immediately and emitting reshape events.',
+  target: 'game',
+  input: z.strictObject({
+    ids: z.array(z.number().int().min(1)).max(HERO_DIE_CAP_MAX).optional(),
+    count: z.number().int().min(1).max(HERO_DIE_CAP_MAX).default(100),
+    newFaces: DieFacesSchema,
+    seed: z.number().int().default(2027),
+  }),
+  output: z.strictObject({
+    active: z.boolean(),
+    reshaped: z.number().int().min(0),
+    toBucket: z.number().int().min(2).max(SPHERE_FACE_BUCKET),
+    elapsedMs: z.number().min(0),
+  }),
+});
+
 export const diceSpikeStats = op({
   name: 'dice.spikeStats',
   description: 'Returns live Rapier dice physics spike stats (body count, step ms, sleeping count, hero-die cap).',
@@ -507,6 +526,7 @@ export const DEVLOOP_OPERATIONS = [
   telemetryEvents,
   telemetryFlush,
   telemetrySetEnabled,
+  diceReshape,
   diceSpikeStats,
   perfGuardStatus,
   perfGuardSet,

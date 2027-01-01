@@ -65,19 +65,27 @@ export const DIE_TYPE_COUNT = DIE_TYPES.length;
 export const FLOATS_PER_DIE = 7;
 export const TRANSFORM_STRIDE = FLOATS_PER_DIE;
 
-/** Geometry cutoff for polyhedral dice in this spike; face counts > cutoff use SPHERE_FACE_BUCKET. */
-export const GEOMETRY_FACE_CUTOFF = 20;
+/** Geometry cutoff for polyhedral dice; face counts > cutoff use SPHERE_FACE_BUCKET. */
+export const GEOMETRY_FACE_CUTOFF = 100;
 /** Reserved faceBucket value for dice with face counts past the polyhedron geometry cutoff. */
 export const SPHERE_FACE_BUCKET = 0xffff;
 
 export const DieTypeIndexSchema = z.number().int().min(0).max(DIE_TYPE_COUNT - 1);
 export const DieTypeNameSchema = z.enum(DIE_TYPES);
-export const FaceBucketSchema = z.number().int().min(4).max(SPHERE_FACE_BUCKET);
+export const FaceBucketSchema = z.number().int().min(2).max(SPHERE_FACE_BUCKET);
 
 export type BigNumShape = BigNum;
 export const BIG_NUM_ZERO: Readonly<BigNumShape> = BIG_ZERO;
 export const bigNumFromNumber = fromNumber;
 export const bigNumToNumber = toNumber;
+
+/** Maps any BigNum or numeric face count N >= 2 to its geometry bucket (2..GEOMETRY_FACE_CUTOFF or SPHERE_FACE_BUCKET). */
+export function facesToFaceBucket(faces: BigNum | number): number {
+  const n = typeof faces === 'number' ? Math.floor(faces) : faces.exp10 > 6 ? Infinity : Math.floor(toNumber(faces));
+  if (!Number.isFinite(n) || n > GEOMETRY_FACE_CUTOFF) return SPHERE_FACE_BUCKET;
+  if (n < 2) return 2;
+  return n;
+}
 
 export function dieTypeIndexToFaceBucket(typeIndex: number): number {
   const name = INDEX_TO_DIE_TYPE[typeIndex];
@@ -377,7 +385,7 @@ export interface DicePhysicsFrame {
   engineAutoTuneCap?: number;
 }
 
-export function createFrameBuffers(capacity: number, settledCapacity = 1024): DiceFrameTransforms {
+export function createFrameBuffers(capacity: number, settledCapacity = HERO_DIE_CAP_MAX): DiceFrameTransforms {
   const cap = Math.max(0, Math.trunc(capacity));
   const sCap = Math.max(0, Math.trunc(settledCapacity));
   return {
