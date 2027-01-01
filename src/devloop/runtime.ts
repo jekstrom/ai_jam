@@ -20,7 +20,7 @@ import type { SceneRenderer } from '../systems/sceneRenderer.ts';
 import { AccessibilityStore } from '../systems/accessibility.ts';
 import { applyAccessibilityToDocument, detectSystemReducedMotion } from '../ui/accessibilityDom.ts';
 import { AudioMixer } from '../ui/audioWeb.ts';
-import { createFightAudio } from '../systems/fightAudio.ts';
+import { attachFightAudioBridge } from '../systems/fightAudioBridge.ts';
 import {
   SliceLoop,
   SliceSaveStateSchema,
@@ -132,8 +132,8 @@ export class Runtime {
     this.slice = new SliceLoop({
       seed: this.store.scene.seed,
       entriesById: getSliceContentEntries(),
-      audio: createFightAudio(this.audio),
     });
+    this.cleanups.push(attachFightAudioBridge(this.slice, { sink: this.audio }).detach);
     this.bootAssets = new BootAssetLoader({
       audio: this.audio,
       config: { baseUrl: import.meta.env.BASE_URL || './' },

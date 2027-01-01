@@ -100,7 +100,28 @@ export const DEFAULT_SLICE_SEED = 7;
 export class SliceLoop {
   private machine: StateMachine<SliceLoopStateId>;
   private readonly entriesById?: Readonly<Record<string, ContentEntryLike>>;
-  private readonly audio?: FightAudio;
+  private readonly directAudio?: FightAudio;
+  private audioBridge: { onDiePlace: (tray: DieTray) => void } | null = null;
+  private currentAudioEpoch = 0;
+
+  /** Direct audio is off while a fight audio bridge subscribes to this loop. */
+  private get audio(): FightAudio | undefined {
+    return this.audioBridge ? undefined : this.directAudio;
+  }
+
+  /** Changes on restart and when a save is restored, so subscribers can reset silently. */
+  get audioEpoch(): number {
+    return this.currentAudioEpoch;
+  }
+
+  /** Hands fight audio to a subscriber. Returns a function that restores direct audio. */
+  claimAudioForBridge(onDiePlace: (tray: DieTray) => void): () => void {
+    const claim = { onDiePlace };
+    this.audioBridge = claim;
+    return () => {
+      if (this.audioBridge === claim) this.audioBridge = null;
+    };
+  }
   private readonly listeners = new Set<SliceLoopListener>();
 
   private currentSeed: number;
@@ -113,7 +134,7 @@ export class SliceLoop {
   constructor(options: SliceLoopOptions = {}) {
     this.machine = new StateMachine<SliceLoopStateId>('host_pick', SLICE_LOOP_TRANSITIONS);
     this.entriesById = options.entriesById;
-    this.audio = options.audio;
+    this.directAudio = options.audio;
     this.currentSeed = Math.trunc(options.seed ?? DEFAULT_SLICE_SEED);
     this.streams = createRunStreams(this.currentSeed);
     this.currentHosts = listFixedHosts(this.entriesById);
@@ -183,6 +204,7 @@ export class SliceLoop {
     this.currentLastResolution = parsed.lastResolution ? structuredClone(parsed.lastResolution) : null;
     this.currentTick = parsed.tick;
     this.machine = new StateMachine<SliceLoopStateId>(parsed.sliceState, SLICE_LOOP_TRANSITIONS);
+    this.currentAudioEpoch += 1;
     this.audio?.reset();
     this.emit();
     return this.snapshot();
@@ -295,6 +317,7 @@ export class SliceLoop {
     this.currentFight = next;
     if (seen.size > 0) {
       this.audio?.onEvent({ t: 'die_place', tray: validTray });
+      this.audioBridge?.onDiePlace(validTray);
     }
     this.emit();
 
@@ -349,6 +372,7 @@ export class SliceLoop {
       throw new Error(trans.reason);
     }
 
+    this.currentAudioEpoch += 1;
     this.audio?.reset();
     this.emit();
 

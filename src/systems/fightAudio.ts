@@ -135,6 +135,8 @@ export const FIGHT_LOOP_IDS: readonly string[] = ['sfx_sword_hum_loop'];
 export interface FightAudio {
   onEvent(ev: FightAudioEvent): void;
   reset(): void;
+  /** Fades out the dice rattle and sand beds without resetting the placement throttle. */
+  stopDiceAudio?(): void;
 }
 
 export interface FightAudioOptions {
@@ -268,6 +270,9 @@ export function createFightAudio(sink: FightAudioSink, options: FightAudioOption
 
   return {
     onEvent,
+    stopDiceAudio(): void {
+      sink.stopDiceAudio(tuning.shatterLoopFadeSeconds);
+    },
     reset(): void {
       lastDiePlaceAt = Number.NEGATIVE_INFINITY;
       sink.stopDiceAudio(tuning.shatterLoopFadeSeconds);
