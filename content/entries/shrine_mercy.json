@@ -5,14 +5,23 @@
   "name": "Shrine of Mercy",
   "tags": [
     "slice",
-    "shrine"
+    "shrine",
+    "oath"
   ],
   "stats": {
     "good_dice_cost_percent": 25,
     "good_alignment": 1,
     "evil_host_hp_percent": 50,
     "evil_dice_multiplier_percent": 150,
-    "evil_alignment": -1
+    "evil_alignment": -1,
+    "good_dice_cost_min": 1,
+    "good_dice_keep_min": 1,
+    "good_host_heal_to_full": 1,
+    "evil_host_hp_min": 1,
+    "evil_new_die_faces": 6,
+    "alignment_min": -10,
+    "alignment_max": 10,
+    "choices_per_visit": 1
   },
   "effects": [
     {
@@ -31,5 +40,8 @@
       ]
     }
   ],
-  "refs": []
+  "refs": [
+    "shrine_mercy_good",
+    "shrine_mercy_evil"
+  ]
 }

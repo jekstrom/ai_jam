@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "shrine_release",
+  "kind": "room",
+  "name": "Shrine of Release",
+  "tags": [
+    "oath",
+    "shrine"
+  ],
+  "stats": {
+    "good_lose_host": 1,
+    "good_release_host": 1,
+    "good_blessing": 1,
+    "good_ghost_trait_tier_bonus": 1,
+    "good_ghost_trait_max_tier": 5,
+    "good_death_notches": 0,
+    "good_floor_mode": 1,
+    "good_alignment": 3,
+    "evil_bind_host": 1,
+    "evil_lock_drive": 1,
+    "evil_override_willpower_cost": 0,
+    "evil_override_suspicion": 2,
+    "evil_alignment": -2,
+    "alignment_min": -10,
+    "alignment_max": 10,
+    "choices_per_visit": 1
+  },
+  "effects": [
+    {
+      "id": "shrine_release_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "shrine_release_good",
+    "shrine_release_evil"
+  ]
+}

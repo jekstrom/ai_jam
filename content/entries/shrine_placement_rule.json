@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "shrine_placement_rule",
+  "kind": "room",
+  "name": "Shrine placement",
+  "tags": [
+    "oath",
+    "shrine_placement"
+  ],
+  "stats": {
+    "first_floor": 1,
+    "last_floor": 9,
+    "min_shrines_per_floor": 1,
+    "reachable_path_required": 1,
+    "act_1_first_floor": 1,
+    "act_1_last_floor": 3,
+    "act_2_first_floor": 4,
+    "act_2_last_floor": 6,
+    "act_3_first_floor": 7,
+    "act_3_last_floor": 9,
+    "alignment_start": 0,
+    "alignment_min": -10,
+    "alignment_max": 10,
+    "shrine_alignment_min_magnitude": 1,
+    "shrine_alignment_max_magnitude": 3,
+    "override_whisper_alignment": -0.5,
+    "combat_death_alignment": 0,
+    "default_shrine_drive_weight": 1,
+    "sorceress_shrine_drive_weight": 3
+  },
+  "effects": [
+    {
+      "id": "shrine_placement_rule_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "shrine_mercy",
+    "shrine_release",
+    "shrine_altar",
+    "shrine_forge_saint",
+    "shrine_whisper_well",
+    "host_class_sorceress"
+  ]
+}

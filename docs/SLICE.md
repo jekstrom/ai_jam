@@ -454,6 +454,24 @@ Later, not in these milestones: Willpower and map drive, mutiny, Body-Hopper, ho
 | QA-G1 | Fuzz that the guard always matches the alignment band at each forge event, that 100% of runs reaching floor 4 have changed guard by then, and that the coiled serpents' double Blade Heat stays within the runaway-math limits. | QA | S |
 | AV-G1 | Placeholder art and audio for the guard change: the old guard cracking off and the new guard growing, with a sound for each, replaceable by final assets. Depends on FE-G1 to hook into the sequence. | Art, Sound | S |
 
+### 9.2 Shrines, guards, rewards and endings content
+
+The full run's shrines, guards, forges, rewards and endings use the storage convention in section 7. `ENG-S6` and `ENG-G1` still need to add the proper schemas and runtime behavior. The slice tables stay as they are, so the Jan 4 build and its next milestone keep their original offers.
+
+| Content | Entries and tables | Rules for the engine |
+| --- | --- | --- |
+| Shrines | `shrine_mercy`, `shrine_release`, `shrine_altar`, `shrine_forge_saint`, `shrine_whisper_well` | Each shrine stores costs, effects and alignment under `good_*` and `evil_*` stats, matching CONCEPT.md. It references a `_good` and a `_evil` option entry. Each option's `name` holds its one line of grim text, and `alignment_delta` repeats the shrine's alignment change. |
+| Shrine placement | `shrine_placement_rule`; tables `shrine_act_1`, `shrine_act_2`, `shrine_act_3` | The generator places at least one shrine on a reachable path on each of floors 1–9. Act 1 uses floors 1–3, Act 2 uses 4–6 and Act 3 uses 7–9. The forge-saint shrine starts in Act 2 because its evil option multiplies faces. On floor 9, the altar's good option adds its extra shrine to the current floor, on a reachable path after the altar. |
+| Sorceress drive | `shrine_placement_rule` | `sorceress_shrine_drive_weight` is 3 and `default_shrine_drive_weight` is 1. This entry stores the sorceress's preference separately from the host class entries. |
+
+A shrine option is unavailable when the player can't pay its cost. Dice costs are 25% of the pool, rounded down and at least 1, and always leave at least 1 die; with only 1 die, the option is unavailable. The altar's good option needs at least 2 steel so that paying it doesn't end the run.
+
+Catalog tables (`shrine_placement`) are not random offers; the engine chooses their entries by id or by the rules above.
+
+Suggested engine tasks, after `ENG-S6` and `ENG-G1`:
+- **ENG-C1:** add narrative text fields for shrine options and endings, and migrate the option and narration entries into them through `content.upsert`.
+- **ENG-C3:** add guaranteed shrine placement to floor specs, with a reference to each act's shrine table, and add a shrine drive weight to host classes.
+
 ## 10. QA and fuzz invariants
 
 - Every turn resolves within a bounded number of steps and a bounded time, even with stacked Ghost Traits.

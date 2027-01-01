@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "shrine_act_1",
+  "tags": [
+    "oath",
+    "shrine",
+    "act_1"
+  ],
+  "entries": [
+    {
+      "refId": "shrine_mercy",
+      "weight": 4,
+      "cost": 0
+    },
+    {
+      "refId": "shrine_release",
+      "weight": 2,
+      "cost": 0
+    },
+    {
+      "refId": "shrine_altar",
+      "weight": 2,
+      "cost": 0
+    },
+    {
+      "refId": "shrine_whisper_well",
+      "weight": 2,
+      "cost": 0
+    }
+  ]
+}

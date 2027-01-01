@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "shrine_forge_saint",
+  "kind": "room",
+  "name": "Shrine of the Forge-Saint",
+  "tags": [
+    "oath",
+    "shrine"
+  ],
+  "stats": {
+    "good_dice_cost_percent": 25,
+    "good_dice_cost_min": 1,
+    "good_dice_keep_min": 1,
+    "good_steel_repair": 1,
+    "good_alignment": 1,
+    "evil_rune_cost": 1,
+    "evil_target_dice": 1,
+    "evil_faces_multiplier": 2,
+    "evil_alignment": -2,
+    "alignment_min": -10,
+    "alignment_max": 10,
+    "choices_per_visit": 1
+  },
+  "effects": [
+    {
+      "id": "shrine_forge_saint_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "shrine_forge_saint_good",
+    "shrine_forge_saint_evil",
+    "forge_saint_repair"
+  ]
+}

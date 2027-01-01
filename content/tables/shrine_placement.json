@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "shrine_placement",
+  "tags": [
+    "oath",
+    "shrine_placement"
+  ],
+  "entries": [
+    {
+      "refId": "shrine_placement_rule",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}
