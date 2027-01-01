@@ -6,6 +6,7 @@ import {
   BIG_ONE,
   compareBigNum,
   divBigNum,
+  floorBigNum,
   formatBigNum,
   fromNumber,
   normalizeBigNum,
@@ -636,7 +637,7 @@ describe('N-face dice geometry, rolls, schema and physics properties', () => {
         (numFaces, mantissa, exp10) => {
           expect(DieFacesSchema.parse(numFaces)).toBe(numFaces);
 
-          const bigFaces = normalizeBigNum(mantissa, exp10);
+          const bigFaces = floorBigNum(normalizeBigNum(mantissa, exp10));
           const parsedBig = DieFacesSchema.parse(bigFaces);
           expect(parsedBig).toEqual(bigFaces);
 

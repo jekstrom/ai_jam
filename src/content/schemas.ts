@@ -39,8 +39,14 @@ export type EffectDefinition = z.infer<typeof EffectSchema>;
 export const DEFAULT_DIE_FACES = 6;
 
 export const DieFacesBigNumSchema = BigNumSchema.refine(
-  (v) => v.mantissa >= 1 && v.mantissa < 10 && v.exp10 >= 0 && v.exp10 <= MAX_EXP10,
-  { message: 'Die face count must be a canonical big number of at least 1' },
+  (v) => {
+    if (v.mantissa < 1 || v.mantissa >= 10 || v.exp10 < 0 || v.exp10 > MAX_EXP10) return false;
+    // At 15 decimal places and above, BigNum values are approximate whole numbers.
+    if (v.exp10 >= 15) return true;
+    const fraction = String(v.mantissa).split('.')[1] ?? '';
+    return fraction.length <= v.exp10;
+  },
+  { message: 'Die face count must be a canonical whole big number of at least 1' },
 );
 
 /** Uncapped die face count input: an integer >= 1 or a canonical BigNum >= 1. */
