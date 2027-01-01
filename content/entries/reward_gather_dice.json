@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "reward_gather_dice",
+  "kind": "item",
+  "name": "Gather the Fallen Dice",
+  "tags": [
+    "oath",
+    "reward",
+    "dice"
+  ],
+  "stats": {
+    "dice_gain_percent": 10,
+    "dice_gain_min": 1
+  },
+  "effects": [
+    {
+      "id": "reward_gather_dice_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "reward_campfires",
+  "tags": [
+    "oath",
+    "campfire"
+  ],
+  "entries": [
+    {
+      "refId": "reward_campfire",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

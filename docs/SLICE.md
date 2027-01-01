@@ -473,16 +473,19 @@ The full run's shrines, guards, forges, rewards and endings use the storage conv
 | Sorceress drive | `shrine_placement_rule` | `sorceress_shrine_drive_weight` is 3 and `default_shrine_drive_weight` is 1. This entry stores the sorceress's preference separately from the host class entries. |
 | Guards | `guard_plain`, `guard_chapel_cross`, `guard_coiled_serpents`, `guard_nightbird_wings` | Oath starts with `guard_plain`. The chapel cross reduces parry damage to steel by 1, never below 0, using both `parry_steel_reduction` and the existing `steel_relief` name for the same single reduction. The coiled serpents multiply Blade Heat by 2. The night-bird wings offer 4 Floor Mode candidates. |
 | Guard forges | `forge_floor_4`, `forge_floor_7` | The engine runs these deterministic events at the start of the named floor. Each lists its guards in `refs` in this order: chapel cross, night-bird wings, coiled serpents. The first takes alignment at or above `vow_alignment_min`, the last takes alignment at or below `devour_alignment_max`, and the wings take everything between. Neither forge can choose `guard_plain`, and neither repairs steel. |
+| Steel repairs | `forge_saint_repair`, `forge_rare_act_1`, `forge_rare_act_2`, `forge_rare_act_3`, `reward_hone_steel` | `shrine_forge_saint` refers to `forge_saint_repair`, which describes the same repair as the shrine's good option; apply that repair once. The rare forge tables `forge_act_1` through `forge_act_3` supply each act's rare repair event. `reward_hone_steel` appears there and remains in `slice_rewards`, with its original repair of 3 steel. |
+| Rewards and campfires | `reward_act_1`, `reward_act_2`, `reward_act_3`, `reward_campfire`, `reward_campfires` | Act 1 keeps `reward_bind_wound` at 4 host HP. Later acts use `reward_stitch_flesh` (25% of host max HP) and `reward_grave_salve` (40%). The other rewards are `reward_gather_dice`, `reward_still_breath` and `reward_calm_host`. None of the act reward tables repairs steel. A campfire fully heals the host and never repairs steel. |
 | Endings | `ending_vow`, `ending_devour`, `ending_mixed` | The engine checks alignment in half-point steps because whispers change it by −0.5. Vow is +4 or higher, Devour is −4 or lower, and the mixed ending is anything strictly between −4 and +4. Each ending references a narration entry, whose `name` is the narration line, and the guard to show on its end card. |
+
+`guard_all`, `forge_guards`, `ending_all` and `shrine_placement` are catalogs. The engine chooses those entries by id or by the rules above rather than sampling them at random.
 
 A shrine option is unavailable when the player can't pay its cost. Dice costs are 25% of the pool, rounded down and at least 1, and always leave at least 1 die; with only 1 die, the option is unavailable. The altar's good option needs at least 2 steel so that paying it doesn't end the run.
 
-Catalog tables (`shrine_placement`, `guard_all`, `forge_guards`, `ending_all`) are not random offers; the engine chooses their entries by id or by the rules above.
-
 Suggested engine tasks, after `ENG-S6` and `ENG-G1`:
 - **ENG-C1:** add narrative text fields for shrine options and endings, and migrate the option and narration entries into them through `content.upsert`.
-- **ENG-C3:** add guaranteed shrine placement to floor specs, with a reference to each act's shrine table, and add a shrine drive weight to host classes.
 - **ENG-C2:** add an ending schema and select the ending from the final alignment.
+- **ENG-C3:** add guaranteed shrine placement to floor specs, with a reference to each act's shrine table, and add a shrine drive weight to host classes.
+- **ENG-C4:** add reward, campfire and rare forge schemas and implement their effects.
 
 ## 10. QA and fuzz invariants
 

@@ -6,10 +6,13 @@
   "tags": [
     "slice",
     "reward",
-    "mend"
+    "mend",
+    "oath"
   ],
   "stats": {
-    "host_heal": 4
+    "host_heal": 4,
+    "host_heal_cap_at_max": 1,
+    "steel_repair": 0
   },
   "effects": [
     {

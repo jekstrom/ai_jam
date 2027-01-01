@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "reward_act_3",
+  "tags": [
+    "oath",
+    "reward",
+    "act_3"
+  ],
+  "entries": [
+    {
+      "refId": "reward_grave_salve",
+      "weight": 4,
+      "cost": 0
+    },
+    {
+      "refId": "reward_stitch_flesh",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "reward_gather_dice",
+      "weight": 3,
+      "cost": 0
+    },
+    {
+      "refId": "reward_still_breath",
+      "weight": 2,
+      "cost": 0
+    },
+    {
+      "refId": "reward_calm_host",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

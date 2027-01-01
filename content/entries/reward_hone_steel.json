@@ -6,10 +6,14 @@
   "tags": [
     "slice",
     "reward",
-    "hone"
+    "hone",
+    "oath",
+    "rare",
+    "steel_repair"
   ],
   "stats": {
-    "steel_repair": 3
+    "steel_repair": 3,
+    "steel_repair_cap": 40
   },
   "effects": [
     {

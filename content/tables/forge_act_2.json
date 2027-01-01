@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "forge_act_2",
+  "tags": [
+    "oath",
+    "forge",
+    "rare",
+    "act_2"
+  ],
+  "entries": [
+    {
+      "refId": "forge_rare_act_2",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "reward_hone_steel",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

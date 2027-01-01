@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "reward_stitch_flesh",
+  "kind": "item",
+  "name": "Stitch the Flesh",
+  "tags": [
+    "oath",
+    "reward",
+    "mend"
+  ],
+  "stats": {
+    "host_heal_percent": 25,
+    "steel_repair": 0
+  },
+  "effects": [
+    {
+      "id": "reward_stitch_flesh_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}
