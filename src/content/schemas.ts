@@ -19,6 +19,8 @@ import {
   RoomChunkSchema,
 } from '../level/schemas.ts';
 import { SpriteAtlasSchema, StylePresetSchema } from '../assets/schemas.ts';
+import { PartsSidecarSchema, RigSchema } from '../anim/rigSchema.ts';
+import { ClipSchema } from '../anim/clipSchema.ts';
 
 export const SchemaVersionSchema = z.literal(CURRENT_SCHEMA_VERSION);
 
@@ -159,4 +161,7 @@ export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'populated-floor': PopulatedFloorSchema,
   'style-preset': StylePresetSchema,
   'sprite-atlas': SpriteAtlasSchema,
+  rig: RigSchema,
+  'anim-clip': ClipSchema,
+  'parts-sidecar': PartsSidecarSchema,
 };

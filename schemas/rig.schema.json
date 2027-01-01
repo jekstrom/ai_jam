@@ -1,0 +1,343 @@
+{
+  "$id": "https://ai-jam.local/schemas/rig.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "pixelsPerUnit": {
+      "default": 1,
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "atlasId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_./-]*$"
+    },
+    "bones": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "x": {
+            "default": 0,
+            "type": "number"
+          },
+          "y": {
+            "default": 0,
+            "type": "number"
+          },
+          "rotation": {
+            "default": 0,
+            "type": "number"
+          },
+          "scaleX": {
+            "default": 1,
+            "type": "number"
+          },
+          "scaleY": {
+            "default": 1,
+            "type": "number"
+          },
+          "length": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0
+          },
+          "inheritRotation": {
+            "default": 1,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "name",
+          "x",
+          "y",
+          "rotation",
+          "scaleX",
+          "scaleY",
+          "length",
+          "inheritRotation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "constraints": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "copyRotation"
+              },
+              "bone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "mix": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "offset": {
+                "default": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "bone",
+              "target",
+              "mix",
+              "offset"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "bone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "attachment": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "bone",
+          "attachment"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "attachments": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "part": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_]*(\\/[a-z][a-z0-9_]*)?$"
+            },
+            "x": {
+              "default": 0,
+              "type": "number"
+            },
+            "y": {
+              "default": 0,
+              "type": "number"
+            },
+            "rotation": {
+              "default": 0,
+              "type": "number"
+            },
+            "scaleX": {
+              "default": 1,
+              "type": "number"
+            },
+            "scaleY": {
+              "default": 1,
+              "type": "number"
+            },
+            "pivotX": {
+              "type": "number"
+            },
+            "pivotY": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "part",
+            "x",
+            "y",
+            "rotation",
+            "scaleX",
+            "scaleY"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "skins": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "sockets": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "bone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "x": {
+            "default": 0,
+            "type": "number"
+          },
+          "y": {
+            "default": 0,
+            "type": "number"
+          },
+          "rotation": {
+            "default": 0,
+            "type": "number"
+          },
+          "locked": {
+            "default": false,
+            "type": "boolean"
+          },
+          "part": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_]*(\\/[a-z][a-z0-9_]*)?$"
+          }
+        },
+        "required": [
+          "bone",
+          "x",
+          "y",
+          "rotation",
+          "locked"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "pixelsPerUnit",
+    "bones",
+    "constraints",
+    "slots",
+    "attachments",
+    "skins",
+    "sockets"
+  ],
+  "additionalProperties": false
+}

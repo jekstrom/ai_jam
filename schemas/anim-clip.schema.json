@@ -1,0 +1,501 @@
+{
+  "$id": "https://ai-jam.local/schemas/anim-clip.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "rigId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "duration": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "loop": {
+      "default": false,
+      "type": "boolean"
+    },
+    "bones": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "rotate": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "type": "number"
+                },
+                "easing": {
+                  "default": "linear",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "linear",
+                        "quadIn",
+                        "quadOut",
+                        "quadInOut",
+                        "cubicIn",
+                        "cubicOut",
+                        "cubicInOut",
+                        "sineIn",
+                        "sineOut",
+                        "sineInOut",
+                        "backOut",
+                        "bounceOut"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "const": "stepped"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "time",
+                "value",
+                "easing"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "translate": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "easing": {
+                  "default": "linear",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "linear",
+                        "quadIn",
+                        "quadOut",
+                        "quadInOut",
+                        "cubicIn",
+                        "cubicOut",
+                        "cubicInOut",
+                        "sineIn",
+                        "sineOut",
+                        "sineInOut",
+                        "backOut",
+                        "bounceOut"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "const": "stepped"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "time",
+                "x",
+                "y",
+                "easing"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "scale": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "easing": {
+                  "default": "linear",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "linear",
+                        "quadIn",
+                        "quadOut",
+                        "quadInOut",
+                        "cubicIn",
+                        "cubicOut",
+                        "cubicInOut",
+                        "sineIn",
+                        "sineOut",
+                        "sineInOut",
+                        "backOut",
+                        "bounceOut"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "const": "stepped"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "time",
+                "x",
+                "y",
+                "easing"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "drawOrder": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "number",
+            "minimum": 0
+          },
+          "order": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$"
+            }
+          }
+        },
+        "required": [
+          "time",
+          "order"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "events": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "number",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "cueId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "volume": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "payload": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          }
+        },
+        "required": [
+          "time",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "proceduralLayers": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "breathe"
+              },
+              "bone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "frequencyHz": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "amplitudeY": {
+                "default": 0,
+                "type": "number"
+              },
+              "amplitudeRotation": {
+                "default": 0,
+                "type": "number"
+              },
+              "amplitudeScaleY": {
+                "default": 0,
+                "type": "number"
+              },
+              "phase": {
+                "default": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "bone",
+              "frequencyHz",
+              "amplitudeY",
+              "amplitudeRotation",
+              "amplitudeScaleY",
+              "phase"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "shake"
+              },
+              "bone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "frequencyHz": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "amplitudeX": {
+                "default": 0,
+                "type": "number"
+              },
+              "amplitudeY": {
+                "default": 0,
+                "type": "number"
+              },
+              "amplitudeRotation": {
+                "default": 0,
+                "type": "number"
+              },
+              "decay": {
+                "default": 0,
+                "type": "number",
+                "minimum": 0
+              },
+              "seed": {
+                "default": 1,
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "bone",
+              "frequencyHz",
+              "amplitudeX",
+              "amplitudeY",
+              "amplitudeRotation",
+              "decay",
+              "seed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "sway"
+              },
+              "bone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "frequencyHz": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "amplitudeRotation": {
+                "type": "number"
+              },
+              "phase": {
+                "default": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "bone",
+              "frequencyHz",
+              "amplitudeRotation",
+              "phase"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "socketOverrides": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "socket",
+                "world"
+              ]
+            },
+            "x": {
+              "default": 0,
+              "type": "number"
+            },
+            "y": {
+              "default": 0,
+              "type": "number"
+            },
+            "rotation": {
+              "default": 0,
+              "type": "number"
+            },
+            "easing": {
+              "default": "linear",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "quadIn",
+                    "quadOut",
+                    "quadInOut",
+                    "cubicIn",
+                    "cubicOut",
+                    "cubicInOut",
+                    "sineIn",
+                    "sineOut",
+                    "sineInOut",
+                    "backOut",
+                    "bounceOut"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "const": "stepped"
+                }
+              ]
+            }
+          },
+          "required": [
+            "time",
+            "mode",
+            "x",
+            "y",
+            "rotation",
+            "easing"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "rigId",
+    "duration",
+    "loop",
+    "bones",
+    "drawOrder",
+    "events",
+    "proceduralLayers",
+    "socketOverrides"
+  ],
+  "additionalProperties": false
+}

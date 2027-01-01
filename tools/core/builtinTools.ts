@@ -14,6 +14,7 @@ import { renderEffectText } from '../../src/content/text.ts';
 import { validateContent } from '../../src/content/validator.ts';
 import { countsFromIssues, enforceFailOnInvalid, failOnInvalidField, validationResultFields } from './validation.ts';
 import { loadLevelSources } from '../level/store.ts';
+import { loadAnimSources } from '../anim/store.ts';
 import {
   deleteContentFile,
   formatCanonicalJson,
@@ -288,6 +289,8 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
           assetsChecked: z.number().int().min(0),
           roomsChecked: z.number().int().min(0).optional(),
           floorSpecsChecked: z.number().int().min(0).optional(),
+          rigsChecked: z.number().int().min(0).optional(),
+          clipsChecked: z.number().int().min(0).optional(),
           errorCount: z.number().int().min(0),
           warningCount: z.number().int().min(0),
         }),
@@ -307,6 +310,8 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
               'MISSING_TABLE_REF',
               'MISSING_ROOM_REF',
               'UNSATISFIABLE_SPEC',
+              'ANIM_SCHEMA_ERROR',
+              'ANIM_VALIDATION_ERROR',
             ]),
             severity: z.enum(['error', 'warning']),
             message: z.string(),
@@ -323,7 +328,10 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
       handler: async (input, ctx) => {
         const sources = await loadContentSources(ctx.contentDir);
         const levels = loadLevelSources(ctx.contentDir);
+        const anims = loadAnimSources(ctx.contentDir);
         const report = validateContent({
+          rigs: anims.rigs,
+          clips: anims.clips,
           entries: sources.entries,
           tables: sources.tables,
           assetManifest: sources.assetManifest,

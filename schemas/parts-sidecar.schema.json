@@ -1,0 +1,257 @@
+{
+  "$id": "https://ai-jam.local/schemas/parts-sidecar.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "characterId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "bodyType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "facing": {
+      "type": "string",
+      "minLength": 1
+    },
+    "units": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rigSpaceConventions": {
+      "type": "object",
+      "properties": {
+        "yAxis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "angles": {
+          "type": "string",
+          "minLength": 1
+        },
+        "imagePixelOrigin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atlasPivotFields": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "yAxis",
+        "angles",
+        "imagePixelOrigin",
+        "atlasPivotFields"
+      ],
+      "additionalProperties": false
+    },
+    "atlasId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_./-]*$"
+    },
+    "pixelsPerUnit": {
+      "default": 1,
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "drawOrder": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "parts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "partTag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_]*(\\/[a-z][a-z0-9_]*)?$"
+          },
+          "imagePath": {
+            "type": "string",
+            "minLength": 1
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "pivotPx": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "pivotNormalized": {
+            "type": "object",
+            "properties": {
+              "pivotX": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "pivotY": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "pivotX",
+              "pivotY"
+            ],
+            "additionalProperties": false
+          },
+          "childJoints": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "offsetFromPivotYUp": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "offsetFromPivotYUp"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sockets": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "offsetFromPivotYUp": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "bladeAngleDeg": {
+                  "type": "number"
+                },
+                "angleDeg": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "offsetFromPivotYUp"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "partTag",
+          "imagePath",
+          "width",
+          "height",
+          "pivotPx",
+          "pivotNormalized",
+          "childJoints"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "characterId",
+    "pixelsPerUnit",
+    "drawOrder",
+    "parts"
+  ],
+  "additionalProperties": false
+}

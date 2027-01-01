@@ -9,6 +9,9 @@ import {
 } from './schemas.ts';
 import { renderEffectText } from './text.ts';
 import { validateLevels } from '../level/validate.ts';
+import { RigSchema, type RigDefinition } from '../anim/rigSchema.ts';
+import { ClipSchema } from '../anim/clipSchema.ts';
+import { validateClip, validateRig } from '../anim/validate.ts';
 
 export type ValidationIssueCode =
   | 'SCHEMA_ERROR'
@@ -23,7 +26,9 @@ export type ValidationIssueCode =
   | 'UNUSED_ROOM'
   | 'MISSING_TABLE_REF'
   | 'MISSING_ROOM_REF'
-  | 'UNSATISFIABLE_SPEC';
+  | 'UNSATISFIABLE_SPEC'
+  | 'ANIM_SCHEMA_ERROR'
+  | 'ANIM_VALIDATION_ERROR';
 
 export type ValidationSeverity = 'error' | 'warning';
 
@@ -50,6 +55,10 @@ export interface ValidationInput {
   rooms?: ReadonlyArray<RawContentSource>;
   floorSpecs?: ReadonlyArray<RawContentSource>;
   unusedRoomSeverity?: ValidationSeverity;
+  /** Optional skeletal rigs (content/rigs/*.rig.json). */
+  rigs?: ReadonlyArray<RawContentSource>;
+  /** Optional skeletal animation clips (content/anims/<rigId>/*.anim.json). */
+  clips?: ReadonlyArray<RawContentSource>;
 }
 
 export interface ValidationReport {
@@ -60,6 +69,8 @@ export interface ValidationReport {
     assetsChecked: number;
     roomsChecked?: number;
     floorSpecsChecked?: number;
+    rigsChecked?: number;
+    clipsChecked?: number;
     errorCount: number;
     warningCount: number;
   };
@@ -274,6 +285,89 @@ export function validateContent(input: ValidationInput): ValidationReport {
     floorSpecsChecked = levelReport.specsChecked;
   }
 
+  // Validate optional skeletal rigs and animation clips.
+  const parsedRigs = new Map<string, RigDefinition>();
+  let rigsChecked: number | undefined;
+  let clipsChecked: number | undefined;
+  if (input.rigs && input.rigs.length > 0) {
+    rigsChecked = input.rigs.length;
+    for (const raw of input.rigs) {
+      const res = RigSchema.safeParse(raw.data);
+      if (!res.success) {
+        for (const issue of res.error.issues) {
+          issues.push({
+            code: 'ANIM_SCHEMA_ERROR',
+            severity: 'error',
+            message: issue.message,
+            path: issue.path.join('.') || '$',
+            source: raw.source,
+          });
+        }
+        continue;
+      }
+      if (parsedRigs.has(res.data.id)) {
+        issues.push({
+          code: 'DUPLICATE_ID',
+          severity: 'error',
+          message: `Duplicate rig id "${res.data.id}"`,
+          path: 'id',
+          source: raw.source,
+        });
+      } else {
+        parsedRigs.set(res.data.id, res.data);
+      }
+      const rigReport = validateRig(res.data, { source: raw.source });
+      for (const issue of rigReport.issues) {
+        issues.push({
+          code: 'ANIM_VALIDATION_ERROR',
+          severity: issue.severity,
+          message: `[${issue.code}] ${issue.message}`,
+          path: issue.path ?? '$',
+          source: issue.source ?? raw.source,
+        });
+      }
+    }
+  }
+  if (input.clips && input.clips.length > 0) {
+    clipsChecked = input.clips.length;
+    for (const raw of input.clips) {
+      const res = ClipSchema.safeParse(raw.data);
+      if (!res.success) {
+        for (const issue of res.error.issues) {
+          issues.push({
+            code: 'ANIM_SCHEMA_ERROR',
+            severity: 'error',
+            message: issue.message,
+            path: issue.path.join('.') || '$',
+            source: raw.source,
+          });
+        }
+        continue;
+      }
+      const rig = parsedRigs.get(res.data.rigId);
+      if (!rig) {
+        issues.push({
+          code: 'ANIM_VALIDATION_ERROR',
+          severity: 'error',
+          message: `Clip "${res.data.id}" references unknown rig "${res.data.rigId}"`,
+          path: 'rigId',
+          source: raw.source,
+        });
+        continue;
+      }
+      const clipReport = validateClip(res.data, rig, { source: raw.source });
+      for (const issue of clipReport.issues) {
+        issues.push({
+          code: 'ANIM_VALIDATION_ERROR',
+          severity: issue.severity,
+          message: `[${issue.code}] ${issue.message}`,
+          path: issue.path ?? '$',
+          source: issue.source ?? raw.source,
+        });
+      }
+    }
+  }
+
   const errorCount = issues.filter((i) => i.severity === 'error').length;
   const warningCount = issues.filter((i) => i.severity === 'warning').length;
 
@@ -285,6 +379,8 @@ export function validateContent(input: ValidationInput): ValidationReport {
       assetsChecked: parsedManifest ? parsedManifest.assets.length : 0,
       ...(roomsChecked !== undefined ? { roomsChecked } : {}),
       ...(floorSpecsChecked !== undefined ? { floorSpecsChecked } : {}),
+      ...(rigsChecked !== undefined ? { rigsChecked } : {}),
+      ...(clipsChecked !== undefined ? { clipsChecked } : {}),
       errorCount,
       warningCount,
     },
