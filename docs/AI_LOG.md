@@ -13,3 +13,4 @@ In the "Tool and model" column, write the provider and the exact model, for exam
 | 2026-12-31 | code / writing | Grok Bot (Jam Engine Programmer) | Wrote the boot asset loader, loading screen, assets.status bridge operation, tests and related docs | Pending review by James |
 | 2026-12-31 | writing | Grok Bot (Jam Engine Programmer) | Updated the judging weights in docs/JAM.md | Pending review by James |
 | 2026-12-31 | code / writing | Grok Bot (Jam QA Lead) | Built the generic qa.sweep balance sweep tool, worker watchdog, CSV/JSON reports, CI and nightly workflows, sweep-config schema, property tests, and QA docs | Pending review by James |
+| 2026-12-31 | design / writing | Grok Bot (Jam Systems Designer) | Revised docs/CONCEPT.md with the decisions after James's sign-off and updated REUSE.md | Pending review by James |

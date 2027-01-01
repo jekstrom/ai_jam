@@ -14,7 +14,7 @@ Everything else (test scene, HUD, capture, packaging, validation, trailer, evide
 
 ## Design ideas from PIP — the Sword
 
-James allowed ideas from his unfinished PIP — the Sword project to carry over as design ideas for this entry, rebuilt from scratch. `docs/CONCEPT.md` names the ideas it reuses: dice-driven combat with attack and parry trays, parried damage landing on the sword, sword sockets and runes, positional rune order, Hydra-style die copying, the sword persisting when its carrier dies, and big-number handling. No PIP code, art, prompts or docs were copied.
+James allowed ideas from his unfinished PIP — the Sword project to carry over as design ideas for this entry, rebuilt from scratch. `docs/CONCEPT.md` names the ideas it reuses: dice-driven combat with attack and parry trays, parried damage landing on the sword (rebuilt from scratch), sword sockets and runes, positional rune order, Hydra-style die copying, the sword outliving its carrier (rebuilt from scratch), big-number handling, and the four carrier types (warrior, thief, ranger and sorceress), which are the starting characters and base classes. No PIP code, art, prompts or docs were copied.
 
 ## Third-party libraries
 
