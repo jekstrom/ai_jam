@@ -1,0 +1,2445 @@
+{
+  "schemaVersion": 1,
+  "id": "attack",
+  "rigId": "thief",
+  "duration": 0.75,
+  "loop": false,
+  "bones": {
+    "pelvis": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.033,
+          "value": 8.148,
+          "easing": "linear"
+        },
+        {
+          "time": 0.067,
+          "value": 12.509,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": 18.407,
+          "easing": "linear"
+        },
+        {
+          "time": 0.133,
+          "value": 19.834,
+          "easing": "linear"
+        },
+        {
+          "time": 0.167,
+          "value": 22.45,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": 24,
+          "easing": "linear"
+        },
+        {
+          "time": 0.233,
+          "value": 24,
+          "easing": "linear"
+        },
+        {
+          "time": 0.267,
+          "value": 18.556,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": 3,
+          "easing": "linear"
+        },
+        {
+          "time": 0.333,
+          "value": -10.992,
+          "easing": "linear"
+        },
+        {
+          "time": 0.367,
+          "value": -21.051,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": -22.408,
+          "easing": "linear"
+        },
+        {
+          "time": 0.433,
+          "value": -24.298,
+          "easing": "linear"
+        },
+        {
+          "time": 0.467,
+          "value": -24.937,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": -23.332,
+          "easing": "linear"
+        },
+        {
+          "time": 0.533,
+          "value": -21.361,
+          "easing": "linear"
+        },
+        {
+          "time": 0.567,
+          "value": -20.587,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": -17.719,
+          "easing": "linear"
+        },
+        {
+          "time": 0.633,
+          "value": -13.101,
+          "easing": "linear"
+        },
+        {
+          "time": 0.667,
+          "value": -7.899,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": -3.281,
+          "easing": "linear"
+        },
+        {
+          "time": 0.733,
+          "value": -0.413,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": 0,
+          "easing": "linear"
+        }
+      ],
+      "translate": [
+        {
+          "time": 0,
+          "x": 0,
+          "y": -25.741,
+          "easing": "linear"
+        },
+        {
+          "time": 0.03333333333333333,
+          "x": -3.933,
+          "y": -27.727,
+          "easing": "linear"
+        },
+        {
+          "time": 0.05,
+          "x": -4.783,
+          "y": -28.395,
+          "easing": "linear"
+        },
+        {
+          "time": 0.06666666666666667,
+          "x": -5.633,
+          "y": -29.37,
+          "easing": "linear"
+        },
+        {
+          "time": 0.09166666666666666,
+          "x": -7.428,
+          "y": -31.911,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "x": -8.029,
+          "y": -32.516,
+          "easing": "linear"
+        },
+        {
+          "time": 0.10833333333333334,
+          "x": -8.893,
+          "y": -33.01,
+          "easing": "linear"
+        },
+        {
+          "time": 0.13333333333333333,
+          "x": -11.483,
+          "y": -34.067,
+          "easing": "linear"
+        },
+        {
+          "time": 0.14166666666666666,
+          "x": -12.237,
+          "y": -34.385,
+          "easing": "linear"
+        },
+        {
+          "time": 0.16666666666666666,
+          "x": -14.498,
+          "y": -35.892,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "x": -15.862,
+          "y": -37.168,
+          "easing": "linear"
+        },
+        {
+          "time": 0.23333333333333334,
+          "x": -15.858,
+          "y": -37.273,
+          "easing": "linear"
+        },
+        {
+          "time": 0.26666666666666666,
+          "x": -15.384,
+          "y": -37.37,
+          "easing": "linear"
+        },
+        {
+          "time": 0.275,
+          "x": -12.263,
+          "y": -37.973,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "x": -2.524,
+          "y": -39.989,
+          "easing": "linear"
+        },
+        {
+          "time": 0.325,
+          "x": 11.043,
+          "y": -42.828,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3333333333333333,
+          "x": 15.449,
+          "y": -43.75,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36,
+          "x": 20.681,
+          "y": -44.848,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36666666666666664,
+          "x": 21.989,
+          "y": -45.122,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "x": 22.717,
+          "y": -45.356,
+          "easing": "linear"
+        },
+        {
+          "time": 0.43333333333333335,
+          "x": 23.794,
+          "y": -45.716,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4666666666666667,
+          "x": 24.576,
+          "y": -45.977,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "x": 23.986,
+          "y": -45.459,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5333333333333333,
+          "x": 21.399,
+          "y": -43.389,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5666666666666667,
+          "x": 20.207,
+          "y": -42.433,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "x": 17.952,
+          "y": -40.57,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6333333333333333,
+          "x": 13.489,
+          "y": -36.885,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6666666666666666,
+          "x": 8.328,
+          "y": -32.621,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "x": 3.472,
+          "y": -28.609,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7333333333333333,
+          "x": 0.432,
+          "y": -26.098,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "x": 0,
+          "y": -25.741,
+          "easing": "linear"
+        }
+      ]
+    },
+    "torso": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -3,
+          "easing": "linear"
+        },
+        {
+          "time": 0.033,
+          "value": -7.757,
+          "easing": "linear"
+        },
+        {
+          "time": 0.067,
+          "value": -3.897,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": -4.287,
+          "easing": "linear"
+        },
+        {
+          "time": 0.133,
+          "value": -1.485,
+          "easing": "linear"
+        },
+        {
+          "time": 0.167,
+          "value": -2.392,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -1.769,
+          "easing": "linear"
+        },
+        {
+          "time": 0.233,
+          "value": -0.96,
+          "easing": "linear"
+        },
+        {
+          "time": 0.267,
+          "value": 2.346,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": 6.211,
+          "easing": "linear"
+        },
+        {
+          "time": 0.333,
+          "value": 4.776,
+          "easing": "linear"
+        },
+        {
+          "time": 0.367,
+          "value": 0.902,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": -3.451,
+          "easing": "linear"
+        },
+        {
+          "time": 0.433,
+          "value": -3.407,
+          "easing": "linear"
+        },
+        {
+          "time": 0.467,
+          "value": -4.438,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": -5.979,
+          "easing": "linear"
+        },
+        {
+          "time": 0.533,
+          "value": -6.209,
+          "easing": "linear"
+        },
+        {
+          "time": 0.567,
+          "value": -5.262,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": -6.135,
+          "easing": "linear"
+        },
+        {
+          "time": 0.633,
+          "value": -6.639,
+          "easing": "linear"
+        },
+        {
+          "time": 0.667,
+          "value": -6.506,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": -5.798,
+          "easing": "linear"
+        },
+        {
+          "time": 0.733,
+          "value": -4.578,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": -3.796,
+          "easing": "linear"
+        }
+      ]
+    },
+    "head": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 2,
+          "easing": "linear"
+        },
+        {
+          "time": 0.033,
+          "value": 0.741,
+          "easing": "linear"
+        },
+        {
+          "time": 0.067,
+          "value": -2.407,
+          "easing": "linear"
+        },
+        {
+          "time": 0.133,
+          "value": -10.593,
+          "easing": "linear"
+        },
+        {
+          "time": 0.167,
+          "value": -13.741,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -15,
+          "easing": "linear"
+        },
+        {
+          "time": 0.267,
+          "value": -15,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": -6.704,
+          "easing": "linear"
+        },
+        {
+          "time": 0.333,
+          "value": 10.237,
+          "easing": "linear"
+        },
+        {
+          "time": 0.367,
+          "value": 17.005,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": 17.156,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": 17.957,
+          "easing": "linear"
+        },
+        {
+          "time": 0.533,
+          "value": 17.845,
+          "easing": "linear"
+        },
+        {
+          "time": 0.567,
+          "value": 16.291,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": 13.539,
+          "easing": "linear"
+        },
+        {
+          "time": 0.667,
+          "value": 6.779,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": 3.94,
+          "easing": "linear"
+        },
+        {
+          "time": 0.733,
+          "value": 2.24,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": 2,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 12,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.05,
+          "value": 20,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.2,
+          "value": 148,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.26,
+          "value": 154,
+          "easing": "cubicIn"
+        },
+        {
+          "time": 0.36,
+          "value": 76,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.44,
+          "value": 48,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.53,
+          "value": 38,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.75,
+          "value": 12,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 28,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.2,
+          "value": 40,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.26,
+          "value": 44,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.36,
+          "value": 6,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.46,
+          "value": 10,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.55,
+          "value": 16,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.75,
+          "value": 28,
+          "easing": "linear"
+        }
+      ]
+    },
+    "hand_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -2.46,
+          "easing": "linear"
+        },
+        {
+          "time": 0.016666666666666666,
+          "value": -3.136,
+          "easing": "linear"
+        },
+        {
+          "time": 0.03333333333333333,
+          "value": -2.894,
+          "easing": "linear"
+        },
+        {
+          "time": 0.041666666666666664,
+          "value": -4.804,
+          "easing": "linear"
+        },
+        {
+          "time": 0.06666666666666667,
+          "value": -7.532,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": -9.083,
+          "easing": "linear"
+        },
+        {
+          "time": 0.125,
+          "value": -33.694,
+          "easing": "linear"
+        },
+        {
+          "time": 0.13333333333333333,
+          "value": -41.611,
+          "easing": "linear"
+        },
+        {
+          "time": 0.16666666666666666,
+          "value": -45.842,
+          "easing": "linear"
+        },
+        {
+          "time": 0.175,
+          "value": -44.029,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -38.231,
+          "easing": "linear"
+        },
+        {
+          "time": 0.23333333333333334,
+          "value": -40.216,
+          "easing": "linear"
+        },
+        {
+          "time": 0.26666666666666666,
+          "value": -40.111,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": -31.09,
+          "easing": "linear"
+        },
+        {
+          "time": 0.325,
+          "value": -23.551,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3333333333333333,
+          "value": -20.787,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36,
+          "value": 7.28,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36666666666666664,
+          "value": 15.001,
+          "easing": "linear"
+        },
+        {
+          "time": 0.375,
+          "value": 17.348,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": 23.477,
+          "easing": "linear"
+        },
+        {
+          "time": 0.425,
+          "value": 14.761,
+          "easing": "linear"
+        },
+        {
+          "time": 0.43333333333333335,
+          "value": 11.982,
+          "easing": "linear"
+        },
+        {
+          "time": 0.44166666666666665,
+          "value": 12.234,
+          "easing": "linear"
+        },
+        {
+          "time": 0.45,
+          "value": 12.735,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4583333333333333,
+          "value": 13.487,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4666666666666667,
+          "value": 14.489,
+          "easing": "linear"
+        },
+        {
+          "time": 0.48333333333333334,
+          "value": 15.944,
+          "easing": "linear"
+        },
+        {
+          "time": 0.49166666666666664,
+          "value": 15.916,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": 16.888,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5083333333333333,
+          "value": 16.914,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5333333333333333,
+          "value": 14.014,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5666666666666667,
+          "value": 12.459,
+          "easing": "linear"
+        },
+        {
+          "time": 0.575,
+          "value": 13.161,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5833333333333334,
+          "value": 12.867,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5916666666666667,
+          "value": 13.574,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": 13.28,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6166666666666667,
+          "value": 11.901,
+          "easing": "linear"
+        },
+        {
+          "time": 0.625,
+          "value": 12.212,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6416666666666667,
+          "value": 10.833,
+          "easing": "linear"
+        },
+        {
+          "time": 0.65,
+          "value": 9.144,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6666666666666666,
+          "value": 7.766,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7333333333333333,
+          "value": 0.434,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7416666666666667,
+          "value": -0.115,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": -1.664,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 18,
+          "easing": "linear"
+        },
+        {
+          "time": 0.033,
+          "value": 15.926,
+          "easing": "linear"
+        },
+        {
+          "time": 0.067,
+          "value": 10.741,
+          "easing": "linear"
+        },
+        {
+          "time": 0.133,
+          "value": -2.741,
+          "easing": "linear"
+        },
+        {
+          "time": 0.167,
+          "value": -7.926,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -10,
+          "easing": "linear"
+        },
+        {
+          "time": 0.267,
+          "value": -12.28,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": -19.744,
+          "easing": "linear"
+        },
+        {
+          "time": 0.333,
+          "value": -30.141,
+          "easing": "linear"
+        },
+        {
+          "time": 0.367,
+          "value": -34.02,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": -34.625,
+          "easing": "linear"
+        },
+        {
+          "time": 0.467,
+          "value": -36.963,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": -37.828,
+          "easing": "linear"
+        },
+        {
+          "time": 0.533,
+          "value": -37.457,
+          "easing": "linear"
+        },
+        {
+          "time": 0.567,
+          "value": -32.019,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": -22.388,
+          "easing": "linear"
+        },
+        {
+          "time": 0.633,
+          "value": -10.609,
+          "easing": "linear"
+        },
+        {
+          "time": 0.667,
+          "value": 1.273,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": 11.211,
+          "easing": "linear"
+        },
+        {
+          "time": 0.733,
+          "value": 17.16,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": 18,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 32,
+          "easing": "linear"
+        },
+        {
+          "time": 0.033,
+          "value": 32.963,
+          "easing": "linear"
+        },
+        {
+          "time": 0.067,
+          "value": 35.37,
+          "easing": "linear"
+        },
+        {
+          "time": 0.133,
+          "value": 41.63,
+          "easing": "linear"
+        },
+        {
+          "time": 0.167,
+          "value": 44.037,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": 45,
+          "easing": "linear"
+        },
+        {
+          "time": 0.233,
+          "value": 42.421,
+          "easing": "linear"
+        },
+        {
+          "time": 0.267,
+          "value": 36.348,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": 29.277,
+          "easing": "linear"
+        },
+        {
+          "time": 0.333,
+          "value": 23.704,
+          "easing": "linear"
+        },
+        {
+          "time": 0.367,
+          "value": 22.009,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": 22.294,
+          "easing": "linear"
+        },
+        {
+          "time": 0.433,
+          "value": 22.928,
+          "easing": "linear"
+        },
+        {
+          "time": 0.467,
+          "value": 23.835,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": 24.941,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": 28.7,
+          "easing": "linear"
+        },
+        {
+          "time": 0.633,
+          "value": 29.851,
+          "easing": "linear"
+        },
+        {
+          "time": 0.667,
+          "value": 30.825,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": 31.549,
+          "easing": "linear"
+        },
+        {
+          "time": 0.733,
+          "value": 31.947,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": 32,
+          "easing": "linear"
+        }
+      ]
+    },
+    "thigh_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 14.328,
+          "easing": "linear"
+        },
+        {
+          "time": 0.016666666666666666,
+          "value": 11.456,
+          "easing": "linear"
+        },
+        {
+          "time": 0.03333333333333333,
+          "value": 8.315,
+          "easing": "linear"
+        },
+        {
+          "time": 0.06666666666666667,
+          "value": 4.92,
+          "easing": "linear"
+        },
+        {
+          "time": 0.08333333333333333,
+          "value": 2.683,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": 0.158,
+          "easing": "linear"
+        },
+        {
+          "time": 0.13333333333333333,
+          "value": 0.33,
+          "easing": "linear"
+        },
+        {
+          "time": 0.16666666666666666,
+          "value": -1.004,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -1.981,
+          "easing": "linear"
+        },
+        {
+          "time": 0.23333333333333334,
+          "value": -1.869,
+          "easing": "linear"
+        },
+        {
+          "time": 0.26666666666666666,
+          "value": 4.754,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2833333333333333,
+          "value": 12.368,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": 19.57,
+          "easing": "linear"
+        },
+        {
+          "time": 0.31666666666666665,
+          "value": 24.703,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3333333333333333,
+          "value": 29.302,
+          "easing": "linear"
+        },
+        {
+          "time": 0.35,
+          "value": 33.006,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36,
+          "value": 35.077,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36666666666666664,
+          "value": 36.39,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": 37.429,
+          "easing": "linear"
+        },
+        {
+          "time": 0.43333333333333335,
+          "value": 38.717,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4666666666666667,
+          "value": 39.051,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": 37.744,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5333333333333333,
+          "value": 35.987,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5666666666666667,
+          "value": 35.282,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": 32.709,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6333333333333333,
+          "value": 28.263,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": 18.053,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7333333333333333,
+          "value": 14.797,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": 14.328,
+          "easing": "linear"
+        }
+      ]
+    },
+    "shin_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -43.025,
+          "easing": "linear"
+        },
+        {
+          "time": 0.016666666666666666,
+          "value": -46.44,
+          "easing": "linear"
+        },
+        {
+          "time": 0.03333333333333333,
+          "value": -49.3,
+          "easing": "linear"
+        },
+        {
+          "time": 0.05,
+          "value": -50.746,
+          "easing": "linear"
+        },
+        {
+          "time": 0.06666666666666667,
+          "value": -52.408,
+          "easing": "linear"
+        },
+        {
+          "time": 0.09166666666666666,
+          "value": -55.983,
+          "easing": "linear"
+        },
+        {
+          "time": 0.10833333333333334,
+          "value": -57.479,
+          "easing": "linear"
+        },
+        {
+          "time": 0.14166666666666666,
+          "value": -59.492,
+          "easing": "linear"
+        },
+        {
+          "time": 0.16666666666666666,
+          "value": -61.333,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -62.72,
+          "easing": "linear"
+        },
+        {
+          "time": 0.24166666666666667,
+          "value": -62.863,
+          "easing": "linear"
+        },
+        {
+          "time": 0.26666666666666666,
+          "value": -62.81,
+          "easing": "linear"
+        },
+        {
+          "time": 0.275,
+          "value": -62.602,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2833333333333333,
+          "value": -62.182,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2916666666666667,
+          "value": -61.545,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": -60.667,
+          "easing": "linear"
+        },
+        {
+          "time": 0.30833333333333335,
+          "value": -59.757,
+          "easing": "linear"
+        },
+        {
+          "time": 0.31666666666666665,
+          "value": -58.635,
+          "easing": "linear"
+        },
+        {
+          "time": 0.325,
+          "value": -57.289,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3333333333333333,
+          "value": -55.728,
+          "easing": "linear"
+        },
+        {
+          "time": 0.35,
+          "value": -53.038,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36,
+          "value": -51.187,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36666666666666664,
+          "value": -49.845,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": -48.884,
+          "easing": "linear"
+        },
+        {
+          "time": 0.43333333333333335,
+          "value": -47.598,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4666666666666667,
+          "value": -47.236,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": -48.021,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5666666666666667,
+          "value": -47.272,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": -47.596,
+          "easing": "linear"
+        },
+        {
+          "time": 0.625,
+          "value": -47.333,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6333333333333333,
+          "value": -47.197,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6583333333333333,
+          "value": -46.407,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6833333333333333,
+          "value": -45.346,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": -44.492,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7333333333333333,
+          "value": -43.224,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": -43.025,
+          "easing": "linear"
+        }
+      ]
+    },
+    "thigh_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 17.861,
+          "easing": "linear"
+        },
+        {
+          "time": 0.016666666666666666,
+          "value": 11.926,
+          "easing": "linear"
+        },
+        {
+          "time": 0.03333333333333333,
+          "value": 5.516,
+          "easing": "linear"
+        },
+        {
+          "time": 0.05,
+          "value": 2.047,
+          "easing": "linear"
+        },
+        {
+          "time": 0.06666666666666667,
+          "value": -1.067,
+          "easing": "linear"
+        },
+        {
+          "time": 0.075,
+          "value": -3.072,
+          "easing": "linear"
+        },
+        {
+          "time": 0.08333333333333333,
+          "value": -4.905,
+          "easing": "linear"
+        },
+        {
+          "time": 0.09166666666666666,
+          "value": -7.013,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": -9.933,
+          "easing": "linear"
+        },
+        {
+          "time": 0.10833333333333334,
+          "value": -9.554,
+          "easing": "linear"
+        },
+        {
+          "time": 0.13333333333333333,
+          "value": -9.844,
+          "easing": "linear"
+        },
+        {
+          "time": 0.14166666666666666,
+          "value": -10.962,
+          "easing": "linear"
+        },
+        {
+          "time": 0.15,
+          "value": -11.783,
+          "easing": "linear"
+        },
+        {
+          "time": 0.16666666666666666,
+          "value": -12.81,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -14.292,
+          "easing": "linear"
+        },
+        {
+          "time": 0.20833333333333334,
+          "value": -14.081,
+          "easing": "linear"
+        },
+        {
+          "time": 0.225,
+          "value": -14.019,
+          "easing": "linear"
+        },
+        {
+          "time": 0.23333333333333334,
+          "value": -13.779,
+          "easing": "linear"
+        },
+        {
+          "time": 0.24166666666666667,
+          "value": -9.828,
+          "easing": "linear"
+        },
+        {
+          "time": 0.25,
+          "value": -6.549,
+          "easing": "linear"
+        },
+        {
+          "time": 0.25833333333333336,
+          "value": -3.541,
+          "easing": "linear"
+        },
+        {
+          "time": 0.26666666666666666,
+          "value": -0.716,
+          "easing": "linear"
+        },
+        {
+          "time": 0.275,
+          "value": 6.696,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2833333333333333,
+          "value": 13.489,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2916666666666667,
+          "value": 19.801,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": 25.774,
+          "easing": "linear"
+        },
+        {
+          "time": 0.30833333333333335,
+          "value": 30.765,
+          "easing": "linear"
+        },
+        {
+          "time": 0.31666666666666665,
+          "value": 35.538,
+          "easing": "linear"
+        },
+        {
+          "time": 0.325,
+          "value": 40.126,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3333333333333333,
+          "value": 44.514,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36,
+          "value": 54.729,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36666666666666664,
+          "value": 57.204,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": 59.089,
+          "easing": "linear"
+        },
+        {
+          "time": 0.43333333333333335,
+          "value": 61.514,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4666666666666667,
+          "value": 62.268,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": 60.04,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5333333333333333,
+          "value": 56.995,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5666666666666667,
+          "value": 55.77,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": 51.406,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6166666666666667,
+          "value": 47.687,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6333333333333333,
+          "value": 43.849,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6416666666666667,
+          "value": 41.68,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6833333333333333,
+          "value": 30.396,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": 25.598,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7166666666666667,
+          "value": 22.366,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7333333333333333,
+          "value": 18.912,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": 17.861,
+          "easing": "linear"
+        }
+      ]
+    },
+    "shin_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -25.342,
+          "easing": "linear"
+        },
+        {
+          "time": 0.008333333333333333,
+          "value": -23.986,
+          "easing": "linear"
+        },
+        {
+          "time": 0.016666666666666666,
+          "value": -22.387,
+          "easing": "linear"
+        },
+        {
+          "time": 0.025,
+          "value": -20.487,
+          "easing": "linear"
+        },
+        {
+          "time": 0.03333333333333333,
+          "value": -18.31,
+          "easing": "linear"
+        },
+        {
+          "time": 0.041666666666666664,
+          "value": -17.046,
+          "easing": "linear"
+        },
+        {
+          "time": 0.058333333333333334,
+          "value": -15.043,
+          "easing": "linear"
+        },
+        {
+          "time": 0.06666666666666667,
+          "value": -14.376,
+          "easing": "linear"
+        },
+        {
+          "time": 0.075,
+          "value": -13.507,
+          "easing": "linear"
+        },
+        {
+          "time": 0.08333333333333333,
+          "value": -13.002,
+          "easing": "linear"
+        },
+        {
+          "time": 0.09166666666666666,
+          "value": -11.936,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": -9.238,
+          "easing": "linear"
+        },
+        {
+          "time": 0.10833333333333334,
+          "value": -10.372,
+          "easing": "linear"
+        },
+        {
+          "time": 0.125,
+          "value": -10.627,
+          "easing": "linear"
+        },
+        {
+          "time": 0.13333333333333333,
+          "value": -10.952,
+          "easing": "linear"
+        },
+        {
+          "time": 0.14166666666666666,
+          "value": -9.802,
+          "easing": "linear"
+        },
+        {
+          "time": 0.15,
+          "value": -9.239,
+          "easing": "linear"
+        },
+        {
+          "time": 0.16666666666666666,
+          "value": -9.328,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -9.234,
+          "easing": "linear"
+        },
+        {
+          "time": 0.20833333333333334,
+          "value": -9.653,
+          "easing": "linear"
+        },
+        {
+          "time": 0.225,
+          "value": -9.776,
+          "easing": "linear"
+        },
+        {
+          "time": 0.23333333333333334,
+          "value": -10.135,
+          "easing": "linear"
+        },
+        {
+          "time": 0.24166666666666667,
+          "value": -15.023,
+          "easing": "linear"
+        },
+        {
+          "time": 0.25,
+          "value": -18.555,
+          "easing": "linear"
+        },
+        {
+          "time": 0.25833333333333336,
+          "value": -21.527,
+          "easing": "linear"
+        },
+        {
+          "time": 0.26666666666666666,
+          "value": -24.118,
+          "easing": "linear"
+        },
+        {
+          "time": 0.275,
+          "value": -31.548,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2833333333333333,
+          "value": -37.478,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2916666666666667,
+          "value": -42.36,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": -46.483,
+          "easing": "linear"
+        },
+        {
+          "time": 0.30833333333333335,
+          "value": -50.259,
+          "easing": "linear"
+        },
+        {
+          "time": 0.31666666666666665,
+          "value": -53.567,
+          "easing": "linear"
+        },
+        {
+          "time": 0.325,
+          "value": -56.478,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3333333333333333,
+          "value": -59.001,
+          "easing": "linear"
+        },
+        {
+          "time": 0.35,
+          "value": -61.271,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36,
+          "value": -62.407,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36666666666666664,
+          "value": -63.073,
+          "easing": "linear"
+        },
+        {
+          "time": 0.43333333333333335,
+          "value": -64.137,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4666666666666667,
+          "value": -64.493,
+          "easing": "linear"
+        },
+        {
+          "time": 0.475,
+          "value": -64.337,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": -63.821,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5333333333333333,
+          "value": -61.35,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5666666666666667,
+          "value": -60.178,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": -57.55,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6166666666666667,
+          "value": -54.821,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6333333333333333,
+          "value": -51.85,
+          "easing": "linear"
+        },
+        {
+          "time": 0.65,
+          "value": -48.125,
+          "easing": "linear"
+        },
+        {
+          "time": 0.675,
+          "value": -41.834,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6833333333333333,
+          "value": -39.568,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6916666666666667,
+          "value": -37.136,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": -34.501,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7166666666666667,
+          "value": -30.83,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7333333333333333,
+          "value": -26.667,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": -25.342,
+          "easing": "linear"
+        }
+      ]
+    },
+    "cape": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -6,
+          "easing": "linear"
+        },
+        {
+          "time": 0.033,
+          "value": -4.858,
+          "easing": "linear"
+        },
+        {
+          "time": 0.067,
+          "value": -2.071,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": 1.776,
+          "easing": "linear"
+        },
+        {
+          "time": 0.133,
+          "value": 5.855,
+          "easing": "linear"
+        },
+        {
+          "time": 0.167,
+          "value": 9.305,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": 11.581,
+          "easing": "linear"
+        },
+        {
+          "time": 0.233,
+          "value": 11.097,
+          "easing": "linear"
+        },
+        {
+          "time": 0.267,
+          "value": 3.442,
+          "easing": "linear"
+        },
+        {
+          "time": 0.333,
+          "value": -21.442,
+          "easing": "linear"
+        },
+        {
+          "time": 0.367,
+          "value": -29.097,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4,
+          "value": -29.723,
+          "easing": "linear"
+        },
+        {
+          "time": 0.433,
+          "value": -28.359,
+          "easing": "linear"
+        },
+        {
+          "time": 0.467,
+          "value": -26.641,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": -25.277,
+          "easing": "linear"
+        },
+        {
+          "time": 0.533,
+          "value": -24.798,
+          "easing": "linear"
+        },
+        {
+          "time": 0.567,
+          "value": -22.989,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": -19.703,
+          "easing": "linear"
+        },
+        {
+          "time": 0.633,
+          "value": -15.667,
+          "easing": "linear"
+        },
+        {
+          "time": 0.667,
+          "value": -11.715,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": -8.303,
+          "easing": "linear"
+        },
+        {
+          "time": 0.733,
+          "value": -6.279,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": -6,
+          "easing": "linear"
+        }
+      ]
+    },
+    "foot_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 28.697,
+          "easing": "linear"
+        },
+        {
+          "time": 0.016666666666666666,
+          "value": 30.869,
+          "easing": "linear"
+        },
+        {
+          "time": 0.03333333333333333,
+          "value": 32.795,
+          "easing": "linear"
+        },
+        {
+          "time": 0.06666666666666667,
+          "value": 35.022,
+          "easing": "linear"
+        },
+        {
+          "time": 0.09166666666666666,
+          "value": 37.575,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": 38.234,
+          "easing": "linear"
+        },
+        {
+          "time": 0.14166666666666666,
+          "value": 39.047,
+          "easing": "linear"
+        },
+        {
+          "time": 0.16666666666666666,
+          "value": 39.912,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": 40.701,
+          "easing": "linear"
+        },
+        {
+          "time": 0.23333333333333334,
+          "value": 40.744,
+          "easing": "linear"
+        },
+        {
+          "time": 0.26666666666666666,
+          "value": 39.447,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2833333333333333,
+          "value": 38.958,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": 38.096,
+          "easing": "linear"
+        },
+        {
+          "time": 0.31666666666666665,
+          "value": 37.999,
+          "easing": "linear"
+        },
+        {
+          "time": 0.325,
+          "value": 37.813,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3333333333333333,
+          "value": 37.516,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36,
+          "value": 35.09,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36666666666666664,
+          "value": 34.407,
+          "easing": "linear"
+        },
+        {
+          "time": 0.43333333333333335,
+          "value": 33.185,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4666666666666667,
+          "value": 33.115,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": 33.609,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5333333333333333,
+          "value": 32.974,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5666666666666667,
+          "value": 32.584,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": 32.607,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6333333333333333,
+          "value": 31.984,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6666666666666666,
+          "value": 30.943,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": 29.721,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7333333333333333,
+          "value": 28.832,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": 28.697,
+          "easing": "linear"
+        }
+      ]
+    },
+    "foot_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 7.481,
+          "easing": "linear"
+        },
+        {
+          "time": 0.016666666666666666,
+          "value": 6.346,
+          "easing": "linear"
+        },
+        {
+          "time": 0.03333333333333333,
+          "value": 4.603,
+          "easing": "linear"
+        },
+        {
+          "time": 0.041666666666666664,
+          "value": 4.063,
+          "easing": "linear"
+        },
+        {
+          "time": 0.058333333333333334,
+          "value": 3.232,
+          "easing": "linear"
+        },
+        {
+          "time": 0.075,
+          "value": 2.64,
+          "easing": "linear"
+        },
+        {
+          "time": 0.08333333333333333,
+          "value": 2.479,
+          "easing": "linear"
+        },
+        {
+          "time": 0.09166666666666666,
+          "value": 2.032,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "value": 0.764,
+          "easing": "linear"
+        },
+        {
+          "time": 0.10833333333333334,
+          "value": 1.159,
+          "easing": "linear"
+        },
+        {
+          "time": 0.13333333333333333,
+          "value": 0.937,
+          "easing": "linear"
+        },
+        {
+          "time": 0.14166666666666666,
+          "value": 0.263,
+          "easing": "linear"
+        },
+        {
+          "time": 0.15,
+          "value": -0.12,
+          "easing": "linear"
+        },
+        {
+          "time": 0.16666666666666666,
+          "value": -0.287,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "value": -0.474,
+          "easing": "linear"
+        },
+        {
+          "time": 0.20833333333333334,
+          "value": -0.266,
+          "easing": "linear"
+        },
+        {
+          "time": 0.225,
+          "value": -0.205,
+          "easing": "linear"
+        },
+        {
+          "time": 0.23333333333333334,
+          "value": -0.033,
+          "easing": "linear"
+        },
+        {
+          "time": 0.24166666666666667,
+          "value": 2.239,
+          "easing": "linear"
+        },
+        {
+          "time": 0.25,
+          "value": 3.826,
+          "easing": "linear"
+        },
+        {
+          "time": 0.25833333333333336,
+          "value": 5.125,
+          "easing": "linear"
+        },
+        {
+          "time": 0.26666666666666666,
+          "value": 6.225,
+          "easing": "linear"
+        },
+        {
+          "time": 0.275,
+          "value": 10.068,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2833333333333333,
+          "value": 13.132,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2916666666666667,
+          "value": 15.63,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": 17.709,
+          "easing": "linear"
+        },
+        {
+          "time": 0.30833333333333335,
+          "value": 20.027,
+          "easing": "linear"
+        },
+        {
+          "time": 0.31666666666666665,
+          "value": 22.095,
+          "easing": "linear"
+        },
+        {
+          "time": 0.325,
+          "value": 23.952,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3333333333333333,
+          "value": 25.578,
+          "easing": "linear"
+        },
+        {
+          "time": 0.35,
+          "value": 26.335,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36,
+          "value": 26.658,
+          "easing": "linear"
+        },
+        {
+          "time": 0.36666666666666664,
+          "value": 26.822,
+          "easing": "linear"
+        },
+        {
+          "time": 0.43333333333333335,
+          "value": 26.927,
+          "easing": "linear"
+        },
+        {
+          "time": 0.4666666666666667,
+          "value": 27.156,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "value": 27.113,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5333333333333333,
+          "value": 25.709,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5666666666666667,
+          "value": 25.003,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "value": 23.862,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6333333333333333,
+          "value": 21.051,
+          "easing": "linear"
+        },
+        {
+          "time": 0.65,
+          "value": 19.16,
+          "easing": "linear"
+        },
+        {
+          "time": 0.675,
+          "value": 15.948,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6916666666666667,
+          "value": 13.536,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": 12.184,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7166666666666667,
+          "value": 10.297,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7333333333333333,
+          "value": 8.161,
+          "easing": "linear"
+        },
+        {
+          "time": 0.75,
+          "value": 7.481,
+          "easing": "linear"
+        }
+      ]
+    }
+  },
+  "drawOrder": [],
+  "events": [
+    {
+      "time": 0.16,
+      "name": "telegraph",
+      "cueId": "orc_cleave_telegraph",
+      "volume": 0.7
+    },
+    {
+      "time": 0.36,
+      "name": "hit",
+      "cueId": "damage_tick",
+      "volume": 0.9
+    },
+    {
+      "time": 0.38,
+      "name": "clang",
+      "cueId": "parry_clang",
+      "volume": 0.85
+    }
+  ],
+  "proceduralLayers": [],
+  "socketOverrides": {}
+}

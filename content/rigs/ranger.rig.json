@@ -1,0 +1,620 @@
+{
+  "schemaVersion": 1,
+  "id": "ranger",
+  "pixelsPerUnit": 1,
+  "atlasId": "ranger_parts_atlas",
+  "bones": [
+    {
+      "name": "pelvis",
+      "parent": null,
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 40,
+      "inheritRotation": 1
+    },
+    {
+      "name": "torso",
+      "parent": "pelvis",
+      "x": 0,
+      "y": -3.04,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 145,
+      "inheritRotation": 1
+    },
+    {
+      "name": "neck",
+      "parent": "torso",
+      "x": 2.98,
+      "y": 144,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 14,
+      "inheritRotation": 1
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 96,
+      "inheritRotation": 1
+    },
+    {
+      "name": "cape",
+      "parent": "torso",
+      "x": -26.82,
+      "y": 136.8,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 320,
+      "inheritRotation": 1
+    },
+    {
+      "name": "pauldron_l",
+      "parent": "torso",
+      "x": 47.68,
+      "y": 117,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 48,
+      "inheritRotation": 1
+    },
+    {
+      "name": "pauldron_r",
+      "parent": "torso",
+      "x": -44.7,
+      "y": 118.8,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 56,
+      "inheritRotation": 1
+    },
+    {
+      "name": "upper_arm_l",
+      "parent": "torso",
+      "x": 47.68,
+      "y": 117,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 105.63,
+      "inheritRotation": 1
+    },
+    {
+      "name": "forearm_l",
+      "parent": "upper_arm_l",
+      "x": 10.4,
+      "y": -105.12,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 117,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hand_l",
+      "parent": "forearm_l",
+      "x": 0,
+      "y": -117,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 45,
+      "inheritRotation": 1
+    },
+    {
+      "name": "upper_arm_r",
+      "parent": "torso",
+      "x": -44.7,
+      "y": 118.8,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 108.09,
+      "inheritRotation": 1
+    },
+    {
+      "name": "forearm_r",
+      "parent": "upper_arm_r",
+      "x": -6.08,
+      "y": -107.92,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 118.56,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hand_r",
+      "parent": "forearm_r",
+      "x": -0.92,
+      "y": -118.56,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 48,
+      "inheritRotation": 1
+    },
+    {
+      "name": "thigh_l",
+      "parent": "pelvis",
+      "x": 36.18,
+      "y": -51.68,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 128.76,
+      "inheritRotation": 1
+    },
+    {
+      "name": "shin_l",
+      "parent": "thigh_l",
+      "x": 0,
+      "y": -128.76,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 125.57,
+      "inheritRotation": 1
+    },
+    {
+      "name": "foot_l",
+      "parent": "shin_l",
+      "x": -1.48,
+      "y": -125.56,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 72,
+      "inheritRotation": 1
+    },
+    {
+      "name": "thigh_r",
+      "parent": "pelvis",
+      "x": -32.16,
+      "y": -51.68,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 133.2,
+      "inheritRotation": 1
+    },
+    {
+      "name": "shin_r",
+      "parent": "thigh_r",
+      "x": 0,
+      "y": -133.2,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 129.95,
+      "inheritRotation": 1
+    },
+    {
+      "name": "foot_r",
+      "parent": "shin_r",
+      "x": -1.7,
+      "y": -129.94,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 75,
+      "inheritRotation": 1
+    }
+  ],
+  "constraints": [
+    {
+      "kind": "copyRotation",
+      "bone": "pauldron_r",
+      "target": "upper_arm_r",
+      "mix": 0.55,
+      "offset": 0
+    }
+  ],
+  "slots": [
+    {
+      "name": "cape",
+      "bone": "cape",
+      "attachment": "default"
+    },
+    {
+      "name": "upper_arm_l",
+      "bone": "upper_arm_l",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_l",
+      "bone": "hand_l",
+      "attachment": "default"
+    },
+    {
+      "name": "shield",
+      "bone": "hand_l",
+      "attachment": null
+    },
+    {
+      "name": "forearm_l",
+      "bone": "forearm_l",
+      "attachment": "default"
+    },
+    {
+      "name": "thigh_l",
+      "bone": "thigh_l",
+      "attachment": "default"
+    },
+    {
+      "name": "foot_l",
+      "bone": "foot_l",
+      "attachment": "default"
+    },
+    {
+      "name": "shin_l",
+      "bone": "shin_l",
+      "attachment": "default"
+    },
+    {
+      "name": "thigh_r",
+      "bone": "thigh_r",
+      "attachment": "default"
+    },
+    {
+      "name": "foot_r",
+      "bone": "foot_r",
+      "attachment": "default"
+    },
+    {
+      "name": "shin_r",
+      "bone": "shin_r",
+      "attachment": "default"
+    },
+    {
+      "name": "pelvis",
+      "bone": "pelvis",
+      "attachment": "default"
+    },
+    {
+      "name": "torso",
+      "bone": "torso",
+      "attachment": "default"
+    },
+    {
+      "name": "belt",
+      "bone": "pelvis",
+      "attachment": "default"
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "attachment": "default"
+    },
+    {
+      "name": "helmet",
+      "bone": "head",
+      "attachment": null
+    },
+    {
+      "name": "pauldron_l",
+      "bone": "pauldron_l",
+      "attachment": "default"
+    },
+    {
+      "name": "upper_arm_r",
+      "bone": "upper_arm_r",
+      "attachment": "default"
+    },
+    {
+      "name": "pauldron_r",
+      "bone": "pauldron_r",
+      "attachment": null
+    },
+    {
+      "name": "oath",
+      "bone": "hand_r",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_r",
+      "bone": "hand_r",
+      "attachment": "default"
+    },
+    {
+      "name": "hand_r_front",
+      "bone": "hand_r",
+      "attachment": null
+    },
+    {
+      "name": "forearm_r",
+      "bone": "forearm_r",
+      "attachment": "default"
+    }
+  ],
+  "attachments": {
+    "cape": {
+      "default": {
+        "part": "ranger/cape",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 128.04,
+        "pivotY": 82.8
+      }
+    },
+    "upper_arm_l": {
+      "default": {
+        "part": "ranger/upper_arm_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 29.9,
+        "pivotY": 23.36
+      }
+    },
+    "hand_l": {
+      "default": {
+        "part": "ranger/hand_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 23.32,
+        "pivotY": 11.52
+      }
+    },
+    "forearm_l": {
+      "default": {
+        "part": "ranger/forearm_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 20,
+        "pivotY": 18
+      }
+    },
+    "thigh_l": {
+      "default": {
+        "part": "ranger/thigh_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 34,
+        "pivotY": 24.36
+      }
+    },
+    "foot_l": {
+      "default": {
+        "part": "ranger/foot_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 31.36,
+        "pivotY": 17.16
+      }
+    },
+    "shin_l": {
+      "default": {
+        "part": "ranger/shin_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 37,
+        "pivotY": 25.8
+      }
+    },
+    "thigh_r": {
+      "default": {
+        "part": "ranger/thigh_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 39.5,
+        "pivotY": 25.2
+      }
+    },
+    "foot_r": {
+      "default": {
+        "part": "ranger/foot_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 34.16,
+        "pivotY": 17.68
+      }
+    },
+    "shin_r": {
+      "default": {
+        "part": "ranger/shin_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 42.5,
+        "pivotY": 26.7
+      }
+    },
+    "pelvis": {
+      "default": {
+        "part": "ranger/pelvis",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 100.5,
+        "pivotY": 24.32
+      }
+    },
+    "torso": {
+      "default": {
+        "part": "ranger/torso",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 77.48,
+        "pivotY": 162
+      }
+    },
+    "belt": {
+      "default": {
+        "part": "ranger/belt",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 73,
+        "pivotY": 22.8
+      }
+    },
+    "head": {
+      "default": {
+        "part": "ranger/head",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 81.76,
+        "pivotY": 113.52
+      }
+    },
+    "pauldron_l": {
+      "default": {
+        "part": "ranger/pauldron_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 120.9,
+        "pivotY": 40.12
+      }
+    },
+    "upper_arm_r": {
+      "default": {
+        "part": "ranger/upper_arm_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 41.04,
+        "pivotY": 22.8
+      }
+    },
+    "pauldron_r": {},
+    "oath": {
+      "default": {
+        "part": "ranger/oath",
+        "x": 14.64,
+        "y": -31.2,
+        "rotation": 14,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 64,
+        "pivotY": 77.9
+      }
+    },
+    "hand_r": {
+      "default": {
+        "part": "ranger/hand_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 21.96,
+        "pivotY": 10.92
+      }
+    },
+    "hand_r_front": {},
+    "forearm_r": {
+      "default": {
+        "part": "ranger/forearm_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 23.92,
+        "pivotY": 18.72
+      }
+    },
+    "helmet": {},
+    "shield": {}
+  },
+  "skins": {
+    "default": {
+      "pauldron_l": "default",
+      "pauldron_r": null,
+      "cape": "default",
+      "belt": "default",
+      "helmet": null,
+      "shield": null
+    },
+    "unarmored": {
+      "pauldron_l": null,
+      "pauldron_r": null,
+      "cape": null,
+      "belt": "default",
+      "helmet": null,
+      "shield": null
+    },
+    "cloak_only": {
+      "pauldron_l": null,
+      "pauldron_r": null,
+      "cape": "default",
+      "belt": null,
+      "helmet": null,
+      "shield": null
+    }
+  },
+  "sockets": {
+    "sword_r": {
+      "bone": "hand_r",
+      "x": 14.64,
+      "y": -31.2,
+      "rotation": 14,
+      "locked": true,
+      "part": "ranger/oath"
+    },
+    "prop_l": {
+      "bone": "hand_l",
+      "x": 6.36,
+      "y": -48,
+      "rotation": 0,
+      "locked": false
+    }
+  }
+}
