@@ -1,0 +1,22 @@
+{
+  "$schema": "./schemas/telemetry-config.schema.json",
+  "schemaVersion": 1,
+  "provider": "posthog",
+  "host": "us",
+  "projectKey": "phc_nk8xmysYAWaPmyrW7MdJe2o9zQ4jLQvzkfLqXwU3mLtf",
+  "projectId": 861016,
+  "enabled": {
+    "dev": false,
+    "production": true
+  },
+  "devNetwork": false,
+  "sampleRate": 1,
+  "installId": false,
+  "flushIntervalSeconds": 15,
+  "heartbeatSeconds": 30,
+  "maxEventsPerSession": 500,
+  "maxBatchSize": 25,
+  "sinks": {
+    "console": false
+  }
+}

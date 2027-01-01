@@ -1,0 +1,1266 @@
+{
+  "$id": "https://ai-jam.local/schemas/telemetry-event.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "session_start"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "load",
+                    "reload",
+                    "sim"
+                  ]
+                },
+                "installId": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]{8,40}$"
+                }
+              },
+              "required": [
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "session_end"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "durationSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "activeSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "pagehide",
+                    "hidden",
+                    "manual",
+                    "dispose",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "durationSeconds",
+                "activeSeconds",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "scene_enter"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "scene": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                },
+                "from": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "visit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "scene",
+                "from",
+                "visit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "scene_exit"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "scene": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                },
+                "to": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "durationSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "scene",
+                "to",
+                "durationSeconds"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "funnel_step"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "funnel": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                },
+                "step": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000
+                }
+              },
+              "required": [
+                "funnel",
+                "step",
+                "index"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "error"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "uncaught",
+                    "unhandledrejection",
+                    "caught"
+                  ]
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "stack": {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                "signature": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}$"
+                },
+                "scene": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "message",
+                "signature",
+                "scene"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "heartbeat"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "activeSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "idleSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "hiddenSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "visible": {
+                  "type": "boolean"
+                },
+                "scene": {
+                  "default": null,
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "activeSeconds",
+                "idleSeconds",
+                "hiddenSeconds",
+                "visible",
+                "scene"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "setting_changed"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "setting": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "setting",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "run_start"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "runIndex": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "source": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+                }
+              },
+              "required": [
+                "runIndex"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,40}$"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "t": {
+              "type": "number",
+              "minimum": 0
+            },
+            "env": {
+              "type": "object",
+              "properties": {
+                "browser": {
+                  "type": "string",
+                  "enum": [
+                    "chrome",
+                    "firefox",
+                    "safari",
+                    "edge",
+                    "opera",
+                    "other"
+                  ]
+                },
+                "screen": {
+                  "type": "string",
+                  "enum": [
+                    "small",
+                    "medium",
+                    "large",
+                    "xlarge"
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$|^unknown$"
+                },
+                "embedded": {
+                  "type": "boolean"
+                },
+                "build": {
+                  "type": "string",
+                  "enum": [
+                    "dev",
+                    "production",
+                    "sim"
+                  ]
+                }
+              },
+              "required": [
+                "browser",
+                "screen",
+                "language",
+                "embedded",
+                "build"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "run_end"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "win",
+                    "loss",
+                    "draw",
+                    "complete",
+                    "quit",
+                    "abandoned",
+                    "incomplete"
+                  ]
+                },
+                "durationSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "runIndex": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "numbers": {
+                  "default": {},
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "outcome",
+                "durationSeconds",
+                "runIndex",
+                "numbers"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "sessionId",
+            "seq",
+            "t",
+            "env",
+            "name",
+            "props"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 1
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{8,40}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "t": {
+          "type": "number",
+          "minimum": 0
+        },
+        "env": {
+          "type": "object",
+          "properties": {
+            "browser": {
+              "type": "string",
+              "enum": [
+                "chrome",
+                "firefox",
+                "safari",
+                "edge",
+                "opera",
+                "other"
+              ]
+            },
+            "screen": {
+              "type": "string",
+              "enum": [
+                "small",
+                "medium",
+                "large",
+                "xlarge"
+              ]
+            },
+            "language": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}$|^unknown$"
+            },
+            "embedded": {
+              "type": "boolean"
+            },
+            "build": {
+              "type": "string",
+              "enum": [
+                "dev",
+                "production",
+                "sim"
+              ]
+            }
+          },
+          "required": [
+            "browser",
+            "screen",
+            "language",
+            "embedded",
+            "build"
+          ],
+          "additionalProperties": false
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "props": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "sessionId",
+        "seq",
+        "t",
+        "env",
+        "name",
+        "props"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import { InputActionSchema, KeybindMapSchema } from '../systems/input.ts';
 import { AudioBusNameSchema, AudioMixerSnapshotSchema } from '../systems/audioMixer.ts';
 import { AccessibilityPatchSchema, AccessibilitySettingsSchema } from '../systems/accessibility.ts';
 import { SaveSlotMetaSchema } from '../systems/saveSlots.ts';
+import { TelemetryEventSchema } from '../systems/telemetrySchema.ts';
 
 import { ToolErrorSchema } from './errors.ts';
 import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from './jumps.ts';
@@ -356,6 +357,58 @@ export const savesList = op({
   output: z.object({ slots: z.array(SaveSlotMetaSchema) }),
 });
 
+export const TelemetryBridgeStatusSchema = z.strictObject({
+  enabled: z.boolean(),
+  collecting: z.boolean(),
+  networkAllowed: z.boolean(),
+  reason: z.string().nullable(),
+  sessionId: z.string(),
+  queued: z.number().int().min(0),
+  recorded: z.number().int().min(0),
+  sent: z.number().int().min(0),
+  dropped: z.number().int().min(0),
+  flushes: z.number().int().min(0),
+  lastFlushAt: z.number().nullable(),
+  lastFlushOk: z.boolean().nullable(),
+  sinks: z.array(z.string()),
+});
+
+export const telemetryStatus = op({
+  name: 'telemetry.live',
+  description: 'Returns the live telemetry state of the running game: collecting, network allowed, reason, and counters.',
+  target: 'game',
+  input: Empty,
+  output: TelemetryBridgeStatusSchema,
+});
+
+export const telemetryEvents = op({
+  name: 'telemetry.recent',
+  description: 'Returns telemetry events recorded by the running dev game, optionally filtered by event name and session id.',
+  target: 'game',
+  input: z.strictObject({
+    name: z.string().min(1).optional(),
+    sessionId: z.string().min(1).optional(),
+    limit: z.number().int().min(1).max(2000).optional(),
+  }),
+  output: z.strictObject({ events: z.array(TelemetryEventSchema), total: z.number().int().min(0) }),
+});
+
+export const telemetryFlush = op({
+  name: 'telemetry.flush',
+  description: 'Flushes queued telemetry events in the running game to its sinks.',
+  target: 'game',
+  input: Empty,
+  output: TelemetryBridgeStatusSchema,
+});
+
+export const telemetrySetEnabled = op({
+  name: 'telemetry.setEnabled',
+  description: 'Sets the player telemetry choice in the running game, the same as the Settings toggle.',
+  target: 'game',
+  input: z.strictObject({ enabled: z.boolean() }),
+  output: TelemetryBridgeStatusSchema,
+});
+
 export const DEVLOOP_OPERATIONS = [
   bridgeStatus,
   opsList,
@@ -382,6 +435,10 @@ export const DEVLOOP_OPERATIONS = [
   accessibilityGet,
   accessibilitySet,
   savesList,
+  telemetryStatus,
+  telemetryEvents,
+  telemetryFlush,
+  telemetrySetEnabled,
 ] as const;
 
 export type DevloopOperation = (typeof DEVLOOP_OPERATIONS)[number];

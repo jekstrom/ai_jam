@@ -7,3 +7,4 @@ In the "Tool and model" column, write the provider and the exact model, for exam
 | Date | Discipline (design / code / art / audio / writing / video / other) | Tool and model | What it was used for | Human edits / review |
 | --- | --- | --- | --- | --- |
 | YYYY-MM-DD | | | | |
+| 2026-12-31 | code / writing | Grok Bot (jam tooling executor) | Wrote the anonymous telemetry client, sinks, tools, QA JSONL output, tests and docs/TELEMETRY.md | Pending review by James |

@@ -27,6 +27,7 @@ import { TimerManager, TweenManager } from '../systems/motion.ts';
 import { ParticleSystem } from '../systems/particles.ts';
 import { SaveSlotManager } from '../systems/saveSlots.ts';
 import { SceneFlow, type FlowSceneId } from '../systems/sceneFlow.ts';
+import { Telemetry } from '../systems/telemetry.ts';
 import { getTunables } from '../tuning/index.ts';
 import type { TunablesRegistry, TunableValue } from '../tuning/registry.ts';
 import { getOrCreateHotSlot } from './hotState.ts';
@@ -69,6 +70,7 @@ export class Runtime {
   readonly particles: ParticleSystem;
   readonly feel: GameFeel;
   readonly saveSlots: SaveSlotManager<SceneState>;
+  readonly telemetry: Telemetry;
 
   system: HotSlot<SceneSystem>;
   renderer: HotSlot<SceneRenderer>;
@@ -133,6 +135,36 @@ export class Runtime {
     applyAccessibilityToDocument(this.accessibility.get());
     const unsubAcc = this.accessibility.subscribe((s) => applyAccessibilityToDocument(s));
     this.cleanups.push(unsubAcc);
+
+    this.telemetry = new Telemetry({ isDev: import.meta.env.DEV });
+    this.telemetry.start(storeRestored ? 'reload' : 'load');
+    // Scene flow drives scene_enter and scene_exit automatically.
+    let lastScene: FlowSceneId = this.flow.current;
+    const unsubFlowTelemetry = this.flow.subscribe((snap) => {
+      if (snap.current !== lastScene) {
+        this.telemetry.sceneChanged(snap.current, lastScene);
+        lastScene = snap.current;
+      }
+    });
+    this.cleanups.push(unsubFlowTelemetry);
+    let lastAcc = this.accessibility.get();
+    const unsubAccDetail = this.accessibility.subscribe((s) => {
+      if (s.reducedMotion !== lastAcc.reducedMotion) this.telemetry.settingChanged('reducedMotion', s.reducedMotion);
+      if (s.colorblindMode !== lastAcc.colorblindMode) this.telemetry.settingChanged('colorblindMode', s.colorblindMode);
+      if (s.textScale !== lastAcc.textScale) this.telemetry.settingChanged('textScale', s.textScale);
+      if (s.highContrastFocus !== lastAcc.highContrastFocus) this.telemetry.settingChanged('highContrastFocus', s.highContrastFocus);
+      lastAcc = s;
+    });
+    this.cleanups.push(unsubAccDetail);
+    let lastAudio = this.audio.model.getSettings();
+    const unsubAudio = this.audio.model.subscribe((s) => {
+      for (const bus of ['master', 'music', 'sfx', 'ui'] as const) {
+        if (s[bus] !== lastAudio[bus]) this.telemetry.settingChanged('volume_' + bus, s[bus]);
+      }
+      if (s.muted !== lastAudio.muted) this.telemetry.settingChanged('muted', s.muted);
+      lastAudio = s;
+    });
+    this.cleanups.push(unsubAudio);
 
     this.bindSystem();
   }
@@ -219,13 +251,16 @@ export class Runtime {
       audio: this.audio,
       accessibility: this.accessibility,
       hasContinueSave: () => this.saveSlots.getLatestSlot() !== null || this.saves.load() !== null,
+      telemetry: this.telemetry,
       onStartNew: () => {
+        this.telemetry.runStart('new');
         this.resetScene();
         this.particles.clear();
         this.feel.clear();
         this.flow.transition('game');
       },
       onContinue: () => {
+        this.telemetry.runStart('continue');
         const latest = this.saveSlots.getLatestSlot();
         const loaded = latest ? this.saveSlots.readSlot(latest.slotId)?.data ?? null : this.saves.load();
         if (loaded) replaceScene(this.store, this.store.sceneId, loaded);
@@ -362,6 +397,7 @@ export class Runtime {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.screens?.dispose();
+    this.telemetry.dispose();
     this.screens = null;
     this.audio.dispose();
     for (const c of this.cleanups) c();

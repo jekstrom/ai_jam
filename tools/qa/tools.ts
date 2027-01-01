@@ -10,9 +10,11 @@ import { EXAMPLE_ADAPTER_ID } from './adapters.ts';
 import { PolicySpecSchema } from './policies.ts';
 import { defaultWorkerCount, simulate } from './runner.ts';
 import { PolicyError } from './policies.ts';
+import type { SimulationReport } from './simulate.ts';
 import { SimulationReportSchema } from './simulate.ts';
 import { evaluatePlaytime, PlaytimeReportSchema, PlaytimeThresholdsSchema, TimeCostModelSchema } from './playtime.ts';
 import { resolveRepoPath, toRepoRelative } from './paths.ts';
+import { eventsToJsonl, simulationTelemetryEvents } from '../telemetry/simEvents.ts';
 
 const SeedSchema = z.number().int().min(0).max(0xffffffff);
 
@@ -43,6 +45,8 @@ const SimulateInputSchema = z.strictObject({
   outlierZ: z.number().positive().default(2),
   /** Write the report to this repo-relative JSON path (default: do not write). */
   reportPath: z.string().min(1).optional(),
+  /** Write telemetry events for every simulated run to this repo-relative JSONL path (default: do not write). */
+  telemetryPath: z.string().min(1).optional(),
   dryRun: z.boolean().default(false),
 });
 
@@ -50,7 +54,19 @@ const SimulateOutputSchema = z.strictObject({
   report: SimulationReportSchema,
   reportPath: z.string().nullable(),
   written: z.boolean(),
+  telemetryPath: z.string().nullable(),
+  telemetryEvents: z.number().int().min(0),
 });
+
+function writeTelemetryJsonl(repoRoot: string, rel: string, records: SimulationReport['records'], masterSeed: number, dryRun: boolean): { path: string; count: number } {
+  const full = resolveRepoPath(repoRoot, rel, 'telemetryPath');
+  const events = simulationTelemetryEvents(records, masterSeed);
+  if (!dryRun) {
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, eventsToJsonl(events), 'utf8');
+  }
+  return { path: toRepoRelative(repoRoot, full), count: events.length };
+}
 
 function writeJson(repoRoot: string, rel: string, data: unknown, dryRun: boolean): string {
   const full = resolveRepoPath(repoRoot, rel, 'reportPath');
@@ -110,6 +126,8 @@ const PlaytimeInputSchema = z.strictObject({
   /** Evaluate an existing qa.simulate report instead of simulating. */
   simulationReportPath: z.string().min(1).optional(),
   reportPath: z.string().min(1).optional(),
+  /** Write telemetry events for every simulated run to this repo-relative JSONL path (default: do not write). */
+  telemetryPath: z.string().min(1).optional(),
   /** Return VALIDATION_FAILED when the gate fails (used by CI). */
   failOnGate: z.boolean().default(false),
   dryRun: z.boolean().default(false),
@@ -122,6 +140,8 @@ const PlaytimeOutputSchema = z.strictObject({
   report: PlaytimeReportSchema.nullable(),
   reportPath: z.string().nullable(),
   written: z.boolean(),
+  telemetryPath: z.string().nullable(),
+  telemetryEvents: z.number().int().min(0),
 });
 
 function readPlaytimeConfig(repoRoot: string): z.infer<typeof PlaytimeConfigFileSchema> | null {
@@ -160,7 +180,15 @@ export function registerQaTools(registry: ToolRegistry): void {
         const report = await runSimulation(input, ctx);
         let reportPath: string | null = null;
         if (input.reportPath) reportPath = writeJson(ctx.repoRoot, input.reportPath, report, input.dryRun);
-        return { report, reportPath, written: reportPath !== null && !input.dryRun };
+        let telemetry: { path: string; count: number } | null = null;
+        if (input.telemetryPath) telemetry = writeTelemetryJsonl(ctx.repoRoot, input.telemetryPath, report.records, input.masterSeed, input.dryRun);
+        return {
+          report,
+          reportPath,
+          written: reportPath !== null && !input.dryRun,
+          telemetryPath: telemetry?.path ?? null,
+          telemetryEvents: telemetry?.count ?? 0,
+        };
       },
     }),
   );
@@ -203,6 +231,8 @@ export function registerQaTools(registry: ToolRegistry): void {
               report: null,
               reportPath: null,
               written: false,
+              telemetryPath: null,
+              telemetryEvents: 0,
             };
           }
           sim = await runSimulation(
@@ -228,7 +258,22 @@ export function registerQaTools(registry: ToolRegistry): void {
             details: { checks: report.checks.filter((c) => !c.passed) },
           });
         }
-        return { passed: report.passed, errorCount: report.checks.filter((c) => !c.passed).length, warningCount: 0, skipped: false, skipReason: null, report, reportPath, written: reportPath !== null && !input.dryRun };
+        let telemetry: { path: string; count: number } | null = null;
+        if (input.telemetryPath) {
+          telemetry = writeTelemetryJsonl(ctx.repoRoot, input.telemetryPath, sim.records, input.masterSeed ?? fileCfg?.masterSeed ?? 1, input.dryRun);
+        }
+        return {
+          passed: report.passed,
+          errorCount: report.checks.filter((c) => !c.passed).length,
+          warningCount: 0,
+          skipped: false,
+          skipReason: null,
+          report,
+          reportPath,
+          written: reportPath !== null && !input.dryRun,
+          telemetryPath: telemetry?.path ?? null,
+          telemetryEvents: telemetry?.count ?? 0,
+        };
       },
     }),
   );

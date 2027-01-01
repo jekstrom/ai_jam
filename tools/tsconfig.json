@@ -23,6 +23,7 @@
     "../src/content/**/*.ts",
     "../src/assets/schemas.ts",
     "../src/engine/rng.ts",
+    "../src/systems/telemetrySchema.ts",
     "../src/level/**/*.ts"
   ],
   "exclude": [

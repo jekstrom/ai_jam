@@ -22,12 +22,15 @@ import {
   writeTableFile,
 } from './contentStore.ts';
 import { ReleaseConfigSchema, ReleaseLogSchema } from '../release/schemas.ts';
+import { TelemetryConfigSchema, TelemetryEventSchema } from '../../src/systems/telemetrySchema.ts';
 import { ToolRegistry, zodToJsonSchema } from './registry.ts';
 
 const ALL_EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   ...EXPORTED_SCHEMAS,
   'release-config': ReleaseConfigSchema,
   'release-log': ReleaseLogSchema,
+  'telemetry-config': TelemetryConfigSchema,
+  'telemetry-event': TelemetryEventSchema,
 };
 import { defineTool, ToolExecutionError } from './types.ts';
 

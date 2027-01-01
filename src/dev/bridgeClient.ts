@@ -142,6 +142,27 @@ export function connectBridge(runtime: Runtime): () => void {
       parseInput('saves.list', input);
       return { slots: runtime.saveSlots.listSlots() };
     },
+    'telemetry.live': (input) => {
+      parseInput('telemetry.live', input);
+      return runtime.telemetry.status();
+    },
+    'telemetry.recent': (input) => {
+      const req = parseInput<{ name?: string; sessionId?: string; limit?: number }>('telemetry.recent', input);
+      const all = runtime.telemetry.recentEvents().filter((e) =>
+        (req.name === undefined || e.name === req.name) && (req.sessionId === undefined || e.sessionId === req.sessionId));
+      const limit = req.limit ?? 500;
+      return { events: all.slice(-limit), total: all.length };
+    },
+    'telemetry.flush': async (input) => {
+      parseInput('telemetry.flush', input);
+      await runtime.telemetry.flush(false);
+      return runtime.telemetry.status();
+    },
+    'telemetry.setEnabled': (input) => {
+      const req = parseInput<{ enabled: boolean }>('telemetry.setEnabled', input);
+      runtime.telemetry.setPlayerEnabled(req.enabled);
+      return runtime.telemetry.status();
+    },
   };
 
   async function handle(call: GameCall): Promise<void> {

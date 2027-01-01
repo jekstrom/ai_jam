@@ -12,6 +12,7 @@ import { registerLevelTools } from '../level/levelTools.ts';
 import { registerReleaseTools } from '../release/index.ts';
 import { registerPackagingTools } from '../release/packageTools.ts';
 import { registerModel3dTools } from '../model3d/modelTools.ts';
+import '../telemetry/tools.ts';
 
 export { ToolRegistry, zodToJsonSchema } from './registry.ts';
 export { defineTool, ToolExecutionError } from './types.ts';

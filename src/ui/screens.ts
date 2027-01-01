@@ -8,6 +8,7 @@ import type { InputManager, InputAction } from '../systems/input.ts';
 import { ALL_INPUT_ACTIONS, formatBindingLabel } from '../systems/input.ts';
 import type { AudioMixer } from './audioWeb.ts';
 import type { AccessibilityStore, ColorblindMode } from '../systems/accessibility.ts';
+import type { Telemetry } from '../systems/telemetry.ts';
 import {
   DialogManager,
   FocusGroup,
@@ -31,6 +32,7 @@ export interface ScreenManagerDeps {
   onSaveSlot: () => void;
   onToggleFullscreen: () => void;
   getRunStats: () => { tick: number; bounces: number; seed: number };
+  telemetry?: Telemetry;
 }
 
 const ACTION_LABELS: Readonly<Record<InputAction, string>> = {
@@ -270,13 +272,19 @@ export class ScreenManager {
       createButton({
         label: 'End Run',
         testId: 'btn-end-run',
-        onClick: () => this.deps.flow.transition('ending'),
+        onClick: () => {
+          this.deps.telemetry?.runEnd('quit');
+          this.deps.flow.transition('ending');
+        },
       }),
       createButton({
         label: 'Return to Title',
         variant: 'danger',
         testId: 'btn-return-title',
-        onClick: () => this.deps.flow.transition('title'),
+        onClick: () => {
+          this.deps.telemetry?.runEnd('abandoned');
+          this.deps.flow.transition('title');
+        },
       }),
     );
 
@@ -308,7 +316,10 @@ export class ScreenManager {
         label: 'Play Again',
         variant: 'primary',
         testId: 'btn-play-again',
-        onClick: () => this.deps.onStartNew(),
+        onClick: () => {
+          this.deps.telemetry?.runEnd('complete');
+          this.deps.onStartNew();
+        },
       }),
       createButton({
         label: 'Credits',
@@ -339,6 +350,13 @@ export class ScreenManager {
     body.className = 'ui-body';
     body.textContent = 'Reusable game systems harness: scene flow, input, UI kit, WebAudio mixer, camera, motion, particles, game feel, accessibility, and versioned save slots.';
 
+    const privacy = document.createElement('p');
+    privacy.className = 'ui-body';
+    privacy.dataset.testid = 'credits-privacy';
+    privacy.textContent = this.deps.telemetry?.networkAllowed
+      ? 'This game sends anonymous gameplay stats (scenes reached, runs, errors, session length) to help improve it. No names, accounts, IP addresses or device fingerprints are collected. You can turn this off in Settings.'
+      : 'Anonymous gameplay stats are not sent anywhere in this build. You can change the telemetry setting at any time in Settings.';
+
     const nav = document.createElement('div');
     nav.className = 'ui-menu-stack';
     nav.append(
@@ -350,7 +368,7 @@ export class ScreenManager {
       }),
     );
 
-    panel.append(heading, body, nav);
+    panel.append(heading, body, privacy, nav);
     this.mountScreen('credits', panel, () => this.deps.flow.transition('title'));
   }
 
@@ -485,6 +503,7 @@ export class ScreenManager {
       }),
     );
 
+
     // --- Keybinds section ---
     const keysSec = document.createElement('section');
     keysSec.className = 'ui-section ui-section--wide';
@@ -526,6 +545,31 @@ export class ScreenManager {
     });
     keysSec.append(keyGrid, resetKeysBtn);
 
+    // --- Privacy section ---
+    const telemetry = this.deps.telemetry;
+    if (telemetry) {
+      const privacySec = document.createElement('section');
+      privacySec.className = 'ui-section';
+      const privacyH = document.createElement('h3');
+      privacyH.className = 'ui-section-title';
+      privacyH.textContent = 'Privacy';
+      privacySec.appendChild(privacyH);
+      privacySec.appendChild(
+        createToggle({
+          label: 'Share anonymous gameplay stats',
+          checked: telemetry.playerEnabled,
+          tooltip: 'Scenes reached, runs, errors and session length. No personal data. Turn off to stop all telemetry.',
+          testId: 'toggle-telemetry',
+          onChange: (checked) => telemetry.setPlayerEnabled(checked),
+        }).row,
+      );
+      grid.append(audioSec, accessSec);
+      grid.appendChild(privacySec);
+      grid.appendChild(keysSec);
+      panel.append(header, grid);
+      this.mountScreen('settings', panel, () => this.closeSettings());
+      return;
+    }
     grid.append(audioSec, accessSec, keysSec);
     panel.append(header, grid);
     this.mountScreen('settings', panel, () => this.closeSettings());
