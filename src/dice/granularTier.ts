@@ -89,8 +89,8 @@ export class GranularDiceTier {
   private readonly valueMantissa: Float64Array;
   private readonly valueExp10: Float64Array;
   private readonly dieMass: Float32Array;
-  private _bakedValue: BigNum = BIG_ZERO;
-  private readonly bakeScratchVal: { mantissa: number; exp10: number } = { mantissa: 0, exp10: 0 };
+  private _bakedMantissa = 0;
+  private _bakedExp10 = 0;
 
   private readonly heightfield: Float32Array;
 
@@ -162,7 +162,8 @@ export class GranularDiceTier {
     this._totalBakedCount = 0;
     this._newlyBakedCount = 0;
     this.nextAutoId = 1;
-    this._bakedValue = BIG_ZERO;
+    this._bakedMantissa = 0;
+    this._bakedExp10 = 0;
     this.heightfield.fill(0);
   }
 
@@ -263,7 +264,38 @@ export class GranularDiceTier {
   }
 
   getBakedValueTotal(): BigNum {
-    return this._bakedValue;
+    return this._bakedMantissa > 0 ? normalizeBigNum(this._bakedMantissa, this._bakedExp10) : BIG_ZERO;
+  }
+
+  /** Zero-allocation in-place BigNum addition for the baking hot path. */
+  /** @hotpath */
+  private addBakedValueInPlace(bm: number, be: number): void {
+    if (bm <= 0) return;
+    if (this._bakedMantissa <= 0) {
+      this._bakedMantissa = bm;
+      this._bakedExp10 = be;
+      return;
+    }
+    let am = this._bakedMantissa;
+    let ae = this._bakedExp10;
+    if (ae < be) {
+      const tm = am; am = bm; bm = tm;
+      const te = ae; ae = be; be = te;
+    }
+    const diff = ae - be;
+    if (diff > 15) {
+      this._bakedMantissa = am;
+      this._bakedExp10 = ae;
+      return;
+    }
+    let sum = am + bm * Math.pow(10, -diff);
+    let exp = ae;
+    while (sum >= 10) {
+      sum *= 0.1;
+      exp += 1;
+    }
+    this._bakedMantissa = sum;
+    this._bakedExp10 = exp;
   }
 
   spawnBurst(
@@ -732,9 +764,7 @@ export class GranularDiceTier {
         newlyBakedIds[bakedThisStep] = dieId[i]!;
         const bm = valueMantissa[i]!;
         if (bm > 0) {
-          this.bakeScratchVal.mantissa = bm;
-          this.bakeScratchVal.exp10 = valueExp10[i]!;
-          this._bakedValue = addBigNum(this._bakedValue, this.bakeScratchVal);
+          this.addBakedValueInPlace(bm, valueExp10[i]!);
         }
         bakedThisStep++;
 
