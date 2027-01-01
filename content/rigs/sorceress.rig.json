@@ -380,6 +380,26 @@
         "scaleY": 1,
         "pivotX": 17.64,
         "pivotY": 10.8
+      },
+      "open": {
+        "part": "sorceress/hand_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 17.64,
+        "pivotY": 10.8
+      },
+      "grip": {
+        "part": "sorceress/hand_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": -0.92,
+        "scaleY": 0.92,
+        "pivotX": 19.6,
+        "pivotY": 9.24
       }
     },
     "forearm_l": {
@@ -573,6 +593,26 @@
         "scaleY": 1,
         "pivotX": 19.6,
         "pivotY": 9.24
+      },
+      "grip": {
+        "part": "sorceress/hand_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 19.6,
+        "pivotY": 9.24
+      },
+      "open": {
+        "part": "sorceress/hand_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": -0.92,
+        "scaleY": 0.92,
+        "pivotX": 17.64,
+        "pivotY": 10.8
       }
     },
     "hand_r_front": {},
@@ -628,6 +668,20 @@
       "rotation": 14,
       "locked": true,
       "part": "sorceress/oath"
+    },
+    "sword_l": {
+      "bone": "hand_r",
+      "x": 2.24,
+      "y": -1.33,
+      "rotation": 14,
+      "locked": false
+    },
+    "grip_l": {
+      "bone": "hand_l",
+      "x": -8.1,
+      "y": -25.5,
+      "rotation": 0,
+      "locked": false
     },
     "prop_l": {
       "bone": "hand_l",

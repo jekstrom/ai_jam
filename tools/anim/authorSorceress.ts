@@ -15,7 +15,7 @@ import { writeClipFile } from './store.ts';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
-export const SORCERESS_TIMING = { idle: 3.2, walk: 0.8, attack: 0.42, hurt: 0.3, pickup: 0.72, die: 0.84 } as const;
+export const SORCERESS_TIMING = { idle: 2.8, walk: 0.8, attack: 0.48, hurt: 0.34, pickup: 0.76, die: 0.9 } as const;
 export const SORCERESS_GRAB_TIME = 0.36;
 export const SORCERESS_DROP_TIME = 0.2;
 export type SorceressClipName = keyof typeof SORCERESS_TIMING;
@@ -187,7 +187,12 @@ export function measureSorceress(definition: RigDefinition, atlas: LoadedAtlas):
   const ground = Math.min(...(['l', 'r'] as const).flatMap((side) => footOutlines[side].map((p) => author.point(`foot_${side}`, p).y)));
   const feet = Object.fromEntries((['l', 'r'] as const).map((side) => [side, { x: author.point(`foot_${side}`).x, y: ground - lowest(footOutlines[side], 0) }])) as Record<'l' | 'r', Point>;
   const swordOutline = attachmentHull(definition, atlas, 'oath', true);
-  const groundSword = { x: Math.max(feet.l.x, feet.r.x) + legLength * 0.08, y: ground - lowest(swordOutline, -Math.PI / 2), rotation: -90 };
+  // Rest Pip horizontally in front of her boots with hilt near her lead foot and blade pointing right (+90°).
+  const groundSword = {
+    x: Math.max(feet.l.x, feet.r.x) + legLength * 0.14,
+    y: ground - lowest(swordOutline, Math.PI / 2),
+    rotation: 90,
+  };
   return { ground, legLength, armLength, feet, footOutlines, swordOutline, groundSword };
 }
 
@@ -199,11 +204,18 @@ export function authorSorceressClips(definition: RigDefinition, atlas: LoadedAtl
   const pelvis = author.index('pelvis');
   const socket = definition.sockets.sword_r;
   const secondary = definition.sockets.sword_l;
+  const gripL = definition.sockets.grip_l;
   if (!socket || socket.bone !== 'hand_r') throw new Error('Sorceress sword_r must use hand_r');
   const restPelvis = author.point('pelvis');
   const restShoulder = author.point('upper_arm_r');
-  const stanceDrop = L * 0.045;
+  const stanceDrop = L * 0.075;
   const sampleRate = 120;
+
+  // Neutral heroic combat stance shared at t=0 (and end of non-die clips) so transitions never snap.
+  // Blade vector is (sin θ, -cos θ): +48° holds Pip diagonally down-right out in front of her.
+  const IDLE_SWORD_X = 0.34;
+  const IDLE_SWORD_Y = -0.46;
+  const IDLE_SWORD_ANGLE = 48;
 
   const root = (x: number, y: number, angle: number, torso: number, head: number): void => {
     author.pose.localX[pelvis] = author.rig.restX[pelvis] + x;
@@ -235,7 +247,12 @@ export function authorSorceressClips(definition: RigDefinition, atlas: LoadedAtl
     let ratio = Math.hypot(wrist.x - right.x, wrist.y - right.y) / author.length('forearm_r', 'hand_r');
     if (secondary) {
       const offset = rotate({ x: secondary.x - socket.x, y: secondary.y - socket.y }, (angle - socket.rotation) * RAD);
-      const leftTarget = add(target, offset);
+      let leftTarget = add(target, offset);
+      if (gripL) {
+        const handRot = (angle - socket.rotation + secondary.rotation - gripL.rotation) * RAD;
+        const gOff = rotate({ x: gripL.x, y: gripL.y }, handRot);
+        leftTarget = { x: leftTarget.x - gOff.x, y: leftTarget.y - gOff.y };
+      }
       const left = author.point('upper_arm_l');
       ratio = Math.max(ratio, Math.hypot(leftTarget.x - left.x, leftTarget.y - left.y) / author.length('forearm_l', 'hand_l'));
     }
@@ -245,12 +262,12 @@ export function authorSorceressClips(definition: RigDefinition, atlas: LoadedAtl
   const grip = (target: Point, angle: number, constrain = true): void => {
     let safe = { ...target };
     if (constrain) {
-      for (let pass = 0; pass < 8; pass++) {
+      for (let pass = 0; pass < 16; pass++) {
         const ratio = reachRatio(safe, angle);
-        if (ratio <= 0.96) break;
+        if (ratio <= 0.9) break;
         const right = author.point('upper_arm_r');
         const left = author.point('upper_arm_l');
-        safe = lerpPoint({ x: (right.x + left.x) / 2, y: (right.y + left.y) / 2 }, safe, 0.96 / ratio);
+        safe = lerpPoint({ x: (right.x + left.x) / 2, y: (right.y + left.y) / 2 }, safe, 0.88 / ratio);
       }
     }
     author.limb('upper_arm_r', 'forearm_r', 'hand_r', swordWrist(safe, angle), -1, (angle - socket.rotation) * RAD);
@@ -262,32 +279,50 @@ export function authorSorceressClips(definition: RigDefinition, atlas: LoadedAtl
     return { x: (right.x + left.x) / 2 + x * A, y: (right.y + left.y) / 2 + y * A };
   };
 
-  const freeHand = (swing: number, lift = 0): void => {
+  // Expressive Slay-the-Spire Sorceress casting hand (elbow bends naturally downward, forearm rises forward-up).
+  const castHand = (xOffset: number, yOffset: number, wristDeg = 132): void => {
     const shoulder = author.point('upper_arm_l');
-    author.limb('upper_arm_l', 'forearm_l', 'hand_l', { x: shoulder.x + A * (0.1 + swing), y: shoulder.y - A * (0.84 - lift) }, -1, (-8 + swing * 28) * RAD);
+    author.limb(
+      'upper_arm_l',
+      'forearm_l',
+      'hand_l',
+      { x: shoulder.x + A * (0.48 + xOffset), y: shoulder.y + A * (-0.08 + yOffset) },
+      -1,
+      wristDeg * RAD,
+    );
   };
 
   const follow = (hair: number, back: number, front: number): void => {
     author.rotation('hair', hair);
     author.rotation('skirt_back', back);
     author.rotation('skirt_front', front);
-    author.rotation('cape', back * 0.65);
+    author.rotation('cape', back);
     author.solve();
   };
 
   const sample = (name: SorceressClipName, time: number): void => {
     author.reset();
     if (name === 'idle') {
-      const phase = TAU * time / SORCERESS_TIMING.idle;
-      root(L * 0.004 * Math.sin(phase), L * 0.005 * (1 - Math.cos(phase)), 0.7 * Math.sin(phase), -0.9 * Math.sin(phase), 0.7 * Math.sin(phase - 0.35));
+      const phase = (TAU * time) / SORCERESS_TIMING.idle;
+      const breath = 0.5 * (1 - Math.cos(phase));
+      root(
+        L * 0.008 * Math.sin(phase),
+        L * 0.015 * breath,
+        1.2 * Math.sin(phase),
+        -2.6 * breath + 1.0 * Math.sin(phase),
+        2.0 * Math.sin(phase - 0.45),
+      );
       planted();
-      grip(shoulderGrip(0.28 + 0.006 * Math.sin(phase - 0.4), -0.7), -18 + Math.sin(phase - 0.3));
-      freeHand(0.012 * Math.sin(phase - 0.7));
-      follow(1.8 * Math.sin(phase - 0.6), 1.6 * Math.sin(phase - 0.9), 1.1 * Math.sin(phase - 1.2));
+      grip(
+        shoulderGrip(IDLE_SWORD_X + 0.02 * Math.sin(phase - 0.35), IDLE_SWORD_Y + 0.03 * breath),
+        IDLE_SWORD_ANGLE + 4.5 * Math.sin(phase - 0.25),
+      );
+      castHand(0.035 * Math.sin(phase - 0.5), 0.055 * Math.sin(phase - 0.35), 132 + 7 * Math.sin(phase - 0.6));
+      follow(2.5 * Math.sin(phase - 0.6), 5.0 * Math.sin(phase - 0.85), 2.2 * Math.sin(phase - 1.1));
     } else if (name === 'walk') {
       const cycle = time / SORCERESS_TIMING.walk;
       const phase = cycle * TAU;
-      root(0, -L * 0.035 - L * 0.018 * Math.cos(phase * 2), 1.8 * Math.sin(phase), -3 - 2 * Math.sin(phase), 2 + Math.sin(phase));
+      root(0, -L * 0.035 - L * 0.022 * Math.cos(phase * 2), 2.2 * Math.sin(phase), -4 - 2.4 * Math.sin(phase), 2.5 + 1.2 * Math.sin(phase));
       for (const side of ['l', 'r'] as const) {
         const p = (cycle + (side === 'l' ? 0.5 : 0)) % 1;
         const stance = 0.6;
@@ -307,54 +342,106 @@ export function authorSorceressClips(definition: RigDefinition, atlas: LoadedAtl
         }
         foot(side, m.feet[side].x + x, lift, angle);
       }
-      grip(shoulderGrip(0.28 - 0.09 * Math.sin(phase), -0.7 + 0.025 * Math.cos(phase)), -18 - 5 * Math.sin(phase));
-      freeHand(0.17 * Math.sin(phase));
-      follow(3 * Math.sin(phase - 0.8), 7 * Math.sin(phase - 0.6), 5 * Math.sin(phase - 1.1));
+      grip(
+        shoulderGrip(IDLE_SWORD_X - 0.07 * Math.sin(phase), IDLE_SWORD_Y + 0.03 * Math.cos(phase)),
+        IDLE_SWORD_ANGLE - 8 * Math.sin(phase),
+      );
+      castHand(-0.14 * Math.sin(phase), -0.14 + 0.04 * Math.cos(phase), 118 - 14 * Math.sin(phase));
+      follow(3.5 * Math.sin(phase - 0.8), 9 * Math.sin(phase - 0.6), 5 * Math.sin(phase - 1.1));
     } else if (name === 'attack') {
-      const load = curve(time, [[0, 0], [0.08, 1], [0.18, 0], [0.42, 0]]);
-      const strike = curve(time, [[0, 0], [0.08, 0], [0.18, 1], [0.22, 0.92], [0.42, 0]]);
-      root(L * (-0.018 * load + 0.034 * strike), -L * (0.022 * load + 0.024 * strike), 3 * load - 3 * strike, 5 * load - 9 * strike, -3 * load + 7 * strike);
+      // Slay-the-Spire 3-beat cleave: coil back & raise Pip high (+152°) -> wide outward-forward slash (+16°) -> impact hold -> spring settle.
+      const load = curve(time, [[0, 0], [0.12, 1], [0.2, 0], [0.48, 0]]);
+      const strike = curve(time, [[0, 0], [0.12, 0], [0.2, 1], [0.27, 0.94], [0.48, 0]]);
+      const arcOut = curve(time, [[0, 0], [0.11, 0], [0.16, 1], [0.21, 0], [0.48, 0]]);
+      root(
+        L * (-0.048 * load + 0.072 * strike),
+        -L * (0.035 * load + 0.048 * strike),
+        6 * load - 7 * strike,
+        13 * load - 17 * strike,
+        -7 * load + 11 * strike,
+      );
       planted();
-      grip(shoulderGrip(0.28 - 0.35 * load + 0.3 * strike, -0.7 + 0.42 * load + 0.32 * strike), -18 + 54 * load - 85 * strike);
-      freeHand(-0.12 * strike, 0.16 * load + 0.12 * strike);
-      follow(curve(time, [[0, 0], [0.1, -4], [0.21, 8], [0.3, -3], [0.42, 0]]), curve(time, [[0, 0], [0.1, 3], [0.22, -7], [0.32, 3], [0.42, 0]]), curve(time, [[0, 0], [0.12, 2], [0.24, -5], [0.34, 2], [0.42, 0]]));
+      grip(
+        shoulderGrip(
+          IDLE_SWORD_X - 0.24 * load + 0.36 * strike + 0.32 * arcOut,
+          IDLE_SWORD_Y + 0.64 * load + 0.06 * strike + 0.14 * arcOut,
+        ),
+        IDLE_SWORD_ANGLE + 104 * load - 32 * strike,
+      );
+      castHand(-0.22 * load - 0.18 * strike, 0.20 * load + 0.10 * strike, 132 + 26 * load - 14 * strike);
+      follow(
+        curve(time, [[0, 0], [0.13, -7], [0.23, 12], [0.34, -4], [0.48, 0]]),
+        curve(time, [[0, 0], [0.13, -12], [0.24, 18], [0.36, -6], [0.48, 0]]),
+        curve(time, [[0, 0], [0.14, 4], [0.25, -7], [0.36, 3], [0.48, 0]]),
+      );
     } else if (name === 'hurt') {
-      const hit = curve(time, [[0, 0], [0.045, 1], [0.1, 0.82], [0.3, 0]]);
-      root(-L * 0.035 * hit, -L * 0.018 * hit, 3 * hit, 7 * hit, -5 * hit);
+      // Crisp 1-beat snap recoil + protective guard + resilient recovery.
+      const hit = curve(time, [[0, 0], [0.055, 1], [0.13, 0.85], [0.34, 0]]);
+      root(-L * 0.072 * hit, -L * 0.038 * hit, 7 * hit, 16 * hit, -14 * hit);
       planted();
-      grip(shoulderGrip(0.28 - 0.09 * hit, -0.7 + 0.18 * hit), -18 + 16 * hit);
-      freeHand(-0.07 * hit, 0.18 * hit);
-      follow(curve(time, [[0, 0], [0.07, -7], [0.17, 3], [0.3, 0]]), -4 * hit, -3 * hit);
+      grip(
+        shoulderGrip(IDLE_SWORD_X - 0.16 * hit, IDLE_SWORD_Y + 0.28 * hit),
+        IDLE_SWORD_ANGLE + 40 * hit,
+      );
+      castHand(-0.24 * hit, 0.24 * hit, 158 * hit + 132 * (1 - hit));
+      follow(
+        curve(time, [[0, 0], [0.08, -10], [0.19, 4], [0.34, 0]]),
+        curve(time, [[0, 0], [0.08, -16], [0.21, 6], [0.34, 0]]),
+        -4 * hit,
+      );
     } else if (name === 'pickup') {
-      const crouch = curve(time, [[0, 0], [0.28, 0.95], [SORCERESS_GRAB_TIME, 1], [0.43, 0.94], [0.72, 0]]);
-      root(L * 0.08 * crouch, -L * 0.6 * crouch, -6 * crouch, -34 * crouch, 22 * crouch);
-      const approach = curve(time, [[0, 0], [0.08, 0.03], [0.28, 0.95], [SORCERESS_GRAB_TIME, 1], [0.4, 1], [0.72, 0]]);
-      const angle = -18 - 72 * approach;
-      let target = lerpPoint(shoulderGrip(0.28, -0.7), m.groundSword, approach);
-      // A deep reach lowers the pelvis rather than stretching either shoulder chain.
-      for (let pass = 0; pass < 50 && reachRatio(target, angle) > 0.965; pass++) {
+      // Athletic crouch & reach straight to Pip on the floor (+90° blade pointing right) -> crisp grab -> proud lift back to idle.
+      const crouch = curve(time, [[0, 0], [0.28, 0.96], [SORCERESS_GRAB_TIME, 1], [0.44, 0.92], [0.76, 0]]);
+      const liftFlourish = curve(time, [[0, 0], [0.44, 0], [0.58, 1], [0.76, 0]]);
+      root(
+        L * (0.09 * crouch - 0.015 * liftFlourish),
+        -L * 0.62 * crouch + L * 0.015 * liftFlourish,
+        -8 * crouch + 2 * liftFlourish,
+        -36 * crouch + 6 * liftFlourish,
+        24 * crouch - 4 * liftFlourish,
+      );
+      const approach = curve(time, [[0, 0], [0.07, 0.04], [0.28, 0.95], [SORCERESS_GRAB_TIME, 1], [0.41, 1], [0.76, 0]]);
+      const baseAngle = IDLE_SWORD_ANGLE + 36 * liftFlourish;
+      const angle = baseAngle + (m.groundSword.rotation - baseAngle) * approach;
+      const uprightTarget = shoulderGrip(IDLE_SWORD_X + 0.08 * liftFlourish, IDLE_SWORD_Y + 0.28 * liftFlourish);
+      let target = lerpPoint(uprightTarget, m.groundSword, approach);
+      for (let pass = 0; pass < 60 && reachRatio(target, angle) > 0.94; pass++) {
         author.pose.localY[pelvis] -= L * 0.005;
         author.solve();
-        target = lerpPoint(shoulderGrip(0.28, -0.7), m.groundSword, approach);
+        target = lerpPoint(shoulderGrip(IDLE_SWORD_X + 0.08 * liftFlourish, IDLE_SWORD_Y + 0.28 * liftFlourish), m.groundSword, approach);
       }
       planted();
       grip(target, angle, false);
-      freeHand(-0.13 * crouch, 0.22 * crouch);
-      follow(-7 * crouch, 11 * crouch, -9 * crouch);
+      castHand(-0.34 * crouch + 0.06 * liftFlourish, -0.22 * crouch + 0.1 * liftFlourish, 132 - 52 * crouch + 12 * liftFlourish);
+      follow(-8 * crouch, 15 * crouch - 5 * liftFlourish, -9 * crouch);
     } else {
-      const collapse = curve(time, [[0, 0], [0.12, 0.08], [0.2, 0.15], [0.55, 0.95], [0.64, 1], [0.7, 0.98], [0.84, 1]]);
-      const rootY = (m.ground + L * 0.22 - restPelvis.y + stanceDrop) * collapse;
-      root(-L * 0.3 * collapse, rootY, 78 * collapse, 8 * collapse, -12 * collapse);
-      foot('l', m.feet.l.x + L * 0.1 * collapse, L * 0.02 * collapse, 8 * collapse);
-      foot('r', m.feet.r.x + L * 0.38 * collapse, 0, -12 * collapse);
-      const release = curve(time, [[0, 0], [SORCERESS_DROP_TIME, 0], [0.64, 1], [0.84, 1]]);
-      const lowHand = { x: author.point('pelvis').x - L * 0.19, y: m.ground + L * 0.065 };
-      const target = lerpPoint(shoulderGrip(0.28 - 0.06 * collapse, -0.7 + 0.12 * collapse), lowHand, release);
-      grip(target, -18 - 42 * release);
+      // Dramatic Slay-the-Spire collapse: stagger -> release Pip onto floor -> natural reclined fall on crypt stone (zero floor clipping!).
+      const stagger = curve(time, [[0, 0], [0.14, 1], [0.3, 0], [0.9, 0]]);
+      const collapse = curve(time, [[0, 0], [0.14, 0.05], [0.24, 0.14], [0.58, 0.94], [0.7, 1], [0.78, 0.98], [0.9, 1]]);
+      const rootY = (m.ground + L * 0.30 - restPelvis.y + stanceDrop) * collapse - L * 0.04 * stagger;
+      root(
+        -L * 0.05 * stagger - L * 0.36 * collapse,
+        rootY,
+        7 * stagger + 80 * collapse,
+        14 * stagger + 6 * collapse,
+        -10 * stagger - 10 * collapse,
+      );
+      // Extend legs naturally along the stone floor as she collapses (relaxed legs, boots resting on stone).
+      foot('l', m.feet.l.x + L * 0.66 * collapse, L * 0.05 * collapse, -82 * collapse);
+      foot('r', m.feet.r.x + L * 0.58 * collapse, L * 0.03 * collapse, -78 * collapse);
+      const release = curve(time, [[0, 0], [SORCERESS_DROP_TIME, 0], [0.68, 1], [0.9, 1]]);
+      const lowHand = { x: author.point('pelvis').x - L * 0.06, y: m.ground + L * 0.22 };
+      const target = lerpPoint(shoulderGrip(IDLE_SWORD_X - 0.1 * stagger, IDLE_SWORD_Y + 0.2 * stagger), lowHand, release);
+      grip(target, IDLE_SWORD_ANGLE + 22 * stagger - 36 * release);
       const leftShoulder = author.point('upper_arm_l');
-      const leftTarget = lerpPoint({ x: leftShoulder.x + A * 0.1, y: leftShoulder.y - A * 0.84 }, { x: author.point('pelvis').x - L * 0.48, y: m.ground + L * 0.08 }, release);
-      author.limb('upper_arm_l', 'forearm_l', 'hand_l', leftTarget, -1, -20 * release * RAD);
-      follow(curve(time, [[0, 0], [0.22, -8], [0.55, -15], [0.68, 5], [0.84, 0]]), -18 * collapse, -12 * collapse);
+      const leftIdle = { x: leftShoulder.x + A * 0.48, y: leftShoulder.y - A * 0.08 };
+      const leftRest = { x: author.point('pelvis').x - L * 0.22, y: m.ground + L * 0.24 };
+      author.limb('upper_arm_l', 'forearm_l', 'hand_l', lerpPoint(leftIdle, leftRest, release), -1, (132 * (1 - release) + 42 * release) * RAD);
+      follow(
+        curve(time, [[0, 0], [0.22, -9], [0.58, -16], [0.74, 5], [0.9, 0]]),
+        curve(time, [[0, 0], [0.2, -10], [0.6, -28], [0.76, -24], [0.9, -26]]),
+        -12 * collapse,
+      );
     }
   };
 
@@ -362,7 +449,7 @@ export function authorSorceressClips(definition: RigDefinition, atlas: LoadedAtl
   for (const [name, duration] of Object.entries(SORCERESS_TIMING) as Array<[SorceressClipName, number]>) {
     const times = new Set<number>([0, duration]);
     for (let frame = 1; frame < Math.ceil(duration * sampleRate); frame++) times.add(round(frame / sampleRate));
-    for (const t of name === 'pickup' ? [0.08, 0.28, 0.36, 0.4, 0.43] : name === 'die' ? [0.12, 0.2, 0.55, 0.64, 0.7] : name === 'attack' ? [0.08, 0.18, 0.22] : name === 'hurt' ? [0.045, 0.1, 0.17] : []) times.add(t);
+    for (const t of name === 'pickup' ? [0.07, 0.28, 0.36, 0.41, 0.44, 0.58] : name === 'die' ? [0.14, 0.2, 0.24, 0.58, 0.64, 0.7, 0.78] : name === 'attack' ? [0.12, 0.2, 0.27] : name === 'hurt' ? [0.055, 0.13, 0.19] : []) times.add(t);
     const clip = ClipSchema.parse({ schemaVersion: 1, id: name, rigId: definition.id, duration, loop: name === 'idle' || name === 'walk' });
     for (const name of author.rig.boneNames) clip.bones[name] = { rotate: [] };
     clip.bones.pelvis.translate = [];
@@ -385,8 +472,8 @@ export function authorSorceressClips(definition: RigDefinition, atlas: LoadedAtl
       const keys = timeline.rotate!;
       if (keys.every((key) => Math.abs(key.value - keys[0].value) < 0.0001)) timeline.rotate = [keys[0], keys[keys.length - 1]];
     }
-    if (name === 'attack') clip.events = [{ time: 0.12, name: 'swing', cueId: 'attack_whoosh' }, { time: 0.18, name: 'impact' }];
-    if (name === 'hurt') clip.events = [{ time: 0.045, name: 'recoil' }];
+    if (name === 'attack') clip.events = [{ time: 0.13, name: 'swing', cueId: 'attack_whoosh' }, { time: 0.2, name: 'impact' }];
+    if (name === 'hurt') clip.events = [{ time: 0.055, name: 'recoil' }];
     if (name === 'walk') clip.events = [{ time: 0, name: 'step_r' }, { time: 0.4, name: 'step_l' }];
     if (name === 'pickup') {
       sample(name, SORCERESS_GRAB_TIME);
@@ -400,8 +487,8 @@ export function authorSorceressClips(definition: RigDefinition, atlas: LoadedAtl
     if (name === 'die') {
       sample(name, SORCERESS_DROP_TIME);
       const release = author.socket();
-      const landingRotation = -90;
-      const landing = { x: release.x + L * 0.2, y: m.ground - lowest(m.swordOutline, landingRotation * RAD), rotation: landingRotation };
+      const landingRotation = 90;
+      const landing = { x: Math.max(release.x + L * 0.24, Math.max(m.feet.l.x, m.feet.r.x) + L * 0.48), y: m.ground - lowest(m.swordOutline, landingRotation * RAD), rotation: landingRotation };
       const flightEnd = 0.58;
       const track = [{ time: 0, mode: 'socket' as const, x: 0, y: 0, rotation: 0, easing: 'linear' as const }];
       const worldTrack: ClipDefinition['socketOverrides'][string] = [];

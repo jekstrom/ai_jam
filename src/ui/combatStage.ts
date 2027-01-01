@@ -9,6 +9,7 @@
 import type { SpriteAtlas, SpriteAtlasFrame } from '../assets/schemas.ts';
 import { ClipSchema } from '../anim/clipSchema.ts';
 import { RigPlayer } from '../anim/player.ts';
+import { createCharacterPlayer } from '../anim/equipment.ts';
 import { RigSchema } from '../anim/rigSchema.ts';
 import {
   FLOATS_PER_SOCKET,
@@ -495,7 +496,7 @@ export class CombatStage {
   private createActor(id: StageCharacterId): ActiveActor {
     const bundle = getBundle(id);
     getCachedImage(bundle.imageUrl);
-    const player = new RigPlayer(bundle.rig, bundle.clips);
+    const player = createCharacterPlayer(bundle.rig, bundle.clips);
     player.play('idle', 0);
     return {
       id,
