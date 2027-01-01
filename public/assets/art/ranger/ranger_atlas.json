@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "id": "ranger_parts_atlas",
+  "image": "ranger_atlas.png",
+  "width": 2023,
+  "height": 532,
+  "padding": 2,
+  "frames": {
+    "cape": {
+      "x": 2,
+      "y": 2,
+      "w": 291,
+      "h": 460,
+      "pivotX": 0.44,
+      "pivotY": 0.18,
+      "part": "ranger/cape"
+    },
+    "oath": {
+      "x": 295,
+      "y": 2,
+      "w": 128,
+      "h": 410,
+      "pivotX": 0.5,
+      "pivotY": 0.19,
+      "part": "ranger/oath"
+    },
+    "thigh_r": {
+      "x": 425,
+      "y": 2,
+      "w": 79,
+      "h": 180,
+      "pivotX": 0.5,
+      "pivotY": 0.14,
+      "part": "ranger/thigh_r"
+    },
+    "torso": {
+      "x": 506,
+      "y": 2,
+      "w": 149,
+      "h": 180,
+      "pivotX": 0.52,
+      "pivotY": 0.9,
+      "part": "ranger/torso"
+    },
+    "shin_r": {
+      "x": 657,
+      "y": 2,
+      "w": 85,
+      "h": 178,
+      "pivotX": 0.5,
+      "pivotY": 0.15,
+      "part": "ranger/shin_r"
+    },
+    "thigh_l": {
+      "x": 744,
+      "y": 2,
+      "w": 68,
+      "h": 174,
+      "pivotX": 0.5,
+      "pivotY": 0.14,
+      "part": "ranger/thigh_l"
+    },
+    "shin_l": {
+      "x": 814,
+      "y": 2,
+      "w": 74,
+      "h": 172,
+      "pivotX": 0.5,
+      "pivotY": 0.15,
+      "part": "ranger/shin_l"
+    },
+    "forearm_r": {
+      "x": 890,
+      "y": 2,
+      "w": 46,
+      "h": 156,
+      "pivotX": 0.52,
+      "pivotY": 0.12,
+      "part": "ranger/forearm_r"
+    },
+    "pelvis": {
+      "x": 938,
+      "y": 2,
+      "w": 201,
+      "h": 152,
+      "pivotX": 0.5,
+      "pivotY": 0.16,
+      "part": "ranger/pelvis"
+    },
+    "upper_arm_r": {
+      "x": 1141,
+      "y": 2,
+      "w": 76,
+      "h": 152,
+      "pivotX": 0.54,
+      "pivotY": 0.15,
+      "part": "ranger/upper_arm_r"
+    },
+    "forearm_l": {
+      "x": 1219,
+      "y": 2,
+      "w": 40,
+      "h": 150,
+      "pivotX": 0.5,
+      "pivotY": 0.12,
+      "part": "ranger/forearm_l"
+    },
+    "upper_arm_l": {
+      "x": 1261,
+      "y": 2,
+      "w": 65,
+      "h": 146,
+      "pivotX": 0.46,
+      "pivotY": 0.16,
+      "part": "ranger/upper_arm_l"
+    },
+    "head": {
+      "x": 1328,
+      "y": 2,
+      "w": 146,
+      "h": 132,
+      "pivotX": 0.56,
+      "pivotY": 0.86,
+      "part": "ranger/head"
+    },
+    "pauldron_l": {
+      "x": 1476,
+      "y": 2,
+      "w": 155,
+      "h": 118,
+      "pivotX": 0.78,
+      "pivotY": 0.34,
+      "part": "ranger/pauldron_l"
+    },
+    "hand_l": {
+      "x": 1633,
+      "y": 2,
+      "w": 53,
+      "h": 96,
+      "pivotX": 0.44,
+      "pivotY": 0.12,
+      "part": "ranger/hand_l"
+    },
+    "belt": {
+      "x": 1688,
+      "y": 2,
+      "w": 146,
+      "h": 95,
+      "pivotX": 0.5,
+      "pivotY": 0.24,
+      "part": "ranger/belt"
+    },
+    "hand_r": {
+      "x": 1836,
+      "y": 2,
+      "w": 61,
+      "h": 78,
+      "pivotX": 0.36,
+      "pivotY": 0.14,
+      "part": "ranger/hand_r"
+    },
+    "foot_r": {
+      "x": 1899,
+      "y": 2,
+      "w": 122,
+      "h": 68,
+      "pivotX": 0.28,
+      "pivotY": 0.26,
+      "part": "ranger/foot_r"
+    },
+    "foot_l": {
+      "x": 2,
+      "y": 464,
+      "w": 112,
+      "h": 66,
+      "pivotX": 0.28,
+      "pivotY": 0.26,
+      "part": "ranger/foot_l"
+    }
+  }
+}

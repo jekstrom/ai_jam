@@ -466,6 +466,595 @@
       ]
     },
     {
+      "id": "ranger_part_belt",
+      "kind": "image",
+      "path": "public/assets/art/ranger/belt.png",
+      "sha256": "63f987a039ed5f514d67f7faa0cead835e618b86cd24f5c9b8620aad0bc90b89",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "belt"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:37.601Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_core_split_belt.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/belt.png"
+        ],
+        "notes": "Processed (resize:146x95)"
+      }
+    },
+    {
+      "id": "ranger_part_cape",
+      "kind": "image",
+      "path": "public/assets/art/ranger/cape.png",
+      "sha256": "ba13b2a3414bb3a9adbefca922d0a18b282ad97093167da015595bad08358c5a",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "cape"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:07.275Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_kit_split_cape.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/cape.png"
+        ],
+        "notes": "Processed (resize:291x460)"
+      }
+    },
+    {
+      "id": "ranger_part_foot_l",
+      "kind": "image",
+      "path": "public/assets/art/ranger/foot_l.png",
+      "sha256": "bf5744a6d224492bc3f571785806891b4d8838cba0b36ea22b9c1844f98d766a",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "foot_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:06.267Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_legs_split_foot_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/foot_l.png"
+        ],
+        "notes": "Processed (resize:112x66)"
+      }
+    },
+    {
+      "id": "ranger_part_foot_r",
+      "kind": "image",
+      "path": "public/assets/art/ranger/foot_r.png",
+      "sha256": "28a474770cff3087c0e5f8689b5a308276a6ed0022136955a912678cd9248f5c",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "foot_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:03.766Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_legs_split_foot_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/foot_r.png"
+        ],
+        "notes": "Processed (resize:122x68)"
+      }
+    },
+    {
+      "id": "ranger_part_forearm_l",
+      "kind": "image",
+      "path": "public/assets/art/ranger/forearm_l.png",
+      "sha256": "fad31756aaef600cc51272badd940cb9ebda3d86b0825e11a9cc767515cd4236",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "forearm_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:00.352Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_arms_split_forearm_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/forearm_l.png"
+        ],
+        "notes": "Processed (resize:40x150)"
+      }
+    },
+    {
+      "id": "ranger_part_forearm_r",
+      "kind": "image",
+      "path": "public/assets/art/ranger/forearm_r.png",
+      "sha256": "68564d93571e35467676bc42f59d6e702866fdbb3b62864a5538c267d82a8236",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "forearm_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:57.433Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_arms_split_forearm_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/forearm_r.png"
+        ],
+        "notes": "Processed (resize:46x156)"
+      }
+    },
+    {
+      "id": "ranger_part_hand_l",
+      "kind": "image",
+      "path": "public/assets/art/ranger/hand_l.png",
+      "sha256": "34e65388c1b449d4928a389ca03eac35268add548b8a8b28287f302a9c0918f3",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "hand_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:01.125Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_arms_split_hand_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/hand_l.png"
+        ],
+        "notes": "Processed (resize:53x96)"
+      }
+    },
+    {
+      "id": "ranger_part_hand_r",
+      "kind": "image",
+      "path": "public/assets/art/ranger/hand_r.png",
+      "sha256": "6ec28d76862024c09d24b4ba3212d8fa29c5c854a287d99eb4acae854be78ccb",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "hand_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:58.505Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_arms_split_hand_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/hand_r.png"
+        ],
+        "notes": "Processed (resize:61x78)"
+      }
+    },
+    {
+      "id": "ranger_part_head",
+      "kind": "image",
+      "path": "public/assets/art/ranger/head.png",
+      "sha256": "230aa3e25f438bf4fe2dbeca80d70d656f77bdd720aa1fe4ea46bc17b3f6b5ea",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "head"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:53.074Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_core_split_head.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/head.png"
+        ],
+        "notes": "Processed (resize:146x132)"
+      }
+    },
+    {
+      "id": "ranger_part_oath",
+      "kind": "image",
+      "path": "public/assets/art/ranger/oath.png",
+      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:11:44.845Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
+        "seed": 7204,
+        "inputs": [
+          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/oath.png"
+        ],
+        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "ranger_part_pauldron_l",
+      "kind": "image",
+      "path": "public/assets/art/ranger/pauldron_l.png",
+      "sha256": "a2df6565706988d0c0412e800559fe5ae3245b32e0ec95362e1e32dae6617c24",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "pauldron_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:08.180Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_kit_split_pauldron_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/pauldron_l.png"
+        ],
+        "notes": "Processed (resize:155x118)"
+      }
+    },
+    {
+      "id": "ranger_part_pelvis",
+      "kind": "image",
+      "path": "public/assets/art/ranger/pelvis.png",
+      "sha256": "6a9c7170d3f4ccfacdc19171125881c99021464c6abe2cae0376c1d0ff0ed906",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "pelvis"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:54.716Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_core_split_pelvis.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/pelvis.png"
+        ],
+        "notes": "Processed (resize:201x152)"
+      }
+    },
+    {
+      "id": "ranger_part_shin_l",
+      "kind": "image",
+      "path": "public/assets/art/ranger/shin_l.png",
+      "sha256": "aaf6110d80df99c931fddf2ba9ddc501d6965d3d133987a79f4ca36dae06b752",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "shin_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:05.448Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_legs_split_shin_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/shin_l.png"
+        ],
+        "notes": "Processed (resize:74x172)"
+      }
+    },
+    {
+      "id": "ranger_part_shin_r",
+      "kind": "image",
+      "path": "public/assets/art/ranger/shin_r.png",
+      "sha256": "48dd185d899bd1bb315a3c3839ed2a9f306b074ea3ff39a2635778846ffb8c82",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "shin_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:02.807Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_legs_split_shin_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/shin_r.png"
+        ],
+        "notes": "Processed (resize:85x178)"
+      }
+    },
+    {
+      "id": "ranger_part_thigh_l",
+      "kind": "image",
+      "path": "public/assets/art/ranger/thigh_l.png",
+      "sha256": "fc91f983c42172f4503a276574b6c3eca7bc0e306d52d55165eaa7ae0720a2b6",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "thigh_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:04.594Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_legs_split_thigh_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/thigh_l.png"
+        ],
+        "notes": "Processed (resize:68x174)"
+      }
+    },
+    {
+      "id": "ranger_part_thigh_r",
+      "kind": "image",
+      "path": "public/assets/art/ranger/thigh_r.png",
+      "sha256": "101e9f340ac18d988322d7e82ae7df875e9fad50114a0f45322e47600fb936cd",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "thigh_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:01.936Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_legs_split_thigh_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/thigh_r.png"
+        ],
+        "notes": "Processed (resize:79x180)"
+      }
+    },
+    {
+      "id": "ranger_part_torso",
+      "kind": "image",
+      "path": "public/assets/art/ranger/torso.png",
+      "sha256": "fe48378cce42165d1c4e18c481b305b20eded4e1e7896f689ffedfd1bde29981",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "torso"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:53.878Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_core_split_torso.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/torso.png"
+        ],
+        "notes": "Processed (resize:149x180)"
+      }
+    },
+    {
+      "id": "ranger_part_upper_arm_l",
+      "kind": "image",
+      "path": "public/assets/art/ranger/upper_arm_l.png",
+      "sha256": "1d54fb6f697e247f4a63f9779034730c6b44f59fc9b5761539c09446b23ab0db",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "upper_arm_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:59.383Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_arms_split_upper_arm_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/upper_arm_l.png"
+        ],
+        "notes": "Processed (resize:65x146)"
+      }
+    },
+    {
+      "id": "ranger_part_upper_arm_r",
+      "kind": "image",
+      "path": "public/assets/art/ranger/upper_arm_r.png",
+      "sha256": "f09a63788e29caa5ee8cbb6f8559f58a7d23492cc35c93828237df4e9b251266",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "upper_arm_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:56.538Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/ranger_raw/ranger_sheet_arms_split_upper_arm_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/upper_arm_r.png"
+        ],
+        "notes": "Processed (resize:76x152)"
+      }
+    },
+    {
+      "id": "ranger_parts_atlas",
+      "kind": "data",
+      "path": "public/assets/art/ranger/ranger_atlas.json",
+      "sha256": "ac32949c047b2579281a99950d29793291c365c98c4bce97a8dc77df3b644924",
+      "tags": [
+        "ranger",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:40.940Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/ranger_parts/pelvis.png",
+          ".staging/art/ranger_parts/belt.png",
+          ".staging/art/ranger_parts/torso.png",
+          ".staging/art/ranger_parts/head.png",
+          ".staging/art/ranger_parts/upper_arm_r.png",
+          ".staging/art/ranger_parts/forearm_r.png",
+          ".staging/art/ranger_parts/hand_r.png",
+          ".staging/art/ranger_parts/upper_arm_l.png",
+          ".staging/art/ranger_parts/forearm_l.png",
+          ".staging/art/ranger_parts/hand_l.png",
+          ".staging/art/ranger_parts/thigh_r.png",
+          ".staging/art/ranger_parts/shin_r.png",
+          ".staging/art/ranger_parts/foot_r.png",
+          ".staging/art/ranger_parts/thigh_l.png",
+          ".staging/art/ranger_parts/shin_l.png",
+          ".staging/art/ranger_parts/foot_l.png",
+          ".staging/art/ranger_parts/pauldron_l.png",
+          ".staging/art/ranger_parts/cape.png",
+          ".staging/art/ranger_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/ranger_atlas.json"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas ranger_parts_atlas"
+      }
+    },
+    {
+      "id": "ranger_parts_atlas_image",
+      "kind": "image",
+      "path": "public/assets/art/ranger/ranger_atlas.png",
+      "sha256": "d7aa0e164bf54190461a749ca2e48f5176d623cb40e5575b3e7fd1124200a001",
+      "tags": [
+        "ranger",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:40.940Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/ranger_parts/pelvis.png",
+          ".staging/art/ranger_parts/belt.png",
+          ".staging/art/ranger_parts/torso.png",
+          ".staging/art/ranger_parts/head.png",
+          ".staging/art/ranger_parts/upper_arm_r.png",
+          ".staging/art/ranger_parts/forearm_r.png",
+          ".staging/art/ranger_parts/hand_r.png",
+          ".staging/art/ranger_parts/upper_arm_l.png",
+          ".staging/art/ranger_parts/forearm_l.png",
+          ".staging/art/ranger_parts/hand_l.png",
+          ".staging/art/ranger_parts/thigh_r.png",
+          ".staging/art/ranger_parts/shin_r.png",
+          ".staging/art/ranger_parts/foot_r.png",
+          ".staging/art/ranger_parts/thigh_l.png",
+          ".staging/art/ranger_parts/shin_l.png",
+          ".staging/art/ranger_parts/foot_l.png",
+          ".staging/art/ranger_parts/pauldron_l.png",
+          ".staging/art/ranger_parts/cape.png",
+          ".staging/art/ranger_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/ranger_atlas.png"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas ranger_parts_atlas"
+      }
+    },
+    {
+      "id": "ranger_parts_sidecar",
+      "kind": "data",
+      "path": "public/assets/art/ranger/ranger.parts.json",
+      "sha256": "4c5064039993c4c5e193ed08aad9bee7714cdf12f7c3e85d8f69f1fc873e5487",
+      "tags": [
+        "ranger",
+        "rig_sidecar"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:40.940Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/ranger_parts/pelvis.png",
+          ".staging/art/ranger_parts/belt.png",
+          ".staging/art/ranger_parts/torso.png",
+          ".staging/art/ranger_parts/head.png",
+          ".staging/art/ranger_parts/upper_arm_r.png",
+          ".staging/art/ranger_parts/forearm_r.png",
+          ".staging/art/ranger_parts/hand_r.png",
+          ".staging/art/ranger_parts/upper_arm_l.png",
+          ".staging/art/ranger_parts/forearm_l.png",
+          ".staging/art/ranger_parts/hand_l.png",
+          ".staging/art/ranger_parts/thigh_r.png",
+          ".staging/art/ranger_parts/shin_r.png",
+          ".staging/art/ranger_parts/foot_r.png",
+          ".staging/art/ranger_parts/thigh_l.png",
+          ".staging/art/ranger_parts/shin_l.png",
+          ".staging/art/ranger_parts/foot_l.png",
+          ".staging/art/ranger_parts/pauldron_l.png",
+          ".staging/art/ranger_parts/cape.png",
+          ".staging/art/ranger_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/ranger/ranger.parts.json"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas ranger_parts_atlas"
+      }
+    },
+    {
       "id": "sfx_acid_hiss",
       "kind": "audio",
       "path": "public/assets/audio/sfx_acid_hiss.ogg",

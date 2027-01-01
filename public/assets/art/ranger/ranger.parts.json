@@ -1,0 +1,475 @@
+{
+  "schemaVersion": 1,
+  "characterId": "ranger",
+  "bodyType": "lean_male",
+  "facing": "right_3q",
+  "units": "painted_pixels",
+  "rigSpaceConventions": {
+    "yAxis": "up",
+    "angles": "degrees_ccw",
+    "imagePixelOrigin": "top_left_x_right_y_down",
+    "atlasPivotFields": "pivotX and pivotY (normalized 0..1 from top-left in SpriteAtlasFrameSchema)"
+  },
+  "atlasId": "ranger_parts_atlas",
+  "drawOrder": [
+    "cape",
+    "upper_arm_l",
+    "hand_l",
+    "forearm_l",
+    "thigh_l",
+    "foot_l",
+    "shin_l",
+    "thigh_r",
+    "foot_r",
+    "shin_r",
+    "pelvis",
+    "torso",
+    "belt",
+    "head",
+    "pauldron_l",
+    "upper_arm_r",
+    "pauldron_r",
+    "oath",
+    "hand_r",
+    "forearm_r"
+  ],
+  "parts": {
+    "pelvis": {
+      "partTag": "ranger/pelvis",
+      "imagePath": "public/assets/art/ranger/pelvis.png",
+      "width": 201,
+      "height": 152,
+      "pivotPx": {
+        "x": 100.5,
+        "y": 24.32
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.16
+      },
+      "childJoints": {
+        "waist": {
+          "x": 100.5,
+          "y": 27.36,
+          "offsetFromPivotYUp": {
+            "x": 0.0,
+            "y": -3.04
+          }
+        },
+        "hip_r": {
+          "x": 68.34,
+          "y": 76.0,
+          "offsetFromPivotYUp": {
+            "x": -32.16,
+            "y": -51.68
+          }
+        },
+        "hip_l": {
+          "x": 136.68,
+          "y": 76.0,
+          "offsetFromPivotYUp": {
+            "x": 36.18,
+            "y": -51.68
+          }
+        }
+      }
+    },
+    "belt": {
+      "partTag": "ranger/belt",
+      "imagePath": "public/assets/art/ranger/belt.png",
+      "width": 146,
+      "height": 95,
+      "pivotPx": {
+        "x": 73.0,
+        "y": 22.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.24
+      },
+      "childJoints": {}
+    },
+    "torso": {
+      "partTag": "ranger/torso",
+      "imagePath": "public/assets/art/ranger/torso.png",
+      "width": 149,
+      "height": 180,
+      "pivotPx": {
+        "x": 77.48,
+        "y": 162.0
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.9
+      },
+      "childJoints": {
+        "neck": {
+          "x": 80.46,
+          "y": 18.0,
+          "offsetFromPivotYUp": {
+            "x": 2.98,
+            "y": 144.0
+          }
+        },
+        "shoulder_r": {
+          "x": 32.78,
+          "y": 43.2,
+          "offsetFromPivotYUp": {
+            "x": -44.7,
+            "y": 118.8
+          }
+        },
+        "shoulder_l": {
+          "x": 125.16,
+          "y": 45.0,
+          "offsetFromPivotYUp": {
+            "x": 47.68,
+            "y": 117.0
+          }
+        },
+        "cape_anchor": {
+          "x": 50.66,
+          "y": 25.2,
+          "offsetFromPivotYUp": {
+            "x": -26.82,
+            "y": 136.8
+          }
+        }
+      }
+    },
+    "head": {
+      "partTag": "ranger/head",
+      "imagePath": "public/assets/art/ranger/head.png",
+      "width": 146,
+      "height": 132,
+      "pivotPx": {
+        "x": 81.76,
+        "y": 113.52
+      },
+      "pivotNormalized": {
+        "pivotX": 0.56,
+        "pivotY": 0.86
+      },
+      "childJoints": {}
+    },
+    "upper_arm_r": {
+      "partTag": "ranger/upper_arm_r",
+      "imagePath": "public/assets/art/ranger/upper_arm_r.png",
+      "width": 76,
+      "height": 152,
+      "pivotPx": {
+        "x": 41.04,
+        "y": 22.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.54,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "elbow_r": {
+          "x": 34.96,
+          "y": 130.72,
+          "offsetFromPivotYUp": {
+            "x": -6.08,
+            "y": -107.92
+          }
+        }
+      }
+    },
+    "forearm_r": {
+      "partTag": "ranger/forearm_r",
+      "imagePath": "public/assets/art/ranger/forearm_r.png",
+      "width": 46,
+      "height": 156,
+      "pivotPx": {
+        "x": 23.92,
+        "y": 18.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.12
+      },
+      "childJoints": {
+        "wrist_r": {
+          "x": 23.0,
+          "y": 137.28,
+          "offsetFromPivotYUp": {
+            "x": -0.92,
+            "y": -118.56
+          }
+        }
+      }
+    },
+    "hand_r": {
+      "partTag": "ranger/hand_r",
+      "imagePath": "public/assets/art/ranger/hand_r.png",
+      "width": 61,
+      "height": 78,
+      "pivotPx": {
+        "x": 21.96,
+        "y": 10.92
+      },
+      "pivotNormalized": {
+        "pivotX": 0.36,
+        "pivotY": 0.14
+      },
+      "childJoints": {},
+      "sockets": {
+        "sword_r": {
+          "x": 36.6,
+          "y": 42.12,
+          "offsetFromPivotYUp": {
+            "x": 14.64,
+            "y": -31.2
+          },
+          "bladeAngleDeg": 14
+        }
+      }
+    },
+    "upper_arm_l": {
+      "partTag": "ranger/upper_arm_l",
+      "imagePath": "public/assets/art/ranger/upper_arm_l.png",
+      "width": 65,
+      "height": 146,
+      "pivotPx": {
+        "x": 29.9,
+        "y": 23.36
+      },
+      "pivotNormalized": {
+        "pivotX": 0.46,
+        "pivotY": 0.16
+      },
+      "childJoints": {
+        "elbow_l": {
+          "x": 40.3,
+          "y": 128.48,
+          "offsetFromPivotYUp": {
+            "x": 10.4,
+            "y": -105.12
+          }
+        }
+      }
+    },
+    "forearm_l": {
+      "partTag": "ranger/forearm_l",
+      "imagePath": "public/assets/art/ranger/forearm_l.png",
+      "width": 40,
+      "height": 150,
+      "pivotPx": {
+        "x": 20.0,
+        "y": 18.0
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.12
+      },
+      "childJoints": {
+        "wrist_l": {
+          "x": 20.0,
+          "y": 135.0,
+          "offsetFromPivotYUp": {
+            "x": 0.0,
+            "y": -117.0
+          }
+        }
+      }
+    },
+    "hand_l": {
+      "partTag": "ranger/hand_l",
+      "imagePath": "public/assets/art/ranger/hand_l.png",
+      "width": 53,
+      "height": 96,
+      "pivotPx": {
+        "x": 23.32,
+        "y": 11.52
+      },
+      "pivotNormalized": {
+        "pivotX": 0.44,
+        "pivotY": 0.12
+      },
+      "childJoints": {},
+      "sockets": {
+        "prop_l": {
+          "x": 29.68,
+          "y": 59.52,
+          "offsetFromPivotYUp": {
+            "x": 6.36,
+            "y": -48.0
+          },
+          "angleDeg": 0
+        }
+      }
+    },
+    "thigh_r": {
+      "partTag": "ranger/thigh_r",
+      "imagePath": "public/assets/art/ranger/thigh_r.png",
+      "width": 79,
+      "height": 180,
+      "pivotPx": {
+        "x": 39.5,
+        "y": 25.2
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.14
+      },
+      "childJoints": {
+        "knee_r": {
+          "x": 39.5,
+          "y": 158.4,
+          "offsetFromPivotYUp": {
+            "x": 0.0,
+            "y": -133.2
+          }
+        }
+      }
+    },
+    "shin_r": {
+      "partTag": "ranger/shin_r",
+      "imagePath": "public/assets/art/ranger/shin_r.png",
+      "width": 85,
+      "height": 178,
+      "pivotPx": {
+        "x": 42.5,
+        "y": 26.7
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "ankle_r": {
+          "x": 40.8,
+          "y": 156.64,
+          "offsetFromPivotYUp": {
+            "x": -1.7,
+            "y": -129.94
+          }
+        }
+      }
+    },
+    "foot_r": {
+      "partTag": "ranger/foot_r",
+      "imagePath": "public/assets/art/ranger/foot_r.png",
+      "width": 122,
+      "height": 68,
+      "pivotPx": {
+        "x": 34.16,
+        "y": 17.68
+      },
+      "pivotNormalized": {
+        "pivotX": 0.28,
+        "pivotY": 0.26
+      },
+      "childJoints": {}
+    },
+    "thigh_l": {
+      "partTag": "ranger/thigh_l",
+      "imagePath": "public/assets/art/ranger/thigh_l.png",
+      "width": 68,
+      "height": 174,
+      "pivotPx": {
+        "x": 34.0,
+        "y": 24.36
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.14
+      },
+      "childJoints": {
+        "knee_l": {
+          "x": 34.0,
+          "y": 153.12,
+          "offsetFromPivotYUp": {
+            "x": 0.0,
+            "y": -128.76
+          }
+        }
+      }
+    },
+    "shin_l": {
+      "partTag": "ranger/shin_l",
+      "imagePath": "public/assets/art/ranger/shin_l.png",
+      "width": 74,
+      "height": 172,
+      "pivotPx": {
+        "x": 37.0,
+        "y": 25.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "ankle_l": {
+          "x": 35.52,
+          "y": 151.36,
+          "offsetFromPivotYUp": {
+            "x": -1.48,
+            "y": -125.56
+          }
+        }
+      }
+    },
+    "foot_l": {
+      "partTag": "ranger/foot_l",
+      "imagePath": "public/assets/art/ranger/foot_l.png",
+      "width": 112,
+      "height": 66,
+      "pivotPx": {
+        "x": 31.36,
+        "y": 17.16
+      },
+      "pivotNormalized": {
+        "pivotX": 0.28,
+        "pivotY": 0.26
+      },
+      "childJoints": {}
+    },
+    "pauldron_l": {
+      "partTag": "ranger/pauldron_l",
+      "imagePath": "public/assets/art/ranger/pauldron_l.png",
+      "width": 155,
+      "height": 118,
+      "pivotPx": {
+        "x": 120.9,
+        "y": 40.12
+      },
+      "pivotNormalized": {
+        "pivotX": 0.78,
+        "pivotY": 0.34
+      },
+      "childJoints": {}
+    },
+    "cape": {
+      "partTag": "ranger/cape",
+      "imagePath": "public/assets/art/ranger/cape.png",
+      "width": 291,
+      "height": 460,
+      "pivotPx": {
+        "x": 128.04,
+        "y": 82.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.44,
+        "pivotY": 0.18
+      },
+      "childJoints": {}
+    },
+    "oath": {
+      "partTag": "ranger/oath",
+      "imagePath": "public/assets/art/ranger/oath.png",
+      "width": 128,
+      "height": 410,
+      "pivotPx": {
+        "x": 64.0,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.19
+      },
+      "childJoints": {}
+    }
+  }
+}
