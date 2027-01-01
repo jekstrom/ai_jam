@@ -362,6 +362,43 @@
         "additionalProperties": false
       }
     },
+    "shrinePlacements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "instanceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "roomId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "shrineId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "tableId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "required": [
+          "instanceId",
+          "roomId",
+          "shrineId",
+          "tableId"
+        ],
+        "additionalProperties": false
+      }
+    },
     "budget": {
       "type": "object",
       "properties": {

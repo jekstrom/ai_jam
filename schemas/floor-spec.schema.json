@@ -293,6 +293,41 @@
         "rules"
       ],
       "additionalProperties": false
+    },
+    "shrinePlacement": {
+      "type": "object",
+      "properties": {
+        "minPerFloor": {
+          "default": 1,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "tableId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "reachableFromStart": {
+          "default": true,
+          "type": "boolean",
+          "const": true
+        },
+        "extraShrines": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        }
+      },
+      "required": [
+        "minPerFloor",
+        "tableId",
+        "reachableFromStart",
+        "extraShrines"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

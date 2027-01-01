@@ -216,6 +216,18 @@ export const PlacementSpecSchema = z.strictObject({
 });
 export type PlacementSpec = z.infer<typeof PlacementSpecSchema>;
 
+export const ShrinePlacementSpecSchema = z.strictObject({
+  /** Minimum guaranteed shrines placed on reachable rooms on this floor. */
+  minPerFloor: z.number().int().min(1).max(6).default(1),
+  /** Weighted table ID for this act's shrines (e.g. shrine_act_1, shrine_act_2, shrine_act_3). */
+  tableId: TableIdSchema,
+  /** Every placed shrine must sit on a room reachable from start. */
+  reachableFromStart: z.literal(true).default(true),
+  /** Additional shrines added by effects such as Altar of the Old King. */
+  extraShrines: z.number().int().min(0).max(4).default(0),
+});
+export type ShrinePlacementSpec = z.infer<typeof ShrinePlacementSpecSchema>;
+
 /** Floor/level generator spec (parameters only; the generated floor is a separate document). */
 export const FloorSpecSchema = z
   .strictObject({
@@ -241,6 +253,8 @@ export const FloorSpecSchema = z
     allowLoops: z.boolean().default(true),
     maxAttempts: z.number().int().min(1).max(1000).default(60),
     placement: PlacementSpecSchema.optional(),
+    /** Optional guaranteed shrine placement rule (ENG-C3). */
+    shrinePlacement: ShrinePlacementSpecSchema.optional(),
   })
   .superRefine((spec, ctx) => {
     if (spec.maxRooms < spec.minRooms) {
@@ -330,6 +344,14 @@ export const UnfilledMarkerSchema = z.strictObject({
   reason: z.enum(['no_rule', 'no_table', 'budget_exhausted', 'no_eligible_entries', 'min_distance']),
 });
 
+export const ShrinePlacementSchema = z.strictObject({
+  instanceId: z.string().min(1),
+  roomId: ContentIdSchema,
+  shrineId: ContentIdSchema,
+  tableId: TableIdSchema,
+});
+export type ShrinePlacement = z.infer<typeof ShrinePlacementSchema>;
+
 export const PopulatedFloorSchema = z.strictObject({
   schemaVersion: LevelSchemaVersionSchema,
   floor: GeneratedFloorSchema,
@@ -337,6 +359,7 @@ export const PopulatedFloorSchema = z.strictObject({
   seedUsed: z.number().int().min(0),
   placements: z.array(PlacementSchema),
   unfilled: z.array(UnfilledMarkerSchema),
+  shrinePlacements: z.array(ShrinePlacementSchema).optional(),
   budget: z.strictObject({
     total: z.number().min(0),
     used: z.number().min(0),

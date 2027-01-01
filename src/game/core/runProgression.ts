@@ -10,6 +10,7 @@ import {
   BIG_ZERO,
   compareBigNum,
   fromNumber,
+  mulBigNum,
   type BigNum,
 } from './bigNum.ts';
 import {
@@ -302,19 +303,32 @@ export const BladeTintSchema = z.enum(['vow', 'neutral', 'devour']);
 export type BladeTint = z.infer<typeof BladeTintSchema>;
 
 export type ShrineCostLike =
+  | { kind: 'none' }
   | { kind: 'dice_percent'; percent: number; minDice?: number; keepMinDice?: number }
   | { kind: 'host_hp_percent'; percent: number; minHp?: number }
-  | { kind: 'steel_flat'; amount: number; minSteelLeft?: number };
+  | { kind: 'steel_flat'; amount: number; minSteelLeft?: number }
+  | { kind: 'lose_host'; mode: 'release' | 'sacrifice'; deathNotches?: number; ghostTraitTierBonus?: number; ghostTraitMaxTier?: number; enterFloorMode?: true }
+  | { kind: 'rune_count'; count?: number }
+  | { kind: 'willpower_flat'; amount?: number }
+  | { kind: 'ego_flat'; amount?: number };
 
 export type ShrineEffectLike =
   | { kind: 'heal_host_full' }
-  | { kind: 'multiply_dice_pool'; percent: number; newDieFaces?: number };
+  | { kind: 'multiply_dice_pool'; percent: number; newDieFaces?: number }
+  | { kind: 'blessed_release'; ghostTraitTierBonus?: number; ghostTraitMaxTier?: number }
+  | { kind: 'bind_host_drive'; overrideWillpowerCost?: number; overrideSuspicion?: number }
+  | { kind: 'add_extra_shrines'; count?: number; finalFloorAddsToCurrent?: boolean }
+  | { kind: 'repair_steel'; amount?: number; repairEntryId?: string }
+  | { kind: 'multiply_die_faces'; targetDice?: number; multiplier?: number }
+  | { kind: 'clear_suspicion'; setTo?: number }
+  | { kind: 'gain_willpower'; amount?: number };
 
 export interface ShrineOptionLike {
   id: string;
   label: string;
   alignment: 'good' | 'evil';
   alignmentDelta: number;
+  narrative?: string;
   cost: ShrineCostLike;
   effect: ShrineEffectLike;
 }
@@ -325,7 +339,16 @@ export interface ShrineResolutionInput {
   hostHp: number;
   hostMaxHp: number;
   steel: number;
+  maxSteel?: number;
   alignment: number;
+  /** Optional extended resources for Act 1-3 full shrines (ENG-C1/C3). */
+  runeCount?: number;
+  willpower?: number;
+  hostEgo?: number;
+  suspicion?: number;
+  floor?: number;
+  finalFloor?: number;
+  targetDieIndex?: number;
 }
 
 export interface ShrineResolutionResult {
@@ -338,6 +361,31 @@ export interface ShrineResolutionResult {
   bladeTint: BladeTint;
   diceRemoved: number;
   diceAdded: number;
+  enterFloorMode?: boolean;
+  deathNotchesAdded?: number;
+  ghostTraitTierBonus?: number;
+  hostDriveLocked?: boolean;
+  extraShrinesAdded?: number;
+  extraShrinesTargetFloor?: number;
+  runesConsumed?: number;
+  willpowerAfter?: number;
+  hostEgoAfter?: number;
+  suspicionAfter?: number;
+}
+
+/** Selects the act's shrine table ID for floors 1-9 (SLICE.md §9.2). */
+export function selectActShrineTable(floor: number): 'shrine_act_1' | 'shrine_act_2' | 'shrine_act_3' {
+  const f = Math.max(1, Math.trunc(floor));
+  if (f <= 3) return 'shrine_act_1';
+  if (f <= 6) return 'shrine_act_2';
+  return 'shrine_act_3';
+}
+
+/** Resolves which floor receives the Altar of the Old King's extra shrine (floor 9 -> current floor). */
+export function resolveAltarExtraShrineFloor(currentFloor: number, finalFloor = 9): number {
+  const f = Math.max(1, Math.trunc(currentFloor));
+  const last = Math.max(1, Math.trunc(finalFloor));
+  return f >= last ? f : f + 1;
 }
 
 export function clampAlignment(value: number): number {
@@ -370,9 +418,11 @@ export function computeShrineDiceCost(
  */
 export function canChooseShrineOption(
   option: ShrineOptionLike,
-  state: Pick<ShrineResolutionInput, 'dice' | 'hostHp' | 'steel'>,
+  state: Pick<ShrineResolutionInput, 'dice' | 'hostHp' | 'steel' | 'runeCount' | 'willpower' | 'hostEgo'>,
 ): boolean {
   switch (option.cost.kind) {
+    case 'none':
+      return true;
     case 'dice_percent': {
       const minDice = Math.max(1, Math.trunc(option.cost.minDice ?? 1));
       const keepMinDice = Math.max(1, Math.trunc(option.cost.keepMinDice ?? 1));
@@ -386,13 +436,25 @@ export function canChooseShrineOption(
       const minSteelLeft = Math.max(1, Math.trunc(option.cost.minSteelLeft ?? 1));
       return state.steel - option.cost.amount >= minSteelLeft;
     }
+    case 'lose_host':
+      return state.hostHp > 0;
+    case 'rune_count': {
+      const needed = Math.max(1, Math.trunc(option.cost.count ?? 1));
+      return (state.runeCount ?? 0) >= needed;
+    }
+    case 'willpower_flat': {
+      const needed = Math.max(1, Math.trunc(option.cost.amount ?? 1));
+      return (state.willpower ?? 0) >= needed;
+    }
+    case 'ego_flat': {
+      const needed = Math.max(1, Math.trunc(option.cost.amount ?? 1));
+      return (state.hostEgo ?? 0) >= needed;
+    }
   }
 }
 
 /**
- * Applies a Shrine choice deterministically (SLICE.md §5.7):
- * - Mercy (good): spends 25% of dice (floor, min 1, newest first, leaving >= 1), heals host to full, +1 alignment.
- * - Bleed (evil): host HP drops to floor(hp * 50%) (min 1, never raises HP), pool grows to floor(pool * 150%) with d6s, -1 alignment.
+ * Applies any Shrine choice deterministically across all 5 full-run shrines (SLICE.md §5.7, §9.2).
  */
 export function resolveShrineChoice(
   state: ShrineResolutionInput,
@@ -410,11 +472,25 @@ export function resolveShrineChoice(
   const hostMaxHp = Math.max(1, Math.trunc(state.hostMaxHp));
   let hostHp = Math.max(0, Math.min(hostMaxHp, Math.trunc(state.hostHp)));
   let steel = Math.max(0, Math.trunc(state.steel));
+  const maxSteel = state.maxSteel !== undefined ? Math.max(steel, Math.trunc(state.maxSteel)) : undefined;
   let diceRemoved = 0;
   let diceAdded = 0;
 
+  let enterFloorMode: boolean | undefined;
+  let deathNotchesAdded: number | undefined;
+  let ghostTraitTierBonus: number | undefined;
+  let hostDriveLocked: boolean | undefined;
+  let extraShrinesAdded: number | undefined;
+  let extraShrinesTargetFloor: number | undefined;
+  let runesConsumed: number | undefined;
+  let willpowerAfter: number | undefined = state.willpower;
+  let hostEgoAfter: number | undefined = state.hostEgo;
+  let suspicionAfter: number | undefined = state.suspicion;
+
   // 1. Apply cost
   switch (option.cost.kind) {
+    case 'none':
+      break;
     case 'dice_percent': {
       const removeCount = computeShrineDiceCost(dice.length, option.cost);
       if (removeCount < Math.max(1, Math.trunc(option.cost.minDice ?? 1))) {
@@ -434,6 +510,27 @@ export function resolveShrineChoice(
     case 'steel_flat': {
       const minSteelLeft = Math.max(1, Math.trunc(option.cost.minSteelLeft ?? 1));
       steel = Math.max(minSteelLeft, steel - Math.trunc(option.cost.amount));
+      break;
+    }
+    case 'lose_host': {
+      hostHp = 0;
+      enterFloorMode = true;
+      deathNotchesAdded = Math.max(0, Math.trunc(option.cost.deathNotches ?? 0));
+      ghostTraitTierBonus = Math.max(0, Math.trunc(option.cost.ghostTraitTierBonus ?? 1));
+      break;
+    }
+    case 'rune_count': {
+      runesConsumed = Math.max(1, Math.trunc(option.cost.count ?? 1));
+      break;
+    }
+    case 'willpower_flat': {
+      const amt = Math.max(1, Math.trunc(option.cost.amount ?? 1));
+      willpowerAfter = Math.max(0, Math.trunc(state.willpower ?? 0) - amt);
+      break;
+    }
+    case 'ego_flat': {
+      const amt = Math.max(1, Math.trunc(option.cost.amount ?? 1));
+      hostEgoAfter = Math.max(0, Math.trunc(state.hostEgo ?? 0) - amt);
       break;
     }
   }
@@ -460,6 +557,52 @@ export function resolveShrineChoice(
       diceAdded = toAdd;
       break;
     }
+    case 'blessed_release': {
+      enterFloorMode = true;
+      deathNotchesAdded = 0;
+      ghostTraitTierBonus = Math.max(1, Math.trunc(option.effect.ghostTraitTierBonus ?? 1));
+      break;
+    }
+    case 'bind_host_drive': {
+      hostDriveLocked = true;
+      break;
+    }
+    case 'add_extra_shrines': {
+      extraShrinesAdded = Math.max(1, Math.trunc(option.effect.count ?? 1));
+      const floor = Math.max(1, Math.trunc(state.floor ?? 1));
+      const finalFloor = Math.max(1, Math.trunc(state.finalFloor ?? 9));
+      extraShrinesTargetFloor = option.effect.finalFloorAddsToCurrent === false
+        ? floor + 1
+        : resolveAltarExtraShrineFloor(floor, finalFloor);
+      break;
+    }
+    case 'repair_steel': {
+      const repair = Math.max(1, Math.trunc(option.effect.amount ?? 1));
+      steel = maxSteel !== undefined ? Math.min(maxSteel, steel + repair) : steel + repair;
+      break;
+    }
+    case 'multiply_die_faces': {
+      const count = Math.max(1, Math.trunc(option.effect.targetDice ?? 1));
+      const mult = fromNumber(Math.max(2, Math.trunc(option.effect.multiplier ?? 2)));
+      const startIdx = Math.max(0, Math.min(dice.length - 1, Math.trunc(state.targetDieIndex ?? 0)));
+      for (let i = 0; i < count && startIdx + i < dice.length; i += 1) {
+        const idx = startIdx + i;
+        dice[idx] = {
+          ...dice[idx],
+          faces: mulBigNum(dice[idx].faces, mult),
+        };
+      }
+      break;
+    }
+    case 'clear_suspicion': {
+      suspicionAfter = Math.max(0, Math.trunc(option.effect.setTo ?? 0));
+      break;
+    }
+    case 'gain_willpower': {
+      const gain = Math.max(1, Math.trunc(option.effect.amount ?? 2));
+      willpowerAfter = Math.max(0, Math.trunc(willpowerAfter ?? 0) + gain);
+      break;
+    }
   }
 
   // 3. Apply alignment delta (clamped [-10, +10])
@@ -475,5 +618,15 @@ export function resolveShrineChoice(
     bladeTint: bladeTintForAlignment(alignment),
     diceRemoved,
     diceAdded,
+    ...(enterFloorMode !== undefined ? { enterFloorMode } : {}),
+    ...(deathNotchesAdded !== undefined ? { deathNotchesAdded } : {}),
+    ...(ghostTraitTierBonus !== undefined ? { ghostTraitTierBonus } : {}),
+    ...(hostDriveLocked !== undefined ? { hostDriveLocked } : {}),
+    ...(extraShrinesAdded !== undefined ? { extraShrinesAdded } : {}),
+    ...(extraShrinesTargetFloor !== undefined ? { extraShrinesTargetFloor } : {}),
+    ...(runesConsumed !== undefined ? { runesConsumed } : {}),
+    ...(willpowerAfter !== undefined ? { willpowerAfter } : {}),
+    ...(hostEgoAfter !== undefined ? { hostEgoAfter } : {}),
+    ...(suspicionAfter !== undefined ? { suspicionAfter } : {}),
   };
 }

@@ -8,6 +8,7 @@
     "shrine_option",
     "good"
   ],
+  "narrativeText": "The host drops the sword and limps out, leaving a bloody handprint.",
   "stats": {
     "alignment_delta": 3
   },

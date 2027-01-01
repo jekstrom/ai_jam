@@ -86,12 +86,22 @@ function fightText(f: EnemyFight, target: 'host' | 'steel'): string {
 
 function shrineCostText(c: ShrineCost): string {
   switch (c.kind) {
+    case 'none':
+      return 'no upfront cost';
     case 'dice_percent':
       return 'spend ' + c.percent + '% of dice (min ' + c.minDice + ', keep at least ' + c.keepMinDice + ')';
     case 'host_hp_percent':
       return 'host HP drops to ' + c.percent + '% (min ' + c.minHp + ')';
     case 'steel_flat':
       return 'spend ' + c.amount + ' steel (keep at least ' + c.minSteelLeft + ')';
+    case 'lose_host':
+      return c.mode + ' the current host (enter Floor Mode, +' + c.deathNotches + ' Death Notch)';
+    case 'rune_count':
+      return 'sacrifice ' + c.count + ' socketed rune(s)';
+    case 'willpower_flat':
+      return 'spend ' + c.amount + ' Willpower';
+    case 'ego_flat':
+      return 'drain ' + c.amount + ' host Ego';
   }
 }
 
@@ -101,6 +111,20 @@ function shrineEffectText(e: ShrineEffect): string {
       return 'heal host to full HP';
     case 'multiply_dice_pool':
       return 'grow dice pool to ' + e.percent + '% with ' + e.newDieFaces + '-face Memory Dice';
+    case 'blessed_release':
+      return 'inherit host Ghost Trait at +' + e.ghostTraitTierBonus + ' tier (max tier ' + e.ghostTraitMaxTier + ')';
+    case 'bind_host_drive':
+      return 'lock host map drive (free override, +' + e.overrideSuspicion + ' Suspicion)';
+    case 'add_extra_shrines':
+      return 'add ' + e.count + ' extra shrine(s) to the next floor (or current floor on floor 9)';
+    case 'repair_steel':
+      return 'repair Pip for +' + e.amount + ' steel';
+    case 'multiply_die_faces':
+      return 'multiply faces of ' + e.targetDice + ' die by x' + e.multiplier;
+    case 'clear_suspicion':
+      return 'reset Suspicion to ' + e.setTo;
+    case 'gain_willpower':
+      return 'gain +' + e.amount + ' Willpower';
   }
 }
 

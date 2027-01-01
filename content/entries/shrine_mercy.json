@@ -17,6 +17,7 @@
         "alignment": "good",
         "alignmentDelta": 1,
         "optionEntryId": "shrine_mercy_good",
+        "narrative": "The saint's cracked fingers close over the host's open wounds.",
         "cost": {
           "kind": "dice_percent",
           "percent": 25,
@@ -33,6 +34,7 @@
         "alignment": "evil",
         "alignmentDelta": -1,
         "optionEntryId": "shrine_mercy_evil",
+        "narrative": "The host opens a wrist, and the sword drinks from the basin.",
         "cost": {
           "kind": "host_hp_percent",
           "percent": 50,

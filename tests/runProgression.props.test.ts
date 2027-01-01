@@ -11,9 +11,16 @@ import { check } from './support/params.ts';
 import {
   ContentEntrySchema,
   WeightedTableSchema,
+  getHostShrineDriveWeight,
   renderEntryRulesText,
   type ContentEntry,
+  type WeightedTable,
 } from '../src/content/index.ts';
+import { FloorSpecSchema, type RoomChunk } from '../src/level/schemas.ts';
+import { generateFloor, reachableInstances } from '../src/level/generator.ts';
+import { populateFloor } from '../src/level/placement.ts';
+import { validateLevels } from '../src/level/validate.ts';
+import { loadLevelSources, parseRooms, parseSpecs } from '../tools/level/store.ts';
 import {
   ALIGNMENT_MAX,
   ALIGNMENT_MIN,
@@ -33,7 +40,9 @@ import {
   ghostTraitTierForLevel,
   maxHpForLevel,
   pickFloorModeCandidate,
+  resolveAltarExtraShrineFloor,
   resolveShrineChoice,
+  selectActShrineTable,
   toNumber,
   xpForWonFight,
   xpToNextLevel,
@@ -50,24 +59,35 @@ const toolCtx = createDefaultToolContext({ repoRoot });
 
 let liveHostContent: HostGeneratorContent;
 let liveShrineMercy: ContentEntry;
+let liveEntriesById: Record<string, ContentEntry>;
+let liveTablesById: Record<string, WeightedTable>;
+let liveRooms: RoomChunk[];
+let liveBaseFloorSpec: ReturnType<typeof parseSpecs>[number];
 
 beforeAll(async () => {
   const sources = await loadContentSources(toolCtx.contentDir);
   const tablesById: Record<string, HostTableLike> = {};
   const entriesById: Record<string, HostEntryLike> = {};
+  liveEntriesById = {};
+  liveTablesById = {};
 
   for (const raw of sources.tables) {
     const parsed = WeightedTableSchema.parse(raw.data);
     tablesById[parsed.id] = parsed;
+    liveTablesById[parsed.id] = parsed;
   }
   for (const raw of sources.entries) {
     const parsed = ContentEntrySchema.parse(raw.data);
     entriesById[parsed.id] = parsed;
+    liveEntriesById[parsed.id] = parsed;
   }
   liveHostContent = { tablesById, entriesById };
   liveShrineMercy = ContentEntrySchema.parse(
     JSON.parse(readFileSync(resolve(repoRoot, 'content/entries/shrine_mercy.json'), 'utf8')),
   );
+  const levelSrc = loadLevelSources(toolCtx.contentDir);
+  liveRooms = parseRooms(levelSrc.rooms);
+  liveBaseFloorSpec = parseSpecs(levelSrc.specs).find((s) => s.id === 'test_floor')!;
 });
 
 describe('ENG-S5 Host Levels & XP invariants', () => {
@@ -322,5 +342,207 @@ describe('ENG-S6 Shrine of Mercy schema, live content & alignment invariants', (
         },
       ),
     );
+  });
+});
+
+describe('ENG-C1 & ENG-C3 full 5 shrines, narrative fields, host shrine drive weight, and guaranteed reachable shrine placement', () => {
+  it('validates all 5 migrated shrines and 10 option narrativeText entries and resolves every shrine option cleanly', () => {
+    const shrineIds = [
+      'shrine_mercy',
+      'shrine_release',
+      'shrine_altar',
+      'shrine_forge_saint',
+      'shrine_whisper_well',
+    ] as const;
+
+    for (const id of shrineIds) {
+      const entry = liveEntriesById[id];
+      expect(entry.shrine, id).toBeDefined();
+      expect(entry.shrine!.options.length).toBe(2);
+      expect(renderEntryRulesText(entry).length).toBeGreaterThanOrEqual(2);
+      for (const opt of entry.shrine!.options) {
+        expect(opt.narrative && opt.narrative.length > 5).toBe(true);
+        expect(opt.optionEntryId).toBeDefined();
+        const optEntry = liveEntriesById[opt.optionEntryId!];
+        expect(optEntry.narrativeText).toBe(opt.narrative);
+      }
+    }
+
+    const baseDice: FightDie[] = [
+      { id: 1, faces: fromNumber(6), rolledValue: null, tray: 'attack' },
+      { id: 2, faces: fromNumber(6), rolledValue: null, tray: 'attack' },
+      { id: 3, faces: fromNumber(6), rolledValue: null, tray: 'attack' },
+      { id: 4, faces: fromNumber(6), rolledValue: null, tray: 'attack' },
+    ];
+
+    // Altar of the Old King: good option requires steel >= 2 (leaves >= 1 steel) and adds extra shrine on floor 9 to current floor.
+    const altarGood = liveEntriesById.shrine_altar.shrine!.options[0];
+    const altarEvil = liveEntriesById.shrine_altar.shrine!.options[1];
+    expect(canChooseShrineOption(altarGood, { dice: baseDice, hostHp: 10, steel: 1 })).toBe(false);
+    expect(canChooseShrineOption(altarGood, { dice: baseDice, hostHp: 10, steel: 2 })).toBe(true);
+    const altarFloor5 = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 20, alignment: 0, floor: 5 },
+      altarGood,
+    );
+    expect(altarFloor5.steel).toBe(19);
+    expect(altarFloor5.extraShrinesAdded).toBe(1);
+    expect(altarFloor5.extraShrinesTargetFloor).toBe(6);
+    expect(altarFloor5.alignment).toBe(2);
+
+    const altarFloor9 = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 20, alignment: 0, floor: 9 },
+      altarGood,
+    );
+    expect(altarFloor9.extraShrinesTargetFloor).toBe(9);
+    expect(resolveAltarExtraShrineFloor(9)).toBe(9);
+    expect(resolveAltarExtraShrineFloor(3)).toBe(4);
+
+    const altarSacrifice = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 20, alignment: 0 },
+      altarEvil,
+    );
+    expect(altarSacrifice.enterFloorMode).toBe(true);
+    expect(altarSacrifice.deathNotchesAdded).toBe(1);
+    expect(altarSacrifice.dice.length).toBe(6); // +50% of 4 = 6
+    expect(altarSacrifice.alignment).toBe(-3);
+
+    // Shrine of Release: good grants blessed release (0 Death Notches, +1 Ghost Trait tier), evil locks drive.
+    const releaseGood = liveEntriesById.shrine_release.shrine!.options[0];
+    const releaseEvil = liveEntriesById.shrine_release.shrine!.options[1];
+    const released = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 20, alignment: 0 },
+      releaseGood,
+    );
+    expect(released.enterFloorMode).toBe(true);
+    expect(released.deathNotchesAdded).toBe(0);
+    expect(released.ghostTraitTierBonus).toBe(1);
+    expect(released.alignment).toBe(3);
+
+    const bound = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 20, alignment: 0 },
+      releaseEvil,
+    );
+    expect(bound.hostDriveLocked).toBe(true);
+    expect(bound.alignment).toBe(-2);
+
+    // Shrine of the Forge-Saint: good repairs steel for 25% dice, evil melts 1 rune to x2 target die faces.
+    const forgeGood = liveEntriesById.shrine_forge_saint.shrine!.options[0];
+    const forgeEvil = liveEntriesById.shrine_forge_saint.shrine!.options[1];
+    const tempered = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 30, maxSteel: 40, alignment: 0 },
+      forgeGood,
+    );
+    expect(tempered.diceRemoved).toBe(1);
+    expect(tempered.steel).toBe(31);
+    expect(canChooseShrineOption(forgeEvil, { dice: baseDice, hostHp: 10, steel: 30, runeCount: 0 })).toBe(false);
+    const melted = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 30, alignment: 0, runeCount: 1, targetDieIndex: 0 },
+      forgeEvil,
+    );
+    expect(melted.runesConsumed).toBe(1);
+    expect(toNumber(melted.dice[0].faces)).toBe(12);
+    expect(melted.alignment).toBe(-2);
+
+    // Whisper Well: good spends 1 willpower to clear suspicion, evil drains 1 ego for +2 willpower.
+    const wellGood = liveEntriesById.shrine_whisper_well.shrine!.options[0];
+    const wellEvil = liveEntriesById.shrine_whisper_well.shrine!.options[1];
+    expect(canChooseShrineOption(wellGood, { dice: baseDice, hostHp: 10, steel: 30, willpower: 0 })).toBe(false);
+    const cleared = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 30, alignment: 0, willpower: 2, suspicion: 3 },
+      wellGood,
+    );
+    expect(cleared.willpowerAfter).toBe(1);
+    expect(cleared.suspicionAfter).toBe(0);
+    const drank = resolveShrineChoice(
+      { dice: baseDice, nextDieId: 5, hostHp: 10, hostMaxHp: 12, steel: 30, alignment: 0, willpower: 1, hostEgo: 3 },
+      wellEvil,
+    );
+    expect(drank.hostEgoAfter).toBe(2);
+    expect(drank.willpowerAfter).toBe(3);
+
+    // ENG-C3 host shrineDriveWeight: Sorceress = 3, others = 1.
+    expect(getHostShrineDriveWeight(liveEntriesById.host_class_sorceress.hostClass!)).toBe(3);
+    expect(getHostShrineDriveWeight(liveEntriesById.host_class_warrior.hostClass!)).toBe(1);
+    expect(getHostShrineDriveWeight(liveEntriesById.host_class_thief.hostClass!)).toBe(1);
+    expect(getHostShrineDriveWeight(liveEntriesById.host_class_ranger.hostClass!)).toBe(1);
+    expect(getHostShrineDriveWeight(liveEntriesById.host_vesna.hostClass!)).toBe(3);
+
+    // Act shrine table selection matches floors 1-9.
+    expect(selectActShrineTable(1)).toBe('shrine_act_1');
+    expect(selectActShrineTable(3)).toBe('shrine_act_1');
+    expect(selectActShrineTable(4)).toBe('shrine_act_2');
+    expect(selectActShrineTable(6)).toBe('shrine_act_2');
+    expect(selectActShrineTable(7)).toBe('shrine_act_3');
+    expect(selectActShrineTable(9)).toBe('shrine_act_3');
+  });
+
+  it('guarantees >= 1 reachable shrine from the act table on generated floors and validates table refs', async () => {
+    const allTables = Object.values(liveTablesById);
+
+    await check(
+      'levels.guaranteedReachableShrines',
+      fc.property(
+        fc.integer({ min: 1, max: 50_000 }),
+        fc.integer({ min: 1, max: 9 }),
+        fc.integer({ min: 0, max: 1 }),
+        (seed, floorNum, extraShrines) => {
+          const actTableId = selectActShrineTable(floorNum);
+          const shrineSpec = FloorSpecSchema.parse({
+            ...liveBaseFloorSpec,
+            shrinePlacement: {
+              minPerFloor: 1,
+              tableId: actTableId,
+              reachableFromStart: true,
+              extraShrines,
+            },
+          });
+          const floor = generateFloor(shrineSpec, liveRooms, { seed });
+          const popA = populateFloor({
+            floor,
+            rooms: liveRooms,
+            tables: allTables,
+            placement: shrineSpec.placement,
+            shrinePlacement: shrineSpec.shrinePlacement,
+            seed,
+          });
+          const popB = populateFloor({
+            floor,
+            rooms: liveRooms,
+            tables: allTables,
+            placement: shrineSpec.placement,
+            shrinePlacement: shrineSpec.shrinePlacement,
+            seed,
+          });
+          expect(popA).toEqual(popB); // deterministic
+          const reachable = reachableInstances(floor);
+          const placed = popA.shrinePlacements ?? [];
+          expect(placed.length).toBeGreaterThanOrEqual(1);
+          expect(placed.length).toBe(Math.min(floor.rooms.length, 1 + extraShrines));
+          const allowedShrines = new Set(liveTablesById[actTableId].entries.map((e) => e.refId));
+          for (const sp of placed) {
+            expect(reachable.has(sp.instanceId)).toBe(true);
+            expect(allowedShrines.has(sp.shrineId)).toBe(true);
+            expect(sp.tableId).toBe(actTableId);
+          }
+          // Act 1 never places shrine_forge_saint.
+          if (floorNum <= 3) {
+            expect(placed.every((sp) => sp.shrineId !== 'shrine_forge_saint')).toBe(true);
+          }
+        },
+      ),
+      { numRuns: 30 },
+    );
+
+    // Missing shrine table is caught cleanly by validateLevels.
+    const badSpec = {
+      ...liveBaseFloorSpec,
+      shrinePlacement: { minPerFloor: 1, tableId: 'nonexistent_shrine_table', reachableFromStart: true, extraShrines: 0 },
+    };
+    const report = validateLevels({
+      rooms: liveRooms.map((r) => ({ source: r.id, data: r })),
+      specs: [{ source: 'bad_spec', data: badSpec }],
+      tableIds: new Set(Object.keys(liveTablesById)),
+    });
+    expect(report.issues.some((i) => i.code === 'MISSING_TABLE_REF' && i.path === 'shrinePlacement.tableId')).toBe(true);
   });
 });

@@ -132,6 +132,15 @@ export function validateLevels(input: LevelValidationInput): LevelValidationRepo
         issues.push({ code: 'MISSING_TABLE_REF', severity: 'error', message: `Floor spec "${spec.id}" placement rule "${rule.id}" references missing table "${rule.tableId}"`, path: `placement.rules[${i}].tableId`, source });
       }
     });
+    if (spec.shrinePlacement && !input.tableIds.has(spec.shrinePlacement.tableId)) {
+      issues.push({
+        code: 'MISSING_TABLE_REF',
+        severity: 'error',
+        message: `Floor spec "${spec.id}" shrinePlacement references missing table "${spec.shrinePlacement.tableId}"`,
+        path: 'shrinePlacement.tableId',
+        source,
+      });
+    }
   }
 
   if (specs.length > 0) {

@@ -1,6 +1,6 @@
 import { SeededRng, hashSeed } from '../engine/rng.ts';
 import type { ContentEntry, WeightedTable } from '../content/schemas.ts';
-import { toSeedNumber } from './generator.ts';
+import { reachableInstances, toSeedNumber } from './generator.ts';
 import {
   LEVEL_SCHEMA_VERSION,
   type GeneratedFloor,
@@ -10,6 +10,8 @@ import {
   type PlacementSpec,
   type PopulatedFloor,
   type RoomChunk,
+  type ShrinePlacement,
+  type ShrinePlacementSpec,
   type UnfilledMarkerSchema,
 } from './schemas.ts';
 import type { z } from 'zod';
@@ -23,6 +25,8 @@ export interface PopulateInput {
   /** Optional content entries, used for entry tag filters. */
   entries?: readonly ContentEntry[];
   placement?: PlacementSpec;
+  /** Optional guaranteed shrine placement spec (ENG-C3). */
+  shrinePlacement?: ShrinePlacementSpec;
   seed: number | string;
   /** Overrides placement.budget. */
   budget?: number;
@@ -199,6 +203,41 @@ export function populateFloor(input: PopulateInput): PopulatedFloor {
     }
   }
 
+  let shrinePlacements: ShrinePlacement[] | undefined;
+  if (input.shrinePlacement) {
+    const shrineTable = tablesById.get(input.shrinePlacement.tableId);
+    const reachable = reachableInstances(input.floor);
+    const reachableRooms = input.floor.rooms
+      .filter((r) => reachable.has(r.instanceId))
+      .sort((a, b) => a.instanceId.localeCompare(b.instanceId, undefined, { numeric: true }));
+
+    // Prefer reachable non-start, non-end rooms first; fall back to any reachable room.
+    const preferred = reachableRooms.filter((r) => r.role !== 'start' && r.role !== 'end');
+    const fallback = reachableRooms.filter((r) => r.role === 'start' || r.role === 'end');
+    const orderedCandidates = [...preferred, ...fallback];
+
+    const wantShrines = Math.min(
+      orderedCandidates.length,
+      Math.max(1, input.shrinePlacement.minPerFloor) + Math.max(0, input.shrinePlacement.extraShrines ?? 0),
+    );
+    shrinePlacements = [];
+    if (shrineTable && shrineTable.entries.length > 0 && wantShrines > 0) {
+      const shrineRng = new SeededRng(hashSeed(`${seedUsed}:${input.floor.seedUsed}:shrines:${shrineTable.id}`));
+      const pool = shrineRng.shuffle(preferred).concat(shrineRng.shuffle(fallback));
+      for (let i = 0; i < wantShrines; i += 1) {
+        const roomSlot = pool[i];
+        const chosen = pickWeighted(shrineTable.entries, shrineRng);
+        shrinePlacements.push({
+          instanceId: roomSlot.instanceId,
+          roomId: roomSlot.roomId,
+          shrineId: chosen.refId,
+          tableId: shrineTable.id,
+        });
+      }
+      shrinePlacements.sort((a, b) => a.instanceId.localeCompare(b.instanceId, undefined, { numeric: true }));
+    }
+  }
+
   return {
     schemaVersion: LEVEL_SCHEMA_VERSION,
     floor: input.floor,
@@ -206,6 +245,7 @@ export function populateFloor(input: PopulateInput): PopulatedFloor {
     seedUsed,
     placements,
     unfilled,
+    ...(shrinePlacements !== undefined ? { shrinePlacements } : {}),
     budget: {
       total: totalBudget,
       used,

@@ -27,6 +27,11 @@
       "minimum": 0,
       "maximum": 9007199254740991
     },
+    "shrineDriveWeight": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
     "startLevel": {
       "default": 1,
       "type": "integer",

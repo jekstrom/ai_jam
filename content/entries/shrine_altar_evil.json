@@ -8,6 +8,7 @@
     "shrine_option",
     "evil"
   ],
+  "narrativeText": "The host kneels on the altar, and the sword takes their last breath.",
   "stats": {
     "alignment_delta": -3
   },

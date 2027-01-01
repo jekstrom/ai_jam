@@ -14,6 +14,7 @@
     "hp": 9,
     "ego": 5,
     "mapDrive": 4,
+    "shrineDriveWeight": 1,
     "startLevel": 1,
     "startXp": 0,
     "parryStyle": "parry_slip",

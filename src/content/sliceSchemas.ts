@@ -75,6 +75,7 @@ export const HostClassSchema = z.strictObject({
   hp: PositiveSafeIntSchema,
   ego: NonnegativeSafeIntSchema,
   mapDrive: NonnegativeSafeIntSchema,
+  shrineDriveWeight: PositiveSafeIntSchema.optional(),
   startLevel: z.int().min(1).max(20).default(1),
   startXp: NonnegativeSafeIntSchema.default(0),
   parryStyle: ContentIdSchema,
@@ -82,6 +83,11 @@ export const HostClassSchema = z.strictObject({
   passive: ContentIdSchema,
 });
 export type HostClass = z.output<typeof HostClassSchema>;
+
+export function getHostShrineDriveWeight(hostClass: Pick<HostClass, 'class' | 'shrineDriveWeight'>): number {
+  if (hostClass.shrineDriveWeight !== undefined) return hostClass.shrineDriveWeight;
+  return hostClass.class === 'sorceress' ? 3 : 1;
+}
 
 export const HostModifierSchema = z.discriminatedUnion('kind', [
   z.strictObject({
@@ -166,6 +172,9 @@ export type HostPart = z.output<typeof HostPartSchema>;
 
 export const ShrineCostSchema = z.discriminatedUnion('kind', [
   z.strictObject({
+    kind: z.literal('none'),
+  }),
+  z.strictObject({
     kind: z.literal('dice_percent'),
     percent: z.int().min(1).max(99),
     minDice: z.int().min(1).default(1),
@@ -181,6 +190,26 @@ export const ShrineCostSchema = z.discriminatedUnion('kind', [
     amount: PositiveSafeIntSchema,
     minSteelLeft: z.int().min(1).default(1),
   }),
+  z.strictObject({
+    kind: z.literal('lose_host'),
+    mode: z.enum(['release', 'sacrifice']),
+    deathNotches: NonnegativeSafeIntSchema.default(0),
+    ghostTraitTierBonus: NonnegativeSafeIntSchema.default(1),
+    ghostTraitMaxTier: z.int().min(1).max(5).default(5),
+    enterFloorMode: z.literal(true).default(true),
+  }),
+  z.strictObject({
+    kind: z.literal('rune_count'),
+    count: PositiveSafeIntSchema.default(1),
+  }),
+  z.strictObject({
+    kind: z.literal('willpower_flat'),
+    amount: PositiveSafeIntSchema.default(1),
+  }),
+  z.strictObject({
+    kind: z.literal('ego_flat'),
+    amount: PositiveSafeIntSchema.default(1),
+  }),
 ]);
 export type ShrineCost = z.output<typeof ShrineCostSchema>;
 
@@ -193,6 +222,39 @@ export const ShrineEffectSchema = z.discriminatedUnion('kind', [
     percent: z.int().min(101).max(1000),
     newDieFaces: PositiveSafeIntSchema.default(6),
   }),
+  z.strictObject({
+    kind: z.literal('blessed_release'),
+    ghostTraitTierBonus: PositiveSafeIntSchema.default(1),
+    ghostTraitMaxTier: z.int().min(1).max(5).default(5),
+  }),
+  z.strictObject({
+    kind: z.literal('bind_host_drive'),
+    overrideWillpowerCost: NonnegativeSafeIntSchema.default(0),
+    overrideSuspicion: NonnegativeSafeIntSchema.default(2),
+  }),
+  z.strictObject({
+    kind: z.literal('add_extra_shrines'),
+    count: PositiveSafeIntSchema.default(1),
+    finalFloorAddsToCurrent: z.boolean().default(true),
+  }),
+  z.strictObject({
+    kind: z.literal('repair_steel'),
+    amount: PositiveSafeIntSchema.default(1),
+    repairEntryId: ContentIdSchema.optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('multiply_die_faces'),
+    targetDice: PositiveSafeIntSchema.default(1),
+    multiplier: z.int().min(2).max(10).default(2),
+  }),
+  z.strictObject({
+    kind: z.literal('clear_suspicion'),
+    setTo: NonnegativeSafeIntSchema.default(0),
+  }),
+  z.strictObject({
+    kind: z.literal('gain_willpower'),
+    amount: PositiveSafeIntSchema.default(2),
+  }),
 ]);
 export type ShrineEffect = z.output<typeof ShrineEffectSchema>;
 
@@ -202,6 +264,7 @@ export const ShrineOptionSchema = z.strictObject({
   alignment: z.enum(['good', 'evil']),
   alignmentDelta: z.int().min(-10).max(10),
   optionEntryId: ContentIdSchema.optional(),
+  narrative: z.string().min(1).max(200).optional(),
   cost: ShrineCostSchema,
   effect: ShrineEffectSchema,
 });

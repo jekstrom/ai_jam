@@ -255,6 +255,9 @@ export function validateContent(input: ValidationInput): ValidationReport {
       if (option.optionEntryId) {
         sliceRefs.push(['shrine.options[' + i + '].optionEntryId', option.optionEntryId]);
       }
+      if (option.effect.kind === 'repair_steel' && option.effect.repairEntryId) {
+        sliceRefs.push(['shrine.options[' + i + '].effect.repairEntryId', option.effect.repairEntryId]);
+      }
     }
     for (const [path, refId] of sliceRefs) {
       if (!entryIds.has(refId)) {

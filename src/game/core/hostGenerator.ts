@@ -73,6 +73,7 @@ export const GeneratedHostSchema = z.strictObject({
   xp: z.number().int().min(0),
   ego: z.number().int().min(0),
   mapDrive: z.number().int().min(0),
+  shrineDriveWeight: z.number().int().min(1).optional(),
   parryStyle: z.string().min(1),
   trayBonus: z.string().min(1),
   classPassive: z.string().min(1),
@@ -98,6 +99,7 @@ export interface HostEntryLike {
     hp: number;
     ego: number;
     mapDrive: number;
+    shrineDriveWeight?: number;
     startLevel?: number;
     startXp?: number;
     parryStyle: string;
@@ -306,6 +308,7 @@ export function generateHost(
     xp: hc.startXp ?? 0,
     ego: Math.trunc(hc.ego),
     mapDrive: Math.trunc(hc.mapDrive),
+    shrineDriveWeight: hc.shrineDriveWeight ?? (hc.class === 'sorceress' ? 3 : 1),
     parryStyle,
     trayBonus,
     classPassive,

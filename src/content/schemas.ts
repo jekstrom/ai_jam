@@ -82,6 +82,7 @@ const BaseContentEntrySchema = z.strictObject({
   hostPart: HostPartSchema.optional(),
   shrine: ShrineSchema.optional(),
   rune: RuneSchema.optional(),
+  narrativeText: z.string().min(1).max(280).optional(),
   stats: z.record(z.string().min(1).max(48), z.number().finite()).default({}),
   effects: z.array(EffectSchema).default([]),
   refs: z.array(ContentIdSchema).default([]),
