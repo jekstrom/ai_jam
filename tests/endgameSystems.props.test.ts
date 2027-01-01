@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { check } from './support/params.ts';
-import { ContentEntrySchema, type ContentEntry } from '../src/content/index.ts';
+import { ContentEntrySchema, WeightedTableSchema, renderEntryRulesText, type ContentEntry, type WeightedTable } from '../src/content/index.ts';
 import {
   CRUCIBLE_MIN_FLOOR,
   JACKPOT_MIN_FLOOR,
@@ -42,6 +42,7 @@ import { createDefaultToolContext } from '../tools/core/index.ts';
 const repoRoot = resolve(import.meta.dirname, '..');
 const toolCtx = createDefaultToolContext({ repoRoot });
 let liveEntriesById: Record<string, ContentEntry>;
+let liveTablesById: Record<string, WeightedTable>;
 
 beforeAll(async () => {
   const sources = await loadContentSources(toolCtx.contentDir);
@@ -49,6 +50,11 @@ beforeAll(async () => {
   for (const raw of sources.entries) {
     const parsed = ContentEntrySchema.parse(raw.data);
     liveEntriesById[parsed.id] = parsed;
+  }
+  liveTablesById = {};
+  for (const raw of sources.tables) {
+    const parsed = WeightedTableSchema.parse(raw.data);
+    liveTablesById[parsed.id] = parsed;
   }
 });
 
@@ -247,6 +253,65 @@ describe('Host level perks/capstones, Campfire/Rare Forge, and Three Alignment E
       inheritedCapstone: 'capstone_sorceress_double_cast',
     });
     expect(resolveGhostTraitTierUpgrade(20, 'ranger', 2).tierNumber).toBe(5);
+  });
+
+  it('loads all 7 live 4-socket rune entries and Act 2/3 rune offer tables and drives runFourSocketPipeline from content', () => {
+    const runeIds = [
+      'rune_pommel_median',
+      'rune_crossguard_temper',
+      'rune_edge_split',
+      'rune_tip_crucible',
+      'rune_warrior_whetstone',
+      'rune_thief_twin',
+      'rune_sorceress_echo',
+    ] as const;
+
+    for (const id of runeIds) {
+      const entry = liveEntriesById[id];
+      expect(entry, `Missing live content entry ${id}`).toBeDefined();
+      expect(entry.rune).toBeDefined();
+      const rules = renderEntryRulesText(entry);
+      expect(rules.length).toBeGreaterThanOrEqual(1);
+      expect(rules[0]).toContain('socket rune:');
+    }
+
+    for (const tableId of ['rune_offers_act_2', 'rune_offers_act_3'] as const) {
+      const table = liveTablesById[tableId];
+      expect(table, `Missing live table ${tableId}`).toBeDefined();
+      expect(table.entries.length).toBe(7);
+      for (const item of table.entries) {
+        expect(liveEntriesById[item.refId]).toBeDefined();
+      }
+    }
+
+    // Live-content override executes cleanly in runFourSocketPipeline
+    const out = runFourSocketPipeline({
+      floor: 4,
+      dice: [
+        { id: 1, faces: fromNumber(6), rolledValue: fromNumber(5), tray: 'attack', isOriginal: true },
+        { id: 2, faces: fromNumber(10), rolledValue: fromNumber(4), tray: 'parry', isOriginal: true },
+      ],
+      nextDieId: 3,
+      loadout: {
+        pommel: 'rune_pommel_median',
+        crossguard: 'rune_crossguard_temper',
+        edge: 'rune_edge_split',
+        tip: 'rune_tip_crucible',
+      },
+      fullParry: true,
+      attackHit: true,
+      enemyKilled: true,
+      newMemoryDiceEarned: 1,
+      whetstoneTotalGainsUsed: 0,
+      crucibleUsedThisFight: false,
+      entriesById: liveEntriesById,
+    });
+    // Crossguard Temper (+2 -> 12), Tip Crucible (x2 highest -> 24), Edge Split (+1) + Kill (+1) = +2 new dice at median 6 faces!
+    expect(out.dice.length).toBe(4);
+    expect(toNumber(out.dice[1].faces)).toBe(24);
+    expect(toNumber(out.dice[2].faces)).toBe(6);
+    expect(toNumber(out.dice[3].faces)).toBe(6);
+    expect(out.crucibleUsedThisFight).toBe(true);
   });
 
   it('keeps Campfires at 0 steel repair, Rare Forges at 0 host heal & 1/floor, and resolves all 3 Pip endings from live content', async () => {

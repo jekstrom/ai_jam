@@ -2022,6 +2022,73 @@
                 "maxSplitsPerTurn"
               ],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "pommel_median"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "crossguard_temper"
+                },
+                "facesOnFullParry": {
+                  "default": 2,
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "kind",
+                "facesOnFullParry"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "tip_crucible"
+                },
+                "multiplier": {
+                  "default": 2,
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 4
+                },
+                "minFloor": {
+                  "default": 4,
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9
+                },
+                "maxUsesPerFight": {
+                  "default": 1,
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "kind",
+                "multiplier",
+                "minFloor",
+                "maxUsesPerFight"
+              ],
+              "additionalProperties": false
             }
           ]
         }

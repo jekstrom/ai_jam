@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "rune_edge_split",
+  "kind": "modifier",
+  "name": "Fracture Edge",
+  "tags": [
+    "rune",
+    "edge",
+    "split",
+    "copy",
+    "socket_edge"
+  ],
+  "rune": {
+    "socket": "edge",
+    "effect": {
+      "kind": "split_die",
+      "minFace": 4,
+      "intoCount": 2,
+      "maxSplitsPerTurn": 1
+    }
+  },
+  "stats": {},
+  "effects": [],
+  "refs": []
+}

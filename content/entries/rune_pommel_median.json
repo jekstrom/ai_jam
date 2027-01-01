@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "rune_pommel_median",
+  "kind": "modifier",
+  "name": "Memory Pommel",
+  "tags": [
+    "rune",
+    "pommel",
+    "faces",
+    "socket_pommel"
+  ],
+  "rune": {
+    "socket": "pommel",
+    "effect": {
+      "kind": "pommel_median"
+    }
+  },
+  "stats": {},
+  "effects": [],
+  "refs": []
+}

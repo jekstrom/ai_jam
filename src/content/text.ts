@@ -138,6 +138,12 @@ function runeEffectText(e: RuneEffect): string {
       return 'leftmost attack die adds its rolled face ' + e.echoes + ' extra time(s) to attack';
     case 'split_die':
       return 'if the leftmost attack die shows ' + e.minFace + '+, split into ' + e.intoCount + ' dice (max ' + e.maxSplitsPerTurn + '/turn)';
+    case 'pommel_median':
+      return 'new Memory Dice enter Pip’s pool with the pool’s median face count';
+    case 'crossguard_temper':
+      return 'on a full parry, each parried die gains +' + e.facesOnFullParry + ' faces';
+    case 'tip_crucible':
+      return 'from floor ' + e.minFloor + ', finisher multiplies one die’s faces by x' + e.multiplier + ' (max ' + e.maxUsesPerFight + '/fight)';
   }
 }
 

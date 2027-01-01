@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "rune_tip_crucible",
+  "kind": "modifier",
+  "name": "Crucible",
+  "tags": [
+    "rune",
+    "tip",
+    "finisher",
+    "faces",
+    "socket_tip"
+  ],
+  "rune": {
+    "socket": "tip",
+    "effect": {
+      "kind": "tip_crucible",
+      "multiplier": 2,
+      "minFloor": 4,
+      "maxUsesPerFight": 1
+    }
+  },
+  "stats": {},
+  "effects": [],
+  "refs": []
+}

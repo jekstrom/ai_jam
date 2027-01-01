@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "rune_offers_act_3",
+  "tags": [
+    "rune",
+    "act_3"
+  ],
+  "entries": [
+    {
+      "refId": "rune_tip_crucible",
+      "weight": 3,
+      "cost": 0
+    },
+    {
+      "refId": "rune_edge_split",
+      "weight": 3,
+      "cost": 0
+    },
+    {
+      "refId": "rune_crossguard_temper",
+      "weight": 2,
+      "cost": 0
+    },
+    {
+      "refId": "rune_pommel_median",
+      "weight": 2,
+      "cost": 0
+    },
+    {
+      "refId": "rune_thief_twin",
+      "weight": 2,
+      "cost": 0
+    },
+    {
+      "refId": "rune_sorceress_echo",
+      "weight": 2,
+      "cost": 0
+    },
+    {
+      "refId": "rune_warrior_whetstone",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

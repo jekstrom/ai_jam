@@ -79,6 +79,28 @@ export interface FourSocketLoadout {
   tip: 'rune_tip_crucible' | null;
 }
 
+export interface FourSocketRuneEntryLike {
+  id: string;
+  rune?: {
+    socket: SocketSlot;
+    effect: {
+      kind: string;
+      facesPerHit?: number;
+      maxGainsPerFight?: number;
+      minFace?: number;
+      copies?: number;
+      maxCopiesPerTurn?: number;
+      echoes?: number;
+      intoCount?: number;
+      maxSplitsPerTurn?: number;
+      facesOnFullParry?: number;
+      multiplier?: number;
+      minFloor?: number;
+      maxUsesPerFight?: number;
+    };
+  };
+}
+
 export interface FourSocketStepInput {
   floor: number;
   dice: readonly PipelineDie[];
@@ -96,6 +118,8 @@ export interface FourSocketStepInput {
   crucibleUsedThisFight: boolean;
   /** Optional target die index for Crucible tip finisher (defaults to highest-face non-exhausted die). */
   crucibleTargetIndex?: number;
+  /** Optional live content entries to override default rune numeric tuning from JSON. */
+  entriesById?: Readonly<Record<string, FourSocketRuneEntryLike>>;
 }
 
 export interface FourSocketStepResult {
@@ -145,12 +169,14 @@ export function runFourSocketPipeline(input: FourSocketStepInput): FourSocketSte
     triggersFired += 1;
   }
 
-  // Stage 2: CROSSGUARD (on parry) — Temper adds +2 faces to each die that parried on a full parry.
+  // Stage 2: CROSSGUARD (on parry) — Temper adds facesOnFullParry (default +2) to each die that parried on a full parry.
   stagesExecuted.push('crossguard');
   if (input.loadout.crossguard === 'rune_crossguard_temper' && input.fullParry) {
+    const temperEntry = input.entriesById?.['rune_crossguard_temper']?.rune?.effect;
+    const temperGain = fromNumber(Math.max(1, Math.trunc(temperEntry?.facesOnFullParry ?? 2)));
     for (let i = 0; i < dice.length && triggersFired < MAX_SOCKET_TRIGGER_BUDGET; i += 1) {
       if (dice[i].tray === 'parry') {
-        dice[i] = { ...dice[i], faces: addBigNum(dice[i].faces, BIG_TWO) };
+        dice[i] = { ...dice[i], faces: addBigNum(dice[i].faces, temperGain) };
         triggersFired += 1;
       }
     }
@@ -193,19 +219,25 @@ export function runFourSocketPipeline(input: FourSocketStepInput): FourSocketSte
       triggersFired += 1;
     }
   } else if (input.loadout.edge === 'rune_edge_split' && leftmostNonMonolithAttack?.rolledValue) {
-    // Splits 1 non-monolith die into 2 dice (adds 1 new die with entry faces; never cascades).
-    if (compareBigNum(leftmostNonMonolithAttack.rolledValue, fromNumber(4)) >= 0 && triggersFired < MAX_SOCKET_TRIGGER_BUDGET) {
-      extraDiceFromEdge = 1;
+    // Splits 1 non-monolith die into intoCount (default 2) dice (adds intoCount-1 dice; never cascades).
+    const splitEntry = input.entriesById?.['rune_edge_split']?.rune?.effect;
+    const minFace = Math.max(1, Math.trunc(splitEntry?.minFace ?? 4));
+    const intoCount = Math.max(2, Math.min(4, Math.trunc(splitEntry?.intoCount ?? 2)));
+    if (compareBigNum(leftmostNonMonolithAttack.rolledValue, fromNumber(minFace)) >= 0 && triggersFired < MAX_SOCKET_TRIGGER_BUDGET) {
+      extraDiceFromEdge = intoCount - 1;
       triggersFired += 1;
     }
   }
 
-  // Stage 4: TIP (finisher) — Crucible (floor 4+, once per fight) doubles faces on one die on kill/finisher.
+  // Stage 4: TIP (finisher) — Crucible (floor 4+, once per fight) multiplies faces on one die on kill/finisher.
   stagesExecuted.push('tip');
   let crucibleUsedThisFight = input.crucibleUsedThisFight;
+  const crucibleEntry = input.entriesById?.['rune_tip_crucible']?.rune?.effect;
+  const crucibleMinFloor = Math.max(1, Math.trunc(crucibleEntry?.minFloor ?? CRUCIBLE_MIN_FLOOR));
+  const crucibleMult = fromNumber(Math.max(2, Math.min(4, Math.trunc(crucibleEntry?.multiplier ?? 2))));
   if (
     input.loadout.tip === 'rune_tip_crucible' &&
-    input.floor >= CRUCIBLE_MIN_FLOOR &&
+    input.floor >= crucibleMinFloor &&
     !crucibleUsedThisFight &&
     input.enemyKilled &&
     dice.length > 0 &&
@@ -220,7 +252,7 @@ export function runFourSocketPipeline(input: FourSocketStepInput): FourSocketSte
     }
     dice[targetIdx] = {
       ...dice[targetIdx],
-      faces: mulBigNum(dice[targetIdx].faces, BIG_TWO),
+      faces: mulBigNum(dice[targetIdx].faces, crucibleMult),
     };
     crucibleUsedThisFight = true;
     triggersFired += 1;

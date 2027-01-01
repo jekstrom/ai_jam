@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "rune_crossguard_temper",
+  "kind": "modifier",
+  "name": "Temper",
+  "tags": [
+    "rune",
+    "crossguard",
+    "parry",
+    "faces",
+    "socket_crossguard"
+  ],
+  "rune": {
+    "socket": "crossguard",
+    "effect": {
+      "kind": "crossguard_temper",
+      "facesOnFullParry": 2
+    }
+  },
+  "stats": {},
+  "effects": [],
+  "refs": []
+}

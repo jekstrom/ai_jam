@@ -315,6 +315,19 @@ export const RuneEffectSchema = z.discriminatedUnion('kind', [
     intoCount: z.int().min(2).max(4).default(2),
     maxSplitsPerTurn: PositiveSafeIntSchema.default(1),
   }),
+  z.strictObject({
+    kind: z.literal('pommel_median'),
+  }),
+  z.strictObject({
+    kind: z.literal('crossguard_temper'),
+    facesOnFullParry: PositiveSafeIntSchema.default(2),
+  }),
+  z.strictObject({
+    kind: z.literal('tip_crucible'),
+    multiplier: z.int().min(2).max(4).default(2),
+    minFloor: z.int().min(1).max(9).default(4),
+    maxUsesPerFight: PositiveSafeIntSchema.default(1),
+  }),
 ]);
 export type RuneEffect = z.output<typeof RuneEffectSchema>;
 
