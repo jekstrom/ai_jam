@@ -10,3 +10,4 @@ export * from './hostGenerator.ts';
 export * from './runProgression.ts';
 export * from './floorRun.ts';
 export * from './enemyEffectsResolver.ts';
+export * from './endgameSystems.ts';
