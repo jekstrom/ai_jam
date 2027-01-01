@@ -6,8 +6,10 @@ import { ClipSchema } from '../src/anim/clipSchema.ts';
 import { EquipmentRigPlayer, EQUIPMENT_MODES } from '../src/anim/equipment.ts';
 import {
   evaluateHybridPose,
+  evaluateIdleLayerTransforms,
   HYBRID_CLIP_DURATIONS,
   SORCERESS_HYBRID_POSES,
+  SORCERESS_IDLE_LAYERS,
   type HybridClipId,
 } from '../src/anim/hybridPosePlayer.ts';
 import { RigSchema } from '../src/anim/rigSchema.ts';
@@ -206,5 +208,35 @@ describe('sorceress Slay-the-Spire animations & equipment stances', () => {
     expect(pick.vfxKind).toBe('pickup_glint');
     const picked = evaluateHybridPose('pickup', 0.72, 'two-hand');
     expect(picked.poseId).toBe('idle_two_hand');
+
+    // Multi-layer Darkest-Dungeon idle puppets: all 17 sliced layer PNGs exist & move independently
+    for (const layers of Object.values(SORCERESS_IDLE_LAYERS)) {
+      for (const layer of layers) {
+        const fullPath = join(repoRoot, 'public', layer.relPath);
+        expect(existsSync(fullPath), `Missing promoted idle layer sprite: ${fullPath}`).toBe(true);
+      }
+    }
+    const idleSample = evaluateHybridPose('idle', 0.7, 'one-hand', false);
+    expect(idleSample.useLayeredIdle).toBe(true);
+    expect(idleSample.scaleX).toBe(1);
+    expect(idleSample.scaleY).toBe(1);
+
+    // Hair, cloak, torso, legs, and arms must have distinct rotations across the cycle (no single-body squish)
+    let maxHairVsTorso = 0;
+    let maxCloakVsLegs = 0;
+    let maxArmsDiff = 0;
+    for (let i = 0; i < 8; i++) {
+      const tr = evaluateIdleLayerTransforms((i / 8) * Math.PI * 2, false);
+      maxHairVsTorso = Math.max(maxHairVsTorso, Math.abs(tr.hair_back.rotationRad - tr.torso_head.rotationRad));
+      maxCloakVsLegs = Math.max(maxCloakVsLegs, Math.abs(tr.skirt_cloak.rotationRad - tr.legs.rotationRad));
+      maxArmsDiff = Math.max(maxArmsDiff, Math.abs(tr.arm_lead.rotationRad - tr.arm_offhand.rotationRad));
+      // Safe Darkest-Dungeon angle bounds (<= 6° so seams never pop)
+      for (const part of Object.values(tr)) {
+        expect(Math.abs(part.rotationRad)).toBeLessThanOrEqual(0.11);
+      }
+    }
+    expect(maxHairVsTorso).toBeGreaterThan(0.05);
+    expect(maxCloakVsLegs).toBeGreaterThan(0.07);
+    expect(maxArmsDiff).toBeGreaterThan(0.02);
   });
 });

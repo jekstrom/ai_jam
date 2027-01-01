@@ -34,76 +34,191 @@ export const SORCERESS_HYBRID_POSES: Readonly<Record<SorceressPoseId, HybridPose
   idle_one_hand: {
     id: 'idle_one_hand',
     relPath: 'assets/art/sorceress/poses/idle_one_hand.png',
-    w: 389,
+    w: 448,
     h: 480,
-    anchorX: 0.329,
+    anchorX: 0.4531,
     anchorY: 0.985,
   },
   idle_two_hand: {
     id: 'idle_two_hand',
     relPath: 'assets/art/sorceress/poses/idle_two_hand.png',
-    w: 389,
+    w: 364,
     h: 480,
-    anchorX: 0.329,
+    anchorX: 0.5577,
     anchorY: 0.985,
   },
   idle_empty: {
     id: 'idle_empty',
     relPath: 'assets/art/sorceress/poses/idle_empty.png',
-    w: 296,
-    h: 479,
-    anchorX: 0.4392,
+    w: 343,
+    h: 480,
+    anchorX: 0.5918,
     anchorY: 0.985,
   },
   attack_one_hand: {
     id: 'attack_one_hand',
     relPath: 'assets/art/sorceress/poses/attack_one_hand.png',
-    w: 626,
-    h: 450,
-    anchorX: 0.3019,
+    w: 505,
+    h: 480,
+    anchorX: 0.2693,
     anchorY: 0.985,
   },
   attack_two_hand: {
     id: 'attack_two_hand',
     relPath: 'assets/art/sorceress/poses/attack_two_hand.png',
-    w: 543,
-    h: 448,
-    anchorX: 0.3094,
+    w: 516,
+    h: 480,
+    anchorX: 0.3934,
     anchorY: 0.985,
   },
   attack_empty: {
     id: 'attack_empty',
     relPath: 'assets/art/sorceress/poses/attack_empty.png',
-    w: 594,
-    h: 478,
-    anchorX: 0.3468,
+    w: 339,
+    h: 480,
+    anchorX: 0.5988,
     anchorY: 0.985,
   },
   hurt: {
     id: 'hurt',
     relPath: 'assets/art/sorceress/poses/hurt.png',
-    w: 227,
-    h: 477,
-    anchorX: 0.5463,
+    w: 450,
+    h: 480,
+    anchorX: 0.4267,
     anchorY: 0.985,
   },
   die: {
     id: 'die',
     relPath: 'assets/art/sorceress/poses/die.png',
-    w: 772,
-    h: 263,
-    anchorX: 0.46,
+    w: 660,
+    h: 244,
+    anchorX: 0.603,
     anchorY: 0.985,
   },
   pickup: {
     id: 'pickup',
     relPath: 'assets/art/sorceress/poses/pickup.png',
-    w: 642,
-    h: 409,
-    anchorX: 0.366,
+    w: 456,
+    h: 420,
+    anchorX: 0.6908,
     anchorY: 0.985,
   },
 };
+
+export type SorceressIdlePoseId = 'idle_one_hand' | 'idle_two_hand' | 'idle_empty';
+
+export type SorceressIdleLayerId =
+  | 'hair_back'
+  | 'skirt_cloak'
+  | 'legs'
+  | 'torso_head'
+  | 'arm_offhand'
+  | 'arm_lead';
+
+export interface IdleLayerMeta {
+  readonly id: SorceressIdleLayerId;
+  readonly relPath: string;
+  readonly z: number;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly pivotX: number;
+  readonly pivotY: number;
+}
+
+export interface IdleLayerTransform {
+  readonly dx: number;
+  readonly dy: number;
+  readonly rotationRad: number;
+}
+
+/**
+ * Darkest-Dungeon multi-layer idle puppets sliced directly from the unified idle paintings.
+ * Soft inward overlaps tucked behind shoulders/belt keep joints 100% seamless while hair,
+ * cloak/skirt, legs, torso/head, and arms animate on independent staggered rhythms.
+ */
+export const SORCERESS_IDLE_LAYERS: Readonly<Record<SorceressIdlePoseId, readonly IdleLayerMeta[]>> = {
+  idle_one_hand: [
+    { id: 'hair_back', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_hair_back.png', z: 0, x: 48, y: 10, w: 151, h: 156, pivotX: 176, pivotY: 72 },
+    { id: 'skirt_cloak', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_skirt_cloak.png', z: 1, x: 1, y: 182, w: 181, h: 248, pivotX: 162, pivotY: 202 },
+    { id: 'arm_offhand', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_arm_offhand.png', z: 2, x: 66, y: 47, w: 115, h: 130, pivotX: 158, pivotY: 112 },
+    { id: 'arm_lead', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_arm_lead.png', z: 3, x: 216, y: 56, w: 232, h: 182, pivotX: 236, pivotY: 112 },
+    { id: 'legs', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_legs.png', z: 4, x: 141, y: 183, w: 114, h: 297, pivotX: 204, pivotY: 473 },
+    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_torso_head.png', z: 5, x: 144, y: 0, w: 104, h: 234, pivotX: 202, pivotY: 202 },
+  ],
+  idle_two_hand: [
+    { id: 'hair_back', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_hair_back.png', z: 0, x: 52, y: 10, w: 147, h: 173, pivotX: 176, pivotY: 72 },
+    { id: 'skirt_cloak', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_skirt_cloak.png', z: 1, x: 0, y: 181, w: 182, h: 249, pivotX: 162, pivotY: 202 },
+    { id: 'legs', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_legs.png', z: 2, x: 141, y: 183, w: 114, h: 297, pivotX: 204, pivotY: 473 },
+    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_torso_head.png', z: 3, x: 140, y: 0, w: 112, h: 234, pivotX: 202, pivotY: 202 },
+    { id: 'arm_lead', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_arm_lead.png', z: 4, x: 122, y: 25, w: 242, h: 180, pivotX: 185, pivotY: 130 },
+  ],
+  idle_empty: [
+    { id: 'hair_back', relPath: 'assets/art/sorceress/idle_layers/idle_empty_hair_back.png', z: 0, x: 48, y: 10, w: 151, h: 156, pivotX: 176, pivotY: 72 },
+    { id: 'skirt_cloak', relPath: 'assets/art/sorceress/idle_layers/idle_empty_skirt_cloak.png', z: 1, x: 0, y: 181, w: 182, h: 249, pivotX: 162, pivotY: 202 },
+    { id: 'arm_offhand', relPath: 'assets/art/sorceress/idle_layers/idle_empty_arm_offhand.png', z: 2, x: 66, y: 48, w: 115, h: 130, pivotX: 158, pivotY: 112 },
+    { id: 'arm_lead', relPath: 'assets/art/sorceress/idle_layers/idle_empty_arm_lead.png', z: 3, x: 216, y: 88, w: 127, h: 115, pivotX: 236, pivotY: 112 },
+    { id: 'legs', relPath: 'assets/art/sorceress/idle_layers/idle_empty_legs.png', z: 4, x: 141, y: 183, w: 114, h: 297, pivotX: 204, pivotY: 473 },
+    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_empty_torso_head.png', z: 5, x: 143, y: 0, w: 106, h: 234, pivotX: 202, pivotY: 202 },
+  ],
+};
+
+const DEG2RAD = Math.PI / 180;
+
+/**
+ * Evaluates independent staggered Darkest-Dungeon idle transforms (in sprite-local 480px space)
+ * so hair, crimson skirt/cloak, grounded legs, torso/head, and each arm breathe on separate phases.
+ */
+export function evaluateIdleLayerTransforms(
+  phaseRad: number,
+  reducedMotion = false,
+): Readonly<Record<SorceressIdleLayerId, IdleLayerTransform>> {
+  if (reducedMotion) {
+    const zero: IdleLayerTransform = { dx: 0, dy: 0, rotationRad: 0 };
+    return {
+      hair_back: zero,
+      skirt_cloak: zero,
+      legs: zero,
+      torso_head: zero,
+      arm_offhand: zero,
+      arm_lead: zero,
+    };
+  }
+  const breath = Math.sin(phaseRad);
+  return {
+    hair_back: {
+      dx: 0,
+      dy: -breath * 2.6,
+      rotationRad: Math.sin(phaseRad - 0.85) * 4.8 * DEG2RAD,
+    },
+    skirt_cloak: {
+      dx: 0,
+      dy: -breath * 0.8,
+      rotationRad: Math.sin(phaseRad - 1.25) * 5.4 * DEG2RAD,
+    },
+    legs: {
+      dx: 0,
+      dy: 0,
+      rotationRad: Math.sin(phaseRad) * 0.9 * DEG2RAD,
+    },
+    torso_head: {
+      dx: 0,
+      dy: -breath * 3.4,
+      rotationRad: Math.sin(phaseRad - 0.15) * 1.6 * DEG2RAD,
+    },
+    arm_offhand: {
+      dx: 0,
+      dy: -breath * 3.4 - Math.sin(phaseRad - 0.65) * 2.8,
+      rotationRad: Math.sin(phaseRad - 0.65) * 4.4 * DEG2RAD,
+    },
+    arm_lead: {
+      dx: 0,
+      dy: -breath * 3.4 - Math.sin(phaseRad - 0.35) * 1.9,
+      rotationRad: Math.sin(phaseRad - 0.35) * 3.4 * DEG2RAD,
+    },
+  };
+}
 
 export const HYBRID_CLIP_DURATIONS: Readonly<Record<HybridClipId, number>> = {
   idle: 2.8,
@@ -126,6 +241,8 @@ export interface HybridPoseSample {
   vfxKind: 'none' | 'slash_1h' | 'slash_2h' | 'arcane_blast' | 'pickup_glint';
   vfxProgress: number; // 0..1
   ambientPulse: number; // 0..1 subtle violet flame pulse
+  useLayeredIdle: boolean;
+  idlePhaseRad: number;
 }
 
 function clamp01(v: number): number {
@@ -182,16 +299,17 @@ export function evaluateHybridPose(
     vfxKind: 'none',
     vfxProgress: 0,
     ambientPulse: reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin((t / dur) * Math.PI * 2),
+    useLayeredIdle: false,
+    idlePhaseRad: 0,
   };
 
   if (clip === 'idle') {
     if (reducedMotion) return base;
     const phase = (t / dur) * Math.PI * 2;
-    const breath = 0.5 * (1 - Math.cos(phase));
-    base.scaleY = 1 + 0.017 * breath;
-    base.scaleX = 1 - 0.008 * breath;
-    base.rotationRad = 0.011 * Math.sin(phase - 0.4);
-    base.offsetX = 0.004 * Math.sin(phase);
+    // Multi-layer Darkest-Dungeon idle: hair, cloak, legs, torso, and arms move independently
+    // rather than squishing the entire sprite as one flat image.
+    base.useLayeredIdle = true;
+    base.idlePhaseRad = phase;
     return base;
   }
 
@@ -199,10 +317,10 @@ export function evaluateHybridPose(
     if (reducedMotion) return base;
     const phase = (t / dur) * Math.PI * 2;
     const hop = Math.abs(Math.sin(phase));
-    base.offsetY = 0.024 * hop;
-    base.rotationRad = 0.035 + 0.022 * Math.sin(phase);
-    base.scaleY = 1 + 0.018 * hop;
-    base.scaleX = 1 - 0.01 * hop;
+    base.useLayeredIdle = true;
+    base.idlePhaseRad = phase;
+    base.offsetY = 0.022 * hop;
+    base.rotationRad = 0.032 + 0.018 * Math.sin(phase);
     return base;
   }
 
@@ -358,9 +476,8 @@ function resolvePoseUrl(relPath: string): string {
   return `${prefix}${relPath}`;
 }
 
-export function getHybridPoseImage(poseId: SorceressPoseId): HTMLImageElement {
-  const meta = SORCERESS_HYBRID_POSES[poseId];
-  const url = resolvePoseUrl(meta.relPath);
+function getCachedImage(relPath: string): HTMLImageElement {
+  const url = resolvePoseUrl(relPath);
   const existing = HYBRID_IMG_CACHE.get(url);
   if (existing) return existing;
   const img = new Image();
@@ -370,10 +487,60 @@ export function getHybridPoseImage(poseId: SorceressPoseId): HTMLImageElement {
   return img;
 }
 
+export function getHybridPoseImage(poseId: SorceressPoseId): HTMLImageElement {
+  return getCachedImage(SORCERESS_HYBRID_POSES[poseId].relPath);
+}
+
 export function preloadSorceressHybridPoses(): void {
   for (const id of Object.keys(SORCERESS_HYBRID_POSES) as SorceressPoseId[]) {
     getHybridPoseImage(id);
   }
+  for (const idleId of Object.keys(SORCERESS_IDLE_LAYERS) as SorceressIdlePoseId[]) {
+    for (const layer of SORCERESS_IDLE_LAYERS[idleId]) {
+      getCachedImage(layer.relPath);
+    }
+  }
+}
+
+function isIdlePoseId(id: SorceressPoseId): id is SorceressIdlePoseId {
+  return id === 'idle_one_hand' || id === 'idle_two_hand' || id === 'idle_empty';
+}
+
+function drawLayeredIdleTo2D(
+  ctx: CanvasRenderingContext2D,
+  poseId: SorceressIdlePoseId,
+  phaseRad: number,
+  dx: number,
+  dy: number,
+  scale: number,
+): boolean {
+  const layers = SORCERESS_IDLE_LAYERS[poseId];
+  const images: HTMLImageElement[] = [];
+  for (const layer of layers) {
+    const img = getCachedImage(layer.relPath);
+    if (!img.complete || img.naturalWidth === 0) return false;
+    images.push(img);
+  }
+  const transforms = evaluateIdleLayerTransforms(phaseRad, false);
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i]!;
+    const img = images[i]!;
+    const tr = transforms[layer.id];
+    const px = dx + (layer.pivotX + tr.dx) * scale;
+    const py = dy + (layer.pivotY + tr.dy) * scale;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(tr.rotationRad);
+    ctx.drawImage(
+      img,
+      (layer.x - layer.pivotX) * scale,
+      (layer.y - layer.pivotY) * scale,
+      layer.w * scale,
+      layer.h * scale,
+    );
+    ctx.restore();
+  }
+  return true;
 }
 
 /**
@@ -409,18 +576,24 @@ export function drawSorceressHybridTo2D(
   // Subtle ambient violet arcane rim aura behind/around casting hand
   if (sample.poseId === 'idle_one_hand' || sample.poseId === 'idle_empty' || sample.poseId === 'attack_empty') {
     const glowAlpha = 0.14 + 0.1 * sample.ambientPulse;
-    const gx = drawW * (sample.poseId === 'attack_empty' ? 0.44 : 0.18);
-    const gy = -drawH * 0.72;
-    const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, standingHeightPx * 0.22);
+    const gx = drawW * (sample.poseId === 'attack_empty' ? 0.44 : -0.22);
+    const gy = -drawH * 0.78;
+    const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, standingHeightPx * 0.2);
     g.addColorStop(0, `rgba(196, 108, 255, ${glowAlpha.toFixed(3)})`);
     g.addColorStop(1, 'rgba(158, 60, 232, 0)');
     ctx.fillStyle = g;
-    ctx.fillRect(gx - standingHeightPx * 0.24, gy - standingHeightPx * 0.24, standingHeightPx * 0.48, standingHeightPx * 0.48);
+    ctx.fillRect(gx - standingHeightPx * 0.22, gy - standingHeightPx * 0.22, standingHeightPx * 0.44, standingHeightPx * 0.44);
   }
 
   const dx = -drawW * meta.anchorX;
   const dy = -drawH * meta.anchorY;
-  ctx.drawImage(img, dx, dy, drawW, drawH);
+  const drewLayered =
+    sample.useLayeredIdle &&
+    isIdlePoseId(sample.poseId) &&
+    drawLayeredIdleTo2D(ctx, sample.poseId, sample.idlePhaseRad, dx, dy, scale);
+  if (!drewLayered) {
+    ctx.drawImage(img, dx, dy, drawW, drawH);
+  }
 
   // Crisp Slay-the-Spire white/crimson hurt flash masked strictly to the character silhouette
   if (sample.flashAlpha > 0.01) {

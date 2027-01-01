@@ -4314,6 +4314,125 @@
       }
     },
     {
+      "id": "sorceress_layer_idle_empty_arm_lead",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_arm_lead.png",
+      "sha256": "526880bc8335c61754745bc1f94aff7792d9fc0f284380e3d93b8ce2daa5b3ac",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_empty_arm_offhand",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_arm_offhand.png",
+      "sha256": "bb79e45b360546b531704e89bbbc73806206fda45785a81cb35c423988f76261",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_empty_hair_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_hair_back.png",
+      "sha256": "e57507158968277c6c380690926d2e10ba11e13a408561763ca085aa767e9aa4",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_empty_legs",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_legs.png",
+      "sha256": "48c2da61b3251c66419d46d2d2bcb3dc2d4dd8ecf89b14c483001b3fd0addf62",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_empty_skirt_cloak",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_skirt_cloak.png",
+      "sha256": "d069c8d33290c26a25909dc0511f06bcffc55e8a4d89c8f9e607799a823e60dc",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_empty_torso_head",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_torso_head.png",
+      "sha256": "57fcb8498ad52f0e4ba50ac0e024a3fc636619abafa75fdc16e4a37a5a2cd960",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_one_hand_arm_lead",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_arm_lead.png",
+      "sha256": "64ea819ed960ebe8ff46132091c0e63b68c3deb3b342aad29dbadf6527306bd8",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_one_hand_arm_offhand",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_arm_offhand.png",
+      "sha256": "bc4d59101d513652ca4c3973bedbf4556b58c96a5da240854f51c427a1bad95b",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_one_hand_hair_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_hair_back.png",
+      "sha256": "820b11cb18a1737ea20676e24d1baa71cf6053c44e0ce2588d79b81fe69206ee",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_one_hand_legs",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_legs.png",
+      "sha256": "b565b4f471d24b3072130b4ce035db1e4c0066902d54e80232e4ea6d2cfbe7bd",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_one_hand_skirt_cloak",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_skirt_cloak.png",
+      "sha256": "817e0b111a994ef8b7f7928c42ef6a3c97efbb5779f071f3a4f53dd9d2cfbecc",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_one_hand_torso_head",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_torso_head.png",
+      "sha256": "d6381dc888cfbce888c919482583f9edea6861d05aa92bcbbb3f1d3473597bf7",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_two_hand_arm_lead",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_arm_lead.png",
+      "sha256": "ba01e368c814c2befc3e7dd0430b4ded66977d2d4a3ae55e5d26a49bf8483194",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_two_hand_hair_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_hair_back.png",
+      "sha256": "cbcf61b479d609bc3d8993899a2080fdc43e3d0710d0dc8e9959278fdd0fc46a",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_two_hand_legs",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_legs.png",
+      "sha256": "73fdc325be8f51508addc69faf0201406a23f979599b13f42cdcfbe9f433abf8",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_two_hand_skirt_cloak",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_skirt_cloak.png",
+      "sha256": "90eb695b3268d900f20d39b263355b9ce677bee4de3619ae2d06dd5989718415",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_two_hand_torso_head",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_torso_head.png",
+      "sha256": "0f30d3e1a8f21e95cee62f6f8a77ae639b81ee7128fe1645d3f4a5776ac27bcc",
+      "tags": []
+    },
+    {
       "id": "sorceress_part_belt",
       "kind": "image",
       "path": "public/assets/art/sorceress/belt.png",
@@ -4904,7 +5023,7 @@
       "id": "sorceress_pose_attack_empty",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/attack_empty.png",
-      "sha256": "52ee9ac372b609950b0c2a7e852849daf589330111deb2f1cbbe695ee19f33c6",
+      "sha256": "e302ab2eaa36fd58432006e52a70f8322e5298621b2173cf52f5cae70f4fcb56",
       "tags": [
         "art",
         "sorceress",
@@ -4915,7 +5034,7 @@
       "id": "sorceress_pose_attack_one_hand",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/attack_one_hand.png",
-      "sha256": "19567b570948db14aca9b1af24afc6ed3fa6ad1a16f4048e0f23f7738a5dbc77",
+      "sha256": "9412caaf8a55249e7f970b2d9c100494d64e7536edc11f1e11b526d081fd8212",
       "tags": [
         "art",
         "sorceress",
@@ -4926,7 +5045,7 @@
       "id": "sorceress_pose_attack_two_hand",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/attack_two_hand.png",
-      "sha256": "748ee0e86b6d4a9c569dbb0a3d64bb83e661611fc62faba1b6dc35af92a24fca",
+      "sha256": "3b113be3b114aa62b10fe0d5e155170394ee11db15f245c4558239714927e681",
       "tags": [
         "art",
         "sorceress",
@@ -4937,7 +5056,7 @@
       "id": "sorceress_pose_die",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/die.png",
-      "sha256": "37b90c7f23748d7f549acc1d37c27fa6138bde05b35e37b231746e7b9c952081",
+      "sha256": "d839e2f29a55803e48092c8d6a59d240a2e16aa462d557257bbe0bee52880afc",
       "tags": [
         "art",
         "sorceress",
@@ -4948,7 +5067,7 @@
       "id": "sorceress_pose_hurt",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/hurt.png",
-      "sha256": "54c2e7c8840075e53ca2d20b791c0dc60768e91dfa87139fb1428e2c5e382e0b",
+      "sha256": "b9b3221b12879d81b9610eca46eb2b50ee3bbe772295970fde039395bdff5d78",
       "tags": [
         "art",
         "sorceress",
@@ -4959,7 +5078,7 @@
       "id": "sorceress_pose_idle_empty",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/idle_empty.png",
-      "sha256": "4b92c14126f35e5c0eb55d69ecdfe2a4c33a1a34eb6195cb3212262a81d4f876",
+      "sha256": "884a32e3a5815ab2b8b2190d054e02fd6889e788bb67f39b9966848fec48f650",
       "tags": [
         "art",
         "sorceress",
@@ -4970,7 +5089,7 @@
       "id": "sorceress_pose_idle_one_hand",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/idle_one_hand.png",
-      "sha256": "788c0689cb67a427f388055e7264792e81bd408c3843bcc9b71a5f01e8ad07a7",
+      "sha256": "f5429a83b9f8203cb64b35cb844bb787d08750c17ebb3f93dffd0dbad0af31d1",
       "tags": [
         "art",
         "sorceress",
@@ -4981,7 +5100,7 @@
       "id": "sorceress_pose_idle_two_hand",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/idle_two_hand.png",
-      "sha256": "35216c91a39cf97bb6e9c4852a241f520ba1f8c4eb38744bc1c0e3ee863fcfe3",
+      "sha256": "1703d7cb29f5f97555806331adba9d3ff10b2ab28694a34793f2d5396f286fdb",
       "tags": [
         "art",
         "sorceress",
@@ -4992,7 +5111,7 @@
       "id": "sorceress_pose_pickup",
       "kind": "image",
       "path": "public/assets/art/sorceress/poses/pickup.png",
-      "sha256": "e25fdb4906b973f88ee5b911661934c254a1ec48c400299a254ca811d6783fbd",
+      "sha256": "c71c6aa992c768b4562842f3370bf93595c223714d04e0c535171f1cabccb498",
       "tags": [
         "art",
         "sorceress",
@@ -5991,7 +6110,7 @@
       "id": "ui_portrait_sorceress",
       "kind": "image",
       "path": "public/assets/ui/portrait_sorceress.png",
-      "sha256": "5ee41b4cfb800dc160abb3b89f520fad46a72a8b5c88e0d7701a3879c97b10b4",
+      "sha256": "a886de54f4271b39ab59baaa38012145cbcb8baf5621f4e2bde8c2426bd25213",
       "tags": [
         "ui",
         "diegetic"
