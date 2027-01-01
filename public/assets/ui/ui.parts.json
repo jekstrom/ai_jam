@@ -126,13 +126,7 @@
         "right": 48,
         "bottom": 60
       },
-      "fill": "stretch",
-      "window": {
-        "x": 46,
-        "y": 109,
-        "w": 136,
-        "h": 170
-      }
+      "fill": "stretch"
     },
     "plaque_pip": {
       "slice": {
@@ -141,13 +135,7 @@
         "right": 48,
         "bottom": 60
       },
-      "fill": "stretch",
-      "window": {
-        "x": 47,
-        "y": 109,
-        "w": 136,
-        "h": 170
-      }
+      "fill": "stretch"
     },
     "bar_hp_back": {
       "slice": {
