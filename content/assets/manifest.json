@@ -5108,78 +5108,108 @@
       "id": "ui_atlas",
       "kind": "data",
       "path": "public/assets/ui/ui_atlas.json",
-      "sha256": "96e21178a3e7c505451115daf0348d4404c46891ea736f8a47edad0174141091",
+      "sha256": "04a68ed7a23aad116ee5aee2b4e4a55665f7475bb9f638e2358ec13c6bee946b",
       "tags": [
         "ui",
         "atlas"
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T15:51:30.139Z",
+        "timestamp": "2027-01-01T16:26:55.779Z",
         "tool": "art.pack",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
         "inputs": [
           ".staging/art/ui_kit/plaque_host.png",
-          ".staging/art/ui_kit/plaque_pip.png"
+          ".staging/art/ui_kit/plaque_pip.png",
+          ".staging/art/ui_kit/bar_hp_back.png",
+          ".staging/art/ui_kit/bar_hp_fill.png",
+          ".staging/art/ui_kit/bar_hp_ghost.png",
+          ".staging/art/ui_kit/bar_hp_cap.png",
+          ".staging/art/ui_kit/bar_steel_back.png",
+          ".staging/art/ui_kit/bar_steel_fill.png",
+          ".staging/art/ui_kit/bar_steel_ghost.png",
+          ".staging/art/ui_kit/bar_steel_cap.png",
+          ".staging/art/ui_kit/bar_xp_back.png",
+          ".staging/art/ui_kit/bar_xp_fill.png"
         ],
         "outputs": [
           "public/assets/ui/ui_atlas.json"
         ],
-        "notes": "Packed 2 sprite(s) into atlas ui_atlas"
+        "notes": "Packed 12 sprite(s) into atlas ui_atlas"
       }
     },
     {
       "id": "ui_atlas_image",
       "kind": "image",
       "path": "public/assets/ui/ui_atlas.png",
-      "sha256": "c2224bc17e957af1180fcf17fd8d8d74d7826d513cbdfcc918d7b44f70c4360e",
+      "sha256": "3ab8cf8e2617bdde3ed9881a6672064d90e1dd1acc6edd584d339e8752072d38",
       "tags": [
         "ui",
         "atlas"
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T15:51:30.139Z",
+        "timestamp": "2027-01-01T16:26:55.779Z",
         "tool": "art.pack",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
         "inputs": [
           ".staging/art/ui_kit/plaque_host.png",
-          ".staging/art/ui_kit/plaque_pip.png"
+          ".staging/art/ui_kit/plaque_pip.png",
+          ".staging/art/ui_kit/bar_hp_back.png",
+          ".staging/art/ui_kit/bar_hp_fill.png",
+          ".staging/art/ui_kit/bar_hp_ghost.png",
+          ".staging/art/ui_kit/bar_hp_cap.png",
+          ".staging/art/ui_kit/bar_steel_back.png",
+          ".staging/art/ui_kit/bar_steel_fill.png",
+          ".staging/art/ui_kit/bar_steel_ghost.png",
+          ".staging/art/ui_kit/bar_steel_cap.png",
+          ".staging/art/ui_kit/bar_xp_back.png",
+          ".staging/art/ui_kit/bar_xp_fill.png"
         ],
         "outputs": [
           "public/assets/ui/ui_atlas.png"
         ],
-        "notes": "Packed 2 sprite(s) into atlas ui_atlas"
+        "notes": "Packed 12 sprite(s) into atlas ui_atlas"
       }
     },
     {
       "id": "ui_parts_sidecar",
       "kind": "data",
       "path": "public/assets/ui/ui.parts.json",
-      "sha256": "81db004119cacca55140c789c37c8d61097557b0fded83a6e91abbeb14b985bf",
+      "sha256": "298c4046f12813f70da4f67d3bc7721a4424a5a2ded313c4038c3c908ac3aa12",
       "tags": [
         "ui",
         "atlas"
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T15:51:30.139Z",
+        "timestamp": "2027-01-01T16:26:55.779Z",
         "tool": "art.pack",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
         "inputs": [
           ".staging/art/ui_kit/plaque_host.png",
-          ".staging/art/ui_kit/plaque_pip.png"
+          ".staging/art/ui_kit/plaque_pip.png",
+          ".staging/art/ui_kit/bar_hp_back.png",
+          ".staging/art/ui_kit/bar_hp_fill.png",
+          ".staging/art/ui_kit/bar_hp_ghost.png",
+          ".staging/art/ui_kit/bar_hp_cap.png",
+          ".staging/art/ui_kit/bar_steel_back.png",
+          ".staging/art/ui_kit/bar_steel_fill.png",
+          ".staging/art/ui_kit/bar_steel_ghost.png",
+          ".staging/art/ui_kit/bar_steel_cap.png",
+          ".staging/art/ui_kit/bar_xp_back.png",
+          ".staging/art/ui_kit/bar_xp_fill.png"
         ],
         "outputs": [
           "public/assets/ui/ui.parts.json"
         ],
-        "notes": "Packed 2 sprite(s) into atlas ui_atlas"
+        "notes": "Packed 12 sprite(s) into atlas ui_atlas"
       }
     },
     {

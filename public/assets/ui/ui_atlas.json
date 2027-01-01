@@ -2,12 +2,44 @@
   "schemaVersion": 1,
   "id": "ui_atlas",
   "image": "ui_atlas.png",
-  "width": 473,
-  "height": 347,
+  "width": 1493,
+  "height": 478,
   "padding": 4,
   "frames": {
-    "plaque_host": {
+    "bar_hp_back": {
       "x": 4,
+      "y": 4,
+      "w": 111,
+      "h": 470,
+      "pivotX": 0.5,
+      "pivotY": 0.5
+    },
+    "bar_hp_cap": {
+      "x": 119,
+      "y": 4,
+      "w": 111,
+      "h": 470,
+      "pivotX": 0.5,
+      "pivotY": 0.5
+    },
+    "bar_steel_back": {
+      "x": 234,
+      "y": 4,
+      "w": 104,
+      "h": 470,
+      "pivotX": 0.5,
+      "pivotY": 0.5
+    },
+    "bar_steel_cap": {
+      "x": 342,
+      "y": 4,
+      "w": 104,
+      "h": 470,
+      "pivotX": 0.5,
+      "pivotY": 0.5
+    },
+    "plaque_host": {
+      "x": 450,
       "y": 4,
       "w": 230,
       "h": 339,
@@ -15,11 +47,59 @@
       "pivotY": 0.5
     },
     "plaque_pip": {
-      "x": 238,
+      "x": 684,
       "y": 4,
       "w": 231,
       "h": 339,
       "pivotX": 0.5,
+      "pivotY": 0.5
+    },
+    "bar_steel_fill": {
+      "x": 919,
+      "y": 4,
+      "w": 25,
+      "h": 305,
+      "pivotX": 0.5,
+      "pivotY": 1
+    },
+    "bar_steel_ghost": {
+      "x": 948,
+      "y": 4,
+      "w": 25,
+      "h": 305,
+      "pivotX": 0.5,
+      "pivotY": 1
+    },
+    "bar_hp_fill": {
+      "x": 977,
+      "y": 4,
+      "w": 57,
+      "h": 261,
+      "pivotX": 0.5,
+      "pivotY": 1
+    },
+    "bar_hp_ghost": {
+      "x": 1038,
+      "y": 4,
+      "w": 57,
+      "h": 261,
+      "pivotX": 0.5,
+      "pivotY": 1
+    },
+    "bar_xp_back": {
+      "x": 1099,
+      "y": 4,
+      "w": 200,
+      "h": 24,
+      "pivotX": 0.5,
+      "pivotY": 0.5
+    },
+    "bar_xp_fill": {
+      "x": 1303,
+      "y": 4,
+      "w": 186,
+      "h": 14,
+      "pivotX": 0,
       "pivotY": 0.5
     }
   }

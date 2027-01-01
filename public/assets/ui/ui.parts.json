@@ -148,6 +148,128 @@
         "w": 136,
         "h": 170
       }
+    },
+    "bar_hp_back": {
+      "slice": {
+        "left": 28,
+        "top": 107,
+        "right": 26,
+        "bottom": 102
+      },
+      "fill": "stretch",
+      "axis": "y",
+      "fillInset": {
+        "l": 28,
+        "t": 107,
+        "r": 26,
+        "b": 102
+      },
+      "capFrame": "bar_hp_cap",
+      "ghostFrame": "bar_hp_ghost"
+    },
+    "bar_hp_fill": {
+      "slice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "axis": "y",
+      "fill": "stretch"
+    },
+    "bar_hp_ghost": {
+      "slice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "axis": "y",
+      "fill": "stretch"
+    },
+    "bar_hp_cap": {
+      "slice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "axis": "y",
+      "fill": "stretch"
+    },
+    "bar_steel_back": {
+      "slice": {
+        "left": 40,
+        "top": 89,
+        "right": 39,
+        "bottom": 76
+      },
+      "fill": "stretch",
+      "axis": "y",
+      "fillInset": {
+        "l": 40,
+        "t": 89,
+        "r": 39,
+        "b": 76
+      },
+      "capFrame": "bar_steel_cap",
+      "ghostFrame": "bar_steel_ghost"
+    },
+    "bar_steel_fill": {
+      "slice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "axis": "y",
+      "fill": "stretch"
+    },
+    "bar_steel_ghost": {
+      "slice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "axis": "y",
+      "fill": "stretch"
+    },
+    "bar_steel_cap": {
+      "slice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "axis": "y",
+      "fill": "stretch"
+    },
+    "bar_xp_back": {
+      "slice": {
+        "left": 12,
+        "top": 7,
+        "right": 12,
+        "bottom": 7
+      },
+      "fill": "stretch",
+      "axis": "x",
+      "fillInset": {
+        "l": 7,
+        "t": 5,
+        "r": 7,
+        "b": 5
+      }
+    },
+    "bar_xp_fill": {
+      "slice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "axis": "x",
+      "fill": "stretch"
     }
   }
 }
