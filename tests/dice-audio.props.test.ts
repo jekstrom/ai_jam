@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
 import * as fc from 'fast-check';
 import { check } from './support/params.ts';
 import { ALL_AUDIO_BUSES, AudioMixerModel } from '../src/systems/audioMixer.ts';
@@ -169,6 +170,29 @@ describe('damage tick pitch and SFX catalog variation properties', () => {
           expect(pHi).toBeGreaterThanOrEqual(pLo - 1e-12);
         },
       ),
+    );
+  });
+
+  it('links every catalog cue to promoted audio assets that exist on disk', async () => {
+    const root = new URL('../', import.meta.url);
+    const manifest = JSON.parse(readFileSync(new URL('content/assets/manifest.json', root), 'utf8')) as {
+      assets: { id: string; kind: string; path: string }[];
+    };
+    const assets = new Map(manifest.assets.map((asset) => [asset.id, asset]));
+    await check(
+      'sfx catalog assets are promoted',
+      fc.property(arbCue, (cue) => {
+        const def = OATH_SFX_CATALOG[cue];
+        expect(def.id).toBe(cue);
+        expect(def.assetIds.length).toBeGreaterThan(0);
+        expect(new Set(def.assetIds).size).toBe(def.assetIds.length);
+        expect(def.pitchMin).toBeLessThanOrEqual(def.pitchMax);
+        for (const id of def.assetIds) {
+          const asset = assets.get(id);
+          expect(asset?.kind).toBe('audio');
+          expect(asset && existsSync(new URL(asset.path, root))).toBe(true);
+        }
+      }),
     );
   });
 

@@ -41,6 +41,8 @@ export const SfxCueIdSchema = z.enum([
   'ui_back',
   'ui_rune_socket',
   'ui_level_up',
+  // Movement
+  'footstep_stone',
 ]);
 
 export type SfxCueId = z.infer<typeof SfxCueIdSchema>;
@@ -296,6 +298,17 @@ export const OATH_SFX_CATALOG: Readonly<Record<SfxCueId, SfxCueDefinition>> = {
     volume: 0.95,
     pitchMin: 0.98,
     pitchMax: 1.02,
+    loop: false,
+  },
+
+  // Movement
+  footstep_stone: {
+    id: 'footstep_stone',
+    assetIds: ['sfx_footstep_stone_01', 'sfx_footstep_stone_02', 'sfx_footstep_stone_03', 'sfx_footstep_stone_04', 'sfx_footstep_stone_05'],
+    bus: 'sfx',
+    volume: 0.45,
+    pitchMin: 0.95,
+    pitchMax: 1.05,
     loop: false,
   },
 };
