@@ -445,6 +445,15 @@ Sizes: S is under half a day, M is about a day, L is two days or more.
 
 Later, not in these milestones: Willpower and map drive, mutiny, Body-Hopper, host levels above 3 and their perk tiers, more shrines and alignment effects, die surgery, enemy dice, the pommel, crossguard and tip sockets, and campfires.
 
+### 9.1 Guard tasks
+
+| ID | Task | Owner | Size |
+| --- | --- | --- | --- |
+| ENG-G1 | Add `guard` (plain, cross, serpents or wings) to the run state; add the deterministic forge events at the start of floors 4 and 7 and each guard's effect hook. Author `guard_plain`, `guard_chapel_cross`, `guard_coiled_serpents` and `guard_nightbird_wings` through the content tools, adding a schema field if needed. Acceptance: the same seed and choices always give the same guard, and the guard matches its alignment band at each forge event. | Engine | M |
+| FE-G1 | Build a skippable guard change of about 2–3 seconds: Oath glows hot, the old guard cracks off and the new guard grows in place. Swap the rigged guard part, and show the current guard on the pause screen and run summary. Depends on ENG-G1 and the Art Director's three guard parts. | Frontend | M |
+| QA-G1 | Fuzz that the guard always matches the alignment band at each forge event, that 100% of runs reaching floor 4 have changed guard by then, and that the coiled serpents' double Blade Heat stays within the runaway-math limits. | QA | S |
+| AV-G1 | Placeholder art and audio for the guard change: the old guard cracking off and the new guard growing, with a sound for each, replaceable by final assets. Depends on FE-G1 to hook into the sequence. | Art, Sound | S |
+
 ## 10. QA and fuzz invariants
 
 - Every turn resolves within a bounded number of steps and a bounded time, even with stacked Ghost Traits.
@@ -462,6 +471,7 @@ Later, not in these milestones: Willpower and map drive, mutiny, Body-Hopper, ho
 - Host level and XP math is deterministic: the same XP gains give the same level and XP.
 - Host XP is never negative, and XP left over after a level-up is less than the next level's cost.
 - Alignment always stays between −10 and +10.
+- Once guards exist (ENG-G1): Blade Heat never exceeds twice the steel lost since the last attack, and only the coiled serpents guard allows the double amount.
 - The shrine's Mercy choice never leaves the pool empty, and Bleed never raises host HP.
 - A run ends only when steel reaches 0 or the fight is won (or the floor is cleared). Host death never ends the run once Floor Mode exists.
 - The drawn dice count never exceeds about 2,000.

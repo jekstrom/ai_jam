@@ -34,12 +34,26 @@ The game draws dice as polyhedra up to d20, faceted gems from d21 to about d100,
 
 **Blade sockets.** Oath has 4 sockets in the core build: **pommel** (passive), **crossguard** (triggers on parry), **edge** (triggers on attack) and **tip** (finisher). Energy flows from pommel to tip, so the order of runes changes the result. Grip and fuller sockets come later.
 
+**Sword guards.** Oath starts with a **plain guard**. Only two guaranteed forge events change it, so it doesn't flicker every time alignment moves. Every normal run gets its first change at the start of floor 4, about 12–15 minutes in.
+
+| Event | Vow: chapel cross | Mixed: night-bird wings | Devour: coiled serpents |
+| --- | --- | --- | --- |
+| Start of floor 4 (The Forge) | +3 or higher | Above −3 and below +3 | −3 or lower |
+| Start of floor 7 (Singularity) | +4 or higher | Above −4 and below +4 | −4 or lower |
+
+At floor 7 the guard may change to a different ornate guard, and it never returns to plain. The ending card uses the final alignment and the same bands, but that last change is art only.
+
+Each guard adds one small effect to the crossguard area:
+- **Chapel cross:** each parry puts 1 less damage on steel, never below 0.
+- **Coiled serpents:** damage that reaches steel builds double Blade Heat.
+- **Night-bird wings:** Floor Mode shows 4 candidates instead of 3.
+
 **Two ways to play, with no style picker.**
 **Loyal Blade** keeps one host alive to raise that host to high levels. **Soul-Drinker** spends hosts: every host death gives Oath a Death Notch, and Oath inherits that host's class passive for the rest of the run as a **Ghost Trait**, with no cap. See Host levels and Ghost Traits below.
 
 **Floor Mode.** When a host dies, combat ends, Oath clangs to the floor, and the player loses that room's loot. Oath also loses that host's class passive, level rewards and tray bonus. Two or three generated adventurers approach, each showing level, HP, Ego, Suspicion, map drive, tray bonus and the trait Oath would inherit, and the player picks one.
 
-**Willpower and Suspicion.** Each host has a map drive that picks the default path: warriors head for fights, thieves for shops and chests, rangers for campfires and treasure, and sorceresses for shrines. Oath can whisper against that drive to choose another path. Each whisper costs Willpower, which refills slowly, adds 1 Suspicion to that host, and moves alignment by −0.5. The host's portrait and every host preview card show Suspicion. The mutiny Will Clash, which uses Ego and Suspicion, and Infamy are stretch goals.
+**Willpower and Suspicion.** Each host has a map drive that picks the default path: warriors head for fights, thieves for shops and chests, rangers for campfires and treasure, and sorceresses for shrines. Oath can whisper against that drive to choose another path. Each whisper costs Willpower, which refills slowly, adds 1 Suspicion to that host, and moves alignment by −0.5. The host's portrait and every host preview card show Suspicion. Mutiny and Infamy are stretch goals.
 
 ## Host levels and Ghost Traits
 
@@ -54,7 +68,7 @@ Hosts level from 1 to 20. Going from level L to L+1 costs **10 + 5 × (L − 1)*
 
 So level 2 comes after one fight, level 3 after three, and a host who survives the whole run reaches 18 on floor 8 and 20 on floor 9 (17 and 19 with only normal fights). Later hosts start higher: one beginning on floor 7 can reach levels 9–12 after 5–9 fights, above the usual 4–8.
 
-**Rewards.** Every level gives +8% host max HP and heals the host by the full amount gained. The game shows a grim level-up beat each time.
+**Rewards.** Every level gives +8% host max HP and heals the host by the full amount gained. Each level shows a grim level-up beat.
 - Levels 4 and 12: +1 hand size. Levels 8 and 16: +1 tray slot.
 - Levels 5, 10 and 15: class perk tiers I, II and III. Level 20: the class capstone.
 
@@ -71,7 +85,7 @@ So level 2 comes after one fight, level 3 after three, and a host who survives t
 | --- | --- | --- | --- | --- | --- |
 | Ghost Trait | Faint, tier 1 (×1) | Tier 2 (×2) | Tier 3 (×3) | Tier 4 (×4) | Legendary (×5, and Oath also inherits the capstone) |
 
-Soul-Drinker collects many weak traits; Loyal Blade risks having fewer traits but gets one huge trait from a host kept a long time. Floor Mode shows each candidate's level. Candidates on later floors start at level **1 + floor(floor number / 2)**: for example, level 3 on floor 4 and level 5 on floor 8.
+Soul-Drinker collects many weak traits; Loyal Blade risks having fewer traits but gets one huge trait from a host kept a long time. Floor Mode shows each candidate's level. Candidates on later floors start at level **1 + floor(floor number / 2)**.
 
 ## Engine facts for the dice flood
 
@@ -81,11 +95,12 @@ The renderer draws up to about **2,000 physical dice**; dice beyond that merge i
 
 Oath falls into the barrow with **3 dice**, and the player picks a starter. A run has 9 floors in 3 acts, generated from room chunks: **Rust & Spark** (floors 1–3), **The Forge** (4–6) and **Singularity** (7–9). Most rooms are fights; others hold a campfire, forge, shrine or shop.  After each won fight the player picks 1 of 3 runes. Each act ends with a keeper boss.
 
-**Run economy.** Oath's dice pool and runes carry over between every fight and floor for the whole run, including Floor Mode. Whether the player wins or the blade shatters, the pool, runes, Ghost Traits, alignment and run currency reset at the end of the run. Only meta unlocks persist.
+**Run economy.** Oath's dice pool and runes carry over between every fight and floor for the whole run, including Floor Mode. Whether the player wins or the blade shatters, the pool, runes, Ghost Traits, alignment, guard and run currency reset at the end of the run. Only meta unlocks persist.
 
 | Floor | 1 | 2 | 3 (boss) | 4 | 5 | 6 (boss) | 7 | 8 | 9 (final boss) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Minutes | 3 | 3 | 4 | 3.5 | 3.5 | 4.5 | 4 | 4 | 5 |
+| Forge event | — | — | — | Start: first guard | — | — | Start: second guard | — | — |
 | Dice | 5 | 6 | 7 | 184 | 2,400 | 48,000 | 1e6 | 1e9 | 1e12 and up |
 | Typical faces | 7 | 10 | 14 | 20 | 40 | 80 | 1e3 | 1e5 | 1e8 |
 | log10 power band | 0.8–1.8 | 1.0–2.0 | 1.2–2.2 | 2.8–3.8 | 4.2–5.2 | 5.8–6.8 | 8.2–9.2 | 13.2–14.2 | 19.2 and up |
@@ -94,7 +109,7 @@ The table shows end-of-floor targets to tune with `qa.simulate`. A fight's power
 
 **Act 1: first death, first betrayal.** Floor 1: Oath falls, the player picks a host, and a parry builds Blade Heat. Floor 2: a whisper against the host's drive raises Suspicion. Floor 3: a crossroads fight pairs a bruiser that threatens the host with an acid slime that corrodes steel. In a typical first run the host dies there, starting Floor Mode and giving Oath its first Death Notch and Ghost Trait.
 
-**Act 2: the dice payoff.** The Forge starts with about 7 dice. Copy and split runes grow the pool to about 184 on floor 4; the first jackpot spill reaches about 2,400 on floor 5, where dice begin to merge into sand; on floor 6 about 48,000 dice flood in as sand, and the monolith blasts the pile apart to finish that act's boss. Singularity carries the pool through millions and billions.
+**Act 2: the dice payoff.** The Forge starts with about 7 dice. Copy and split runes grow the pool to about 184 on floor 4; the first jackpot spill reaches about 2,400 on floor 5, where dice begin to merge into sand; on floor 6 about 48,000 dice flood in as sand, and the monolith blasts the pile apart to finish that act's boss. Singularity reaches millions and billions.
 
 **The 30-minute path.** Floors total 34.5 minutes. About 4 to 8 hosts per run means 3 to 7 Floor Modes at about 30 seconds each, for about 36 to 38 minutes in total. Once the game has a QA adapter, `qa.playtime` checks the 30-minute gate, and timed playtests confirm it.
 
@@ -116,7 +131,7 @@ Pending James's confirmation, both of the Shrine of Mercy's options move alignme
 
 Each overriding whisper moves alignment by −0.5. Release and sacrifice apply only their shrine's change, and normal combat deaths are neutral. A released host leaves no Death Notch; a sacrificed host does. Raising a trait above Legendary leaves it at Legendary.
 
-**Endings.** Oath's alignment at the sealed throne decides the ending. Each ending is a painted end card and one line of narration.
+**Endings.** Oath's alignment at the sealed throne decides the ending. Each ending is a painted end card showing the guard for the final alignment, plus one line of narration.
 
 | Alignment | Ending |
 | --- | --- |
@@ -124,7 +139,7 @@ Each overriding whisper moves alignment by −0.5. Release and sacrifice apply o
 | −4 or lower | **Evil:** Oath takes the throne through the host, and the flood drowns the realm |
 | Between | **Mixed:** Oath is sealed in the throne with the king, and the cycle waits |
 
-**Reachability.** Nine shrines can give at least +9 or −9 at ±1 each, and two Mercy choices in the same direction reach ±4. Whispers push only toward Devour (−0.5 each), but 9 good shrines at +2 average +18, enough to offset a typical number of whispers. The generator places each floor's guaranteed shrine on a path the host can reach.
+**Reachability.** Four shrines of ±1, or two of ±2, reach either ending line. Whispers push only toward Devour (−0.5 each), which good shrines can offset. The generator places each floor's guaranteed shrine on a reachable path.
 
 ## Between runs
 
@@ -132,7 +147,7 @@ Each overriding whisper moves alignment by −0.5. Release and sacrifice apply o
 
 ## Why it is fun to watch
 
-Viewers can follow the dice count as it jumps, and in Floor Mode the streamer can ask chat which stranger should pick up the sword. Trailer beats, all in-game footage: Oath falls onto the stone floor; the player picks the first host; a parry heats the blade and later acid eats into Oath's steel; the host dies, Oath clangs down and Floor Mode opens; at a shrine, Oath chooses between healing the host and bleeding them for dice; the count climbs 7 → 184 → 2,400 → 48,000 dice as sand; the monolith blasts the pile apart and finishes the boss; a quick flash shows the good and evil endings.
+Viewers can follow the dice count as it jumps, and in Floor Mode the streamer can ask chat which stranger should pick up the sword. Trailer beats, all in-game footage: Oath falls onto the stone floor; the player picks the first host; a parry heats the blade and later acid eats into Oath's steel; the host dies, Oath clangs down and Floor Mode opens; at a shrine, Oath chooses between healing the host and bleeding them for dice; the heated sword's old guard cracks off and a new guard grows; the count climbs 7 → 184 → 2,400 → 48,000 dice as sand; the monolith blasts the pile apart and finishes the boss; a quick flash shows the good and evil endings.
 
 ## Scope for 28 days
 
@@ -161,14 +176,15 @@ In priority order. S is under 1 day, M is 1–3 days, L is 4+ days.
 
 1. **Sensory escalation as dice counts climb (S):** cheap way to make the flood feel bigger.
 2. **Micro-jackpots every turn (S):** adds small rewards between jackpot spills.
-3. **Mutiny, Thrall and Infamy (M, week 3 or later):** high Suspicion starts a Will Clash against Ego; Oath wins a Thrall or is thrown down, and either outcome moves alignment.
-4. **Enemies visibly roll dice (M):** a matching parry causes a clash.
-5. **Grip and fuller sockets; greatsword, twin daggers, flamberge and broken hilt shapes (M):** more builds, with shapes as meta unlocks.
-6. **Die surgery (M):** paint faces, weld dice or crack dice into shards.
-7. **Endgame fantasies (L):** fluid avalanche variants, exploding hyper-dice, retrigger chains and vengeance parries.
-8. **Body-Hopper (L):** lets the killer monster appear in Floor Mode as a candidate host.
-9. **Alignment-variant final boss (M):** changes the boss with alignment. **Endless mode (S):** reuses the run after the ending.
-10. **Offline seeded ghost blades (M):** imitates rival swords without a server; the only async idea that fits.
+3. **Guard hints (S):** between forges, faint silver or rust on the current guard shows where alignment is heading.
+4. **Mutiny, Thrall and Infamy (M, week 3 or later):** high Suspicion starts a Will Clash against Ego; Oath wins a Thrall or is thrown down, and either outcome moves alignment.
+5. **Enemies visibly roll dice (M):** a matching parry causes a clash.
+6. **Grip and fuller sockets; greatsword, twin daggers, flamberge and broken hilt shapes (M):** more builds, with shapes as meta unlocks.
+7. **Die surgery (M):** paint faces, weld dice or crack dice into shards.
+8. **Endgame fantasies (L):** fluid avalanche variants, exploding hyper-dice, retrigger chains and vengeance parries.
+9. **Body-Hopper (L):** lets the killer monster appear in Floor Mode as a candidate host.
+10. **Alignment-variant final boss (M):** changes the boss with alignment. **Endless mode (S):** reuses the run after the ending.
+11. **Offline seeded ghost blades (M):** imitates rival swords without a server; the only async idea that fits.
 - **Out of scope (L):** networked sword ghosts, rival blades, a global dice tide and a World-Eater raid, because the entry is a ZIP judged live and must work offline.
 
 
@@ -185,18 +201,20 @@ We will rebuild these ideas from the unfinished PIP — the Sword project, James
 | Monolith die doubles an attack on top of Blade Heat and Ghost Traits | One monolith per run, used at most once per fight, with a fixed ×2; it adds no dice and can't copy itself |
 | Ghost Traits have no cap and can multiply each other; level-20 capstones add more multipliers | Each departing host gives Oath one trait at a tier from 1 to 5; repeated copies add together. Ghost Traits can't cause host deaths or trigger Floor Mode. Hosts stop at level 20, and each inherited capstone follows the same once-per-floor or once-per-fight limits as the original |
 | Blade Heat combined with other multipliers | Heat is linear, comes only from steel actually lost to parries or acid, and is spent on one attack. Heat is limited by the steel Oath actually has, and repairs are rare |
+| Coiled serpents double Blade Heat, on top of other multipliers | One guard at a time, fixed ×2, changed only at two forge events; heat still uses up steel and resets after the next attack. The chapel cross can't reduce steel loss below 0, and the wings add only one Floor Mode candidate |
 | Face growth multiplies with dice count, or one build trivializes bosses | Enemy HP scales with dice count × average face on the same big-number curve; Whetstone and Crucible have per-fight limits; bosses have phases or shields |
 | Infinite loops or retrigger chains | Energy flows one way from pommel to tip; a die is copied or echoed at most once per step, and each turn has a trigger budget |
 | Overflow in plain-number paths | Dice counts, face counts, rolls, damage and enemy HP use the big-number type; plain numbers hold only screen positions, drawn dice counts and small counters |
 | Frame cost | At most about 2,000 dice are drawn; above a fixed threshold, the core rolls groups statistically |
 
-**QA fuzz targets.** Run `qa.simulate` on seeds 1 to 1,000 with random and greedy policies, plus policies that force many host deaths, heavy parrying, stacked face-growth runes, several inherited capstones, or a jackpot on every floor followed by the monolith. Check that turns resolve in bounded steps and time; the same seed and choices give the same results; no value is negative, NaN or infinite; heat returns to 0 after every attack; jackpots occur at most once per floor and monolith strikes once per fight; acid never damages the host; Suspicion and alignment change only as specified and alignment stays within ±10; floor 3 and 6 bosses aren't beaten in one turn without a full engine; neither play style wins almost every run; dice counts stay near the curve; and at most about 2,000 dice are drawn. Additional checks:
+**QA fuzz targets.** Run `qa.simulate` on seeds 1 to 1,000 with random and greedy policies, plus policies that force many host deaths, heavy parrying, stacked face-growth runes, several inherited capstones, the coiled serpents guard with heavy parrying and acid hits, or a jackpot on every floor followed by the monolith. Check that turns resolve in bounded steps and time; the same seed and choices give the same results; no value is negative, NaN or infinite; heat returns to 0 after every attack; jackpots occur at most once per floor and monolith strikes once per fight; acid never damages the host; Suspicion and alignment change only as specified and alignment stays within ±10; floor 3 and 6 bosses aren't beaten in one turn without a full engine; neither play style wins almost every run; dice counts stay near the curve; and at most about 2,000 dice are drawn. Additional checks:
 1. The log10 of each die's face count stays within that floor's band (0.5 either side of the typical value in the table, with a separate wider band for the monolith).
 2. Every roll is an integer from 1 to the die's face count, never NaN, Infinity or 0, and the same seed gives the same result.
 3. No combination of face growth and dice count can one-shot the Act 3 boss before floor 7.
 4. Aggregate and individual rolls agree statistically on a sample: their means and spread stay within a set tolerance.
 5. XP math is deterministic: the same sequence of fights always gives the same XP and levels, and no host can pass level 20.
 6. Level-20 capstones combined with many Ghost Traits stay within bounded turns and don't one-shot bosses without a full engine.
+7. Every completed Act 1 changes the guard at the start of floor 4; each forge picks the guard for the current alignment band, the guard never changes between forges or returns to plain, and steel loss is never negative.
 
 ## Decisions still open for James
 
@@ -215,3 +233,7 @@ The team proceeds on the defaults below, which remain provisional until James re
 11. Does acid add Blade Heat? Default: yes.
 12. Jackpot and monolith rules, and the first payoff in Act 2? Default: as described above.
 13. Face-growth rate? Default: the rates under Growing faces, with no cap.
+14. Forge floors? Default: the start of floors 4 and 7.
+15. Floor-4 guard bands? Default: ±3 for the chapel cross and coiled serpents.
+16. Can the guard change at floor 7? Default: yes, between ornate guards only.
+17. Do guards have effects? Default: yes, the small effects listed under Sword guards.
