@@ -285,6 +285,11 @@
       "attachment": "default"
     },
     {
+      "name": "belt_back",
+      "bone": "pelvis",
+      "attachment": "default"
+    },
+    {
       "name": "torso",
       "bone": "torso",
       "attachment": "default"
@@ -473,6 +478,18 @@
         "pivotY": 21.6
       }
     },
+    "belt_back": {
+      "default": {
+        "part": "thief/belt_back",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 66.24,
+        "pivotY": 14.72
+      }
+    },
     "torso": {
       "default": {
         "part": "thief/torso",
@@ -581,7 +598,8 @@
       "cape": "default",
       "belt": "default",
       "helmet": null,
-      "shield": null
+      "shield": null,
+      "belt_back": "default"
     },
     "unarmored": {
       "pauldron_l": null,
@@ -589,7 +607,8 @@
       "cape": null,
       "belt": "default",
       "helmet": null,
-      "shield": null
+      "shield": null,
+      "belt_back": "default"
     },
     "cloak_only": {
       "pauldron_l": null,
@@ -597,7 +616,8 @@
       "cape": "default",
       "belt": null,
       "helmet": null,
-      "shield": null
+      "shield": null,
+      "belt_back": null
     }
   },
   "sockets": {

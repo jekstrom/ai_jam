@@ -58,6 +58,7 @@ const HUMANOID_BONE_SPECS: readonly BoneSpec[] = [
 const PART_TO_BONE: Readonly<Record<string, string>> = {
   pelvis: 'pelvis',
   belt: 'pelvis',
+  belt_back: 'pelvis',
   torso: 'torso',
   head: 'head',
   helmet: 'head',
@@ -180,6 +181,27 @@ export function buildRigFromParts(
   if (cleaverIdx >= 0 && handLIdx >= 0 && cleaverIdx !== handLIdx - 1) {
     rawOrder.splice(cleaverIdx, 1);
     rawOrder.splice(rawOrder.indexOf('hand_l'), 0, 'cleaver');
+  }
+
+  // The rear rim of the belt sits in front of the pelvis and behind the torso.
+  if (sidecar.parts.belt_back) {
+    const backIdx = rawOrder.indexOf('belt_back');
+    if (backIdx >= 0) rawOrder.splice(backIdx, 1);
+    const pelvisIdx = rawOrder.indexOf('pelvis');
+    const torsoIdx = rawOrder.indexOf('torso');
+    if (
+      backIdx >= 0 &&
+      (pelvisIdx < 0 || backIdx > pelvisIdx) &&
+      (torsoIdx < 0 || backIdx <= torsoIdx)
+    ) {
+      rawOrder.splice(backIdx, 0, 'belt_back');
+    } else if (torsoIdx >= 0) {
+      rawOrder.splice(torsoIdx, 0, 'belt_back');
+    } else if (pelvisIdx >= 0) {
+      rawOrder.splice(pelvisIdx + 1, 0, 'belt_back');
+    } else {
+      rawOrder.unshift('belt_back');
+    }
   }
 
   const slots: RigSlot[] = [];
@@ -311,6 +333,20 @@ export function buildRigFromParts(
           shield: null,
         },
       };
+
+  if (addedSlots.has('belt_back')) {
+    for (const [skinName, skin] of Object.entries(skins)) {
+      if (skin.belt === null) {
+        skins[skinName] = { ...skin, belt_back: null };
+      } else if (skin.belt !== undefined && skin.belt_back === undefined) {
+        // Restore the rear rim when switching back from a skin that hid the belt.
+        skins[skinName] = {
+          ...skin,
+          belt_back: attachments.belt_back?.default ? 'default' : null,
+        };
+      }
+    }
+  }
 
   return RigSchema.parse({
     schemaVersion: 1,

@@ -290,6 +290,11 @@
       "attachment": "default"
     },
     {
+      "name": "belt_back",
+      "bone": "pelvis",
+      "attachment": "default"
+    },
+    {
       "name": "torso",
       "bone": "torso",
       "attachment": "default"
@@ -490,6 +495,18 @@
         "pivotY": 16
       }
     },
+    "belt_back": {
+      "default": {
+        "part": "goblin/belt_back",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 50,
+        "pivotY": 20
+      }
+    },
     "torso": {
       "default": {
         "part": "goblin/torso",
@@ -609,7 +626,8 @@
       "cape": "default",
       "belt": "default",
       "helmet": null,
-      "shield": null
+      "shield": null,
+      "belt_back": "default"
     },
     "unarmored": {
       "pauldron_l": null,
@@ -617,7 +635,8 @@
       "cape": null,
       "belt": "default",
       "helmet": null,
-      "shield": null
+      "shield": null,
+      "belt_back": "default"
     },
     "cloak_only": {
       "pauldron_l": null,
@@ -625,7 +644,8 @@
       "cape": "default",
       "belt": null,
       "helmet": null,
-      "shield": null
+      "shield": null,
+      "belt_back": null
     }
   },
   "sockets": {
