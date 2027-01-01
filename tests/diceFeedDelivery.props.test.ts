@@ -29,7 +29,7 @@ describe('physics frame delivery', () => {
           let delivered = 0;
           let carves = 0;
           let previousTick = 0;
-          for (let i = 0; i < 100; i++) {
+          for (let i = 0; i < 600; i++) {
             const f = driver.advance(i % 2 === 0 ? 1 / 30 : 1 / 120);
             expect(f.tick).toBeGreaterThanOrEqual(previousTick);
             previousTick = f.tick ?? previousTick;
