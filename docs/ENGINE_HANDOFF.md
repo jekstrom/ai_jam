@@ -29,10 +29,10 @@ Run the heavy steps (property tests, fuzz, build, package, e2e and benchmarks) u
 
 The Systems Designer locked these numbers for today's build. They override section 3 of [SLICE.md](SLICE.md) wherever they differ, and a goblin replaces the Barrow Thrall.
 
-### Oath at the start
+### Pip at the start
 
-- Oath has 3 Memory Dice (`die_memory_d6`), each with 6 faces. Seeded core math rolls each die from 1 to its face count.
-- Steel is 40 out of 40. If steel reaches 0, Oath shatters and the run ends.
+- Pip has 3 Memory Dice (`die_memory_d6`), each with 6 faces. Seeded core math rolls each die from 1 to its face count.
+- Steel is 40 out of 40. If steel reaches 0, Pip shatters and the run ends.
 - Blade Heat is 0, and the edge socket is empty.
 
 ### Turn order
@@ -44,7 +44,7 @@ The Systems Designer locked these numbers for today's build. They override secti
 5. If the goblin is alive, it strikes. The parry absorbs `absorbed = min(parry total, intent)`. Steel loses the absorbed amount, adjusted by the host's parry style and never below 0. The host loses `overflow = intent − absorbed` HP. A full parry (parry total ≥ intent, and intent > 0) adds 1 Memory Die.
 6. Heat becomes the amount of steel actually lost this turn.
 
-A kill adds 1 Memory Die. New dice join the pool on the next turn. If Oath shatters on the same turn the host dies, the shatter takes precedence. If the host's HP reaches 0, a stub screen says "the host fell, Oath remains" and offers a restart.
+A kill adds 1 Memory Die. New dice join the pool on the next turn. If Pip shatters on the same turn the host dies, the shatter takes precedence. If the host's HP reaches 0, a stub screen says "the host fell, Pip remains" and offers a restart.
 
 ### Fixed hosts
 
@@ -146,7 +146,7 @@ The seeded replay property `fight.section39WorkedExampleReplay` reproduces SLICE
 
 - Turn 1 deals 18 damage, leaving the Thrall at 18, the host at 8, steel at 40 and heat at 0.
 - Turn 2 deals 8 damage, leaving the Thrall at 10, the host at 6, steel at 36 and heat at 4.
-- Turn 3 deals 15 damage and wins. Oath ends with 4 dice and 36 steel, and the host has 6 HP.
+- Turn 3 deals 15 damage and wins. Pip ends with 4 dice and 36 steel, and the host has 6 HP.
 
 The goblin properties also pass: `fight.contentAdapter`, `fight.invariantsAndDeterminism` and `fight.graveGoblinSanity`. They check the intent cycle, that no passives apply, that a shatter wins over a host death on the same turn, and that bulk pools past 1e100 work in O(1) time. They also check pacing loosely: a Warrior who parries sensibly wins at least 70% of fights in 2–8 turns, and a Sorceress who always attacks loses hosts.
 
@@ -262,11 +262,16 @@ The benchmark labels its shape column "exact" even when it runs stand-in shapes.
 - **Dependencies:** A playable loop. Four of these modules (`physicsCore.ts`, `physicsWorker.ts`, `physicsClient.ts` and `benchHarness.ts`) also change in item 5, so include that branch's changes if it lands first.
 - **API:** The existing public API of each module, unchanged.
 
+## Gotchas for the fight-loop team
+
+- James renamed the sword from "Oath" to **Pip**. Use "Pip" in every player-facing string, including the host-death screen, which should say "the host fell, Pip remains". Older docs and code may still show the previous name; replace it so no player-facing "Oath" text goes in. Leave code identifiers unchanged when updating those strings.
+
 ## Known issues
 
 - QA found that Tier 2 bursts of 2,400 dice take 276–945 frames to settle. Nobody has diagnosed it yet. If the cause is in the physics, the engine programmer will look at it after 6 PM.
 - `/workspace/repos/ai_jam` holds uncommitted Frontend work (the UI kit and the combat adapter in `src/game/combat/*`), so don't reset that clone.
 - `bigNum.ts` can drift by a tiny amount during subtraction, as described in item 2.
+- **Unowned, for the fight-loop team:** QA found that `floorBigNum` in `src/game/core/bigNum.ts` (around line 329, in the function starting at line 323) isn't exact for whole numbers. It scales the mantissa by 10^exp10 using doubles and then floors. As a result, `floorBigNum(fromNumber(n))` is wrong for 127 of the integers from 1 to 1000: 113 gives 112, and 201 gives 200. In play, `resolveFacesBigNum(113)` returns 112, so growing a die by 1 face gets stuck at 112, and `rollDicePool` can drop a die. This doesn't affect the 6 PM slice because face counts stay under 100. QA suggests keeping values below 2^53 as exact integers, or rounding to the nearest integer within a relative epsilon before flooring. QA is holding back the exact-integer property tests until this is fixed. It's the same kind of floating-point error as the 1-ULP drift in item 2.
 
 ## How to run tests and benchmarks
 
