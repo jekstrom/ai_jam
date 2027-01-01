@@ -118,6 +118,36 @@
         "bottom": 20
       },
       "fill": "stretch"
+    },
+    "plaque_host": {
+      "slice": {
+        "left": 46,
+        "top": 109,
+        "right": 48,
+        "bottom": 60
+      },
+      "fill": "stretch",
+      "window": {
+        "x": 46,
+        "y": 109,
+        "w": 136,
+        "h": 170
+      }
+    },
+    "plaque_pip": {
+      "slice": {
+        "left": 47,
+        "top": 109,
+        "right": 48,
+        "bottom": 60
+      },
+      "fill": "stretch",
+      "window": {
+        "x": 47,
+        "y": 109,
+        "w": 136,
+        "h": 170
+      }
     }
   }
 }

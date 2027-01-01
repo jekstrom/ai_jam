@@ -5105,6 +5105,84 @@
       }
     },
     {
+      "id": "ui_atlas",
+      "kind": "data",
+      "path": "public/assets/ui/ui_atlas.json",
+      "sha256": "96e21178a3e7c505451115daf0348d4404c46891ea736f8a47edad0174141091",
+      "tags": [
+        "ui",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:51:30.139Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/ui_kit/plaque_host.png",
+          ".staging/art/ui_kit/plaque_pip.png"
+        ],
+        "outputs": [
+          "public/assets/ui/ui_atlas.json"
+        ],
+        "notes": "Packed 2 sprite(s) into atlas ui_atlas"
+      }
+    },
+    {
+      "id": "ui_atlas_image",
+      "kind": "image",
+      "path": "public/assets/ui/ui_atlas.png",
+      "sha256": "c2224bc17e957af1180fcf17fd8d8d74d7826d513cbdfcc918d7b44f70c4360e",
+      "tags": [
+        "ui",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:51:30.139Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/ui_kit/plaque_host.png",
+          ".staging/art/ui_kit/plaque_pip.png"
+        ],
+        "outputs": [
+          "public/assets/ui/ui_atlas.png"
+        ],
+        "notes": "Packed 2 sprite(s) into atlas ui_atlas"
+      }
+    },
+    {
+      "id": "ui_parts_sidecar",
+      "kind": "data",
+      "path": "public/assets/ui/ui.parts.json",
+      "sha256": "81db004119cacca55140c789c37c8d61097557b0fded83a6e91abbeb14b985bf",
+      "tags": [
+        "ui",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:51:30.139Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/ui_kit/plaque_host.png",
+          ".staging/art/ui_kit/plaque_pip.png"
+        ],
+        "outputs": [
+          "public/assets/ui/ui.parts.json"
+        ],
+        "notes": "Packed 2 sprite(s) into atlas ui_atlas"
+      }
+    },
+    {
       "id": "warrior_part_belt",
       "kind": "image",
       "path": "public/assets/art/warrior/belt.png",
