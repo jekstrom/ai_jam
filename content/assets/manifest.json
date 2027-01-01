@@ -6144,25 +6144,11 @@
       "id": "ui_portrait_warrior",
       "kind": "image",
       "path": "public/assets/ui/portrait_warrior.png",
-      "sha256": "12efa5f859697453a55458c535374617899e9f838ac8f948a046cbd73f728bd4",
+      "sha256": "fe91f9e4cf573080082488fb80ab4a31e02e3291c3803831bf6c9de1205917fa",
       "tags": [
         "ui",
         "diegetic"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T19:30:29.269Z",
-        "tool": "art.promote",
-        "discipline": "art",
-        "inputs": [
-          "docs/ui/mockups/pieces",
-          "docs/concepts/picks"
-        ],
-        "outputs": [
-          "public/assets/ui/portrait_warrior.png"
-        ],
-        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
-      }
+      ]
     },
     {
       "id": "ui_reroll_cup",
@@ -6240,21 +6226,35 @@
       "id": "warrior_layer_idle_empty_arm_lead",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_empty_arm_lead.png",
-      "sha256": "cdbdaac0883860102cddcb47481358fdf9ee8bed850f3cddbf5dca8764a63c75",
+      "sha256": "4efa5da6889ea6ee169b6de00a09b4d88b1d4214c0d01bb8b3a1dee9b3e9d32a",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_empty_arm_offhand",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_empty_arm_offhand.png",
-      "sha256": "17497c86c784b86dbe4af2c341e1786312e91464799e0a733b492b3422ba2e57",
+      "sha256": "188f4ac1bb2b3fa672e72281bfe76f1ace91b0570146d47e7d2146c0a313bc81",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_empty_hair_back",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_empty_hair_back.png",
-      "sha256": "30d7fe5d27e8668e4d2a7b0898113e1f913fa2ee885a318d9b8ae44ab4eb3f52",
+      "sha256": "74e7e04a38aeabc1fbaaeb4a9b71b55854918bfe1d005537e533657452c0ec18",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_empty_leg_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_empty_leg_back.png",
+      "sha256": "0adb91a341b6544d2d866366c88632e9ab5738f0c1deb3dad733747456f680a8",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_empty_leg_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_empty_leg_front.png",
+      "sha256": "531e3e3ba21c0bf8b5f60b5d54632b1f4030c1e97deeed247d3d3bfb2c8022b4",
       "tags": []
     },
     {
@@ -6268,35 +6268,49 @@
       "id": "warrior_layer_idle_empty_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_empty_skirt_cloak.png",
-      "sha256": "31d499b20eb872e227f4e5629dffe0f41cf0f5f10e7043063aa9d7cbf5c8510d",
+      "sha256": "50d6ab85bffe9c7b65635d8717fac06a2c0c3aca2df66c022e2e9ec00c479c67",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_empty_torso_head",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_empty_torso_head.png",
-      "sha256": "fdc82e4015c248dc6f80a3f1f04d0e1c28b5bf63906534dfbec96d8008f1af84",
+      "sha256": "9c1ae669d76ee449ef373d11d47c79818032caf22ad56f8f3151fadbfae023f5",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_one_hand_arm_lead",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_one_hand_arm_lead.png",
-      "sha256": "1bed6e12ed77d69bed021fb01bc30465ff22c66bf262070a9fca4bd5879e971f",
+      "sha256": "77e585c890ef9b193ed6fd36ddd326a2c1e8a4a7dca7532f89c7cbc9a73fbd99",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_one_hand_arm_offhand",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_one_hand_arm_offhand.png",
-      "sha256": "099b5113189902ce563573a91a06bf77e5e6097f66d1bf3ddb9ccc8e78051720",
+      "sha256": "b4e4b6ea7ba762aadb70293cee44cd79a9304ad6dd176d521c4ebf948a72b0e6",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_one_hand_hair_back",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_one_hand_hair_back.png",
-      "sha256": "4566d7df8dc06483a33b4069f03f964ee781d10a4e9a196f3f1f7c1180d1c97a",
+      "sha256": "f563dfcc1f670ee133f98c90a7f09e4ddb44ead353a42288311ae54a347fe90c",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_one_hand_leg_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_one_hand_leg_back.png",
+      "sha256": "b344abee653efa3a5f398305feb52ae07cb6022d0c5fef04f23ca78798f5cfdc",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_one_hand_leg_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_one_hand_leg_front.png",
+      "sha256": "2306f6bfbebea791413454f83e8436d8e3f77b5f1a2080a8c115a705f42d6e8c",
       "tags": []
     },
     {
@@ -6310,28 +6324,42 @@
       "id": "warrior_layer_idle_one_hand_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_one_hand_skirt_cloak.png",
-      "sha256": "560b699371df40f9c7b9867ea4152dd2517fc1fcca4640cd9e28bda834cc7199",
+      "sha256": "5f3240f5513fa2389eb236954604f449dbac1c3b823583513c3559d746457f69",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_one_hand_torso_head",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_one_hand_torso_head.png",
-      "sha256": "700d2d61043e253acd6394629f45568fc8ee449f42d110d76bd3f8ee4077d43e",
+      "sha256": "5e50e218b77598671107cde20c90a27db29929e18bacddcff4dcfeeaa7628693",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_two_hand_arm_lead",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_two_hand_arm_lead.png",
-      "sha256": "a8bae44bd5c62d38ea9b6b59ce3bc83075573836e3662ef820fe9c5edf509a19",
+      "sha256": "25fcd1d19281729259d2583bbf746c270c6c369b607b1b09aae9a3cbaf4448ef",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_two_hand_hair_back",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_two_hand_hair_back.png",
-      "sha256": "8f09879697a59d0c9c70ce62b40bff25d9537a850c155510578f8f7c75e38bb5",
+      "sha256": "991803186ad33e6c46b33f5de51a08d675d174ef83e851e2ccf41ab3efd4a33a",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_two_hand_leg_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_two_hand_leg_back.png",
+      "sha256": "ffc788c7ba167c0d5ff2f148c6430ed73d7f99d8a1c5980c3c81464df16668ad",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_two_hand_leg_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_two_hand_leg_front.png",
+      "sha256": "905656e149f81878b43b0b0f24b6a8c0b7c0f4a2f33a3fbab165a0b6b2a6a9e5",
       "tags": []
     },
     {
@@ -6345,14 +6373,14 @@
       "id": "warrior_layer_idle_two_hand_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_two_hand_skirt_cloak.png",
-      "sha256": "9e2e4d13491573ac898da6644f7468e8a3d890ff4f2d49041df33b22c06b8592",
+      "sha256": "d4e24ff30ad297dc96bb04c77f4fc0a7ef20073076c0384f73c7ad8d85756519",
       "tags": []
     },
     {
       "id": "warrior_layer_idle_two_hand_torso_head",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_two_hand_torso_head.png",
-      "sha256": "ccbfb19d8e200a8360d96388f854fa1599d576b119ec84b1afcd1a1957c20f2b",
+      "sha256": "553cf8f6f9682c7f8b6dec687967616132f71445f0fc12f2c24f00a472f7c603",
       "tags": []
     },
     {
@@ -7073,63 +7101,63 @@
       "id": "warrior_pose_attack_empty",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/attack_empty.png",
-      "sha256": "e479d06d2286b06bb789593514b46a48c251693b5ef4f13b902bdca3ccbd47a6",
+      "sha256": "806d842dea012007ba8bbbbdae627f8932cd26af6cae1cc9f5b5fb52a66a3b0d",
       "tags": []
     },
     {
       "id": "warrior_pose_attack_one_hand",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/attack_one_hand.png",
-      "sha256": "5513354454ff2492751d986bda30efaf72be4bd47e63015bdc8c544cea566c25",
+      "sha256": "7fe79e108d3ee18db7c9d2f166d9c9d2eb0a2c7a0edc0c9f88885aa27d112bc9",
       "tags": []
     },
     {
       "id": "warrior_pose_attack_two_hand",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/attack_two_hand.png",
-      "sha256": "6395bcb5da196d97346cc91f25f299cc877ac80fda060cdd1008b2523a75c5aa",
+      "sha256": "21504be20d4dc346ffaf770b147899e1966b8e202d559f40d7cc122470325f00",
       "tags": []
     },
     {
       "id": "warrior_pose_die",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/die.png",
-      "sha256": "cd102cb858105cabeec9c54c2443c8592d30c9ea9dccc3f1e67ef59aac9e2809",
+      "sha256": "170e42dcf85d265554c161cf4f3b863b49f15d9a6158b1f6ce3c662b5a0bb511",
       "tags": []
     },
     {
       "id": "warrior_pose_hurt",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/hurt.png",
-      "sha256": "9a57c7713ea3686da6bff2059a503f77f0058aa794490a7d3f2a53729157c3ef",
+      "sha256": "37810d66beb74ef82a2266aeece3d7a566ccff9402ccb682ff715c689ab21706",
       "tags": []
     },
     {
       "id": "warrior_pose_idle_empty",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/idle_empty.png",
-      "sha256": "86093f308cd662c761d098c761c556f7f1a6d56465a06c79fdfbd8a8b2f4a99a",
+      "sha256": "c59858f196e1f19d1b511e91423e12d15f2ba02b8b5f0f6fc94b465bed5472e2",
       "tags": []
     },
     {
       "id": "warrior_pose_idle_one_hand",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/idle_one_hand.png",
-      "sha256": "416d60486b185639cbf81b3f7dfdc48deadbf4e3835c7eff2ffafb3b525af626",
+      "sha256": "1aec6f45f43f9438cc22d45c8dccd6f82bf0548172e37a5400d6912daab04d29",
       "tags": []
     },
     {
       "id": "warrior_pose_idle_two_hand",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/idle_two_hand.png",
-      "sha256": "db95ed4d504b9f6dfd3a971bcac4dd82e77b837dffa89423caa2a70521e581a5",
+      "sha256": "1e849d654430cbaa7c2ad28abfefe6e7dc8c189bb8fab606c3ae902f9be2678e",
       "tags": []
     },
     {
       "id": "warrior_pose_pickup",
       "kind": "image",
       "path": "public/assets/art/warrior/poses/pickup.png",
-      "sha256": "8198d20cce12ab8b2e3af171a59244a75e3967abb34d1cc4d3b5fae36b828bd3",
+      "sha256": "49431763a287a32d3605944b5b6c2a7ce6aa81826e2606d45e2524bc7f7a5083",
       "tags": []
     }
   ]

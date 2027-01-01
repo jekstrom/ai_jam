@@ -113,6 +113,8 @@ export type SorceressIdleLayerId =
   | 'hair_back'
   | 'skirt_cloak'
   | 'legs'
+  | 'leg_back'
+  | 'leg_front'
   | 'torso_head'
   | 'arm_offhand'
   | 'arm_lead';
@@ -170,100 +172,103 @@ export const WARRIOR_HYBRID_POSES: Readonly<Record<SorceressPoseId, HybridPoseMe
   idle_one_hand: {
     id: 'idle_one_hand',
     relPath: 'assets/art/warrior/poses/idle_one_hand.png',
-    w: 338,
+    w: 665,
     h: 480,
-    anchorX: 0.5175,
+    anchorX: 0.465,
     anchorY: 0.985,
   },
   idle_two_hand: {
     id: 'idle_two_hand',
     relPath: 'assets/art/warrior/poses/idle_two_hand.png',
-    w: 414,
+    w: 624,
     h: 480,
-    anchorX: 0.3927,
+    anchorX: 0.5161,
     anchorY: 0.985,
   },
   idle_empty: {
     id: 'idle_empty',
     relPath: 'assets/art/warrior/poses/idle_empty.png',
-    w: 314,
+    w: 543,
     h: 480,
-    anchorX: 0.4809,
+    anchorX: 0.5938,
     anchorY: 0.985,
   },
   attack_one_hand: {
     id: 'attack_one_hand',
     relPath: 'assets/art/warrior/poses/attack_one_hand.png',
-    w: 353,
+    w: 669,
     h: 480,
-    anchorX: 0.5367,
+    anchorX: 0.4417,
     anchorY: 0.985,
   },
   attack_two_hand: {
     id: 'attack_two_hand',
     relPath: 'assets/art/warrior/poses/attack_two_hand.png',
-    w: 508,
-    h: 480,
-    anchorX: 0.3517,
+    w: 680,
+    h: 415,
+    anchorX: 0.3711,
     anchorY: 0.985,
   },
   attack_empty: {
     id: 'attack_empty',
     relPath: 'assets/art/warrior/poses/attack_empty.png',
-    w: 309,
+    w: 557,
     h: 480,
-    anchorX: 0.4843,
+    anchorX: 0.5792,
     anchorY: 0.985,
   },
   hurt: {
     id: 'hurt',
     relPath: 'assets/art/warrior/poses/hurt.png',
-    w: 340,
+    w: 665,
     h: 480,
-    anchorX: 0.5147,
+    anchorX: 0.4647,
     anchorY: 0.985,
   },
   die: {
     id: 'die',
     relPath: 'assets/art/warrior/poses/die.png',
-    w: 549,
-    h: 260,
-    anchorX: 0.6982,
+    w: 545,
+    h: 250,
+    anchorX: 0.7461,
     anchorY: 0.985,
   },
   pickup: {
     id: 'pickup',
     relPath: 'assets/art/warrior/poses/pickup.png',
-    w: 386,
+    w: 596,
     h: 420,
-    anchorX: 0.7465,
+    anchorX: 0.6962,
     anchorY: 0.985,
   },
 };
 
 export const WARRIOR_IDLE_LAYERS: Readonly<Record<SorceressIdlePoseId, readonly IdleLayerMeta[]>> = {
   idle_one_hand: [
-    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_hair_back.png', z: 0, x: 77, y: 0, w: 108, h: 101, pivotX: 166, pivotY: 46 },
-    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_skirt_cloak.png', z: 1, x: 195, y: 55, w: 143, h: 288, pivotX: 218, pivotY: 86 },
-    { id: 'arm_offhand', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_arm_offhand.png', z: 2, x: 225, y: 63, w: 95, h: 113, pivotX: 244, pivotY: 118 },
-    { id: 'legs', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_legs.png', z: 3, x: 23, y: 171, w: 292, h: 309, pivotX: 175, pivotY: 473 },
-    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_arm_lead.png', z: 4, x: 0, y: 84, w: 143, h: 341, pivotX: 100, pivotY: 104 },
-    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_torso_head.png', z: 5, x: 61, y: 0, w: 214, h: 214, pivotX: 180, pivotY: 180 },
+    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_hair_back.png', z: 0, x: 216, y: 22, w: 89, h: 90, pivotX: 286, pivotY: 56 },
+    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_skirt_cloak.png', z: 1, x: 0, y: 89, w: 269, h: 287, pivotX: 246, pivotY: 118 },
+    { id: 'arm_offhand', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_arm_offhand.png', z: 2, x: 134, y: 98, w: 127, h: 117, pivotX: 238, pivotY: 134 },
+    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_arm_lead.png', z: 3, x: 350, y: 0, w: 315, h: 199, pivotX: 376, pivotY: 128 },
+    { id: 'leg_back', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_leg_back.png', z: 4, x: 163, y: 241, w: 149, h: 239, pivotX: 254, pivotY: 272 },
+    { id: 'leg_front', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_leg_front.png', z: 5, x: 303, y: 241, w: 140, h: 231, pivotX: 352, pivotY: 272 },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_torso_head.png', z: 6, x: 219, y: 20, w: 189, h: 341, pivotX: 306, pivotY: 224 },
   ],
   idle_two_hand: [
-    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_hair_back.png', z: 0, x: 56, y: 0, w: 115, h: 105, pivotX: 150, pivotY: 46 },
-    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_skirt_cloak.png', z: 1, x: 24, y: 109, w: 331, h: 234, pivotX: 184, pivotY: 92 },
-    { id: 'legs', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_legs.png', z: 2, x: 11, y: 179, w: 310, h: 301, pivotX: 163, pivotY: 473 },
-    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_torso_head.png', z: 3, x: 32, y: 0, w: 230, h: 222, pivotX: 166, pivotY: 186 },
-    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_arm_lead.png', z: 4, x: 62, y: 2, w: 352, h: 241, pivotX: 145, pivotY: 140 },
+    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_hair_back.png', z: 0, x: 219, y: 4, w: 86, h: 100, pivotX: 292, pivotY: 48 },
+    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_skirt_cloak.png', z: 1, x: 0, y: 88, w: 269, h: 288, pivotX: 248, pivotY: 112 },
+    { id: 'leg_back', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_leg_back.png', z: 2, x: 166, y: 241, w: 160, h: 238, pivotX: 266, pivotY: 272 },
+    { id: 'leg_front', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_leg_front.png', z: 3, x: 313, y: 241, w: 148, h: 231, pivotX: 370, pivotY: 272 },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_torso_head.png', z: 4, x: 226, y: 0, w: 192, h: 356, pivotX: 320, pivotY: 224 },
+    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_arm_lead.png', z: 5, x: 217, y: 9, w: 407, h: 237, pivotX: 305, pivotY: 168 },
   ],
   idle_empty: [
-    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_empty_hair_back.png', z: 0, x: 54, y: 0, w: 108, h: 101, pivotX: 144, pivotY: 46 },
-    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_empty_skirt_cloak.png', z: 1, x: 174, y: 55, w: 140, h: 288, pivotX: 196, pivotY: 86 },
-    { id: 'arm_offhand', relPath: 'assets/art/warrior/idle_layers/idle_empty_arm_offhand.png', z: 2, x: 205, y: 63, w: 91, h: 113, pivotX: 222, pivotY: 118 },
-    { id: 'legs', relPath: 'assets/art/warrior/idle_layers/idle_empty_legs.png', z: 3, x: 9, y: 171, w: 286, h: 309, pivotX: 151, pivotY: 473 },
-    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_empty_arm_lead.png', z: 4, x: 0, y: 84, w: 111, h: 164, pivotX: 78, pivotY: 104 },
-    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_empty_torso_head.png', z: 5, x: 36, y: 0, w: 216, h: 214, pivotX: 158, pivotY: 180 },
+    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_empty_hair_back.png', z: 0, x: 219, y: 5, w: 86, h: 99, pivotX: 292, pivotY: 48 },
+    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_empty_skirt_cloak.png', z: 1, x: 0, y: 89, w: 269, h: 286, pivotX: 248, pivotY: 112 },
+    { id: 'arm_offhand', relPath: 'assets/art/warrior/idle_layers/idle_empty_arm_offhand.png', z: 2, x: 134, y: 86, w: 129, h: 123, pivotX: 240, pivotY: 128 },
+    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_empty_arm_lead.png', z: 3, x: 352, y: 84, w: 191, h: 107, pivotX: 380, pivotY: 122 },
+    { id: 'leg_back', relPath: 'assets/art/warrior/idle_layers/idle_empty_leg_back.png', z: 4, x: 163, y: 241, w: 155, h: 239, pivotX: 260, pivotY: 272 },
+    { id: 'leg_front', relPath: 'assets/art/warrior/idle_layers/idle_empty_leg_front.png', z: 5, x: 309, y: 241, w: 153, h: 231, pivotX: 366, pivotY: 272 },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_empty_torso_head.png', z: 6, x: 223, y: 0, w: 199, h: 356, pivotX: 316, pivotY: 224 },
   ],
 };
 
@@ -295,16 +300,65 @@ const DEG2RAD = Math.PI / 180;
 export function evaluateIdleLayerTransforms(
   phaseRad: number,
   reducedMotion = false,
+  isWalk = false,
 ): Readonly<Record<SorceressIdleLayerId, IdleLayerTransform>> {
+  const zero: IdleLayerTransform = { dx: 0, dy: 0, rotationRad: 0 };
   if (reducedMotion) {
-    const zero: IdleLayerTransform = { dx: 0, dy: 0, rotationRad: 0 };
     return {
       hair_back: zero,
       skirt_cloak: zero,
       legs: zero,
+      leg_back: zero,
+      leg_front: zero,
       torso_head: zero,
       arm_offhand: zero,
       arm_lead: zero,
+    };
+  }
+  if (isWalk) {
+    const stride = Math.sin(phaseRad);
+    const bob = Math.abs(stride) * 5.0;
+    return {
+      hair_back: {
+        dx: 0,
+        dy: -bob,
+        rotationRad: (-4.0 + Math.sin(phaseRad - 0.7) * 5.5) * DEG2RAD,
+      },
+      skirt_cloak: {
+        dx: 0,
+        dy: -bob * 0.6,
+        rotationRad: (-6.0 + Math.sin(phaseRad - 1.0) * 6.0) * DEG2RAD,
+      },
+      legs: {
+        dx: 0,
+        dy: 0,
+        rotationRad: stride * 2.5 * DEG2RAD,
+      },
+      leg_back: {
+        dx: -stride * 6.0,
+        dy: -Math.max(0, -Math.cos(phaseRad)) * 5.0,
+        rotationRad: -stride * 13.0 * DEG2RAD,
+      },
+      leg_front: {
+        dx: stride * 6.0,
+        dy: -Math.max(0, Math.cos(phaseRad)) * 5.0,
+        rotationRad: stride * 13.0 * DEG2RAD,
+      },
+      torso_head: {
+        dx: 0,
+        dy: -bob,
+        rotationRad: (2.5 + Math.sin(phaseRad * 2.0) * 1.4) * DEG2RAD,
+      },
+      arm_offhand: {
+        dx: 0,
+        dy: -bob,
+        rotationRad: stride * 10.0 * DEG2RAD,
+      },
+      arm_lead: {
+        dx: 0,
+        dy: -bob,
+        rotationRad: -stride * 8.0 * DEG2RAD,
+      },
     };
   }
   const breath = Math.sin(phaseRad);
@@ -324,6 +378,8 @@ export function evaluateIdleLayerTransforms(
       dy: 0,
       rotationRad: Math.sin(phaseRad) * 0.9 * DEG2RAD,
     },
+    leg_back: zero,
+    leg_front: zero,
     torso_head: {
       dx: 0,
       dy: -breath * 3.4,
@@ -364,6 +420,7 @@ export interface HybridPoseSample {
   vfxProgress: number; // 0..1
   ambientPulse: number; // 0..1 subtle violet flame pulse
   useLayeredIdle: boolean;
+  isWalk: boolean;
   idlePhaseRad: number;
 }
 
@@ -422,6 +479,7 @@ export function evaluateHybridPose(
     vfxProgress: 0,
     ambientPulse: reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin((t / dur) * Math.PI * 2),
     useLayeredIdle: false,
+    isWalk: false,
     idlePhaseRad: 0,
   };
 
@@ -431,6 +489,7 @@ export function evaluateHybridPose(
     // Multi-layer Darkest-Dungeon idle: hair, cloak, legs, torso, and arms move independently
     // rather than squishing the entire sprite as one flat image.
     base.useLayeredIdle = true;
+    base.isWalk = false;
     base.idlePhaseRad = phase;
     return base;
   }
@@ -438,11 +497,9 @@ export function evaluateHybridPose(
   if (clip === 'walk') {
     if (reducedMotion) return base;
     const phase = (t / dur) * Math.PI * 2;
-    const hop = Math.abs(Math.sin(phase));
     base.useLayeredIdle = true;
+    base.isWalk = true;
     base.idlePhaseRad = phase;
-    base.offsetY = 0.022 * hop;
-    base.rotationRad = 0.032 + 0.018 * Math.sin(phase);
     return base;
   }
 
@@ -641,6 +698,7 @@ function drawLayeredIdleTo2D(
   character: HybridCharacterId,
   poseId: SorceressIdlePoseId,
   phaseRad: number,
+  isWalk: boolean,
   dx: number,
   dy: number,
   scale: number,
@@ -652,7 +710,7 @@ function drawLayeredIdleTo2D(
     if (!img.complete || img.naturalWidth === 0) return false;
     images.push(img);
   }
-  const transforms = evaluateIdleLayerTransforms(phaseRad, false);
+  const transforms = evaluateIdleLayerTransforms(phaseRad, false, isWalk);
   for (let i = 0; i < layers.length; i++) {
     const layer = layers[i]!;
     const img = images[i]!;
@@ -726,7 +784,7 @@ export function drawHybridCharacterTo2D(
   const drewLayered =
     sample.useLayeredIdle &&
     isIdlePoseId(sample.poseId) &&
-    drawLayeredIdleTo2D(ctx, character, sample.poseId, sample.idlePhaseRad, dx, dy, scale);
+    drawLayeredIdleTo2D(ctx, character, sample.poseId, sample.idlePhaseRad, sample.isWalk, dx, dy, scale);
   if (!drewLayered) {
     ctx.drawImage(img, dx, dy, drawW, drawH);
   }
