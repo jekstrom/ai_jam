@@ -3,6 +3,7 @@
  * Vite treats port 0 as unset and falls back to its default port, so allocate a real port first.
  */
 import { createServer as createNetServer, type AddressInfo } from 'node:net';
+import { join, resolve } from 'node:path';
 import { createServer, preview, type InlineConfig, type PreviewServer, type ViteDevServer } from 'vite';
 
 const MAX_ATTEMPTS = 10;
@@ -56,6 +57,9 @@ export async function startDevServer(
   const server = await withFreePort(async (port) => {
     const dev = await createServer({
       ...config,
+      // Worktrees can share node_modules through a symlink. Keep each workspace's
+      // dependency cache separate so concurrent e2e runs don't rebuild each other's cache.
+      cacheDir: config.cacheDir ?? join(resolve(config.root ?? process.cwd()), '.vite', 'e2e'),
       server: { ...config.server, host: '127.0.0.1', port, strictPort: true },
     });
     try {
