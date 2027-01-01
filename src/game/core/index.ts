@@ -12,3 +12,4 @@ export * from './floorRun.ts';
 export * from './enemyEffectsResolver.ts';
 export * from './actEnemyRoster.ts';
 export * from './endgameSystems.ts';
+export * from './stretchSystems.ts';
