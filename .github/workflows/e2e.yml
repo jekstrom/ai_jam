@@ -1,0 +1,44 @@
+name: E2E
+
+# End-to-end browser tests. They were taken out of the push CI on 2027-01-01 to keep
+# master builds fast, so they run only when someone starts this workflow by hand
+# (Actions > E2E > Run workflow, or `gh workflow run e2e.yml --ref <branch>`).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Playwright Chromium, Firefox and WebKit
+        run: npx playwright-core install --with-deps chromium firefox webkit
+
+      - name: Install software GL and virtual display
+        run: sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 mesa-utils
+
+      - name: End-to-end tests
+        # Headless Firefox on Linux cannot create a WebGL2 context without an X display.
+        run: xvfb-run -a -s "-screen 0 1280x720x24" npm run test:e2e
+        env:
+          CHROME_PATH: playwright
+
+      - name: Check the suite restored tracked files
+        run: git diff --exit-code
