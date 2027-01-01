@@ -17,3 +17,4 @@ In the "Tool and model" column, write the provider and the exact model, for exam
 | 2026-12-31 | design / writing | Grok Bot (Jam Systems Designer) | Reworked docs/CONCEPT.md around hosts, two health bars, Floor Mode and blade sockets, added a stretch list, and updated REUSE.md | Pending review by James |
 | 2026-12-31 | design / writing | Grok Bot (Jam Systems Designer) | Revised docs/CONCEPT.md pacing, dice payoffs and trailer beats using ideas from James's PIP storyboard, added uncapped die face growth, and updated REUSE.md | Pending review by James |
 | 2026-12-31 | design / writing | Grok Bot (Jam Systems Designer) | Revised docs/CONCEPT.md to replace veterancy with host levels 1–20 and to add shrine events, alignment and three endings | Pending review by James |
+| 2026-12-31 | code / writing | Grok Bot (Jam QA Lead) | Fixed menu focus resetting when scene fades start or end, and added an e2e test for randomized keyboard navigation | Pending review by James |

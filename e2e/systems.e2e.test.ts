@@ -11,7 +11,11 @@ import { resolve } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 import { DevBridgeClient } from '../tools/devbridge/client.ts';
+import type { SceneFlow } from '../src/systems/sceneFlow.ts';
+
+type FlowWindow = Window & { __devloop?: { runtime: { flow: SceneFlow } }; __menuFocusEvents?: string[] };
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -137,6 +141,136 @@ describe('reusable game systems e2e', () => {
 
     // Reset accessibility back to defaults
     await bridge.callRaw('accessibility.set', { reducedMotion: false, colorblindMode: 'none', textScale: 1 });
+  });
+
+  it('moves menu focus exactly once per key press, including during scene fades', async () => {
+    const seed = process.env.PROP_SEED === 'random' ? (Date.now() | 0) : Number(process.env.PROP_SEED ?? 20270101) | 0;
+    const sequences = await fc.sample(
+      fc.array(fc.record({
+        key: fc.constantFrom('ArrowDown', 'ArrowUp'),
+        holdFrames: fc.integer({ min: 0, max: 3 }),
+        finishFade: fc.boolean(),
+      }), { minLength: 4, maxLength: 8 }),
+      { numRuns: 3, seed },
+    );
+
+    const frames = async (n: number): Promise<void> => {
+      await page.evaluate(async (count) => {
+        for (let i = 0; i < count; i++) await new Promise<void>((done) => requestAnimationFrame(() => done()));
+      }, n);
+    };
+    const waitIdle = async (): Promise<void> => {
+      await expect.poll(async () => ((await bridge.callRaw('flow.status', {})) as { fadePhase: string }).fadePhase, { timeout: 5000 }).toBe('idle');
+    };
+    const active = async (): Promise<string | undefined> =>
+      page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid);
+
+    await bridge.callRaw('accessibility.set', { reducedMotion: false });
+
+    // Stop the frame loop's fade updates as soon as the destination screen appears,
+    // so the test can press keys while that screen is still fading in.
+    const enterTitleAndHoldFade = async (): Promise<void> => {
+      await bridge.callRaw('flow.transition', { to: 'credits', instant: true });
+      await page.waitForSelector('[data-testid="credits-screen"]');
+      await page.evaluate(() => {
+        const flow = (window as FlowWindow).__devloop!.runtime.flow;
+        const original = flow.update.bind(flow);
+        (window as unknown as { __restoreFlow?: () => void }).__restoreFlow = () => { flow.update = original; };
+        flow.update = (dt: number) => {
+          let remaining = dt;
+          while (remaining > 0 && flow.phase !== 'fade-in' && flow.phase !== 'idle') {
+            const step = Math.min(remaining, 0.025);
+            original(step);
+            remaining -= step;
+          }
+        };
+        flow.transition('title');
+      });
+      await expect.poll(async () => {
+        const s = (await bridge.callRaw('flow.status', {})) as { current: string; fadePhase: string };
+        return s.current + ':' + s.fadePhase;
+      }, { timeout: 5000 }).toBe('title:fade-in');
+    };
+    const releaseFade = async (): Promise<void> => {
+      await page.evaluate(() => {
+        const win = window as unknown as { __restoreFlow?: () => void };
+        win.__restoreFlow?.();
+        delete win.__restoreFlow;
+      });
+      await waitIdle();
+      await frames(2);
+    };
+
+    await page.evaluate(() => {
+      const win = window as FlowWindow;
+      win.__menuFocusEvents = [];
+      document.addEventListener('focusin', (ev) => {
+        win.__menuFocusEvents!.push((ev.target as HTMLElement).dataset.testid ?? (ev.target as HTMLElement).tagName);
+      });
+      document.addEventListener('focusout', (ev) => {
+        win.__menuFocusEvents!.push('blur:' + ((ev.target as HTMLElement).dataset.testid ?? (ev.target as HTMLElement).tagName));
+      });
+    });
+
+    try {
+      for (const sequence of sequences) {
+        await enterTitleAndHoldFade();
+        const items = await page.evaluate(() =>
+          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="title-screen"] button:not(:disabled)')).map((el) => el.dataset.testid!));
+        expect(items.length).toBeGreaterThan(1);
+        let index = 0;
+        await page.focus('[data-testid="btn-start"]');
+        await page.evaluate(() => {
+          (window as unknown as { __menuPanel?: Element | null }).__menuPanel = document.querySelector('[data-testid="title-screen"]');
+        });
+        let held = true;
+
+        for (const [stepIndex, step] of sequence.entries()) {
+          const context = 'PROP_SEED=' + String(seed) + ' sequence=' + JSON.stringify(sequence) + ' step=' + String(stepIndex);
+          await page.evaluate(() => { (window as FlowWindow).__menuFocusEvents = []; });
+          const previous = items[index];
+          await page.keyboard.down(step.key);
+          await frames(step.holdFrames);
+          await page.keyboard.up(step.key);
+          await frames(1);
+          index = (index + (step.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          expect(await active(), context).toBe(items[index]);
+          const events = await page.evaluate(() => (window as FlowWindow).__menuFocusEvents);
+          expect(events, context).toEqual(['blur:' + previous, items[index]]);
+
+          if (held && step.finishFade) {
+            await page.evaluate(() => { (window as FlowWindow).__menuFocusEvents = []; });
+            await releaseFade();
+            held = false;
+            expect(await active(), context).toBe(items[index]);
+            expect(await page.evaluate(() => (window as FlowWindow).__menuFocusEvents), context).toEqual([]);
+          }
+        }
+        if (held) await releaseFade();
+        expect(await active(), 'PROP_SEED=' + String(seed)).toBe(items[index]);
+        expect(await page.evaluate(() =>
+          (window as unknown as { __menuPanel?: Element | null }).__menuPanel === document.querySelector('[data-testid="title-screen"]'),
+        )).toBe(true);
+
+        // Polled actions (gamepad or injected input) still move focus once.
+        const direction = sequence[0].key === 'ArrowDown' ? 'moveDown' : 'moveUp';
+        await page.evaluate(() => { (window as FlowWindow).__menuFocusEvents = []; });
+        await bridge.callRaw('input.inject', { action: direction, pressed: true, durationTicks: 2 });
+        const polledPrevious = items[index];
+        index = (index + (direction === 'moveDown' ? 1 : -1) + items.length) % items.length;
+        await expect.poll(active, { timeout: 5000 }).toBe(items[index]);
+        await frames(3);
+        expect(await page.evaluate(() => (window as FlowWindow).__menuFocusEvents)).toEqual(['blur:' + polledPrevious, items[index]]);
+
+      }
+    } finally {
+      await page.evaluate(() => {
+        const win = window as unknown as { __restoreFlow?: () => void };
+        win.__restoreFlow?.();
+        delete win.__restoreFlow;
+      });
+    }
+    expect(pageErrors).toEqual([]);
   });
 
   it('exposes WebAudio MediaStream tap for trailer capture and supports volume/input bridge ops', async () => {

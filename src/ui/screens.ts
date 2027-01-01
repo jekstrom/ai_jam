@@ -73,6 +73,7 @@ export class ScreenManager {
   private rebindCleanup: (() => void) | null = null;
   private unsubFlow: (() => void) | null = null;
   private unsubBoot: (() => void) | null = null;
+  private renderedScene: { current: FlowSnapshot['current']; transitionCount: number } | null = null;
 
   constructor(deps: ScreenManagerDeps) {
     this.deps = deps;
@@ -90,7 +91,16 @@ export class ScreenManager {
     this.toasts = new ToastManager(deps.root);
     this.dialogs = new DialogManager(deps.root);
 
-    this.unsubFlow = deps.flow.subscribe((snap) => this.render(snap));
+    // Scene flow also notifies listeners when a fade starts or ends. Keep the mounted
+    // screen (and the player's focus) until the scene itself changes.
+    this.unsubFlow = deps.flow.subscribe((snap) => {
+      const rendered = this.renderedScene;
+      if (rendered && rendered.current === snap.current && rendered.transitionCount === snap.transitionCount) {
+        this.updateFade();
+        return;
+      }
+      this.render(snap);
+    });
     if (deps.bootAssets) {
       this.unsubBoot = deps.bootAssets.subscribe((status) => this.updateBootProgress(status));
     }
@@ -126,6 +136,7 @@ export class ScreenManager {
   }
 
   render(snap: FlowSnapshot): void {
+    this.renderedScene = { current: snap.current, transitionCount: snap.transitionCount };
     this.cancelRebind();
     this.activeFocus?.dispose();
     this.activeFocus = null;

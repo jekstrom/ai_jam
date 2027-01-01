@@ -24,6 +24,7 @@ Genre-neutral, schema-first game systems built for the starter engine. Every sys
 
 - **Theming:** Styled exclusively via CSS variables (`--ui-bg`, `--ui-surface`, `--ui-border`, `--ui-text`, `--ui-muted`, `--ui-accent`, `--ui-accent-text`, `--ui-danger`, `--ui-radius`, `--ui-font`, `--ui-text-scale`) with neutral defaults.
 - **Focus navigation:** `FocusGroup` supports keyboard (`ArrowUp`/`ArrowDown`, `Home`/`End`, `Enter`/`Space`, `Escape`) and Gamepad navigation via `InputManager`.
+- **Screen updates:** `ScreenManager` rebuilds the screen when the scene changes. Starting or finishing a fade leaves the mounted screen and its keyboard focus unchanged.
 - **Components:** `createButton`, `createSlider`, `createToggle`, `createSelect`, `TooltipManager`, `DialogManager`, `ToastManager`.
 - **Screens:** Title, Pause, Settings (audio bus sliders, mute, test sound, interactive keybinds, reduced motion, colorblind palette, text scale, high-contrast focus, fullscreen), Ending, and Credits.
 
