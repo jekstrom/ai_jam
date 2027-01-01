@@ -1,0 +1,475 @@
+{
+  "schemaVersion": 1,
+  "characterId": "thief",
+  "bodyType": "slight_female",
+  "facing": "right_3q",
+  "units": "painted_pixels",
+  "rigSpaceConventions": {
+    "yAxis": "up",
+    "angles": "degrees_ccw",
+    "imagePixelOrigin": "top_left_x_right_y_down",
+    "atlasPivotFields": "pivotX and pivotY (normalized 0..1 from top-left in SpriteAtlasFrameSchema)"
+  },
+  "atlasId": "thief_parts_atlas",
+  "drawOrder": [
+    "cape",
+    "upper_arm_l",
+    "hand_l",
+    "forearm_l",
+    "thigh_l",
+    "foot_l",
+    "shin_l",
+    "thigh_r",
+    "foot_r",
+    "shin_r",
+    "pelvis",
+    "torso",
+    "belt",
+    "head",
+    "pauldron_l",
+    "upper_arm_r",
+    "pauldron_r",
+    "oath",
+    "hand_r",
+    "forearm_r"
+  ],
+  "parts": {
+    "pelvis": {
+      "partTag": "thief/pelvis",
+      "imagePath": "public/assets/art/thief/pelvis.png",
+      "width": 136,
+      "height": 108,
+      "pivotPx": {
+        "x": 68.0,
+        "y": 21.6
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.2
+      },
+      "childJoints": {
+        "waist": {
+          "x": 68.0,
+          "y": 30.24,
+          "offsetFromPivotYUp": {
+            "x": 0.0,
+            "y": -8.64
+          }
+        },
+        "hip_r": {
+          "x": 40.8,
+          "y": 66.96,
+          "offsetFromPivotYUp": {
+            "x": -27.2,
+            "y": -45.36
+          }
+        },
+        "hip_l": {
+          "x": 97.92,
+          "y": 66.96,
+          "offsetFromPivotYUp": {
+            "x": 29.92,
+            "y": -45.36
+          }
+        }
+      }
+    },
+    "belt": {
+      "partTag": "thief/belt",
+      "imagePath": "public/assets/art/thief/belt.png",
+      "width": 138,
+      "height": 92,
+      "pivotPx": {
+        "x": 66.24,
+        "y": 14.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.48,
+        "pivotY": 0.16
+      },
+      "childJoints": {}
+    },
+    "torso": {
+      "partTag": "thief/torso",
+      "imagePath": "public/assets/art/thief/torso.png",
+      "width": 114,
+      "height": 164,
+      "pivotPx": {
+        "x": 59.28,
+        "y": 144.32
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.88
+      },
+      "childJoints": {
+        "neck": {
+          "x": 61.56,
+          "y": 14.76,
+          "offsetFromPivotYUp": {
+            "x": 2.28,
+            "y": 129.56
+          }
+        },
+        "shoulder_r": {
+          "x": 25.08,
+          "y": 36.08,
+          "offsetFromPivotYUp": {
+            "x": -34.2,
+            "y": 108.24
+          }
+        },
+        "shoulder_l": {
+          "x": 95.76,
+          "y": 37.72,
+          "offsetFromPivotYUp": {
+            "x": 36.48,
+            "y": 106.6
+          }
+        },
+        "cape_anchor": {
+          "x": 38.76,
+          "y": 29.52,
+          "offsetFromPivotYUp": {
+            "x": -20.52,
+            "y": 114.8
+          }
+        }
+      }
+    },
+    "head": {
+      "partTag": "thief/head",
+      "imagePath": "public/assets/art/thief/head.png",
+      "width": 136,
+      "height": 124,
+      "pivotPx": {
+        "x": 76.16,
+        "y": 106.64
+      },
+      "pivotNormalized": {
+        "pivotX": 0.56,
+        "pivotY": 0.86
+      },
+      "childJoints": {}
+    },
+    "upper_arm_r": {
+      "partTag": "thief/upper_arm_r",
+      "imagePath": "public/assets/art/thief/upper_arm_r.png",
+      "width": 64,
+      "height": 132,
+      "pivotPx": {
+        "x": 35.84,
+        "y": 19.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.56,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "elbow_r": {
+          "x": 29.44,
+          "y": 113.52,
+          "offsetFromPivotYUp": {
+            "x": -6.4,
+            "y": -93.72
+          }
+        }
+      }
+    },
+    "forearm_r": {
+      "partTag": "thief/forearm_r",
+      "imagePath": "public/assets/art/thief/forearm_r.png",
+      "width": 43,
+      "height": 134,
+      "pivotPx": {
+        "x": 24.08,
+        "y": 16.08
+      },
+      "pivotNormalized": {
+        "pivotX": 0.56,
+        "pivotY": 0.12
+      },
+      "childJoints": {
+        "wrist_r": {
+          "x": 19.78,
+          "y": 117.92,
+          "offsetFromPivotYUp": {
+            "x": -4.3,
+            "y": -101.84
+          }
+        }
+      }
+    },
+    "hand_r": {
+      "partTag": "thief/hand_r",
+      "imagePath": "public/assets/art/thief/hand_r.png",
+      "width": 54,
+      "height": 62,
+      "pivotPx": {
+        "x": 21.6,
+        "y": 8.68
+      },
+      "pivotNormalized": {
+        "pivotX": 0.4,
+        "pivotY": 0.14
+      },
+      "childJoints": {},
+      "sockets": {
+        "sword_r": {
+          "x": 31.32,
+          "y": 34.72,
+          "offsetFromPivotYUp": {
+            "x": 9.72,
+            "y": -26.04
+          },
+          "bladeAngleDeg": 14
+        }
+      }
+    },
+    "upper_arm_l": {
+      "partTag": "thief/upper_arm_l",
+      "imagePath": "public/assets/art/thief/upper_arm_l.png",
+      "width": 54,
+      "height": 126,
+      "pivotPx": {
+        "x": 23.76,
+        "y": 18.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.44,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "elbow_l": {
+          "x": 33.48,
+          "y": 108.36,
+          "offsetFromPivotYUp": {
+            "x": 9.72,
+            "y": -89.46
+          }
+        }
+      }
+    },
+    "forearm_l": {
+      "partTag": "thief/forearm_l",
+      "imagePath": "public/assets/art/thief/forearm_l.png",
+      "width": 37,
+      "height": 128,
+      "pivotPx": {
+        "x": 16.28,
+        "y": 15.36
+      },
+      "pivotNormalized": {
+        "pivotX": 0.44,
+        "pivotY": 0.12
+      },
+      "childJoints": {
+        "wrist_l": {
+          "x": 19.98,
+          "y": 112.64,
+          "offsetFromPivotYUp": {
+            "x": 3.7,
+            "y": -97.28
+          }
+        }
+      }
+    },
+    "hand_l": {
+      "partTag": "thief/hand_l",
+      "imagePath": "public/assets/art/thief/hand_l.png",
+      "width": 46,
+      "height": 82,
+      "pivotPx": {
+        "x": 20.24,
+        "y": 9.84
+      },
+      "pivotNormalized": {
+        "pivotX": 0.44,
+        "pivotY": 0.12
+      },
+      "childJoints": {},
+      "sockets": {
+        "prop_l": {
+          "x": 24.84,
+          "y": 49.2,
+          "offsetFromPivotYUp": {
+            "x": 4.6,
+            "y": -39.36
+          },
+          "angleDeg": 0
+        }
+      }
+    },
+    "thigh_r": {
+      "partTag": "thief/thigh_r",
+      "imagePath": "public/assets/art/thief/thigh_r.png",
+      "width": 71,
+      "height": 158,
+      "pivotPx": {
+        "x": 35.5,
+        "y": 23.7
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "knee_r": {
+          "x": 34.08,
+          "y": 139.04,
+          "offsetFromPivotYUp": {
+            "x": -1.42,
+            "y": -115.34
+          }
+        }
+      }
+    },
+    "shin_r": {
+      "partTag": "thief/shin_r",
+      "imagePath": "public/assets/art/thief/shin_r.png",
+      "width": 56,
+      "height": 158,
+      "pivotPx": {
+        "x": 28.0,
+        "y": 23.7
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "ankle_r": {
+          "x": 26.88,
+          "y": 139.04,
+          "offsetFromPivotYUp": {
+            "x": -1.12,
+            "y": -115.34
+          }
+        }
+      }
+    },
+    "foot_r": {
+      "partTag": "thief/foot_r",
+      "imagePath": "public/assets/art/thief/foot_r.png",
+      "width": 77,
+      "height": 72,
+      "pivotPx": {
+        "x": 23.1,
+        "y": 15.84
+      },
+      "pivotNormalized": {
+        "pivotX": 0.3,
+        "pivotY": 0.22
+      },
+      "childJoints": {}
+    },
+    "thigh_l": {
+      "partTag": "thief/thigh_l",
+      "imagePath": "public/assets/art/thief/thigh_l.png",
+      "width": 56,
+      "height": 152,
+      "pivotPx": {
+        "x": 28.0,
+        "y": 22.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "knee_l": {
+          "x": 26.88,
+          "y": 133.76,
+          "offsetFromPivotYUp": {
+            "x": -1.12,
+            "y": -110.96
+          }
+        }
+      }
+    },
+    "shin_l": {
+      "partTag": "thief/shin_l",
+      "imagePath": "public/assets/art/thief/shin_l.png",
+      "width": 43,
+      "height": 152,
+      "pivotPx": {
+        "x": 21.5,
+        "y": 22.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "ankle_l": {
+          "x": 20.64,
+          "y": 133.76,
+          "offsetFromPivotYUp": {
+            "x": -0.86,
+            "y": -110.96
+          }
+        }
+      }
+    },
+    "foot_l": {
+      "partTag": "thief/foot_l",
+      "imagePath": "public/assets/art/thief/foot_l.png",
+      "width": 72,
+      "height": 68,
+      "pivotPx": {
+        "x": 21.6,
+        "y": 14.96
+      },
+      "pivotNormalized": {
+        "pivotX": 0.3,
+        "pivotY": 0.22
+      },
+      "childJoints": {}
+    },
+    "pauldron_l": {
+      "partTag": "thief/pauldron_l",
+      "imagePath": "public/assets/art/thief/pauldron_l.png",
+      "width": 120,
+      "height": 66,
+      "pivotPx": {
+        "x": 96.0,
+        "y": 36.96
+      },
+      "pivotNormalized": {
+        "pivotX": 0.8,
+        "pivotY": 0.56
+      },
+      "childJoints": {}
+    },
+    "cape": {
+      "partTag": "thief/cape",
+      "imagePath": "public/assets/art/thief/cape.png",
+      "width": 208,
+      "height": 410,
+      "pivotPx": {
+        "x": 116.48,
+        "y": 106.6
+      },
+      "pivotNormalized": {
+        "pivotX": 0.56,
+        "pivotY": 0.26
+      },
+      "childJoints": {}
+    },
+    "oath": {
+      "partTag": "thief/oath",
+      "imagePath": "public/assets/art/thief/oath.png",
+      "width": 128,
+      "height": 410,
+      "pivotPx": {
+        "x": 64.0,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.19
+      },
+      "childJoints": {}
+    }
+  }
+}

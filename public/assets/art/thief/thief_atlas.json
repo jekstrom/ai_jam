@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "id": "thief_parts_atlas",
+  "image": "thief_atlas.png",
+  "width": 1693,
+  "height": 414,
+  "padding": 2,
+  "frames": {
+    "cape": {
+      "x": 2,
+      "y": 2,
+      "w": 208,
+      "h": 410,
+      "pivotX": 0.56,
+      "pivotY": 0.26,
+      "part": "thief/cape"
+    },
+    "oath": {
+      "x": 212,
+      "y": 2,
+      "w": 128,
+      "h": 410,
+      "pivotX": 0.5,
+      "pivotY": 0.19,
+      "part": "thief/oath"
+    },
+    "torso": {
+      "x": 342,
+      "y": 2,
+      "w": 114,
+      "h": 164,
+      "pivotX": 0.52,
+      "pivotY": 0.88,
+      "part": "thief/torso"
+    },
+    "shin_r": {
+      "x": 458,
+      "y": 2,
+      "w": 56,
+      "h": 158,
+      "pivotX": 0.5,
+      "pivotY": 0.15,
+      "part": "thief/shin_r"
+    },
+    "thigh_r": {
+      "x": 516,
+      "y": 2,
+      "w": 71,
+      "h": 158,
+      "pivotX": 0.5,
+      "pivotY": 0.15,
+      "part": "thief/thigh_r"
+    },
+    "shin_l": {
+      "x": 589,
+      "y": 2,
+      "w": 43,
+      "h": 152,
+      "pivotX": 0.5,
+      "pivotY": 0.15,
+      "part": "thief/shin_l"
+    },
+    "thigh_l": {
+      "x": 634,
+      "y": 2,
+      "w": 56,
+      "h": 152,
+      "pivotX": 0.5,
+      "pivotY": 0.15,
+      "part": "thief/thigh_l"
+    },
+    "forearm_r": {
+      "x": 692,
+      "y": 2,
+      "w": 43,
+      "h": 134,
+      "pivotX": 0.56,
+      "pivotY": 0.12,
+      "part": "thief/forearm_r"
+    },
+    "upper_arm_r": {
+      "x": 737,
+      "y": 2,
+      "w": 64,
+      "h": 132,
+      "pivotX": 0.56,
+      "pivotY": 0.15,
+      "part": "thief/upper_arm_r"
+    },
+    "forearm_l": {
+      "x": 803,
+      "y": 2,
+      "w": 37,
+      "h": 128,
+      "pivotX": 0.44,
+      "pivotY": 0.12,
+      "part": "thief/forearm_l"
+    },
+    "upper_arm_l": {
+      "x": 842,
+      "y": 2,
+      "w": 54,
+      "h": 126,
+      "pivotX": 0.44,
+      "pivotY": 0.15,
+      "part": "thief/upper_arm_l"
+    },
+    "head": {
+      "x": 898,
+      "y": 2,
+      "w": 136,
+      "h": 124,
+      "pivotX": 0.56,
+      "pivotY": 0.86,
+      "part": "thief/head"
+    },
+    "pelvis": {
+      "x": 1036,
+      "y": 2,
+      "w": 136,
+      "h": 108,
+      "pivotX": 0.5,
+      "pivotY": 0.2,
+      "part": "thief/pelvis"
+    },
+    "belt": {
+      "x": 1174,
+      "y": 2,
+      "w": 138,
+      "h": 92,
+      "pivotX": 0.48,
+      "pivotY": 0.16,
+      "part": "thief/belt"
+    },
+    "hand_l": {
+      "x": 1314,
+      "y": 2,
+      "w": 46,
+      "h": 82,
+      "pivotX": 0.44,
+      "pivotY": 0.12,
+      "part": "thief/hand_l"
+    },
+    "foot_r": {
+      "x": 1362,
+      "y": 2,
+      "w": 77,
+      "h": 72,
+      "pivotX": 0.3,
+      "pivotY": 0.22,
+      "part": "thief/foot_r"
+    },
+    "foot_l": {
+      "x": 1441,
+      "y": 2,
+      "w": 72,
+      "h": 68,
+      "pivotX": 0.3,
+      "pivotY": 0.22,
+      "part": "thief/foot_l"
+    },
+    "pauldron_l": {
+      "x": 1515,
+      "y": 2,
+      "w": 120,
+      "h": 66,
+      "pivotX": 0.8,
+      "pivotY": 0.56,
+      "part": "thief/pauldron_l"
+    },
+    "hand_r": {
+      "x": 1637,
+      "y": 2,
+      "w": 54,
+      "h": 62,
+      "pivotX": 0.4,
+      "pivotY": 0.14,
+      "part": "thief/hand_r"
+    }
+  }
+}

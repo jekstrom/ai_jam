@@ -2367,6 +2367,595 @@
       }
     },
     {
+      "id": "thief_part_belt",
+      "kind": "image",
+      "path": "public/assets/art/thief/belt.png",
+      "sha256": "455b8381a7408d8bf780b5e95e01cb4dd1debd03f1bfe559c13aa2e74ad8360a",
+      "tags": [
+        "thief",
+        "rig_part",
+        "belt"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:18.804Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_core_split_belt.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/belt.png"
+        ],
+        "notes": "Processed (resize:138x92)"
+      }
+    },
+    {
+      "id": "thief_part_cape",
+      "kind": "image",
+      "path": "public/assets/art/thief/cape.png",
+      "sha256": "81f0aa87c06c257b386f4a57c9b9fdcd44ea83a4472c574995428e2e75a6a594",
+      "tags": [
+        "thief",
+        "rig_part",
+        "cape"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:44.479Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_kit_split_cape.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/cape.png"
+        ],
+        "notes": "Processed (resize:208x410)"
+      }
+    },
+    {
+      "id": "thief_part_foot_l",
+      "kind": "image",
+      "path": "public/assets/art/thief/foot_l.png",
+      "sha256": "371434d74b10cd7c7fd8e3e61b3c98db5560a02d6eebbe89033da72af7face38",
+      "tags": [
+        "thief",
+        "rig_part",
+        "foot_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:42.323Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_legs_split_foot_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/foot_l.png"
+        ],
+        "notes": "Processed (resize:72x68)"
+      }
+    },
+    {
+      "id": "thief_part_foot_r",
+      "kind": "image",
+      "path": "public/assets/art/thief/foot_r.png",
+      "sha256": "b3326929821c8e116fcc79152938202de6fb514f1cb719116ef19a89882b929e",
+      "tags": [
+        "thief",
+        "rig_part",
+        "foot_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:37.392Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_legs_split_foot_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/foot_r.png"
+        ],
+        "notes": "Processed (resize:77x72)"
+      }
+    },
+    {
+      "id": "thief_part_forearm_l",
+      "kind": "image",
+      "path": "public/assets/art/thief/forearm_l.png",
+      "sha256": "32f78e7301e21ed6236fe14c9a628afad3b84431a9889dcbb8fd0c2cf87d73e0",
+      "tags": [
+        "thief",
+        "rig_part",
+        "forearm_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:29.016Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_arms_split_forearm_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/forearm_l.png"
+        ],
+        "notes": "Processed (resize:37x128)"
+      }
+    },
+    {
+      "id": "thief_part_forearm_r",
+      "kind": "image",
+      "path": "public/assets/art/thief/forearm_r.png",
+      "sha256": "4cb1f6c326659730838dfbced06622755ac5c20455660cac3248bafc3f26b2eb",
+      "tags": [
+        "thief",
+        "rig_part",
+        "forearm_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:22.283Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_arms_split_forearm_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/forearm_r.png"
+        ],
+        "notes": "Processed (resize:43x134)"
+      }
+    },
+    {
+      "id": "thief_part_hand_l",
+      "kind": "image",
+      "path": "public/assets/art/thief/hand_l.png",
+      "sha256": "91644f0bd651a79ae5dfc49638224c02d2ec5d2c167e43cfc3e29a2d2efcdb75",
+      "tags": [
+        "thief",
+        "rig_part",
+        "hand_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:30.936Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_arms_split_hand_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/hand_l.png"
+        ],
+        "notes": "Processed (resize:46x82)"
+      }
+    },
+    {
+      "id": "thief_part_hand_r",
+      "kind": "image",
+      "path": "public/assets/art/thief/hand_r.png",
+      "sha256": "53186221b8831be41147ef14b08713baff503f194fcd96db758183d8b75a6c8a",
+      "tags": [
+        "thief",
+        "rig_part",
+        "hand_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:24.697Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_arms_split_hand_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/hand_r.png"
+        ],
+        "notes": "Processed (resize:54x62)"
+      }
+    },
+    {
+      "id": "thief_part_head",
+      "kind": "image",
+      "path": "public/assets/art/thief/head.png",
+      "sha256": "9d08cc144ae9ae35e2b4998638e55bf726c5f0a8de263ed2761d4b1a8b4c5c26",
+      "tags": [
+        "thief",
+        "rig_part",
+        "head"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:13.072Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_core_split_head.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/head.png"
+        ],
+        "notes": "Processed (resize:136x124)"
+      }
+    },
+    {
+      "id": "thief_part_oath",
+      "kind": "image",
+      "path": "public/assets/art/thief/oath.png",
+      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "tags": [
+        "thief",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:11:44.845Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
+        "seed": 7204,
+        "inputs": [
+          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/oath.png"
+        ],
+        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "thief_part_pauldron_l",
+      "kind": "image",
+      "path": "public/assets/art/thief/pauldron_l.png",
+      "sha256": "6245d4340ba0af2052da2c1075b579013a628432efa8f1aeafdd0134eb669752",
+      "tags": [
+        "thief",
+        "rig_part",
+        "pauldron_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:54:22.195Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_kit_split_pauldron_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/pauldron_l.png"
+        ],
+        "notes": "Processed (resize:120x66)"
+      }
+    },
+    {
+      "id": "thief_part_pelvis",
+      "kind": "image",
+      "path": "public/assets/art/thief/pelvis.png",
+      "sha256": "cba260c68d1bdcea9b60a9d284d7b61040cf397dcbbda0c3a0f0f23ef107969c",
+      "tags": [
+        "thief",
+        "rig_part",
+        "pelvis"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:17.057Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_core_split_pelvis.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/pelvis.png"
+        ],
+        "notes": "Processed (resize:136x108)"
+      }
+    },
+    {
+      "id": "thief_part_shin_l",
+      "kind": "image",
+      "path": "public/assets/art/thief/shin_l.png",
+      "sha256": "42043a21d18b8a2fa4762d3d161871d3ebf76a6195789cce1ca44027a01088c1",
+      "tags": [
+        "thief",
+        "rig_part",
+        "shin_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:41.189Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_legs_split_shin_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/shin_l.png"
+        ],
+        "notes": "Processed (resize:43x152)"
+      }
+    },
+    {
+      "id": "thief_part_shin_r",
+      "kind": "image",
+      "path": "public/assets/art/thief/shin_r.png",
+      "sha256": "e132a8a023c3b533191ff9e2667bd279f70d10ad191505ee28f405b3daa387e7",
+      "tags": [
+        "thief",
+        "rig_part",
+        "shin_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:34.676Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_legs_split_shin_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/shin_r.png"
+        ],
+        "notes": "Processed (resize:56x158)"
+      }
+    },
+    {
+      "id": "thief_part_thigh_l",
+      "kind": "image",
+      "path": "public/assets/art/thief/thigh_l.png",
+      "sha256": "045dd9e90f5b8e2f08002274f5d8151a5f5754cafb8305c26dbc551b8c67781c",
+      "tags": [
+        "thief",
+        "rig_part",
+        "thigh_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:39.471Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_legs_split_thigh_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/thigh_l.png"
+        ],
+        "notes": "Processed (resize:56x152)"
+      }
+    },
+    {
+      "id": "thief_part_thigh_r",
+      "kind": "image",
+      "path": "public/assets/art/thief/thigh_r.png",
+      "sha256": "a07848b0dc3c5ac862a0e86351098fb664ed17d5483f7131db24978923398761",
+      "tags": [
+        "thief",
+        "rig_part",
+        "thigh_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:32.809Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_legs_split_thigh_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/thigh_r.png"
+        ],
+        "notes": "Processed (resize:71x158)"
+      }
+    },
+    {
+      "id": "thief_part_torso",
+      "kind": "image",
+      "path": "public/assets/art/thief/torso.png",
+      "sha256": "3b83f97a7af1b6bd5289a7bb15bd47a62c2f7997672921cd3cd798a74814562a",
+      "tags": [
+        "thief",
+        "rig_part",
+        "torso"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:15.358Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_core_split_torso.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/torso.png"
+        ],
+        "notes": "Processed (resize:114x164)"
+      }
+    },
+    {
+      "id": "thief_part_upper_arm_l",
+      "kind": "image",
+      "path": "public/assets/art/thief/upper_arm_l.png",
+      "sha256": "1d39f14332a4232604cb48bc19efc077503b76f134e8909cd672a8caaa5c3a7a",
+      "tags": [
+        "thief",
+        "rig_part",
+        "upper_arm_l"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:27.078Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_arms_split_upper_arm_l.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/upper_arm_l.png"
+        ],
+        "notes": "Processed (resize:54x126)"
+      }
+    },
+    {
+      "id": "thief_part_upper_arm_r",
+      "kind": "image",
+      "path": "public/assets/art/thief/upper_arm_r.png",
+      "sha256": "30df85279580978b179e8b2c3d9432b1198770019552921219d4f7ac7445612d",
+      "tags": [
+        "thief",
+        "rig_part",
+        "upper_arm_r"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:53:20.576Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "inputs": [
+          ".staging/art/thief_raw/thief_sheet_arms_split_upper_arm_r.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/upper_arm_r.png"
+        ],
+        "notes": "Processed (resize:64x132)"
+      }
+    },
+    {
+      "id": "thief_parts_atlas",
+      "kind": "data",
+      "path": "public/assets/art/thief/thief_atlas.json",
+      "sha256": "f2a7d2221df1574f50836bf5f9f753770482c5c1598e51ac9abbfe11c6737781",
+      "tags": [
+        "thief",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:54:26.708Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/thief_parts/pelvis.png",
+          ".staging/art/thief_parts/belt.png",
+          ".staging/art/thief_parts/torso.png",
+          ".staging/art/thief_parts/head.png",
+          ".staging/art/thief_parts/upper_arm_r.png",
+          ".staging/art/thief_parts/forearm_r.png",
+          ".staging/art/thief_parts/hand_r.png",
+          ".staging/art/thief_parts/upper_arm_l.png",
+          ".staging/art/thief_parts/forearm_l.png",
+          ".staging/art/thief_parts/hand_l.png",
+          ".staging/art/thief_parts/thigh_r.png",
+          ".staging/art/thief_parts/shin_r.png",
+          ".staging/art/thief_parts/foot_r.png",
+          ".staging/art/thief_parts/thigh_l.png",
+          ".staging/art/thief_parts/shin_l.png",
+          ".staging/art/thief_parts/foot_l.png",
+          ".staging/art/thief_parts/pauldron_l.png",
+          ".staging/art/thief_parts/cape.png",
+          ".staging/art/thief_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/thief_atlas.json"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas thief_parts_atlas"
+      }
+    },
+    {
+      "id": "thief_parts_atlas_image",
+      "kind": "image",
+      "path": "public/assets/art/thief/thief_atlas.png",
+      "sha256": "09239aeaac51d503c2dbaee4ec9f7f2d04bd30f36de9790d9fa993785d70a57d",
+      "tags": [
+        "thief",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:54:26.708Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/thief_parts/pelvis.png",
+          ".staging/art/thief_parts/belt.png",
+          ".staging/art/thief_parts/torso.png",
+          ".staging/art/thief_parts/head.png",
+          ".staging/art/thief_parts/upper_arm_r.png",
+          ".staging/art/thief_parts/forearm_r.png",
+          ".staging/art/thief_parts/hand_r.png",
+          ".staging/art/thief_parts/upper_arm_l.png",
+          ".staging/art/thief_parts/forearm_l.png",
+          ".staging/art/thief_parts/hand_l.png",
+          ".staging/art/thief_parts/thigh_r.png",
+          ".staging/art/thief_parts/shin_r.png",
+          ".staging/art/thief_parts/foot_r.png",
+          ".staging/art/thief_parts/thigh_l.png",
+          ".staging/art/thief_parts/shin_l.png",
+          ".staging/art/thief_parts/foot_l.png",
+          ".staging/art/thief_parts/pauldron_l.png",
+          ".staging/art/thief_parts/cape.png",
+          ".staging/art/thief_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/thief_atlas.png"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas thief_parts_atlas"
+      }
+    },
+    {
+      "id": "thief_parts_sidecar",
+      "kind": "data",
+      "path": "public/assets/art/thief/thief.parts.json",
+      "sha256": "463c1dfc020c95a55295bb27503a2e525b5487331dc7812fc8835200bb9cbafa",
+      "tags": [
+        "thief",
+        "rig_sidecar"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:54:26.708Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/thief_parts/pelvis.png",
+          ".staging/art/thief_parts/belt.png",
+          ".staging/art/thief_parts/torso.png",
+          ".staging/art/thief_parts/head.png",
+          ".staging/art/thief_parts/upper_arm_r.png",
+          ".staging/art/thief_parts/forearm_r.png",
+          ".staging/art/thief_parts/hand_r.png",
+          ".staging/art/thief_parts/upper_arm_l.png",
+          ".staging/art/thief_parts/forearm_l.png",
+          ".staging/art/thief_parts/hand_l.png",
+          ".staging/art/thief_parts/thigh_r.png",
+          ".staging/art/thief_parts/shin_r.png",
+          ".staging/art/thief_parts/foot_r.png",
+          ".staging/art/thief_parts/thigh_l.png",
+          ".staging/art/thief_parts/shin_l.png",
+          ".staging/art/thief_parts/foot_l.png",
+          ".staging/art/thief_parts/pauldron_l.png",
+          ".staging/art/thief_parts/cape.png",
+          ".staging/art/thief_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/thief/thief.parts.json"
+        ],
+        "notes": "Packed 19 sprite(s) into atlas thief_parts_atlas"
+      }
+    },
+    {
       "id": "warrior_part_belt",
       "kind": "image",
       "path": "public/assets/art/warrior/belt.png",
