@@ -4,11 +4,6 @@ import {
   HERO_DIE_CAP_MAX,
   HERO_DIE_CAP_MIN,
 } from './handoff.ts';
-import {
-  getHeroDieCap,
-  setHeroDieCap,
-} from '../game/core/diceFlow.ts';
-
 export const PERF_GUARD_STORAGE_KEY = 'starter_perf_guard_v1';
 
 export const PerfGuardSettingsSchema = z
@@ -54,15 +49,40 @@ export interface PerfGuardStorage {
 
 export type PerfGuardDirection = 'down' | 'up' | 'manual' | 'none';
 
-export interface PerfGuardCapChangeEvent {
+export interface PerfGuardWorkerStats {
+  workerMeanStepMs: number;
+  workerP95StepMs: number;
+  ticksPerSec: number;
+  droppedSeconds: number;
+  eventRingOverflows: number;
+  heroDieCap: number;
+}
+
+/** The feed or client owns the caps; the guard only sets the frontend's render limit. */
+export interface PerfGuardCapSource {
+  setRenderCapLimit(limit: number): unknown;
+  getEffectiveCap(): number;
+  getRenderCapLimit(): number;
+  getEngineAutoTuneCap(): number;
+  readonly guardWorkerStats?: Readonly<PerfGuardWorkerStats>;
+}
+
+export interface PerfGuardReport extends PerfGuardWorkerStats {
+  renderCapLimit: number;
+  effectiveCap: number;
+  engineAutoTuneCap: number;
+}
+
+export interface PerfGuardCapChangeEvent extends PerfGuardReport {
   fromCap: number;
   toCap: number;
   avgFrameMs: number;
   direction: Exclude<PerfGuardDirection, 'none'>;
 }
 
-export interface PerfGuardStatus {
+export interface PerfGuardStatus extends PerfGuardReport {
   settings: PerfGuardSettings;
+  /** Effective hero-die cap, kept for existing callers. */
   currentCap: number;
   avgFrameMs: number;
   p95FrameMs: number;
@@ -75,6 +95,7 @@ export interface PerfGuardOptions {
   storage?: PerfGuardStorage | null;
   storageKey?: string;
   onCapChange?: (event: PerfGuardCapChangeEvent) => void;
+  source?: PerfGuardCapSource;
 }
 
 export function defaultPerfGuardSettings(): PerfGuardSettings {
@@ -103,12 +124,47 @@ export class PerfGuard {
   private readonly storageKey: string;
   private readonly onCapChange?: (event: PerfGuardCapChangeEvent) => void;
 
+  private source: PerfGuardCapSource | null = null;
+  private renderLimit = HERO_DIE_CAP_DEFAULT;
+
   private get currentCap(): number {
-    return getHeroDieCap();
+    return this.source ? this.source.getRenderCapLimit() : this.renderLimit;
   }
 
   private set currentCap(cap: number) {
-    setHeroDieCap(cap);
+    this.renderLimit = cap;
+    if (this.source) this.source.setRenderCapLimit(cap);
+  }
+
+  /** Connects the guard to a feed or client and applies the guard's current render limit. */
+  attach(source: PerfGuardCapSource): void {
+    const limit = this.currentCap;
+    this.source = source;
+    this.renderLimit = limit;
+    if (source.getRenderCapLimit() !== limit) source.setRenderCapLimit(limit);
+    this.resetSamples();
+  }
+
+  detach(source: PerfGuardCapSource): void {
+    if (this.source !== source) return;
+    this.renderLimit = source.getRenderCapLimit();
+    this.source = null;
+  }
+
+  private report(): PerfGuardReport {
+    const renderCapLimit = this.currentCap;
+    const w = this.source?.guardWorkerStats;
+    return {
+      renderCapLimit,
+      effectiveCap: this.source ? this.source.getEffectiveCap() : renderCapLimit,
+      engineAutoTuneCap: this.source ? this.source.getEngineAutoTuneCap() : HERO_DIE_CAP_DEFAULT,
+      workerMeanStepMs: w?.workerMeanStepMs ?? 0,
+      workerP95StepMs: w?.workerP95StepMs ?? 0,
+      ticksPerSec: w?.ticksPerSec ?? 0,
+      droppedSeconds: w?.droppedSeconds ?? 0,
+      eventRingOverflows: w?.eventRingOverflows ?? 0,
+      heroDieCap: w?.heroDieCap ?? (this.source ? this.source.getEffectiveCap() : renderCapLimit),
+    };
   }
   private samples: number[] = [];
   private sampleIndex = 0;
@@ -124,6 +180,7 @@ export class PerfGuard {
     this.settings = this.loadSettings();
     this.currentCap = this.settings.maxHeroCap;
     this.framesSinceChange = this.settings.cooldownFrames;
+    if (options.source) this.attach(options.source);
   }
 
   private loadSettings(): PerfGuardSettings {
@@ -197,7 +254,7 @@ export class PerfGuard {
   }
 
   setManualCap(cap: number): number {
-    const clamped = Number.isFinite(cap) ? Math.round(cap) : getHeroDieCap();
+    const clamped = Number.isFinite(cap) ? Math.round(cap) : this.currentCap;
     const bounded = Math.max(this.settings.minHeroCap, Math.min(this.settings.maxHeroCap, clamped));
     this.changeCap(bounded, 'manual');
     this.notify();
@@ -217,7 +274,9 @@ export class PerfGuard {
   private changeCap(nextCap: number, direction: Exclude<PerfGuardDirection, 'none'>): void {
     if (nextCap === this.currentCap) return;
     const fromCap = this.currentCap;
-    this.currentCap = setHeroDieCap(nextCap);
+    this.currentCap = Number.isFinite(nextCap)
+      ? Math.max(HERO_DIE_CAP_MIN, Math.min(HERO_DIE_CAP_MAX, Math.round(nextCap)))
+      : fromCap;
     if (this.currentCap === fromCap) return;
     this.framesSinceChange = 0;
     this.adjustments += 1;
@@ -227,6 +286,7 @@ export class PerfGuard {
       toCap: this.currentCap,
       avgFrameMs: this.getAverageFrameMs(),
       direction,
+      ...this.report(),
     });
   }
 
@@ -270,9 +330,12 @@ export class PerfGuard {
       const avg = this.getAverageFrameMs();
       const recoverThreshold = this.settings.targetFrameMs * this.settings.hysteresisLowRatio;
       if (avg > this.settings.targetFrameMs && this.currentCap > this.settings.minHeroCap) {
+        // Start below the cap that is actually in effect, so a slow render frame removes hero dice.
+        // Worker timing is the engine auto-tune's job; these samples are render frame times only.
+        const base = this.source ? Math.min(this.currentCap, this.source.getEffectiveCap()) : this.currentCap;
         const reduced = Math.max(
           this.settings.minHeroCap,
-          Math.min(this.currentCap - 1, Math.floor(this.currentCap * this.settings.stepDownFactor)),
+          Math.min(this.currentCap - 1, Math.floor(base * this.settings.stepDownFactor)),
         );
         this.changeCap(reduced, 'down');
         this.notify();
@@ -285,9 +348,11 @@ export class PerfGuard {
   }
 
   status(): PerfGuardStatus {
+    const report = this.report();
     return {
+      ...report,
       settings: this.getSettings(),
-      currentCap: this.currentCap,
+      currentCap: report.effectiveCap,
       avgFrameMs: Number(this.getAverageFrameMs().toFixed(2)),
       p95FrameMs: Number(this.getP95FrameMs().toFixed(2)),
       sampleCount: this.samples.length,

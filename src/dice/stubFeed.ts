@@ -1,6 +1,8 @@
 import { SeededRng } from '../engine/rng.ts';
 import { FixedStepAccumulator } from '../game/core/fixedStep.ts';
 import {
+  clampHeroDieCap,
+  HERO_DIE_CAP_MAX,
   getHeroDieCap,
   setHeroDieCap,
   FLOATS_PER_DIE,
@@ -29,8 +31,8 @@ export interface StubFeedOptions {
 
 const BUCKET_POOL = [4, 6, 8, 10, 12, 20] as const;
 
-/** Placeholder crystallize event; the physics engine does not produce these yet. */
-export function writeStubCrystallize(events: DiceEventRings, radius: number, rng: SeededRng): void {
+/** Crystallize event produced only by the optional stub feed. */
+function writeStubCrystallize(events: DiceEventRings, radius: number, rng: SeededRng): void {
   if (events.crystallizeCount < events.capacity) {
     const idx = events.crystallizeCount++;
     events.crystallizeCounts[idx] = Math.min(180, Math.max(24, Math.round(radius * 28)));
@@ -133,6 +135,23 @@ export class StubDiceFeed implements DiceFeed {
 
   getHeroDieCap(): number {
     return getHeroDieCap();
+  }
+
+  setRenderCapLimit(limit: number): number {
+    this.packet.heroCap = setHeroDieCap(Number.isFinite(limit) ? clampHeroDieCap(limit) : getHeroDieCap());
+    return this.packet.heroCap;
+  }
+
+  getRenderCapLimit(): number {
+    return getHeroDieCap();
+  }
+
+  getEngineAutoTuneCap(): number {
+    return HERO_DIE_CAP_MAX;
+  }
+
+  getEffectiveCap(): number {
+    return Math.min(this.getRenderCapLimit(), this.getEngineAutoTuneCap());
   }
 
   setTargetCounts(tier1Count: number, tier2Count: number): void {

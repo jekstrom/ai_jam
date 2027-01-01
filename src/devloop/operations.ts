@@ -463,9 +463,19 @@ export const diceSpikeStats = op({
   output: DiceSpikeStatsSchema,
 });
 
+const PerfGuardCapSchema = z.number().int().min(HERO_DIE_CAP_MIN).max(HERO_DIE_CAP_MAX);
 const PerfGuardStatusSchema = z.strictObject({
   settings: PerfGuardSettingsSchema,
-  currentCap: z.number().int().min(HERO_DIE_CAP_MIN).max(HERO_DIE_CAP_MAX),
+  currentCap: PerfGuardCapSchema,
+  renderCapLimit: PerfGuardCapSchema,
+  effectiveCap: PerfGuardCapSchema,
+  engineAutoTuneCap: PerfGuardCapSchema,
+  heroDieCap: PerfGuardCapSchema,
+  workerMeanStepMs: z.number().finite().min(0),
+  workerP95StepMs: z.number().finite().min(0),
+  ticksPerSec: z.number().finite().min(0),
+  droppedSeconds: z.number().finite().min(0),
+  eventRingOverflows: z.number().int().min(0),
   avgFrameMs: z.number().finite().min(0),
   p95FrameMs: z.number().finite().min(0),
   sampleCount: z.number().int().min(0),
@@ -475,7 +485,7 @@ const PerfGuardStatusSchema = z.strictObject({
 
 export const perfGuardStatus = op({
   name: 'perf_guard.status',
-  description: 'Returns the live performance guard state, rolling frame time and active hero-die cap.',
+  description: 'Returns the live performance guard state, render limit, engine auto-tune cap, effective hero-die cap and physics worker stats.',
   target: 'game',
   input: Empty,
   output: PerfGuardStatusSchema,
@@ -483,7 +493,7 @@ export const perfGuardStatus = op({
 
 export const perfGuardSet = op({
   name: 'perf_guard.set',
-  description: 'Updates performance guard settings (enabled, targetFrameMs, minHeroCap, maxHeroCap) or applies a manual hero-die cap.',
+  description: 'Updates performance guard settings (enabled, targetFrameMs, minHeroCap, maxHeroCap) or applies a manual render cap limit (manualCap).',
   target: 'game',
   input: z.strictObject({
     enabled: z.boolean().optional(),

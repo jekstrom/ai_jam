@@ -6,17 +6,18 @@ import {
   DIE_SIDES,
   DIE_TYPES,
   FLOATS_PER_DIE,
+  HERO_DIE_CAP_DEFAULT,
   HERO_DIE_CAP_MAX,
+  HERO_DIE_CAP_MIN,
   bigNumFromNumber,
   createEventRings,
   createFrameBuffers,
-  getHeroDieCap,
   resetEventRings,
-  setHeroDieCap,
+  type DiceEventRings,
   type DiceHandoffFrame,
   type DicePhysicsFrame,
 } from './handoff.ts';
-import { writeStubCrystallize } from './stubFeed.ts';
+import type { PerfGuardWorkerStats } from './perfGuard.ts';
 
 const SIM_STEP_MS = 1000 / 60;
 
@@ -71,7 +72,18 @@ export class PhysicsDiceFeed {
   private lastPacketTick = 0;
   private lastSnapshotAtMs = 0;
   private forceTick = true;
-  private sentRenderLimit = HERO_DIE_CAP_MAX;
+  private renderLimit = HERO_DIE_CAP_DEFAULT;
+  private ready = false;
+  private readonly pendingEvents = createEventRings(HERO_DIE_CAP_MAX);
+
+  readonly guardWorkerStats: PerfGuardWorkerStats = {
+    workerMeanStepMs: 0,
+    workerP95StepMs: 0,
+    ticksPerSec: 0,
+    droppedSeconds: 0,
+    eventRingOverflows: 0,
+    heroDieCap: HERO_DIE_CAP_DEFAULT,
+  };
   private overflowRate = 0;
   private overflowDice = 0;
 
@@ -93,10 +105,10 @@ export class PhysicsDiceFeed {
     droppedSeconds: 0,
     eventRingOverflows: 0,
     sleeping: 0,
-    workerHeroCap: getHeroDieCap(),
-    renderCapLimit: HERO_DIE_CAP_MAX,
-    engineAutoTuneCap: getHeroDieCap(),
-    backendHeroCap: getHeroDieCap(),
+    workerHeroCap: HERO_DIE_CAP_DEFAULT,
+    renderCapLimit: HERO_DIE_CAP_DEFAULT,
+    engineAutoTuneCap: HERO_DIE_CAP_DEFAULT,
+    backendHeroCap: HERO_DIE_CAP_DEFAULT,
     spawnEvents: 0,
     mergeEvents: 0,
     crystallizeEvents: 0,
@@ -108,10 +120,10 @@ export class PhysicsDiceFeed {
   private readonly packet: DiceHandoffFrame = {
     tick: 0,
     frame: createFrameBuffers(0, 0),
-    eventRings: createEventRings(HERO_DIE_CAP_MAX),
+    eventRings: createEventRings(0),
     events: [],
     fluid: { mass: 0, value: { ...BIG_NUM_ZERO } },
-    heroCap: getHeroDieCap(),
+    heroCap: HERO_DIE_CAP_DEFAULT,
   };
 
   private readonly onSnapshot = (f: DicePhysicsFrame, sentAtMs: number): void => {
@@ -147,14 +159,14 @@ export class PhysicsDiceFeed {
       }
     }
     t.newlySettledCount = this.stagedSettledCount;
-    t.settledTransforms = this.stagedSettledTransforms.subarray(0, this.stagedSettledCount * FLOATS_PER_DIE);
-    t.settledFaces = this.stagedSettledFaces.subarray(0, this.stagedSettledCount);
+    t.settledTransforms = this.stagedSettledTransforms;
+    t.settledFaces = this.stagedSettledFaces;
 
     const tiers = t.tiers!;
     tiers.tier1.count = f.tier1Count;
     tiers.tier2.offset = f.tier1Count;
     tiers.tier2.count = f.tier2Count;
-    p.eventRings = f.eventRings;
+    appendEvents(this.pendingEvents, f.eventRings);
     p.fluid = f.fluidTotals;
     p.heroCap = f.heroDieCap;
 
@@ -168,10 +180,6 @@ export class PhysicsDiceFeed {
     p.tick = this.lastPacketTick;
 
     const e = f.eventRings;
-    if (e.crystallizeCount === 0) {
-      for (let i = 0; i < e.carveCount; i++) writeStubCrystallize(e, e.carveRadii[i], this.rng);
-    }
-
     const s = this.stats;
     s.tick = rawTick;
     s.alpha = 0;
@@ -185,8 +193,15 @@ export class PhysicsDiceFeed {
     s.eventRingOverflows = f.eventRingOverflows ?? s.eventRingOverflows;
     s.sleeping = f.sleepingCount;
     s.workerHeroCap = f.heroDieCap;
-    s.renderCapLimit = f.renderCapLimit ?? this.sentRenderLimit;
+    s.renderCapLimit = this.renderLimit;
     s.engineAutoTuneCap = f.engineAutoTuneCap ?? f.heroDieCap;
+    const w = this.guardWorkerStats;
+    w.workerMeanStepMs = f.workerMeanStepMs ?? w.workerMeanStepMs;
+    w.workerP95StepMs = f.workerP95StepMs ?? w.workerP95StepMs;
+    w.ticksPerSec = f.ticksPerSec ?? w.ticksPerSec;
+    w.droppedSeconds = f.droppedSeconds ?? w.droppedSeconds;
+    w.eventRingOverflows = f.eventRingOverflows ?? w.eventRingOverflows;
+    w.heroDieCap = f.heroDieCap;
     s.spawnEvents += e.spawnCount;
     s.mergeEvents += e.mergeCount;
     s.crystallizeEvents += e.crystallizeCount;
@@ -204,6 +219,7 @@ export class PhysicsDiceFeed {
     this.rng = new SeededRng(this.seed);
     this.initialTier1 = Math.max(0, Math.trunc(options.initialTier1 ?? 2000));
     this.initialTier2 = Math.max(0, Math.trunc(options.initialTier2 ?? 0));
+    this.packet.eventRings = this.pendingEvents;
     this.packet.frame.tiers = {
       tier1: { offset: 0, count: 0 },
       tier2: { offset: 0, count: 0 },
@@ -214,8 +230,8 @@ export class PhysicsDiceFeed {
     try {
       await this.client.init();
       this.stats.mode = this.client.mode;
-      // Engine budget owns auto-tuning; frontend guard sets upper bound via setRenderCapLimit(n).
-      await this.client.setAutoTune(true);
+      // The engine keeps its default auto-tuning.
+      this.ready = true;
       await this.syncRenderCapLimitNow();
       await this.fill(this.initialTier1, this.initialTier2);
       await this.client.startLoop(this.onSnapshot);
@@ -226,9 +242,7 @@ export class PhysicsDiceFeed {
   }
 
   private async syncRenderCapLimitNow(): Promise<void> {
-    const cap = getHeroDieCap();
-    this.sentRenderLimit = cap;
-    await this.client.setRenderCapLimit(cap);
+    await this.client.setRenderCapLimit(this.renderLimit);
   }
 
   private specs(count: number, low = false): SpawnDieSpec[] {
@@ -295,13 +309,6 @@ export class PhysicsDiceFeed {
   advance(frameDtSeconds: number): DiceHandoffFrame {
     if (this.disposed) return this.packet;
 
-    // Forward any frontend PerfGuard cap limit change via setRenderCapLimit(n).
-    const guardCap = getHeroDieCap();
-    if (guardCap !== this.sentRenderLimit && this.commands === 0) {
-      this.sentRenderLimit = guardCap;
-      this.queueRenderCapLimit(guardCap);
-    }
-
     if (this.overflowRate > 0 && this.commands === 0) {
       this.overflowDice += this.overflowRate * frameDtSeconds;
       if (this.overflowDice >= 40) {
@@ -318,8 +325,8 @@ export class PhysicsDiceFeed {
     return this.packet;
   }
 
-  private queueRenderCapLimit(limit: number): void {
-    this.enqueue(async () => { await this.client.setRenderCapLimit(limit); });
+  private queueRenderCapLimit(): void {
+    this.enqueue(async () => { await this.client.setRenderCapLimit(this.renderLimit); });
   }
 
   private queueOverflow(n: number): void {
@@ -335,14 +342,23 @@ export class PhysicsDiceFeed {
   }
 
   setRenderCapLimit(n: number): number {
-    const clamped = setHeroDieCap(n);
-    this.sentRenderLimit = clamped;
-    this.queueRenderCapLimit(clamped);
-    return clamped;
+    if (!Number.isFinite(n)) return this.renderLimit;
+    this.renderLimit = Math.max(HERO_DIE_CAP_MIN, Math.min(HERO_DIE_CAP_MAX, Math.round(n)));
+    this.stats.renderCapLimit = this.renderLimit;
+    if (this.ready) this.queueRenderCapLimit();
+    return this.renderLimit;
   }
 
-  setHeroDieCap(n: number): number {
-    return this.setRenderCapLimit(n);
+  getRenderCapLimit(): number {
+    return this.renderLimit;
+  }
+
+  getEngineAutoTuneCap(): number {
+    return this.stats.engineAutoTuneCap;
+  }
+
+  getEffectiveCap(): number {
+    return Math.min(this.renderLimit, this.stats.engineAutoTuneCap);
   }
 
   getHeroDieCap(): number {
@@ -400,6 +416,12 @@ export class PhysicsDiceFeed {
     this.stats.ticksPerSec = st.ticksPerSec;
     this.stats.droppedSeconds = st.droppedSeconds;
     this.stats.eventRingOverflows = st.eventRingOverflows;
+    const w = this.guardWorkerStats;
+    w.workerMeanStepMs = st.workerMeanStepMs;
+    w.workerP95StepMs = st.workerP95StepMs;
+    w.ticksPerSec = st.ticksPerSec;
+    w.droppedSeconds = st.droppedSeconds;
+    w.eventRingOverflows = st.eventRingOverflows;
     return st;
   }
 
@@ -408,4 +430,71 @@ export class PhysicsDiceFeed {
     void this.client.stopLoop().catch(() => {});
     this.client.dispose();
   }
+}
+
+type NumericArray = Uint32Array | Uint16Array | Float32Array | Float64Array;
+
+/** @hotpath */
+function copyInto(dst: NumericArray, dstOffset: number, src: NumericArray, count: number): void {
+  for (let i = 0; i < count; i++) dst[dstOffset + i] = src[i];
+}
+
+/**
+ * Keeps one-shot worker events until the next render. Several worker snapshots can
+ * arrive between two render frames, and each snapshot carries its events only once.
+ * @hotpath
+ */
+function appendEvents(dst: DiceEventRings, src: DiceEventRings): void {
+  const cap = dst.capacity;
+  dst.overflowCount += src.overflowCount;
+
+  let n = Math.min(src.spawnCount, Math.max(0, cap - dst.spawnCount));
+  copyInto(dst.spawnIds, dst.spawnCount, src.spawnIds, n);
+  copyInto(dst.spawnBuckets, dst.spawnCount, src.spawnBuckets, n);
+  copyInto(dst.spawnMantissa, dst.spawnCount, src.spawnMantissa, n);
+  copyInto(dst.spawnExp10, dst.spawnCount, src.spawnExp10, n);
+  dst.spawnCount += n;
+  dst.overflowCount += src.spawnCount - n;
+
+  n = Math.min(src.mergeCount, Math.max(0, cap - dst.mergeCount));
+  copyInto(dst.mergeIds, dst.mergeCount, src.mergeIds, n);
+  copyInto(dst.mergeMass, dst.mergeCount, src.mergeMass, n);
+  copyInto(dst.mergeMantissa, dst.mergeCount, src.mergeMantissa, n);
+  copyInto(dst.mergeExp10, dst.mergeCount, src.mergeExp10, n);
+  dst.mergeCount += n;
+  dst.overflowCount += src.mergeCount - n;
+
+  for (let i = 0; i < src.crystallizeCount; i++) {
+    const bucket = src.crystallizeBuckets[i];
+    let found = -1;
+    for (let j = 0; j < dst.crystallizeCount; j++) {
+      if (dst.crystallizeBuckets[j] === bucket) {
+        found = j;
+        break;
+      }
+    }
+    if (found >= 0) {
+      dst.crystallizeCounts[found] += src.crystallizeCounts[i];
+    } else if (dst.crystallizeCount < cap) {
+      const idx = dst.crystallizeCount++;
+      dst.crystallizeCounts[idx] = src.crystallizeCounts[i];
+      dst.crystallizeBuckets[idx] = bucket;
+    } else {
+      dst.overflowCount += 1;
+    }
+  }
+
+  n = Math.min(src.carveCount, Math.max(0, cap - dst.carveCount));
+  copyInto(dst.carveCentersX, dst.carveCount, src.carveCentersX, n);
+  copyInto(dst.carveCentersZ, dst.carveCount, src.carveCentersZ, n);
+  copyInto(dst.carveRadii, dst.carveCount, src.carveRadii, n);
+  dst.carveCount += n;
+  dst.overflowCount += src.carveCount - n;
+
+  n = Math.min(src.reshapeCount, Math.max(0, cap - dst.reshapeCount));
+  copyInto(dst.reshapeIds, dst.reshapeCount, src.reshapeIds, n);
+  copyInto(dst.reshapeFromBucket, dst.reshapeCount, src.reshapeFromBucket, n);
+  copyInto(dst.reshapeToBucket, dst.reshapeCount, src.reshapeToBucket, n);
+  dst.reshapeCount += n;
+  dst.overflowCount += src.reshapeCount - n;
 }

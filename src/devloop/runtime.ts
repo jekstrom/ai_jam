@@ -158,6 +158,15 @@ export class Runtime {
           toCap: ev.toCap,
           avgFrameMs: Math.round(ev.avgFrameMs * 10) / 10,
           direction: ev.direction,
+          renderCapLimit: ev.renderCapLimit,
+          effectiveCap: ev.effectiveCap,
+          engineAutoTuneCap: ev.engineAutoTuneCap,
+          heroDieCap: ev.heroDieCap,
+          workerMeanStepMs: ev.workerMeanStepMs,
+          workerP95StepMs: ev.workerP95StepMs,
+          ticksPerSec: ev.ticksPerSec,
+          droppedSeconds: ev.droppedSeconds,
+          eventRingOverflows: ev.eventRingOverflows,
         });
       },
     });

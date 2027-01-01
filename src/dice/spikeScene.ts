@@ -4,7 +4,7 @@ import { DiceRenderer, type DiceRenderStats, type RendererBackendKind } from './
 import type { PerfGuard } from './perfGuard.ts';
 import { StubDiceFeed } from './stubFeed.ts';
 import { PhysicsDiceFeed, type PhysicsFeedStatus } from './physicsFeed.ts';
-import { setHeroDieCap } from '../game/core/diceFlow.ts';
+import { clampHeroDieCap } from './handoff.ts';
 
 export interface DiceSpikeOptions {
   container: HTMLElement;
@@ -202,7 +202,8 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
   hudPanel.append(btnRow1, btnRow2, btnRow3, fluidToggle.row, meltBtn);
   root.appendChild(hudPanel);
 
-  // The perf guard writes the shared backend hero cap; the feed reads that same value.
+  // The perf guard sets this feed's render limit; the engine owns auto-tuning.
+  options.perfGuard.attach(feed);
 
   // Hide HUD with 'H' for clean captures.
   let hudVisible = true;
@@ -332,7 +333,15 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
           'CPU: ' + stats.totalCpuMs.toFixed(2) + ' ms (up ' + stats.uploadMs.toFixed(2) + ' / sub ' + stats.submitMs.toFixed(2) + ')',
           'GPU time: ' + (stats.gpuMs !== null ? stats.gpuMs.toFixed(2) + ' ms' : 'n/a'),
           'Draw calls: ' + stats.drawCalls + ' · Tris: ' + stats.triangles.toLocaleString(),
-          'Hero cap: ' + g.currentCap + ' (guard ' + (g.settings.enabled ? 'ON' : 'OFF') + ')',
+          'Effective cap: ' + g.effectiveCap + ' (guard ' + (g.settings.enabled ? 'ON' : 'OFF') + ')',
+          'renderCapLimit: ' + g.renderCapLimit,
+          'engineAutoTuneCap: ' + g.engineAutoTuneCap,
+          'heroDieCap: ' + g.heroDieCap,
+          'workerMeanStepMs: ' + g.workerMeanStepMs.toFixed(2),
+          'workerP95StepMs: ' + g.workerP95StepMs.toFixed(2),
+          'ticksPerSec: ' + g.ticksPerSec.toFixed(1),
+          'droppedSeconds: ' + g.droppedSeconds.toFixed(3),
+          'eventRingOverflows: ' + g.eventRingOverflows,
           'Dune RT: ' + stats.duneTargetWidth + 'x' + stats.duneTargetHeight,
         ].join('\n');
       }
@@ -355,8 +364,8 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
         mode: 'stub', tick: packet.tick, alpha: packet.frame.alpha, receivedFrames: 0,
         workerStepMs: 0, workerMeanMs: 0, workerP95Ms: 0, workerRoundTripMs: 0,
         ticksPerSec: 60, droppedSeconds: 0, eventRingOverflows: 0,
-        sleeping: 0, workerHeroCap: feed.getHeroDieCap(), renderCapLimit: feed.getHeroDieCap(),
-        engineAutoTuneCap: feed.getHeroDieCap(), backendHeroCap: feed.getHeroDieCap(),
+        sleeping: 0, workerHeroCap: feed.getHeroDieCap(), renderCapLimit: feed.getRenderCapLimit(),
+        engineAutoTuneCap: feed.getEngineAutoTuneCap(), backendHeroCap: feed.getEffectiveCap(),
         spawnEvents: 0, mergeEvents: 0, crystallizeEvents: 0, carveEvents: 0,
         pendingElapsedMs: 0, error: null,
       };
@@ -368,7 +377,7 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
     setConfig: (cfg) => {
       if (cfg.heroCap !== undefined) {
         options.perfGuard.updateSettings({ maxHeroCap: Math.min(3000, Math.max(options.perfGuard.getSettings().minHeroCap, cfg.heroCap)) });
-        options.perfGuard.setManualCap(setHeroDieCap(cfg.heroCap));
+        options.perfGuard.setManualCap(clampHeroDieCap(cfg.heroCap));
       }
       if (cfg.tier1 !== undefined || cfg.tier2 !== undefined) {
         const st = renderer.getStats();
@@ -418,6 +427,7 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
       if (disposed) return;
       disposed = true;
       cancelAnimationFrame(rafId);
+      options.perfGuard.detach(feed);
       if (feed instanceof PhysicsDiceFeed) feed.dispose();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onResize);

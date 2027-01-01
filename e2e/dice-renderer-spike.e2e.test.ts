@@ -108,6 +108,18 @@ describe.each(browsers)('dice spike: $name', ({ name, launch }) => {
     await page.exposeFunction('__recordDiceDiagnostic', record);
     await page.addInitScript(() => {
       const w = window as unknown as { __recordDiceDiagnostic?: (message: string) => Promise<void> };
+      const counts = { crystallize: 0 };
+      (window as unknown as { __workerEventCounts: typeof counts }).__workerEventCounts = counts;
+      const OriginalWorker = window.Worker;
+      window.Worker = class extends OriginalWorker {
+        constructor(scriptURL: string | URL, options?: WorkerOptions) {
+          super(scriptURL, options);
+          this.addEventListener('message', (ev: MessageEvent) => {
+            const data = ev.data as { kind?: string; frame?: { eventRings?: { crystallizeCount: number } } } | null;
+            if (data?.kind === 'snapshot') counts.crystallize += data.frame?.eventRings?.crystallizeCount ?? 0;
+          });
+        }
+      };
       const send = (message: string): void => { void w.__recordDiceDiagnostic?.(message); };
       const original = HTMLCanvasElement.prototype.getContext;
       const wrapped = function (this: HTMLCanvasElement, contextId: string, ...rest: unknown[]): unknown {
@@ -230,7 +242,46 @@ describe.each(browsers)('dice spike: $name', ({ name, launch }) => {
       const finalFeed = await feedStatus();
       expect(finalFeed.error).toBeNull();
       expect(finalFeed.tick).toBeGreaterThan(0);
-      expect(finalFeed.crystallizeEvents).toBe(1);
+      // The real feed delivers only crystallize events produced by the worker, including on carves.
+      expect(finalFeed.crystallizeEvents).toBe(await page.evaluate(() =>
+        (window as unknown as { __workerEventCounts: { crystallize: number } }).__workerEventCounts.crystallize));
+
+      // Lowering and raising the render limit uses the engine cap API and returns Tier 2 dice as hero dice.
+      await page.evaluate(() => {
+        const spike = (window as unknown as {
+          __diceSpike: { setConfig(c: { tier1?: number; tier2?: number; heroCap?: number }): void };
+        }).__diceSpike;
+        spike.setConfig({ tier1: 1200, tier2: 1200, heroCap: 1200 });
+      });
+      await expect.poll(async () => page.evaluate(() =>
+        (window as unknown as { __diceSpike: { getStats(): { tier1Count: number } } }).__diceSpike.getStats().tier1Count),
+        { timeout: 15000, interval: 50 }).toBeGreaterThan(600);
+      await page.evaluate(() => {
+        (window as unknown as { __diceSpike: { setConfig(c: { heroCap?: number }): void } }).__diceSpike.setConfig({ heroCap: 600 });
+      });
+      await expect.poll(async () => page.evaluate(() =>
+        (window as unknown as { __diceSpike: { getStats(): { tier1Count: number; tier2Count: number } } }).__diceSpike.getStats().tier1Count),
+        { timeout: 15000, interval: 50 }).toBeLessThanOrEqual(600);
+      const beforeRaise = await feedStatus();
+      // Supply moving Tier 2 dice so raising the limit has dice to promote even if earlier ones settled.
+      await page.evaluate(() => {
+        (window as unknown as {
+          __diceSpike: { setConfig(c: { tier1?: number; tier2?: number; heroCap?: number }): void };
+        }).__diceSpike.setConfig({ tier1: 600, tier2: 1200 });
+      });
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        (window as unknown as { __diceSpike: { setConfig(c: { heroCap?: number }): void } }).__diceSpike.setConfig({ heroCap: 1200 });
+      });
+      await expect.poll(async () => (await feedStatus()).crystallizeEvents, { timeout: 15000, interval: 50 })
+        .toBeGreaterThan(beforeRaise.crystallizeEvents);
+      const raisedFeed = await feedStatus();
+      expect(raisedFeed.crystallizeEvents).toBe(await page.evaluate(() =>
+        (window as unknown as { __workerEventCounts: { crystallize: number } }).__workerEventCounts.crystallize));
+      const hud = await page.locator('[data-testid="dice-spike-hud"]').textContent();
+      for (const field of ['renderCapLimit', 'engineAutoTuneCap', 'heroDieCap', 'workerMeanStepMs', 'workerP95StepMs', 'ticksPerSec', 'droppedSeconds', 'eventRingOverflows']) {
+        expect(hud).toContain(field);
+      }
       const afterStats = await page.evaluate(() => {
         const spike = (window as unknown as {
           __diceSpike: { getStats(): { backend: string; gpuInfo: string; drawCalls: number; bakedCount: number; fluidParticles: number; duneTargetWidth: number } };

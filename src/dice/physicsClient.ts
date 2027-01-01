@@ -9,6 +9,8 @@ import {
   type WorkerResponse,
 } from './physicsWorker.ts';
 import { setHeroDieCap } from '../game/core/diceFlow.ts';
+import { HERO_DIE_CAP_DEFAULT, HERO_DIE_CAP_MAX, HERO_DIE_CAP_MIN } from './handoff.ts';
+import type { PerfGuardWorkerStats } from './perfGuard.ts';
 
 export type PhysicsMode = 'worker' | 'main';
 
@@ -49,6 +51,26 @@ export class DicePhysicsClient {
   private activeSlot: TransferBufferSlot | null = null;
   private lastFrame: DicePhysicsFrame | null = null;
   private lastStats: PhysicsEngineStats | null = null;
+  private renderCapLimit = HERO_DIE_CAP_MAX;
+  readonly guardWorkerStats: PerfGuardWorkerStats = {
+    workerMeanStepMs: 0,
+    workerP95StepMs: 0,
+    ticksPerSec: 0,
+    droppedSeconds: 0,
+    eventRingOverflows: 0,
+    heroDieCap: HERO_DIE_CAP_DEFAULT,
+  };
+
+  private recordFrame(frame: DicePhysicsFrame): void {
+    this.lastFrame = frame;
+    const w = this.guardWorkerStats;
+    w.workerMeanStepMs = frame.workerMeanStepMs ?? w.workerMeanStepMs;
+    w.workerP95StepMs = frame.workerP95StepMs ?? w.workerP95StepMs;
+    w.ticksPerSec = frame.ticksPerSec ?? w.ticksPerSec;
+    w.droppedSeconds = frame.droppedSeconds ?? w.droppedSeconds;
+    w.eventRingOverflows = frame.eventRingOverflows ?? w.eventRingOverflows;
+    w.heroDieCap = frame.heroDieCap;
+  }
 
   constructor(mode: PhysicsMode = 'worker') {
     this.mode = mode;
@@ -78,13 +100,13 @@ export class DicePhysicsClient {
         const res = ev.data;
         if (res.ok && res.kind === 'snapshot') {
           this.adoptSlot(res.slot);
-          this.lastFrame = res.frame;
+          this.recordFrame(res.frame);
           this.onSnapshot?.(res.frame, res.sentAtMs);
           return;
         }
         if (res.ok && (res.kind === 'frame' || res.kind === 'batch')) {
           this.adoptSlot(res.slot);
-          this.lastFrame = res.frame;
+          this.recordFrame(res.frame);
         }
         if (res.ok && res.kind === 'stats') {
           this.lastStats = res.stats;
@@ -212,18 +234,35 @@ export class DicePhysicsClient {
     return clamped;
   }
 
+  getRenderCapLimit(): number {
+    return this.renderCapLimit;
+  }
+
+  getEngineAutoTuneCap(): number {
+    if (this.mainEngine) return this.mainEngine.getEngineAutoTuneCap();
+    return this.lastFrame?.engineAutoTuneCap ?? HERO_DIE_CAP_DEFAULT;
+  }
+
+  getEffectiveCap(): number {
+    return Math.min(this.getRenderCapLimit(), this.getEngineAutoTuneCap());
+  }
+
   async setRenderCapLimit(limit: number): Promise<number> {
+    if (Number.isFinite(limit)) {
+      this.renderCapLimit = Math.max(HERO_DIE_CAP_MIN, Math.min(HERO_DIE_CAP_MAX, Math.round(limit)));
+    }
+    const sent = this.renderCapLimit;
     if (this.worker) {
-      const res = await this.send({ kind: 'setRenderCapLimit', limit });
+      const res = await this.send({ kind: 'setRenderCapLimit', limit: Number.isFinite(limit) ? sent : limit });
       if (res.ok && res.kind === 'ack' && typeof res.value === 'number') {
-        return setHeroDieCap(res.value);
+        return res.value;
       }
-      return limit;
+      return sent;
     }
     if (this.mainEngine) {
       return this.mainEngine.setRenderCapLimit(limit);
     }
-    return setHeroDieCap(limit);
+    return this.getEffectiveCap();
   }
 
   async spawn(specs: SpawnDieSpec[], seed = 1337, capOverride?: number): Promise<void> {
