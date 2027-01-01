@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   AssetClassSchema,
   DitherModeSchema,
+  ResizeFilterSchema,
   HexColorSchema,
   SpriteAtlasSchema,
   type StylePreset,
@@ -28,7 +29,7 @@ import {
   parseHexColor,
   quantizePalette,
   removeBackground,
-  resizeNearest,
+  resizeImage,
   toHexColor,
 } from './imageOps.ts';
 import {
@@ -507,6 +508,7 @@ export function registerArtTools(registry: ToolRegistry): void {
             trim: z.boolean().default(true),
             padMode: z.enum(['center', 'bottom_center', 'top_left']).default('center'),
             snapToGrid: z.number().int().min(1).max(512).optional(),
+            filter: ResizeFilterSchema.default('nearest'),
           })
           .optional(),
         outline: z
@@ -606,12 +608,12 @@ export function registerArtTools(registry: ToolRegistry): void {
               }
             : undefined);
         if (resizeOpts) {
-          img = resizeNearest(img, resizeOpts);
+          img = resizeImage(img, resizeOpts);
           stepsApplied.push(`resize:${img.width}x${img.height}`);
         }
 
         // 3. Palette quantization
-        const quantizeEnabled = input.quantize?.enabled ?? Boolean(preset);
+        const quantizeEnabled = input.quantize?.enabled ?? (Boolean(preset) && preset?.paletteMode !== 'painterly');
         const palette = input.quantize?.palette ?? preset?.palette;
         if (quantizeEnabled && palette && palette.length >= 2) {
           const dither = input.quantize?.dither ?? preset?.defaultDither ?? 'none';
@@ -825,7 +827,7 @@ export function registerArtTools(registry: ToolRegistry): void {
         presetId: z.string().min(1),
         paths: z.array(z.string().min(1)).min(1),
         assetClass: AssetClassSchema.optional(),
-        minPaletteCompliance: z.number().min(0).max(100).default(100),
+        minPaletteCompliance: z.number().min(0).max(100).optional(),
         requireTransparentBg: z.boolean().optional(),
         requireExactSize: z.boolean().optional(),
         failOnInvalid: failOnInvalidField,

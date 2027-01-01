@@ -68,6 +68,12 @@ export const DitherModeSchema = z.enum([
 
 export type DitherMode = z.infer<typeof DitherModeSchema>;
 
+export const PaletteModeSchema = z.enum(['indexed', 'painterly']);
+export type PaletteMode = z.infer<typeof PaletteModeSchema>;
+
+export const ResizeFilterSchema = z.enum(['nearest', 'bilinear', 'lanczos']);
+export type ResizeFilter = z.infer<typeof ResizeFilterSchema>;
+
 export const SeedPolicySchema = z.strictObject({
   mode: z.enum(['required', 'fixed', 'derived']),
   defaultSeed: z.number().int().optional(),
@@ -95,6 +101,10 @@ export const StylePresetSchema = z.strictObject({
   name: z.string().min(1).max(120),
   description: z.string().max(500).optional(),
   palette: z.array(HexColorSchema).min(2).max(256),
+  /** 'indexed' enforces exact palette hexes; 'painterly' checks perceptual RGB distance to the palette. */
+  paletteMode: PaletteModeSchema.default('indexed'),
+  /** Maximum Euclidean RGB distance to the nearest palette swatch in painterly mode. */
+  painterlyTolerance: z.number().min(1).max(255).default(85),
   gridSize: z.number().int().min(1).max(512),
   targetResolutions: TargetResolutionsSchema,
   referenceImages: z.array(z.string().min(1)).default([]),

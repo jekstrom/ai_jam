@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "dark_pulp_parts",
+  "name": "Dark 70s Pulp Fantasy Rig Parts",
+  "description": "Isolated 2D Spine-style rigged character parts in 1970s Frazetta/Corben oil painting style on a fully transparent background, with rounded joint overlap caps and consistent facing-right 3/4 view.",
+  "palette": [
+    "#0E0A0D",
+    "#241D22",
+    "#3D281D",
+    "#8C532A",
+    "#C78A5D",
+    "#D8A14B",
+    "#E8DEC4",
+    "#5C1418",
+    "#B8222B",
+    "#E35B24",
+    "#1C5AA6",
+    "#3A8CE8",
+    "#6E747A",
+    "#2FD17A",
+    "#481D4E",
+    "#9E3CE8"
+  ],
+  "gridSize": 1,
+  "targetResolutions": {
+    "part": {
+      "width": 512,
+      "height": 512
+    },
+    "sprite": {
+      "width": 1536,
+      "height": 1024
+    }
+  },
+  "referenceImages": [],
+  "promptTemplate": "2D Spine-style rigged character modular parts sheet in raw 1970s Frank Frazetta, Heavy Metal, and Richard Corben oil painting style: {subject}. {layout}. Every part is painted on a completely empty, fully transparent background with generous empty space between parts so no two parts touch or overlap. Consistent facing-right three-quarter view, relaxed neutral rest pose with limbs hanging straight down and zero foreshortening. Rounded, finished joint overlap caps at every cut seam (shoulders, elbows, wrists, hips, knees, ankles, neck) with no harsh straight cut edges. Visible impasto oil brushwork, heavy chiaroscuro, warm flesh, hammered dark iron, burnished bronze, worn leather, subtle emerald crypt rim light ({palette_focus}). Zero text, zero labels, zero grid lines, zero boxes, zero background smoke or floor shadows.",
+  "requiredSlots": [
+    "subject",
+    "layout",
+    "palette_focus"
+  ],
+  "negativeConstraints": [
+    "text, letters, numbers, labels, arrows, or callouts",
+    "grid lines, borders, boxes, or frames around parts",
+    "background scenery, floor, cast shadows, smoke, or fog",
+    "overlapping or touching parts",
+    "hard straight chopped cut edges at joints",
+    "polished digital airbrushing, glossy 3D CG render, or anime style",
+    "foreshortened limbs or dramatic action poses",
+    "nudity or exposed genitals"
+  ],
+  "backgroundMode": "transparent",
+  "seedPolicy": {
+    "mode": "required"
+  },
+  "defaultOutline": {
+    "enabled": false,
+    "color": "#0E0A0D",
+    "thickness": 1
+  },
+  "defaultDither": "none",
+  "imageQuality": "high",
+  "paletteMode": "painterly",
+  "painterlyTolerance": 85
+}

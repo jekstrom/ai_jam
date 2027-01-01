@@ -1,0 +1,490 @@
+{
+  "schemaVersion": 1,
+  "characterId": "warrior",
+  "bodyType": "heavy_male",
+  "facing": "right_3q",
+  "units": "painted_pixels",
+  "rigSpaceConventions": {
+    "yAxis": "up",
+    "angles": "degrees_ccw",
+    "imagePixelOrigin": "top_left_x_right_y_down",
+    "atlasPivotFields": "pivotX and pivotY (normalized 0..1 from top-left in SpriteAtlasFrameSchema)"
+  },
+  "atlasId": "warrior_parts_atlas",
+  "drawOrder": [
+    "cape",
+    "upper_arm_l",
+    "hand_l",
+    "forearm_l",
+    "thigh_l",
+    "foot_l",
+    "shin_l",
+    "thigh_r",
+    "foot_r",
+    "shin_r",
+    "pelvis",
+    "torso",
+    "belt",
+    "head",
+    "pauldron_l",
+    "upper_arm_r",
+    "pauldron_r",
+    "oath",
+    "hand_r",
+    "forearm_r"
+  ],
+  "parts": {
+    "pelvis": {
+      "partTag": "warrior/pelvis",
+      "imagePath": "public/assets/art/warrior/pelvis.png",
+      "width": 220,
+      "height": 176,
+      "pivotPx": {
+        "x": 110,
+        "y": 28.16
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.16
+      },
+      "childJoints": {
+        "waist": {
+          "x": 110,
+          "y": 21.12,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": 7.04
+          }
+        },
+        "hip_r": {
+          "x": 72.6,
+          "y": 80.96,
+          "offsetFromPivotYUp": {
+            "x": -37.4,
+            "y": -52.8
+          }
+        },
+        "hip_l": {
+          "x": 149.6,
+          "y": 80.96,
+          "offsetFromPivotYUp": {
+            "x": 39.6,
+            "y": -52.8
+          }
+        }
+      }
+    },
+    "belt": {
+      "partTag": "warrior/belt",
+      "imagePath": "public/assets/art/warrior/belt.png",
+      "width": 160,
+      "height": 78,
+      "pivotPx": {
+        "x": 83.2,
+        "y": 34.32
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.44
+      },
+      "childJoints": {}
+    },
+    "torso": {
+      "partTag": "warrior/torso",
+      "imagePath": "public/assets/art/warrior/torso.png",
+      "width": 195,
+      "height": 186,
+      "pivotPx": {
+        "x": 101.4,
+        "y": 167.4
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.9
+      },
+      "childJoints": {
+        "neck": {
+          "x": 105.3,
+          "y": 18.6,
+          "offsetFromPivotYUp": {
+            "x": 3.9,
+            "y": 148.8
+          }
+        },
+        "shoulder_r": {
+          "x": 33.15,
+          "y": 46.5,
+          "offsetFromPivotYUp": {
+            "x": -68.25,
+            "y": 120.9
+          }
+        },
+        "shoulder_l": {
+          "x": 167.7,
+          "y": 50.22,
+          "offsetFromPivotYUp": {
+            "x": 66.3,
+            "y": 117.18
+          }
+        },
+        "cape_anchor": {
+          "x": 132.6,
+          "y": 29.76,
+          "offsetFromPivotYUp": {
+            "x": 31.2,
+            "y": 137.64
+          }
+        }
+      }
+    },
+    "head": {
+      "partTag": "warrior/head",
+      "imagePath": "public/assets/art/warrior/head.png",
+      "width": 143,
+      "height": 132,
+      "pivotPx": {
+        "x": 80.08,
+        "y": 113.52
+      },
+      "pivotNormalized": {
+        "pivotX": 0.56,
+        "pivotY": 0.86
+      },
+      "childJoints": {}
+    },
+    "upper_arm_r": {
+      "partTag": "warrior/upper_arm_r",
+      "imagePath": "public/assets/art/warrior/upper_arm_r.png",
+      "width": 94,
+      "height": 168,
+      "pivotPx": {
+        "x": 48.88,
+        "y": 26.88
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.16
+      },
+      "childJoints": {
+        "elbow_r": {
+          "x": 41.36,
+          "y": 142.8,
+          "offsetFromPivotYUp": {
+            "x": -7.52,
+            "y": -115.92
+          }
+        }
+      }
+    },
+    "forearm_r": {
+      "partTag": "warrior/forearm_r",
+      "imagePath": "public/assets/art/warrior/forearm_r.png",
+      "width": 69,
+      "height": 152,
+      "pivotPx": {
+        "x": 34.5,
+        "y": 22.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "wrist_r": {
+          "x": 34.5,
+          "y": 133.76,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -110.96
+          }
+        }
+      }
+    },
+    "hand_r": {
+      "partTag": "warrior/hand_r",
+      "imagePath": "public/assets/art/warrior/hand_r.png",
+      "width": 55,
+      "height": 92,
+      "pivotPx": {
+        "x": 28.6,
+        "y": 14.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.16
+      },
+      "childJoints": {},
+      "sockets": {
+        "sword_r": {
+          "x": 35.2,
+          "y": 60.72,
+          "offsetFromPivotYUp": {
+            "x": 6.6,
+            "y": -46
+          },
+          "bladeAngleDeg": 16
+        }
+      }
+    },
+    "upper_arm_l": {
+      "partTag": "warrior/upper_arm_l",
+      "imagePath": "public/assets/art/warrior/upper_arm_l.png",
+      "width": 87,
+      "height": 156,
+      "pivotPx": {
+        "x": 45.24,
+        "y": 24.96
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.16
+      },
+      "childJoints": {
+        "elbow_l": {
+          "x": 38.28,
+          "y": 132.6,
+          "offsetFromPivotYUp": {
+            "x": -6.96,
+            "y": -107.64
+          }
+        }
+      }
+    },
+    "forearm_l": {
+      "partTag": "warrior/forearm_l",
+      "imagePath": "public/assets/art/warrior/forearm_l.png",
+      "width": 65,
+      "height": 144,
+      "pivotPx": {
+        "x": 32.5,
+        "y": 21.6
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "wrist_l": {
+          "x": 32.5,
+          "y": 126.72,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -105.12
+          }
+        }
+      }
+    },
+    "hand_l": {
+      "partTag": "warrior/hand_l",
+      "imagePath": "public/assets/art/warrior/hand_l.png",
+      "width": 70,
+      "height": 92,
+      "pivotPx": {
+        "x": 32.2,
+        "y": 14.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.46,
+        "pivotY": 0.16
+      },
+      "childJoints": {},
+      "sockets": {
+        "prop_l": {
+          "x": 39.2,
+          "y": 57.04,
+          "offsetFromPivotYUp": {
+            "x": 7,
+            "y": -42.32
+          },
+          "angleDeg": 0
+        }
+      }
+    },
+    "thigh_r": {
+      "partTag": "warrior/thigh_r",
+      "imagePath": "public/assets/art/warrior/thigh_r.png",
+      "width": 106,
+      "height": 176,
+      "pivotPx": {
+        "x": 55.12,
+        "y": 26.4
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "knee_r": {
+          "x": 50.88,
+          "y": 151.36,
+          "offsetFromPivotYUp": {
+            "x": -4.24,
+            "y": -124.96
+          }
+        }
+      }
+    },
+    "shin_r": {
+      "partTag": "warrior/shin_r",
+      "imagePath": "public/assets/art/warrior/shin_r.png",
+      "width": 102,
+      "height": 182,
+      "pivotPx": {
+        "x": 51,
+        "y": 27.3
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "ankle_r": {
+          "x": 51,
+          "y": 161.98,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -134.68
+          }
+        }
+      }
+    },
+    "foot_r": {
+      "partTag": "warrior/foot_r",
+      "imagePath": "public/assets/art/warrior/foot_r.png",
+      "width": 109,
+      "height": 74,
+      "pivotPx": {
+        "x": 33.79,
+        "y": 19.24
+      },
+      "pivotNormalized": {
+        "pivotX": 0.31,
+        "pivotY": 0.26
+      },
+      "childJoints": {}
+    },
+    "thigh_l": {
+      "partTag": "warrior/thigh_l",
+      "imagePath": "public/assets/art/warrior/thigh_l.png",
+      "width": 104,
+      "height": 172,
+      "pivotPx": {
+        "x": 54.08,
+        "y": 25.8
+      },
+      "pivotNormalized": {
+        "pivotX": 0.52,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "knee_l": {
+          "x": 49.92,
+          "y": 147.92,
+          "offsetFromPivotYUp": {
+            "x": -4.16,
+            "y": -122.12
+          }
+        }
+      }
+    },
+    "shin_l": {
+      "partTag": "warrior/shin_l",
+      "imagePath": "public/assets/art/warrior/shin_l.png",
+      "width": 96,
+      "height": 178,
+      "pivotPx": {
+        "x": 48,
+        "y": 26.7
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.15
+      },
+      "childJoints": {
+        "ankle_l": {
+          "x": 48,
+          "y": 158.42,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -131.72
+          }
+        }
+      }
+    },
+    "foot_l": {
+      "partTag": "warrior/foot_l",
+      "imagePath": "public/assets/art/warrior/foot_l.png",
+      "width": 104,
+      "height": 72,
+      "pivotPx": {
+        "x": 32.24,
+        "y": 18.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.31,
+        "pivotY": 0.26
+      },
+      "childJoints": {}
+    },
+    "pauldron_r": {
+      "partTag": "warrior/pauldron_r",
+      "imagePath": "public/assets/art/warrior/pauldron_r.png",
+      "width": 143,
+      "height": 164,
+      "pivotPx": {
+        "x": 77.22,
+        "y": 78.72
+      },
+      "pivotNormalized": {
+        "pivotX": 0.54,
+        "pivotY": 0.48
+      },
+      "childJoints": {}
+    },
+    "pauldron_l": {
+      "partTag": "warrior/pauldron_l",
+      "imagePath": "public/assets/art/warrior/pauldron_l.png",
+      "width": 107,
+      "height": 140,
+      "pivotPx": {
+        "x": 66.34,
+        "y": 33.6
+      },
+      "pivotNormalized": {
+        "pivotX": 0.62,
+        "pivotY": 0.24
+      },
+      "childJoints": {}
+    },
+    "cape": {
+      "partTag": "warrior/cape",
+      "imagePath": "public/assets/art/warrior/cape.png",
+      "width": 295,
+      "height": 420,
+      "pivotPx": {
+        "x": 82.6,
+        "y": 42
+      },
+      "pivotNormalized": {
+        "pivotX": 0.28,
+        "pivotY": 0.1
+      },
+      "childJoints": {}
+    },
+    "oath": {
+      "partTag": "warrior/oath",
+      "imagePath": "public/assets/art/warrior/oath.png",
+      "width": 128,
+      "height": 410,
+      "pivotPx": {
+        "x": 64,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.19
+      },
+      "childJoints": {}
+    }
+  }
+}

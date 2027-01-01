@@ -5,6 +5,8 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, it } from 'vitest';
 import * as fc from 'fast-check';
 import { AssetLoader } from '../src/assets/loader.ts';
+import { checkImageConsistency, resizeImage } from '../tools/assets/imageOps.ts';
+import { StylePresetSchema } from '../src/assets/schemas.ts';
 import { createDefaultToolContext, createDefaultToolRegistry } from '../tools/core/index.ts';
 import {
   createBlankImage,
@@ -330,5 +332,109 @@ describe('audio filter chain properties', () => {
       const chain = buildAudioFilterChain({ trimSilence: trim, silenceThresholdDb: -45, normalizeLoudness: false, targetLufs: -16, truePeakDb: -1.5, lra: 11, fadeInSeconds: 0, fadeOutSeconds: 0 });
       return !chain.some((f) => f.includes('afade') || f === 'areverse');
     }));
+  });
+});
+
+describe('painterly art pipeline properties', () => {
+  it('resizeImage preserves dimensions, determinism, and solid colors across nearest, bilinear, and lanczos', async () => {
+    await check(
+      'art.resizeImage.filters',
+      fc.property(
+        fc.integer({ min: 4, max: 32 }),
+        fc.integer({ min: 4, max: 32 }),
+        fc.integer({ min: 4, max: 32 }),
+        fc.integer({ min: 4, max: 32 }),
+        fc.constantFrom<'nearest' | 'bilinear' | 'lanczos'>('nearest', 'bilinear', 'lanczos'),
+        fc.integer({ min: 0, max: 255 }),
+        fc.integer({ min: 0, max: 255 }),
+        fc.integer({ min: 0, max: 255 }),
+        (sw, sh, tw, th, filter, r, g, b) => {
+          const img = createBlankImage(sw, sh);
+          for (let i = 0; i < sw * sh; i++) {
+            img.data[i * 4] = r;
+            img.data[i * 4 + 1] = g;
+            img.data[i * 4 + 2] = b;
+            img.data[i * 4 + 3] = 255;
+          }
+          const out1 = resizeImage(img, { width: tw, height: th, trim: false, padMode: 'center', filter });
+          const out2 = resizeImage(img, { width: tw, height: th, trim: false, padMode: 'center', filter });
+          if (out1.width !== tw || out1.height !== th) return false;
+          for (let i = 0; i < out1.data.length; i++) {
+            if (out1.data[i] !== out2.data[i]) return false;
+          }
+          let opaqueCount = 0;
+          for (let i = 0; i < tw * th; i++) {
+            const idx = i * 4;
+            if (out1.data[idx + 3] === 0) continue;
+            opaqueCount++;
+            if (
+              Math.abs(out1.data[idx] - r) > 1 ||
+              Math.abs(out1.data[idx + 1] - g) > 1 ||
+              Math.abs(out1.data[idx + 2] - b) > 1
+            ) {
+              return false;
+            }
+          }
+          return opaqueCount > 0;
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+
+  it('checkImageConsistency stays strict for indexed presets while accepting in-gamut shades and rejecting off-gamut colors for painterly presets', async () => {
+    const basePreset = {
+      schemaVersion: 1 as const,
+      id: 'prop_painterly_test',
+      name: 'Prop Painterly Test',
+      palette: ['#101010', '#804020', '#D09050'],
+      gridSize: 1,
+      targetResolutions: { part: { width: 64, height: 64 } },
+      referenceImages: [],
+      promptTemplate: '{subject}',
+      requiredSlots: ['subject'],
+      negativeConstraints: [],
+      backgroundMode: 'transparent' as const,
+      seedPolicy: { mode: 'required' as const },
+      defaultDither: 'none' as const,
+    };
+    const indexedPreset = StylePresetSchema.parse({ ...basePreset, paletteMode: 'indexed' });
+    const painterlyPreset = StylePresetSchema.parse({ ...basePreset, paletteMode: 'painterly', painterlyTolerance: 60 });
+
+    await check(
+      'art.check.painterlyVsIndexed',
+      fc.property(
+        fc.integer({ min: 8, max: 16 }),
+        fc.integer({ min: 5, max: 20 }),
+        (size, delta) => {
+          const nearImg = createBlankImage(size, size);
+          for (let y = 2; y < size - 2; y++) {
+            for (let x = 2; x < size - 2; x++) {
+              const i = (y * size + x) * 4;
+              nearImg.data[i] = 0x80 + delta;
+              nearImg.data[i + 1] = 0x40 + delta;
+              nearImg.data[i + 2] = 0x20 + delta;
+              nearImg.data[i + 3] = 255;
+            }
+          }
+          const idxRes = checkImageConsistency(nearImg, indexedPreset);
+          const pntRes = checkImageConsistency(nearImg, painterlyPreset);
+
+          const farImg = createBlankImage(size, size);
+          for (let y = 2; y < size - 2; y++) {
+            for (let x = 2; x < size - 2; x++) {
+              const i = (y * size + x) * 4;
+              farImg.data[i] = 0;
+              farImg.data[i + 1] = 255;
+              farImg.data[i + 2] = 255;
+              farImg.data[i + 3] = 255;
+            }
+          }
+          const farRes = checkImageConsistency(farImg, painterlyPreset);
+          return !idxRes.passed && pntRes.passed && !farRes.passed;
+        },
+      ),
+      { numRuns: 30 },
+    );
   });
 });

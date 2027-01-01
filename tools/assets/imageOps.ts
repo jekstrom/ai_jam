@@ -137,6 +137,7 @@ export interface ResizeOptions {
   trim: boolean;
   padMode: 'center' | 'bottom_center' | 'top_left';
   snapToGrid?: number;
+  filter?: 'nearest' | 'bilinear' | 'lanczos';
 }
 
 export function trimImage(img: RgbaImage): RgbaImage {
@@ -172,7 +173,71 @@ export function trimImage(img: RgbaImage): RgbaImage {
   return out;
 }
 
-export function resizeNearest(img: RgbaImage, opts: ResizeOptions): RgbaImage {
+function lanczosKernel(x: number, a: number): number {
+  const ax = Math.abs(x);
+  if (ax < 1e-8) return 1;
+  if (ax >= a) return 0;
+  const pix = Math.PI * ax;
+  return (Math.sin(pix) / pix) * (Math.sin(pix / a) / (pix / a));
+}
+
+function resamplePremultiplied1D(
+  src: Float64Array,
+  srcLen: number,
+  dstLen: number,
+  stride: number,
+  outerCount: number,
+  dst: Float64Array,
+  dstStride: number,
+  horizontal: boolean,
+  filter: 'bilinear' | 'lanczos',
+): void {
+  const radius = filter === 'lanczos' ? 3 : 1;
+  const scale = srcLen / dstLen;
+  const support = scale > 1 ? radius * scale : radius;
+  const invScale = scale > 1 ? 1 / scale : 1;
+
+  for (let d = 0; d < dstLen; d++) {
+    const center = (d + 0.5) * scale - 0.5;
+    const left = Math.max(0, Math.floor(center - support));
+    const right = Math.min(srcLen - 1, Math.ceil(center + support));
+    const weights: number[] = [];
+    let wSum = 0;
+    for (let s = left; s <= right; s++) {
+      const dist = (s - center) * invScale;
+      const w =
+        filter === 'lanczos'
+          ? lanczosKernel(dist, 3)
+          : Math.max(0, 1 - Math.abs(dist));
+      weights.push(w);
+      wSum += w;
+    }
+    const norm = wSum > 0 ? 1 / wSum : 0;
+
+    for (let o = 0; o < outerCount; o++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      for (let s = left, wi = 0; s <= right; s++, wi++) {
+        const w = weights[wi] * norm;
+        if (w === 0) continue;
+        const sOff = horizontal ? (o * stride + s) * 4 : (s * stride + o) * 4;
+        r += src[sOff] * w;
+        g += src[sOff + 1] * w;
+        b += src[sOff + 2] * w;
+        a += src[sOff + 3] * w;
+      }
+      const dOff = horizontal ? (o * dstStride + d) * 4 : (d * dstStride + o) * 4;
+      dst[dOff] = r;
+      dst[dOff + 1] = g;
+      dst[dOff + 2] = b;
+      dst[dOff + 3] = a;
+    }
+  }
+}
+
+export function resizeImage(img: RgbaImage, opts: ResizeOptions): RgbaImage {
   const src = opts.trim ? trimImage(img) : img;
   let targetW = opts.width;
   let targetH = opts.height;
@@ -195,20 +260,65 @@ export function resizeNearest(img: RgbaImage, opts: ResizeOptions): RgbaImage {
     offsetY = targetH - scaledH;
   }
 
+  const filter = opts.filter ?? 'nearest';
   const out = createBlankImage(targetW, targetH);
+
+  if (filter === 'nearest') {
+    for (let dy = 0; dy < scaledH; dy++) {
+      const sy = Math.min(src.height - 1, Math.floor((dy * src.height) / scaledH));
+      for (let dx = 0; dx < scaledW; dx++) {
+        const sx = Math.min(src.width - 1, Math.floor((dx * src.width) / scaledW));
+        const sIdx = (sy * src.width + sx) * 4;
+        const dIdx = ((offsetY + dy) * targetW + (offsetX + dx)) * 4;
+        out.data[dIdx] = src.data[sIdx];
+        out.data[dIdx + 1] = src.data[sIdx + 1];
+        out.data[dIdx + 2] = src.data[sIdx + 2];
+        out.data[dIdx + 3] = src.data[sIdx + 3];
+      }
+    }
+    return out;
+  }
+
+  const premul = new Float64Array(src.width * src.height * 4);
+  for (let i = 0; i < src.width * src.height; i++) {
+    const idx = i * 4;
+    const a = src.data[idx + 3] / 255;
+    premul[idx] = src.data[idx] * a;
+    premul[idx + 1] = src.data[idx + 1] * a;
+    premul[idx + 2] = src.data[idx + 2] * a;
+    premul[idx + 3] = src.data[idx + 3];
+  }
+
+  const horiz = new Float64Array(scaledW * src.height * 4);
+  resamplePremultiplied1D(premul, src.width, scaledW, src.width, src.height, horiz, scaledW, true, filter);
+
+  const vert = new Float64Array(scaledW * scaledH * 4);
+  resamplePremultiplied1D(horiz, src.height, scaledH, scaledW, scaledW, vert, scaledW, false, filter);
+
   for (let dy = 0; dy < scaledH; dy++) {
-    const sy = Math.min(src.height - 1, Math.floor((dy * src.height) / scaledH));
     for (let dx = 0; dx < scaledW; dx++) {
-      const sx = Math.min(src.width - 1, Math.floor((dx * src.width) / scaledW));
-      const sIdx = (sy * src.width + sx) * 4;
+      const vIdx = (dy * scaledW + dx) * 4;
       const dIdx = ((offsetY + dy) * targetW + (offsetX + dx)) * 4;
-      out.data[dIdx] = src.data[sIdx];
-      out.data[dIdx + 1] = src.data[sIdx + 1];
-      out.data[dIdx + 2] = src.data[sIdx + 2];
-      out.data[dIdx + 3] = src.data[sIdx + 3];
+      const alpha = Math.max(0, Math.min(255, Math.round(vert[vIdx + 3])));
+      if (alpha === 0) {
+        out.data[dIdx] = 0;
+        out.data[dIdx + 1] = 0;
+        out.data[dIdx + 2] = 0;
+        out.data[dIdx + 3] = 0;
+      } else {
+        const invA = 255 / vert[vIdx + 3];
+        out.data[dIdx] = Math.max(0, Math.min(255, Math.round(vert[vIdx] * invA)));
+        out.data[dIdx + 1] = Math.max(0, Math.min(255, Math.round(vert[vIdx + 1] * invA)));
+        out.data[dIdx + 2] = Math.max(0, Math.min(255, Math.round(vert[vIdx + 2] * invA)));
+        out.data[dIdx + 3] = alpha;
+      }
     }
   }
   return out;
+}
+
+export function resizeNearest(img: RgbaImage, opts: ResizeOptions): RgbaImage {
+  return resizeImage(img, { ...opts, filter: 'nearest' });
 }
 
 const BAYER_2X2 = [
@@ -533,7 +643,11 @@ export function checkImageConsistency(
     requireExactSize?: boolean;
   },
 ): ConsistencyCheckResult {
+  const paletteMode = preset.paletteMode ?? 'indexed';
+  const painterlyTol = preset.painterlyTolerance ?? 85;
+  const painterlyTolSq = painterlyTol * painterlyTol;
   const paletteSet = new Set(preset.palette.map((c) => c.toUpperCase()));
+  const paletteRgb = preset.palette.map((c) => parseHexColor(c));
   const { width, height, data } = img;
   let opaquePixels = 0;
   let transparentPixels = 0;
@@ -543,17 +657,42 @@ export function checkImageConsistency(
 
   for (let i = 0; i < width * height; i++) {
     const idx = i * 4;
-    if (data[idx + 3] === 0) {
+    const alpha = data[idx + 3];
+    if (alpha === 0) {
+      transparentPixels++;
+      continue;
+    }
+    if (paletteMode === 'painterly' && alpha < 32) {
       transparentPixels++;
       continue;
     }
     opaquePixels++;
-    const hex = toHexColor(data[idx], data[idx + 1], data[idx + 2]);
-    if (paletteSet.has(hex)) {
-      compliantPixels++;
+    const r = data[idx];
+    const g = data[idx + 1];
+    const b = data[idx + 2];
+    if (paletteMode === 'painterly') {
+      let minDistSq = Infinity;
+      for (const swatch of paletteRgb) {
+        const dr = r - swatch.r;
+        const dg = g - swatch.g;
+        const db = b - swatch.b;
+        const dSq = dr * dr + dg * dg + db * db;
+        if (dSq < minDistSq) minDistSq = dSq;
+      }
+      if (minDistSq <= painterlyTolSq) {
+        compliantPixels++;
+      } else {
+        offPalettePixels++;
+        if (offColors.size < 8) offColors.add(toHexColor(r, g, b));
+      }
     } else {
-      offPalettePixels++;
-      if (offColors.size < 8) offColors.add(hex);
+      const hex = toHexColor(r, g, b);
+      if (paletteSet.has(hex)) {
+        compliantPixels++;
+      } else {
+        offPalettePixels++;
+        if (offColors.size < 8) offColors.add(hex);
+      }
     }
   }
 
@@ -587,7 +726,7 @@ export function checkImageConsistency(
     ? width === targetRes.width && height === targetRes.height
     : null;
 
-  const minCompliance = options?.minPaletteCompliance ?? 100;
+  const minCompliance = options?.minPaletteCompliance ?? (paletteMode === 'painterly' ? 95 : 100);
   const requireTransparent =
     options?.requireTransparentBg ?? preset.backgroundMode !== 'opaque';
   const requireExactSize = options?.requireExactSize ?? Boolean(targetRes);
