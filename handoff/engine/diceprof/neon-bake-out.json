@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "tool": "llm.generate",
+  "data": {
+    "provider": "gemini",
+    "model": "gemini-4-neon",
+    "text": "import { readFileSync, writeFileSync } from 'node:fs';\nimport { resolve } from 'node:path';\nimport { pathToFileURL } from 'node:url';\nimport { gzipSync } from 'node:zlib';\nimport { GEOMETRY_FACE_CUTOFF } from '../../src/dice/handoff.ts';\nimport { BakedDiceShapesSchema, type BakedDiceShapes } from '../../src/dice/bakedShapesSchema.ts';\nimport { encodeBakedShape, generateDieShape } from '../../src/dice/nFaceGeometry.ts';\n\n/** Standard die face counts pre-baked into the static geometry table. */\nexport const PREBAKED_FACE_COUNTS: readonly number[] = [\n  2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,\n  24, 30, 48, 60, 100,\n];\n\n/** Summary metrics produced when generating or verifying baked die shapes. */\nexport interface BakeReport {\n  outputPath: string;\n  count: number;\n  faceCounts: number[];\n  rawBytes: number;\n  gzipBytes: number;\n  rawKb: number;\n  gzipKb: number;\n  inSync: boolean;\n}\n\n/** Options controlling where and how baked shapes are written or checked. */\nexport interface RunBakeShapesOptions {\n  repoRoot?: string;\n  checkOnly?: boolean;\n}\n\nfunction roundKb(bytes: number): number {\n  return Number((bytes / 1024).toFixed(2));\n}\n\n/**\n * Generates, encodes, and validates unit-scale geometry data for each requested face count.\n */\nexport function buildBakedShapesData(\n  faceCounts: readonly number[] = PREBAKED_FACE_COUNTS,\n): BakedDiceShapes {\n  const shapes: Record<string, ReturnType<typeof encodeBakedShape>> = {};\n\n  for (const faceCount of faceCounts) {\n    const shape = generateDieShape(faceCount);\n    shapes[String(faceCount)] = encodeBakedShape(shape);\n  }\n\n  return BakedDiceShapesSchema.parse({\n    schemaVersion: 1,\n    geometryCutoff: GEOMETRY_FACE_CUTOFF,\n    shapes,\n  });\n}\n\n/**\n * Serializes baked shape data as compact single-line JSON with a trailing newline\n * to keep the release archive minimal.\n */\nexport function serializeBakedShapes(data: BakedDiceShapes): string {\n  return `${JSON.stringify(data)}\\n`;\n}\n\n/**\n * Builds the baked shapes JSON payload, compares it with the file on disk,\n * and updates the file unless running in check-only mode.\n */\nexport function runBakeShapes(options: RunBakeShapesOptions = {}): BakeReport {\n  const repoRoot = options.repoRoot ?? process.cwd();\n  const checkOnly = options.checkOnly ?? false;\n  const outputPath = resolve(repoRoot, 'src/dice/bakedShapes.json');\n\n  const faceCounts = [...PREBAKED_FACE_COUNTS];\n  const data = buildBakedShapesData(faceCounts);\n  const json = serializeBakedShapes(data);\n\n  const rawBuffer = Buffer.from(json, 'utf8');\n  const rawBytes = Buffer.byteLength(json, 'utf8');\n  const gzipBytes = gzipSync(rawBuffer, { level: 9 }).byteLength;\n\n  let existingContent: string | null = null;\n  try {\n    existingContent = readFileSync(outputPath, 'utf8');\n  } catch (error: unknown) {\n    const errnoError = error as NodeJS.ErrnoException;\n    if (errnoError.code !== 'ENOENT') {\n      throw error;\n    }\n  }\n\n  const inSync = existingContent === json;\n  if (!checkOnly && !inSync) {\n    writeFileSync(outputPath, json, 'utf8');\n  }\n\n  return {\n    outputPath,\n    count: faceCounts.length,\n    faceCounts,\n    rawBytes,\n    gzipBytes,\n    rawKb: roundKb(rawBytes),\n    gzipKb: roundKb(gzipBytes),\n    inSync,\n  };\n}\n\nconst entryArg = process.argv[1];\nif (entryArg !== undefined && import.meta.url === pathToFileURL(entryArg).href) {\n  const checkOnly = process.argv.slice(2).includes('--check');\n  const report = runBakeShapes({ checkOnly });\n\n  process.stdout.write(`${JSON.stringify(report, null, 2)}\\n`);\n\n  if (checkOnly && !report.inSync) {\n    process.stderr.write(\n      `Baked dice shapes at ${report.outputPath} are out of sync. Re-run without --check to update the file.\\n`,\n    );\n    process.exit(1);\n  }\n}\n",
+    "dryRun": false,
+    "provenance": {
+      "schemaVersion": 1,
+      "timestamp": "2027-01-01T08:00:40.937Z",
+      "tool": "llm.generate",
+      "discipline": "code",
+      "provider": "gemini",
+      "model": "gemini-4-neon",
+      "promptHash": "83a22b32a7375bfa8dc5a3cbbd9ac11209640db85603b9e8d90b9ef01b49a810",
+      "inputs": [
+        "role=heavy"
+      ],
+      "outputs": []
+    },
+    "aiLogAppended": true
+  },
+  "dryRun": false
+}

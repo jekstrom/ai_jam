@@ -1,0 +1,13 @@
+import { DicePhysicsEngine, OPTIMIZED_PHYSICS_OPTIONS } from '/workspace/repos/ai_jam-spike/src/dice/physicsCore.ts';
+import { setHeroDieCap } from '/workspace/repos/ai_jam-spike/src/game/core/diceFlow.ts';
+const engine = new DicePhysicsEngine('main', { ...OPTIMIZED_PHYSICS_OPTIONS });
+await engine.init();
+engine.reset();
+engine.setAutoTune(false);
+setHeroDieCap(3000);
+engine.setRenderCapLimit(3000);
+engine.forceHullBudget(5);
+engine.spawnDice(DicePhysicsEngine.makeSeededNFaceSpecs(20, 20, 7), 7);
+for (let t = 0; t < 12; t++) engine.step(1 / 60);
+const dice = (engine as unknown as { dies: { id: number; hullSlot: boolean; settled: boolean }[] }).dies;
+console.log(JSON.stringify({ stats: engine.getStats(), hulls: dice.filter(d => d.hullSlot).map(d => d.id), n: dice.length }));

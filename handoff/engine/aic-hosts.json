@@ -1,0 +1,95 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "host_brannoc",
+    "kind": "entity",
+    "name": "Brannoc the Grim",
+    "tags": [
+      "slice",
+      "host",
+      "fixed_host",
+      "warrior"
+    ],
+    "hostClass": {
+      "class": "warrior",
+      "hp": 12,
+      "ego": 3,
+      "mapDrive": 2,
+      "startLevel": 1,
+      "startXp": 0,
+      "parryStyle": "parry_brace",
+      "trayBonus": "tray_warrior_heavy_swing",
+      "passive": "passive_warrior_tempered"
+    },
+    "stats": {},
+    "effects": [],
+    "refs": [
+      "host_class_warrior",
+      "parry_brace",
+      "tray_warrior_heavy_swing",
+      "passive_warrior_tempered"
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "host_sella",
+    "kind": "entity",
+    "name": "Sella Ashfinger",
+    "tags": [
+      "slice",
+      "host",
+      "fixed_host",
+      "thief"
+    ],
+    "hostClass": {
+      "class": "thief",
+      "hp": 9,
+      "ego": 5,
+      "mapDrive": 4,
+      "startLevel": 1,
+      "startXp": 0,
+      "parryStyle": "parry_slip",
+      "trayBonus": "tray_thief_quick_hands",
+      "passive": "passive_thief_opportunist"
+    },
+    "stats": {},
+    "effects": [],
+    "refs": [
+      "host_class_thief",
+      "parry_slip",
+      "tray_thief_quick_hands",
+      "passive_thief_opportunist"
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "host_vesna",
+    "kind": "entity",
+    "name": "Vesna Nightcant",
+    "tags": [
+      "slice",
+      "host",
+      "fixed_host",
+      "sorceress"
+    ],
+    "hostClass": {
+      "class": "sorceress",
+      "hp": 8,
+      "ego": 4,
+      "mapDrive": 3,
+      "startLevel": 1,
+      "startXp": 0,
+      "parryStyle": "parry_ward",
+      "trayBonus": "tray_sorceress_spell_edge",
+      "passive": "passive_sorceress_wards"
+    },
+    "stats": {},
+    "effects": [],
+    "refs": [
+      "host_class_sorceress",
+      "parry_ward",
+      "tray_sorceress_spell_edge",
+      "passive_sorceress_wards"
+    ]
+  }
+]

@@ -1,0 +1,125 @@
+export type { BigNum, DieType };
+export type DieTypeName = (typeof DIE_TYPES)[number];
+export type DieTypeIndex = 0 | 1 | 2 | 3 | 4 | 5;
+export type BigNumShape = BigNum;
+export interface DieShapeGeometry {
+  readonly faces: number;
+  readonly positions: Float32Array;
+  readonly normals: Float32Array;
+  readonly faceIndex: Uint16Array;
+  readonly faceCenters: Float32Array;
+  readonly faceNormals: Float32Array;
+  readonly faceValues: Uint16Array;
+  readonly indices: Uint32Array;
+}
+export type SpawnEvent = z.infer<typeof SpawnEventSchema>;
+export type MergeEvent = z.infer<typeof MergeEventSchema>;
+export type CrystallizeEvent = z.infer<typeof CrystallizeEventSchema>;
+export type CarveEvent = z.infer<typeof CarveEventSchema>;
+export type ReshapeEvent = z.infer<typeof ReshapeEventSchema>;
+export type BakeEvent = z.infer<typeof BakeEventSchema>;
+export type DiceHandoffEvent = z.infer<typeof DiceHandoffEventSchema>;
+export type FluidTotals = z.infer<typeof FluidTotalsSchema>;
+export type DiceTierRange = z.infer<typeof DiceTierRangeSchema>;
+export type DiceTierRanges = z.infer<typeof DiceTierRangesSchema>;
+export interface DiceEventRings {
+  readonly capacity: number;
+  spawnCount: number;
+  spawnIds: Uint32Array;
+  spawnBuckets: Uint16Array;
+  spawnMantissa: Float64Array;
+  spawnExp10: Float64Array;
+
+  mergeCount: number;
+  mergeIds: Uint32Array;
+  mergeMass: Float32Array;
+  mergeMantissa: Float64Array;
+  mergeExp10: Float64Array;
+
+  crystallizeCount: number;
+  crystallizeCounts: Uint32Array;
+  crystallizeBuckets: Uint16Array;
+
+  carveCount: number;
+  carveCentersX: Float32Array;
+  carveCentersZ: Float32Array;
+  carveRadii: Float32Array;
+
+  reshapeCount: number;
+  reshapeIds: Uint32Array;
+  reshapeFromBucket: Uint16Array;
+  reshapeToBucket: Uint16Array;
+export interface DiceFrameTransforms {
+  prevTransforms: Float32Array;
+  transforms: Float32Array;
+  alpha: number;
+  faceBucket: Uint16Array;
+  /** Legacy 0..5 view kept in sync for callers not yet migrated to faceBucket. */
+  types: Uint8Array;
+  ids: Uint32Array;
+  settled: Uint8Array;
+  resultMantissa: Float64Array;
+  resultExp10: Float64Array;
+  count: number;
+  tiers?: DiceTierRanges;
+  newlySettledCount: number;
+  settledTransforms: Float32Array;
+  settledFaces: Uint16Array;
+}
+
+export interface DiceHandoffFrame {
+  tick: number;
+  frame: DiceFrameTransforms;
+  eventRings: DiceEventRings;
+  events: DiceHandoffEvent[];
+  fluid: FluidTotals;
+  heroCap: number;
+}
+
+export interface DicePhysicsFrame {
+  prevTransforms: Float32Array;
+  transforms: Float32Array;
+  alpha: number;
+  faceBucket: Uint16Array;
+  types: Uint8Array;
+  ids: Uint32Array;
+  settled: Uint8Array;
+  resultMantissa: Float64Array;
+  resultExp10: Float64Array;
+  count: number;
+  tier1Count: number;
+  tier2Count: number;
+  tier3BakedCount: number;
+  newlySettledCount: number;
+  settledTransforms: Float32Array;
+  settledFaces: Uint16Array;
+  eventRings: DiceEventRings;
+  fluidTotals: FluidTotals;
+  stepMs: number;
+  tier1StepMs: number;
+  tier2StepMs: number;
+  sleepingCount: number;
+  heroDieCap: number;
+}
+
+export function createFrameBuffers(capacity: number, settledCapacity = 1024): DiceFrameTransforms {
+export type GranularTierConfig = z.infer<typeof GranularTierConfigSchema>;
+export interface DiceSimBackend {
+  init(): Promise<void>;
+  reset(): void;
+  setHeroDieCap(cap: number): number;
+  getHeroDieCap(): number;
+  setAutoTune(enabled: boolean): void;
+  spawnTier2Burst(count: number, type: DieType, originX: number, originZ: number, seed: number): number;
+  carveCrater(centerX: number, centerZ: number, radius: number, burstCount: number, type: DieType, seed: number): CarveEvent;
+  step(fixedDt?: number, alpha?: number): DicePhysicsFrame;
+/** Source of per-frame dice transforms and events consumed by the renderer. */
+export interface DiceFeed {
+  step(dtSeconds: number): DiceHandoffFrame;
+  setHeroDieCap(n: number): number;
+  getHeroDieCap(): number;
+  setTargetCounts?(tier1Count: number, tier2Count: number): void;
+  triggerCrater?(x: number, y: number, z: number, radius: number): void;
+  reset?(seed?: number): void;
+  dispose?(): void;
+}

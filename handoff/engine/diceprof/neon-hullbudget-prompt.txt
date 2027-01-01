@@ -1,0 +1,82 @@
+Write the complete TypeScript module `src/dice/hullBudget.ts`.
+It must be pure and DOM-free: no Three.js, no Rapier, no Node imports, no DOM.
+
+Context: the dice physics engine gives dice with 12 to 100 faces a cheap ball collider for cost reasons. James chose to give a budgeted number of those dice a real hull collider instead. This module decides WHICH dice get hulls and HOW LARGE the budget is. It never touches physics itself.
+
+Imports (use exactly these):
+import { COLLIDER_BALL_CUTOFF, RENDER_MESH_FACE_CUTOFF } from './colliderPolicy.ts';
+(COLLIDER_BALL_CUTOFF is 12 and RENDER_MESH_FACE_CUTOFF is 100.)
+
+Required exports:
+
+1. export const HULL_BUDGET_FACE_MIN = COLLIDER_BALL_CUTOFF; // 12
+   export const HULL_BUDGET_FACE_MAX = RENDER_MESH_FACE_CUTOFF; // 100
+   Dice with faceBucket in [12, 100] are "budgeted-hull dice". Dice outside that range never take a hull slot (2..11 already use hulls or primitives; the sphere bucket 0xFFFF stays a ball because it renders as a sphere).
+
+2. export const DEFAULT_HULL_BUDGET = 200;   // placeholder, tuned later by measurement
+   export const HULL_BUDGET_FLOOR = 0;
+   export const HULL_BUDGET_CAP = 2000;
+   export const HULL_BUDGET_STEP_DOWN_FACTOR = 0.75;
+   export const HULL_BUDGET_STEP_UP = 25;
+   export const HULL_BUDGET_HIGH_WATER_MS = 14.0;  // rolling p95 above this lowers the budget
+   export const HULL_BUDGET_LOW_WATER_MS = 10.0;   // rolling p95 below this may raise it
+   export const HULL_BUDGET_COOLDOWN_TICKS = 30;
+   export const HULL_BUDGET_RAISE_DELAY_TICKS = 120; // hysteresis: only raise after this many ticks below low water
+   export const HULL_REASSIGN_INTERVAL_TICKS = 6;
+   export const HULL_SWAP_MARGIN = 0.85; // a challenger must be closer than 0.85x the holder's distance to take its slot
+
+3. export function isBudgetedHullBucket(faceBucket: number): boolean
+
+4. Priority function (pure):
+   export function hullPriority(x: number, y: number, z: number, focusX: number, focusY: number, focusZ: number): number
+   Returns the squared distance from the die to the focus point (camera or tray focus). LOWER is higher priority.
+
+5. Candidate view over parallel arrays (no per-die objects):
+   export interface HullCandidateView {
+     readonly count: number;
+     readonly faceBucket: Uint16Array;  // per die
+     readonly settled: Uint8Array;      // 1 if settled
+     readonly posX: Float32Array;       // current positions
+     readonly posY: Float32Array;
+     readonly posZ: Float32Array;
+     readonly throwOrder: Uint32Array;  // spawn order within the throw, smaller = earlier
+     readonly hasHull: Uint8Array;      // 1 if the die currently has a hull collider
+   }
+
+6. export class HullSlotSelector {
+     constructor(capacity: number)  // preallocate all scratch arrays here (Int32Array index lists, Float64Array priorities)
+     /** Writes 1/0 into outWantHull[0..count) and returns the number of dice that should have a hull. Zero allocations. */
+     select(view: HullCandidateView, budget: number, focusX: number, focusY: number, focusZ: number, outWantHull: Uint8Array): number
+   }
+   Selection rules:
+   - Only unsettled dice with isBudgetedHullBucket(faceBucket) are eligible. Settled dice never hold a slot (a settled hull die releases its slot).
+   - Sort eligible dice by hullPriority ascending; ties broken by smaller throwOrder, then smaller index.
+   - Give hulls to the first min(budget, eligibleCount) dice in that order, BUT with stickiness: a die that already has a hull keeps it unless a challenger without a hull is closer than HULL_SWAP_MARGIN times the holder's distance (or the holder became ineligible). Implement stickiness deterministically, e.g.: first keep current holders in priority order up to the budget, then let challengers replace the worst kept holder only when the margin test passes, then fill any free slots by priority.
+   - outWantHull must be 0 for every non-selected die, including indices >= count is not required.
+   - Deterministic: same inputs give the same output.
+
+7. export class HullBudgetTuner {
+     constructor(defaultBudget?: number)
+     get budget(): number            // current budget in dice
+     get forced(): boolean           // true while a forced budget is set
+     get defaultBudget(): number
+     /** Force a budget (clamped to [HULL_BUDGET_FLOOR, HULL_BUDGET_CAP]); pass null to return to auto-tuning from the current value. Returns the budget. */
+     forceBudget(budget: number | null): number
+     /** Feed the rolling worker step p95 (ms) once per tick. Returns the budget. Does nothing while forced. Zero allocations. */
+     recordStepP95(p95Ms: number): number
+     reset(): void
+   }
+   Auto-tune rules:
+   - Start at defaultBudget (clamped).
+   - Count ticks since the last change. If p95Ms > HULL_BUDGET_HIGH_WATER_MS and cooldown elapsed, budget = max(FLOOR, floor(budget * STEP_DOWN_FACTOR)), and if that equals budget and budget > FLOOR, budget -= 1.
+   - If p95Ms < HULL_BUDGET_LOW_WATER_MS for HULL_BUDGET_RAISE_DELAY_TICKS consecutive ticks (hysteresis) and budget < min(CAP, defaultBudget), budget = min(defaultBudget, budget + STEP_UP). Any tick at or above low water resets that streak.
+   - Never go below HULL_BUDGET_FLOOR or above HULL_BUDGET_CAP. Ignore non-finite or negative p95.
+   - If STEP_DOWN would leave budget unchanged at FLOOR, do nothing.
+
+Constraints:
+- Zero allocations after construction in select() and recordStepP95(): no array literals, object literals, closures, .map/.filter/.slice/.sort on new arrays, or spreads in those methods. Mark them with a line comment "/** @hotpath */" directly above the method.
+- Sorting scratch index arrays: implement an in-place sort on the Int32Array scratch (e.g. insertion sort or heapsort) or call TypedArray.prototype.sort with a comparator that reads the scratch priority array (acceptable).
+- strict TypeScript, no any, no unused variables, explicit return types.
+- Comments in clear, natural English.
+
+Output ONLY the TypeScript code.
