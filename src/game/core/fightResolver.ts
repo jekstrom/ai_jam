@@ -29,6 +29,7 @@ import {
   type FightEnemyConfig,
   type FightHostConfig,
 } from './fightContentAdapter.ts';
+import { GuardIdSchema, getGuardConfig, type GuardId } from './guards.ts';
 
 /**
  * Maximum number of dice tracked individually in `FightState.dice`.
@@ -133,6 +134,7 @@ export const FightStateSchema = z.strictObject({
   rerollUsed: z.boolean(),
   rerollLimit: z.number().int().min(0),
   edgeRuneId: z.string().min(1).nullable().optional(),
+  guardId: GuardIdSchema.optional(),
   whetstoneFacesPerHit: z.number().int().min(1).optional(),
   whetstoneGainsUsed: z.number().int().min(0).optional(),
   whetstoneGainsLimit: z.number().int().min(0).optional(),
@@ -298,6 +300,7 @@ export function createFightState(options: {
   maxSteel?: BigNum | number;
   startingHeat?: BigNum | number;
   edgeRuneId?: string | null;
+  guardId?: GuardId;
   whetstoneFacesPerHit?: number;
   whetstoneGainsLimit?: number;
 }): FightState {
@@ -397,6 +400,10 @@ export function createFightState(options: {
     rerollUsed: false,
     rerollLimit,
   };
+
+  if (options.guardId) {
+    baseState.guardId = GuardIdSchema.parse(options.guardId);
+  }
 
   if (options.edgeRuneId) {
     baseState.edgeRuneId = options.edgeRuneId;
@@ -854,6 +861,12 @@ export function confirmFightTurn(state: FightState): {
     } else if (state.host.parryStyle === 'parry_ward') {
       steelDamage = intSubNonNegBigNum(absorbed, BIG_ONE);
     }
+    if (state.guardId) {
+      const guardReduction = getGuardConfig(state.guardId).parrySteelReduction;
+      if (guardReduction > 0) {
+        steelDamage = intSubNonNegBigNum(steelDamage, fromNumber(guardReduction));
+      }
+    }
     overflow = intSubNonNegBigNum(intentAmount, absorbed);
   }
 
@@ -861,7 +874,8 @@ export function confirmFightTurn(state: FightState): {
   const steelLost = intSubNonNegBigNum(state.steel, steelAfter);
   const hostHpAfter = intSubNonNegBigNum(state.hostHp, overflow);
   const diceAdded = fullParry ? BIG_ONE : BIG_ZERO;
-  const bladeHeatAfter = steelLost;
+  const heatMultiplier = state.guardId ? getGuardConfig(state.guardId).bladeHeatMultiplier : 1;
+  const bladeHeatAfter = heatMultiplier === 2 ? intAddBigNum(steelLost, steelLost) : steelLost;
 
   let outcome: FightOutcome = 'ongoing';
   let phase: FightPhase = 'awaiting_roll';

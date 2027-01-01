@@ -16,6 +16,7 @@ import {
   FightDieSchema,
   type FightDie,
 } from './fightResolver.ts';
+import { getGuardConfig, type GuardId } from './guards.ts';
 import {
   GeneratedHostClassIdSchema,
   GeneratedHostSchema,
@@ -178,6 +179,7 @@ export function enterFloorMode(input: {
   deathNotches: number;
   ghostTraits: readonly GhostTrait[];
   nextCandidateIndex: number;
+  guardId?: GuardId;
   candidateCount?: number;
   content: HostGeneratorContent;
 }): FloorModeEntryResult {
@@ -185,7 +187,8 @@ export function enterFloorMode(input: {
     throw new Error('Cannot enter Floor Mode when Pip steel is 0 (shatter takes precedence).');
   }
 
-  const candidateCount = Math.max(1, Math.trunc(input.candidateCount ?? 3));
+  const defaultCandidates = input.guardId ? getGuardConfig(input.guardId).floorModeCandidates : 3;
+  const candidateCount = Math.max(1, Math.trunc(input.candidateCount ?? defaultCandidates));
   const inheritedTrait: GhostTrait = GhostTraitSchema.parse({
     passiveId: input.deadHost.classPassive,
     sourceHostName: input.deadHost.name,

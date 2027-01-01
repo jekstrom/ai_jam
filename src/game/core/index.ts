@@ -4,6 +4,7 @@ export * from './diceFlow.ts';
 export * from './fixedStep.ts';
 export * from './runStreams.ts';
 export * from './fightContentAdapter.ts';
+export * from './guards.ts';
 export * from './fightResolver.ts';
 export * from './hostGenerator.ts';
 export * from './runProgression.ts';
