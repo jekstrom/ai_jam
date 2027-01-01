@@ -85,57 +85,127 @@ describe.each(browsers)('dice spike: $name', ({ name, launch }) => {
   let browser: Browser | undefined;
   let page: Page;
   const errors: string[] = [];
+  const diagnostics: string[] = [];
+  const record = (message: string): void => {
+    if (diagnostics.length < 200) diagnostics.push(message);
+  };
 
   beforeAll(async () => {
     browser = await launch();
     page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    page.on('pageerror', (err) => errors.push('pageerror: ' + err.message));
+    page.on('pageerror', (err) => {
+      errors.push('pageerror: ' + err.message);
+      record('pageerror: ' + err.message);
+    });
+    page.on('console', (m) => {
+      const text = m.text();
+      if (m.type() === 'error' || /webgl|webgpu|three\.|dice-spike|context lost/i.test(text)) {
+        record('console ' + m.type() + ': ' + text);
+      }
+    });
+    page.on('crash', () => record('page crashed'));
+    page.on('requestfailed', (req) => record('request failed: ' + req.url() + ' ' + String(req.failure()?.errorText)));
+    await page.exposeFunction('__recordDiceDiagnostic', record);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __recordDiceDiagnostic?: (message: string) => Promise<void> };
+      const send = (message: string): void => { void w.__recordDiceDiagnostic?.(message); };
+      const original = HTMLCanvasElement.prototype.getContext;
+      const wrapped = function (this: HTMLCanvasElement, contextId: string, ...rest: unknown[]): unknown {
+        const graphics = contextId === 'webgl' || contextId === 'webgl2' || contextId === 'experimental-webgl' || contextId === 'webgpu';
+        try {
+          const context = (original as unknown as (...args: unknown[]) => unknown).call(this, contextId, ...rest);
+          if (graphics) {
+            send('getContext(' + contextId + ') on canvas #' + this.id + ': ' + (context ? 'created' : 'returned null'));
+          }
+          return context;
+        } catch (err) {
+          if (graphics) send('getContext(' + contextId + ') threw: ' + String(err));
+          throw err;
+        }
+      };
+      HTMLCanvasElement.prototype.getContext = wrapped as typeof original;
+      for (const type of ['webglcontextcreationerror', 'webglcontextlost', 'webglcontextrestored']) {
+        window.addEventListener(type, (event) => {
+          const detail = event as WebGLContextEvent;
+          send(type + (detail.statusMessage ? ': ' + detail.statusMessage : ''));
+        }, true);
+      }
+      window.addEventListener('unhandledrejection', (event) => {
+        send('unhandled rejection: ' + String(event.reason instanceof Error ? event.reason.stack ?? event.reason.message : event.reason));
+      });
+    });
   });
 
   afterAll(async () => {
     await browser?.close();
   });
 
+  const logDiagnostics = async (): Promise<void> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const state = await Promise.race([
+        page.evaluate(() => {
+          const spike = (window as unknown as { __diceSpike?: { getBackend(): string; getStats(): unknown } }).__diceSpike;
+          return {
+            navigatorGpu: 'gpu' in navigator,
+            backend: spike ? spike.getBackend() : 'renderer not initialized',
+            stats: spike ? spike.getStats() : null,
+          };
+        }),
+        new Promise<string>((done) => { timer = setTimeout(() => done('page did not respond'), 2000); }),
+      ]);
+      console.log('[dice-spike ' + name + ' graphics]', JSON.stringify({ display: process.env.DISPLAY ?? null, state, diagnostics }));
+    } catch (err) {
+      console.log('[dice-spike ' + name + ' graphics]', JSON.stringify({ error: String(err), diagnostics }));
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  };
+
   it('loads ?spike=dice, renders non-blank 3D dice, stamps/carves dune, and toggles fluid without page errors', async () => {
-    await page.goto(base + '/?spike=dice&tier1=500&fluid=0', { waitUntil: 'domcontentloaded' });
+    try {
+      await page.goto(base + '/?spike=dice&tier1=500&fluid=0', { waitUntil: 'domcontentloaded' });
 
-    await expect.poll(async () => {
-      return page.evaluate(() => {
-        const spike = (window as unknown as { __diceSpike?: { getStats(): { drawCalls: number; tier1Count: number } } }).__diceSpike;
-        if (!spike) return false;
-        const st = spike.getStats();
-        return st.drawCalls > 0 && st.tier1Count === 500;
+      await expect.poll(async () => {
+        return page.evaluate(() => {
+          const spike = (window as unknown as { __diceSpike?: { getStats(): { drawCalls: number; tier1Count: number } } }).__diceSpike;
+          if (!spike) return false;
+          const st = spike.getStats();
+          return st.drawCalls > 0 && st.tier1Count === 500;
+        });
+      }, { timeout: 25000, interval: 200 }).toBe(true);
+
+      // Wait a couple of frames and confirm non-blank rendered canvas pixels.
+      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      const shot = await page.locator('#dice-spike-canvas').screenshot();
+      expect(shot.byteLength).toBeGreaterThan(4000);
+
+      // Exercise Tier 3 incremental stamp, single-pass crater carve, and Act 3 fluid toggle.
+      const afterStats = await page.evaluate(async () => {
+        const spike = (window as unknown as {
+          __diceSpike: {
+            triggerNewlySettled(n?: number): void;
+            triggerCarve(x?: number, z?: number, r?: number): void;
+            setConfig(c: { fluidEnabled?: boolean; fluidParticles?: number }): void;
+            getStats(): { backend: string; gpuInfo: string; drawCalls: number; bakedCount: number; fluidParticles: number; duneTargetWidth: number };
+          };
+        }).__diceSpike;
+        spike.triggerNewlySettled(60);
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+        spike.triggerCarve(0, 0, 5);
+        spike.setConfig({ fluidEnabled: true, fluidParticles: 5000 });
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+        return spike.getStats();
       });
-    }, { timeout: 25000, interval: 200 }).toBe(true);
 
-    // Wait a couple of frames and confirm non-blank rendered canvas pixels.
-    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-    const shot = await page.locator('#dice-spike-canvas').screenshot();
-    expect(shot.byteLength).toBeGreaterThan(4000);
-
-    // Exercise Tier 3 incremental stamp, single-pass crater carve, and Act 3 fluid toggle.
-    const afterStats = await page.evaluate(async () => {
-      const spike = (window as unknown as {
-        __diceSpike: {
-          triggerNewlySettled(n?: number): void;
-          triggerCarve(x?: number, z?: number, r?: number): void;
-          setConfig(c: { fluidEnabled?: boolean; fluidParticles?: number }): void;
-          getStats(): { backend: string; gpuInfo: string; drawCalls: number; bakedCount: number; fluidParticles: number; duneTargetWidth: number };
-        };
-      }).__diceSpike;
-      spike.triggerNewlySettled(60);
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      spike.triggerCarve(0, 0, 5);
-      spike.setConfig({ fluidEnabled: true, fluidParticles: 5000 });
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      return spike.getStats();
-    });
-
-    console.log('[dice-spike ' + name + ']', JSON.stringify(afterStats));
-    expect(['webgpu', 'webgl2']).toContain(afterStats.backend);
-    expect(afterStats.bakedCount).toBeGreaterThanOrEqual(60);
-    expect(afterStats.fluidParticles).toBe(5000);
-    expect(afterStats.duneTargetWidth).toBeGreaterThanOrEqual(256);
-    expect(errors).toEqual([]);
+      console.log('[dice-spike ' + name + ']', JSON.stringify(afterStats));
+      expect(['webgpu', 'webgl2']).toContain(afterStats.backend);
+      expect(afterStats.bakedCount).toBeGreaterThanOrEqual(60);
+      expect(afterStats.fluidParticles).toBe(5000);
+      expect(afterStats.duneTargetWidth).toBeGreaterThanOrEqual(256);
+      expect(errors).toEqual([]);
+    } finally {
+    await logDiagnostics();
+    }
   }, 40000);
 });
