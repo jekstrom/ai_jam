@@ -43,6 +43,12 @@ export const SfxCueIdSchema = z.enum([
   'ui_level_up',
   // Movement
   'footstep_stone',
+  // Enemies: goblin
+  'enemy_goblin_aggro',
+  'enemy_goblin_telegraph',
+  'enemy_goblin_attack',
+  'enemy_goblin_hurt',
+  'enemy_goblin_death',
 ]);
 
 export type SfxCueId = z.infer<typeof SfxCueIdSchema>;
@@ -309,6 +315,53 @@ export const OATH_SFX_CATALOG: Readonly<Record<SfxCueId, SfxCueDefinition>> = {
     volume: 0.45,
     pitchMin: 0.95,
     pitchMax: 1.05,
+    loop: false,
+  },
+
+  // Enemies: goblin. The telegraph reuses the rusted-cleaver windup from the crossroads beat.
+  enemy_goblin_aggro: {
+    id: 'enemy_goblin_aggro',
+    assetIds: ['sfx_enemy_goblin_aggro'],
+    bus: 'sfx',
+    volume: 0.8,
+    pitchMin: 0.96,
+    pitchMax: 1.05,
+    loop: false,
+  },
+  enemy_goblin_telegraph: {
+    id: 'enemy_goblin_telegraph',
+    assetIds: ['sfx_orc_cleave_telegraph'],
+    bus: 'sfx',
+    volume: 0.95,
+    pitchMin: 1.04,
+    pitchMax: 1.1,
+    loop: false,
+  },
+  enemy_goblin_attack: {
+    id: 'enemy_goblin_attack',
+    assetIds: ['sfx_enemy_goblin_attack_01', 'sfx_enemy_goblin_attack_02', 'sfx_enemy_goblin_attack_03'],
+    bus: 'sfx',
+    volume: 0.9,
+    pitchMin: 0.94,
+    pitchMax: 1.07,
+    loop: false,
+  },
+  enemy_goblin_hurt: {
+    id: 'enemy_goblin_hurt',
+    assetIds: ['sfx_enemy_goblin_hurt_01', 'sfx_enemy_goblin_hurt_02', 'sfx_enemy_goblin_hurt_03'],
+    bus: 'sfx',
+    volume: 0.9,
+    pitchMin: 0.94,
+    pitchMax: 1.07,
+    loop: false,
+  },
+  enemy_goblin_death: {
+    id: 'enemy_goblin_death',
+    assetIds: ['sfx_enemy_goblin_death'],
+    bus: 'sfx',
+    volume: 0.95,
+    pitchMin: 0.96,
+    pitchMax: 1.04,
     loop: false,
   },
 };

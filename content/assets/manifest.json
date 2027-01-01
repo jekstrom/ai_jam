@@ -3112,6 +3112,232 @@
       }
     },
     {
+      "id": "sfx_enemy_goblin_aggro",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_enemy_goblin_aggro.ogg",
+      "sha256": "6690a701520f67affcd0c86e4f0f2a08454ddd913644ecb6bd5617019a285239",
+      "tags": [
+        "sfx",
+        "enemy",
+        "goblin",
+        "vocal"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T16:04:15.113Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "5911ee9bdccdc6bffbc17a232f139486069e5ab5fb29398151dfe9920a080f4d",
+        "inputs": [
+          ".staging/audio/enemy_goblin_idle_t1.wav"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_enemy_goblin_aggro.ogg"
+        ],
+        "notes": "Processed audio -> ogg (copy)"
+      }
+    },
+    {
+      "id": "sfx_enemy_goblin_attack_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_enemy_goblin_attack_01.ogg",
+      "sha256": "e0619a01717085d1b6578a50262172e7bf2b1de381ebd7b7c1f56dce6a2eebf9",
+      "tags": [
+        "sfx",
+        "enemy",
+        "goblin",
+        "attack",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:26:20.168Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "5d2bb933204f61ad072fa42fdddbc9fb3ae0352d2413b8e4929866f107dfe792",
+        "inputs": [
+          ".staging/audio/enemy_goblin_attack_t1.wav"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_enemy_goblin_attack_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (copy)"
+      }
+    },
+    {
+      "id": "sfx_enemy_goblin_attack_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_enemy_goblin_attack_02.ogg",
+      "sha256": "f7e1edbe06feca562163d8e2681674032c231f97bbb0992990d6fedb71215a3e",
+      "tags": [
+        "sfx",
+        "enemy",
+        "goblin",
+        "attack",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:40:59.323Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "5d2bb933204f61ad072fa42fdddbc9fb3ae0352d2413b8e4929866f107dfe792",
+        "inputs": [
+          ".staging/audio/enemy_goblin_attack_t2.wav"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_enemy_goblin_attack_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (copy)"
+      }
+    },
+    {
+      "id": "sfx_enemy_goblin_attack_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_enemy_goblin_attack_03.ogg",
+      "sha256": "0a8989aba5a056b1cfd4db1f584b8fd78b2cd180a90d00e874551cc2be7233f8",
+      "tags": [
+        "sfx",
+        "enemy",
+        "goblin",
+        "attack",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:52:16.762Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "5d2bb933204f61ad072fa42fdddbc9fb3ae0352d2413b8e4929866f107dfe792",
+        "inputs": [
+          ".staging/audio/enemy_goblin_attack_t3.wav"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_enemy_goblin_attack_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (copy)"
+      }
+    },
+    {
+      "id": "sfx_enemy_goblin_death",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_enemy_goblin_death.ogg",
+      "sha256": "554f23c12c7136efff438b04c12e8eb0c9ad8e000d6e950a49d512b262f486db",
+      "tags": [
+        "sfx",
+        "enemy",
+        "goblin",
+        "death",
+        "vocal"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T16:04:16.426Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "006cc88b52f65405f028d5d25d2503886f0a3b3a5574dac234dc93ab5d58c993",
+        "inputs": [
+          ".staging/audio/enemy_goblin_death_t3.wav"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_enemy_goblin_death.ogg"
+        ],
+        "notes": "Processed audio -> ogg (copy)"
+      }
+    },
+    {
+      "id": "sfx_enemy_goblin_hurt_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_enemy_goblin_hurt_01.ogg",
+      "sha256": "8f6605cd334e29aa901cd750e00cb158b693cdd8fbf616c308c7f26146110e97",
+      "tags": [
+        "sfx",
+        "enemy",
+        "goblin",
+        "hurt",
+        "vocal",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T16:04:11.449Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "83573930cd4d5c5187b9412a3ecbec0260a2f2c34a8a3c5d38e94945788ae162",
+        "inputs": [
+          ".staging/audio/enemy_goblin_hurt_t2.wav"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_enemy_goblin_hurt_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (copy)"
+      }
+    },
+    {
+      "id": "sfx_enemy_goblin_hurt_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_enemy_goblin_hurt_02.ogg",
+      "sha256": "1bac35485d421e526c527aa5929a76caf38409466302fa4c503739fee6881245",
+      "tags": [
+        "sfx",
+        "enemy",
+        "goblin",
+        "hurt",
+        "vocal",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T16:04:12.655Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "83573930cd4d5c5187b9412a3ecbec0260a2f2c34a8a3c5d38e94945788ae162",
+        "inputs": [
+          ".staging/audio/enemy_goblin_hurt_t3.wav"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_enemy_goblin_hurt_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (copy)"
+      }
+    },
+    {
+      "id": "sfx_enemy_goblin_hurt_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_enemy_goblin_hurt_03.ogg",
+      "sha256": "7a6ed5c710f56c12ed90f03a4fc5bb79b582e8039deca52367b3a06c559732d3",
+      "tags": [
+        "sfx",
+        "enemy",
+        "goblin",
+        "hurt",
+        "vocal",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T16:04:13.850Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "83573930cd4d5c5187b9412a3ecbec0260a2f2c34a8a3c5d38e94945788ae162",
+        "inputs": [
+          ".staging/audio/enemy_goblin_hurt_t5.wav"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_enemy_goblin_hurt_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (copy)"
+      }
+    },
+    {
       "id": "sfx_footstep_stone_01",
       "kind": "audio",
       "path": "public/assets/audio/sfx_footstep_stone_01.ogg",
