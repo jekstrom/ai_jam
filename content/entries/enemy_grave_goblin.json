@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "enemy_grave_goblin",
+  "kind": "entity",
+  "name": "Grave Goblin",
+  "tags": [
+    "slice",
+    "enemy",
+    "goblin"
+  ],
+  "enemy": {
+    "hp": 45,
+    "intents": [
+      {
+        "name": "Stab",
+        "amount": 4,
+        "telegraph": "twirl"
+      },
+      {
+        "name": "Feint",
+        "amount": 3,
+        "telegraph": "crouch",
+        "warning": "LUNGE NEXT"
+      },
+      {
+        "name": "Lunge",
+        "amount": 8,
+        "telegraph": "leap"
+      }
+    ],
+    "target": "host"
+  },
+  "stats": {},
+  "effects": [],
+  "refs": []
+}

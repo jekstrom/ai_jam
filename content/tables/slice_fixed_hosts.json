@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_fixed_hosts",
+  "tags": [
+    "slice",
+    "host",
+    "fixed_host"
+  ],
+  "entries": [
+    {
+      "refId": "host_brannoc",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "host_sella",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "host_vesna",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

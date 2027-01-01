@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "host_sella",
+  "kind": "entity",
+  "name": "Sella Ashfinger",
+  "tags": [
+    "slice",
+    "host",
+    "fixed_host",
+    "thief"
+  ],
+  "hostClass": {
+    "class": "thief",
+    "hp": 9,
+    "ego": 5,
+    "mapDrive": 4,
+    "startLevel": 1,
+    "startXp": 0,
+    "parryStyle": "parry_slip",
+    "trayBonus": "tray_thief_quick_hands",
+    "passive": "passive_thief_opportunist"
+  },
+  "stats": {},
+  "effects": [],
+  "refs": [
+    "host_class_thief",
+    "parry_slip",
+    "tray_thief_quick_hands",
+    "passive_thief_opportunist"
+  ]
+}

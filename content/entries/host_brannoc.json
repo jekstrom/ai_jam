@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "host_brannoc",
+  "kind": "entity",
+  "name": "Brannoc the Grim",
+  "tags": [
+    "slice",
+    "host",
+    "fixed_host",
+    "warrior"
+  ],
+  "hostClass": {
+    "class": "warrior",
+    "hp": 12,
+    "ego": 3,
+    "mapDrive": 2,
+    "startLevel": 1,
+    "startXp": 0,
+    "parryStyle": "parry_brace",
+    "trayBonus": "tray_warrior_heavy_swing",
+    "passive": "passive_warrior_tempered"
+  },
+  "stats": {},
+  "effects": [],
+  "refs": [
+    "host_class_warrior",
+    "parry_brace",
+    "tray_warrior_heavy_swing",
+    "passive_warrior_tempered"
+  ]
+}

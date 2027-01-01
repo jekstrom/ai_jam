@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_first_fight_enemies",
+  "tags": [
+    "slice",
+    "enemy"
+  ],
+  "entries": [
+    {
+      "refId": "enemy_grave_goblin",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

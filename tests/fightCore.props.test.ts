@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { check } from './support/params.ts';
@@ -31,7 +33,9 @@ import {
   getEnemyIntentForTurn,
   getFixedHostByClass,
   getGraveGoblinConfig,
+  getStartingDieFaces,
   listFixedHosts,
+  type ContentEntryLike,
   type HostClassId,
   type HostTraitId,
 } from '../src/game/core/fightContentAdapter.ts';
@@ -69,8 +73,8 @@ function assertValidNonNegBigNum(v: BigNum): void {
 }
 
 describe('ENG-02: runStreams and BigNum past 1e100', () => {
-  it('supports add, multiply, compare and floor past 1e100 without NaN or Infinity', () => {
-    check('runStreams.bigNumPast1e100', fc.property(
+  it('supports add, multiply, compare and floor past 1e100 without NaN or Infinity', async () => {
+    await check('runStreams.bigNumPast1e100', fc.property(
       arbHugePositiveBigNum,
       arbHugePositiveBigNum,
       (a, b) => {
@@ -452,5 +456,79 @@ describe('ENG-04: fightContentAdapter and fightResolver', () => {
         expect(alwaysAttackHostDeaths).toBeGreaterThan(0);
       },
     ), { numRuns: 5 });
+  });
+
+  it('loads structured enemy, hostClass, and BigNum faces directly from live content entries', async () => {
+    const entriesDir = resolve(import.meta.dirname, '..', 'content', 'entries');
+    const loadEntry = (id: string): ContentEntryLike =>
+      JSON.parse(readFileSync(resolve(entriesDir, `${id}.json`), 'utf8')) as ContentEntryLike;
+
+    const liveEntries: Record<string, ContentEntryLike> = {
+      enemy_grave_goblin: loadEntry('enemy_grave_goblin'),
+      host_brannoc: loadEntry('host_brannoc'),
+      host_sella: loadEntry('host_sella'),
+      host_vesna: loadEntry('host_vesna'),
+      die_memory_d6: loadEntry('die_memory_d6'),
+    };
+
+    const goblin = getGraveGoblinConfig(liveEntries);
+    expect(goblin.id).toBe('enemy_grave_goblin');
+    expect(goblin.name).toBe('Grave Goblin');
+    expect(toNumber(goblin.maxHp)).toBe(45);
+    expect(goblin.intentCycle.map((i) => ({
+      name: i.name,
+      amount: toNumber(i.amount),
+      telegraph: i.telegraph,
+      warning: i.warning,
+    }))).toEqual([
+      { name: 'Stab', amount: 4, telegraph: 'twirl', warning: null },
+      { name: 'Feint', amount: 3, telegraph: 'crouch', warning: 'LUNGE NEXT' },
+      { name: 'Lunge', amount: 8, telegraph: 'leap', warning: null },
+    ]);
+
+    const hosts = listFixedHosts(liveEntries);
+    expect(hosts.map((h) => ({
+      id: h.id,
+      classId: h.classId,
+      name: h.name,
+      hp: toNumber(h.maxHp),
+      ego: h.ego,
+      mapDrive: h.mapDrive,
+      parryStyle: h.parryStyle,
+      trayBonus: h.trayBonus,
+    }))).toEqual([
+      { id: 'host_brannoc', classId: 'warrior', name: 'Brannoc the Grim', hp: 12, ego: 3, mapDrive: 2, parryStyle: 'parry_brace', trayBonus: 'tray_warrior_heavy_swing' },
+      { id: 'host_sella', classId: 'thief', name: 'Sella Ashfinger', hp: 9, ego: 5, mapDrive: 4, parryStyle: 'parry_slip', trayBonus: 'tray_thief_quick_hands' },
+      { id: 'host_vesna', classId: 'sorceress', name: 'Vesna Nightcant', hp: 8, ego: 4, mapDrive: 3, parryStyle: 'parry_ward', trayBonus: 'tray_sorceress_spell_edge' },
+    ]);
+
+    expect(toNumber(getStartingDieFaces(liveEntries))).toBe(6);
+
+    await check('fight.structuredContentOverrides', fc.property(
+      fc.integer({ min: 10, max: 200 }),
+      fc.integer({ min: 1, max: 50 }),
+      arbHugePositiveBigNum,
+      (hp, dmg, hugeFaces) => {
+        const overridden: Record<string, ContentEntryLike> = {
+          enemy_grave_goblin: {
+            id: 'enemy_grave_goblin',
+            name: 'Grave Goblin',
+            enemy: {
+              hp,
+              target: 'host',
+              intents: [{ name: 'Stab', amount: dmg, telegraph: 'twirl' }],
+            },
+          },
+          die_memory_d6: {
+            id: 'die_memory_d6',
+            faces: floorBigNum(hugeFaces),
+          },
+        };
+        const cfg = getGraveGoblinConfig(overridden);
+        expect(toNumber(cfg.maxHp)).toBe(hp);
+        expect(toNumber(cfg.intentCycle[0]!.amount)).toBe(dmg);
+        expect(compareBigNum(getStartingDieFaces(overridden), floorBigNum(hugeFaces))).toBe(0);
+      },
+    ));
   });
 });

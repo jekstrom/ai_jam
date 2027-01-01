@@ -3,7 +3,15 @@
 // future schema changes only require updating this module.
 
 import { z } from 'zod';
-import { BigNumSchema, fromNumber, type BigNum } from './bigNum.ts';
+import {
+  BIG_ONE,
+  BigNumSchema,
+  compareBigNum,
+  floorBigNum,
+  fromNumber,
+  isValidBigNum,
+  type BigNum,
+} from './bigNum.ts';
 
 // --- Schemas & Types ---
 
@@ -55,6 +63,28 @@ export type FightEnemyConfig = z.infer<typeof FightEnemyConfigSchema>;
 export interface ContentEntryLike {
   id: string;
   name?: string;
+  faces?: BigNum | number;
+  enemy?: {
+    hp: number;
+    target?: 'host' | 'steel';
+    intents: ReadonlyArray<{
+      name: string;
+      amount: number;
+      telegraph?: string;
+      warning?: string;
+    }>;
+  };
+  hostClass?: {
+    class: string;
+    hp: number;
+    ego: number;
+    mapDrive: number;
+    startLevel?: number;
+    startXp?: number;
+    parryStyle: string;
+    trayBonus: string;
+    passive?: string;
+  };
   stats?: Readonly<Record<string, number>>;
   tags?: readonly string[];
   refs?: readonly string[];
@@ -126,6 +156,11 @@ export const DEFAULT_BARROW_THRALL_ROOM_1: FightEnemyConfig = {
 // --- Internal Helpers ---
 
 const FIXED_HOST_CLASS_ORDER: readonly HostClassId[] = ['warrior', 'thief', 'sorceress'];
+const FIXED_HOST_ENTRY_IDS: Readonly<Record<HostClassId, string>> = {
+  warrior: 'host_brannoc',
+  thief: 'host_sella',
+  sorceress: 'host_vesna',
+};
 const GRAVE_GOBLIN_INTENT_STAT_KEYS = ['stab', 'feint', 'lunge'] as const;
 
 function isFinitePositive(value: unknown): value is number {
@@ -138,8 +173,9 @@ function isFiniteNonNegative(value: unknown): value is number {
 
 // --- Adapter Functions ---
 
-// Returns a validated host config for the given class, applying numeric stat
-// overrides from matching slice content entries when present.
+// Returns a validated host config for the given class, preferring structured
+// `hostClass` fields (from `host_<name>` or `host_class_<class>`) and falling
+// back to legacy numeric `stats` and locked defaults.
 export function getFixedHostByClass(
   classId: HostClassId,
   entriesById?: Readonly<Record<string, ContentEntryLike>>,
@@ -149,22 +185,26 @@ export function getFixedHostByClass(
     throw new Error(`Unknown fixed host class: ${classId}`);
   }
 
-  const entry = entriesById?.[`host_class_${classId}`];
-  const stats = entry?.stats;
+  const fixedEntry = entriesById?.[FIXED_HOST_ENTRY_IDS[classId]];
+  const classEntry = entriesById?.[`host_class_${classId}`];
+  const hostClass = fixedEntry?.hostClass ?? classEntry?.hostClass;
+  const stats = fixedEntry?.stats ?? classEntry?.stats;
 
-  const bodyHp = stats?.['body_hp'];
-  const ego = stats?.['ego'];
-  const mapDrive = stats?.['map_drive'];
+  const hpVal = hostClass?.hp ?? stats?.['body_hp'];
+  const egoVal = hostClass?.ego ?? stats?.['ego'];
+  const mapDriveVal = hostClass?.mapDrive ?? stats?.['map_drive'];
+  const parryParsed = hostClass ? ParryStyleIdSchema.safeParse(hostClass.parryStyle) : null;
+  const trayParsed = hostClass ? TrayBonusIdSchema.safeParse(hostClass.trayBonus) : null;
 
   return FightHostConfigSchema.parse({
-    id: base.id,
+    id: fixedEntry?.id ?? base.id,
     classId: base.classId,
-    name: base.name,
-    maxHp: isFinitePositive(bodyHp) ? fromNumber(bodyHp) : base.maxHp,
-    ego: isFiniteNonNegative(ego) ? Math.trunc(ego) : base.ego,
-    mapDrive: isFiniteNonNegative(mapDrive) ? Math.trunc(mapDrive) : base.mapDrive,
-    parryStyle: base.parryStyle,
-    trayBonus: base.trayBonus,
+    name: fixedEntry?.name && fixedEntry.name.length > 0 ? fixedEntry.name : base.name,
+    maxHp: isFinitePositive(hpVal) ? fromNumber(hpVal) : base.maxHp,
+    ego: isFiniteNonNegative(egoVal) ? Math.trunc(egoVal) : base.ego,
+    mapDrive: isFiniteNonNegative(mapDriveVal) ? Math.trunc(mapDriveVal) : base.mapDrive,
+    parryStyle: parryParsed?.success ? parryParsed.data : base.parryStyle,
+    trayBonus: trayParsed?.success ? trayParsed.data : base.trayBonus,
     traits: [...base.traits],
   });
 }
@@ -176,12 +216,34 @@ export function listFixedHosts(
   return FIXED_HOST_CLASS_ORDER.map((classId) => getFixedHostByClass(classId, entriesById));
 }
 
-// Returns a validated Grave Goblin config, applying HP and intent damage overrides
-// from the 'enemy_grave_goblin' content entry when present.
+// Returns a validated Grave Goblin config, preferring the structured `enemy`
+// field from `enemy_grave_goblin` and falling back to legacy `stats` and locked defaults.
 export function getGraveGoblinConfig(
   entriesById?: Readonly<Record<string, ContentEntryLike>>,
 ): FightEnemyConfig {
-  const stats = entriesById?.['enemy_grave_goblin']?.stats;
+  const entry = entriesById?.['enemy_grave_goblin'];
+  if (entry?.enemy && entry.enemy.intents.length > 0) {
+    const intentCycle = entry.enemy.intents.map((intent, index) => {
+      const fallback = DEFAULT_GRAVE_GOBLIN.intentCycle[index];
+      const telegraph = intent.telegraph && intent.telegraph.length > 0
+        ? intent.telegraph
+        : (fallback?.telegraph ?? intent.name.toLowerCase());
+      return {
+        name: intent.name,
+        amount: fromNumber(Math.max(0, Math.trunc(intent.amount))),
+        telegraph,
+        warning: intent.warning ?? null,
+      };
+    });
+    return FightEnemyConfigSchema.parse({
+      id: entry.id,
+      name: entry.name && entry.name.length > 0 ? entry.name : DEFAULT_GRAVE_GOBLIN.name,
+      maxHp: isFinitePositive(entry.enemy.hp) ? fromNumber(entry.enemy.hp) : DEFAULT_GRAVE_GOBLIN.maxHp,
+      intentCycle,
+    });
+  }
+
+  const stats = entry?.stats;
   const hpStat = stats?.['hp'];
 
   const intentCycle = DEFAULT_GRAVE_GOBLIN.intentCycle.map((intent, index) => {
@@ -203,14 +265,27 @@ export function getGraveGoblinConfig(
   });
 }
 
-// Returns the starting die face count from the 'die_memory_d6' content entry
-// when valid, falling back to DEFAULT_STARTING_DIE_FACES.
+// Returns the starting die face count from the structured `faces` field (or
+// legacy `stats.faces`) on `die_memory_d6`, falling back to DEFAULT_STARTING_DIE_FACES.
 export function getStartingDieFaces(
   entriesById?: Readonly<Record<string, ContentEntryLike>>,
 ): BigNum {
-  const faces = entriesById?.['die_memory_d6']?.stats?.['faces'];
-  if (typeof faces === 'number' && Number.isFinite(faces) && faces >= 1) {
-    return fromNumber(Math.trunc(faces));
+  const entry = entriesById?.['die_memory_d6'];
+  const rawFaces = entry?.faces;
+  if (rawFaces !== undefined) {
+    if (typeof rawFaces === 'number' && Number.isFinite(rawFaces) && rawFaces >= 1) {
+      return fromNumber(Math.trunc(rawFaces));
+    }
+    if (typeof rawFaces === 'object' && rawFaces !== null && isValidBigNum(rawFaces)) {
+      const floored = floorBigNum(rawFaces);
+      if (compareBigNum(floored, BIG_ONE) >= 0) {
+        return floored;
+      }
+    }
+  }
+  const legacyFaces = entry?.stats?.['faces'];
+  if (typeof legacyFaces === 'number' && Number.isFinite(legacyFaces) && legacyFaces >= 1) {
+    return fromNumber(Math.trunc(legacyFaces));
   }
   return fromNumber(DEFAULT_STARTING_DIE_FACES);
 }

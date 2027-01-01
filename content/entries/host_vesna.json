@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "host_vesna",
+  "kind": "entity",
+  "name": "Vesna Nightcant",
+  "tags": [
+    "slice",
+    "host",
+    "fixed_host",
+    "sorceress"
+  ],
+  "hostClass": {
+    "class": "sorceress",
+    "hp": 8,
+    "ego": 4,
+    "mapDrive": 3,
+    "startLevel": 1,
+    "startXp": 0,
+    "parryStyle": "parry_ward",
+    "trayBonus": "tray_sorceress_spell_edge",
+    "passive": "passive_sorceress_wards"
+  },
+  "stats": {},
+  "effects": [],
+  "refs": [
+    "host_class_sorceress",
+    "parry_ward",
+    "tray_sorceress_spell_edge",
+    "passive_sorceress_wards"
+  ]
+}
