@@ -3,8 +3,8 @@
  * headless Chrome and drives it through the dev bridge Node client.
  * Run with: npm run test:e2e   (not part of npm test; uses the network)
  */
-import type { AddressInfo } from 'node:net';
-import { createServer, type ViteDevServer } from 'vite';
+import type { ViteDevServer } from 'vite';
+import { startDevServer, serverUrl } from './support/ports.ts';
 import { existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -75,16 +75,14 @@ beforeAll(async () => {
   originalTunables = readFileSync(tunablesPath, 'utf8');
   // In-process server on an OS-assigned port. Closing it really stops it, and
   // parallel worktrees cannot connect to a leftover server from another run.
-  server = await createServer({
+  server = await startDevServer({
     root,
     configFile: join(root, 'vite.config.ts'),
     mode: 'development',
     logLevel: 'error',
-    server: { host: '127.0.0.1', port: 0, strictPort: true },
+    server: { host: '127.0.0.1', strictPort: true },
   });
-  await server.listen();
-  const address = server.httpServer!.address() as AddressInfo;
-  base = 'http://127.0.0.1:' + String(address.port);
+  base = serverUrl(server);
   browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-sandbox'] });
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await page.addInitScript(() => {
@@ -186,13 +184,21 @@ describe('dev bridge', () => {
       const file = JSON.parse(originalTunables) as { values: Record<string, unknown> };
       file.values['scene.speed'] = 410;
       writeFileSync(tunablesPath, JSON.stringify(file, null, 2) + '\n');
-      await expect.poll(events, { timeout: 10000 }).toBeGreaterThan(count);
+      // An earlier write can send another delayed event. Wait for the edited value itself.
+      await expect.poll(async () => {
+        if (await events() <= count) return undefined;
+        return (await bridge.call('state.snapshot')).tunables['scene.speed'];
+      }, { timeout: 10000 }).toBe(410);
       expect((await bridge.call('state.snapshot')).tunables['scene.speed']).toBe(410);
       expect(await documentId()).toBe(doc);
 
       count = await events();
       writeFileSync(tunablesPath, originalTunables);
-      await expect.poll(events, { timeout: 10000 }).toBeGreaterThan(count);
+      const originalSpeed = (JSON.parse(originalTunables) as { values: Record<string, unknown> }).values['scene.speed'];
+      await expect.poll(async () => {
+        if (await events() <= count) return false;
+        return (await bridge.call('state.snapshot')).tunables['scene.speed'] === originalSpeed;
+      }, { timeout: 10000 }).toBe(true);
       expect(await documentId()).toBe(doc);
     } finally {
       writeFileSync(tunablesPath, originalTunables);

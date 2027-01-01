@@ -7,7 +7,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { preview, type PreviewServer } from 'vite';
+import type { PreviewServer } from 'vite';
+import { startPreviewServer } from './support/ports.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { firefox, webkit, type Browser, type Page } from 'playwright-core';
@@ -24,12 +25,12 @@ beforeAll(async () => {
   await promisify(execFile)(process.execPath, [
     join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--outDir', outDir, '--emptyOutDir',
   ], { cwd: root, env });
-  server = await preview({
+  server = await startPreviewServer({
     root,
     configFile: join(root, 'vite.config.ts'),
     logLevel: 'error',
     build: { outDir },
-    preview: { host: '127.0.0.1', port: 0, strictPort: true },
+    preview: { host: '127.0.0.1', strictPort: true },
   });
   const address = server.httpServer.address() as AddressInfo;
   base = 'http://127.0.0.1:' + String(address.port);

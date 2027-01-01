@@ -7,10 +7,10 @@
  * - The dice.spikeStats dev-bridge operation reports live counts and timings
  */
 import { existsSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { createServer, type ViteDevServer } from 'vite';
+import type { ViteDevServer } from 'vite';
+import { startDevServer, serverUrl } from './support/ports.ts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DevBridgeClient } from '../tools/devbridge/client.ts';
 
@@ -48,16 +48,14 @@ async function waitForBridgePage(): Promise<void> {
 }
 
 beforeAll(async () => {
-  server = await createServer({
+  server = await startDevServer({
     root,
     configFile: resolve(root, 'vite.config.ts'),
     mode: 'development',
     logLevel: 'error',
-    server: { host: '127.0.0.1', port: 0, strictPort: false },
+    server: { host: '127.0.0.1', strictPort: true },
   });
-  await server.listen();
-  const addr = server.httpServer?.address() as AddressInfo;
-  base = `http://127.0.0.1:${addr.port}`;
+  base = serverUrl(server);
   bridge = await DevBridgeClient.connect({ url: base });
 
   browser = await chromium.launch({

@@ -12,7 +12,8 @@ import { DevBridgeClient } from '../tools/devbridge/client.ts';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createServer, preview, type ViteDevServer, type PreviewServer } from 'vite';
+import type { ViteDevServer, PreviewServer } from 'vite';
+import { startDevServer, startPreviewServer } from './support/ports.ts';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { createDefaultToolContext, createDefaultToolRegistry } from '../tools/core/index.ts';
 import { writePngFile } from '../tools/assets/png.ts';
@@ -117,8 +118,7 @@ afterAll(async () => {
 
 describe('runtime asset manifest', () => {
   it('promoted art, atlas and audio load by id from the dev server', async () => {
-    dev = await createServer({ root, configFile: join(root, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
-    await dev.listen();
+    dev = await startDevServer({ root, configFile: join(root, 'vite.config.ts'), server: { host: '127.0.0.1' }, logLevel: 'error' });
     const addr = dev.httpServer!.address() as { port: number };
     const page = await browser.newPage();
     const res = await loadById(page, `http://127.0.0.1:${addr.port}/`, '/src/assets/loader.ts');
@@ -143,7 +143,7 @@ describe('runtime asset manifest', () => {
     expect(existsSync(join(out, 'assets', 'manifest.json'))).toBe(true);
     // Bundle the runtime loader as a standalone module inside the extracted ZIP so the page can use it.
     execFileSync(join(repo, 'node_modules', '.bin', 'esbuild'), [join(root, 'src', 'assets', 'loader.ts'), '--bundle', '--format=esm', `--outfile=${join(out, 'loader-probe.js')}`], { cwd: root });
-    prev = await preview({ root, configFile: join(root, 'vite.config.ts'), preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error', build: { outDir: out } });
+    prev = await startPreviewServer({ root, configFile: join(root, 'vite.config.ts'), preview: { host: '127.0.0.1' }, logLevel: 'error', build: { outDir: out } });
     const addr = prev.httpServer.address() as { port: number };
     const page = await browser.newPage();
     const res = await loadById(page, `http://127.0.0.1:${addr.port}/`, './loader-probe.js');
@@ -283,8 +283,7 @@ describe('boot asset loading', () => {
 
   beforeAll(async () => {
     if (!dev) {
-      dev = await createServer({ root, configFile: join(root, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
-      await dev.listen();
+      dev = await startDevServer({ root, configFile: join(root, 'vite.config.ts'), server: { host: '127.0.0.1' }, logLevel: 'error' });
     }
     devUrl = 'http://127.0.0.1:' + String((dev.httpServer!.address() as AddressInfo).port) + '/';
 

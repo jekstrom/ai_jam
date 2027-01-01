@@ -8,10 +8,10 @@
  * All outgoing requests are recorded; none may reach a telemetry host.
  */
 import { existsSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { createServer, type ViteDevServer } from 'vite';
+import type { ViteDevServer } from 'vite';
+import { startDevServer, serverUrl } from './support/ports.ts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DevBridgeClient } from '../tools/devbridge/client.ts';
 
@@ -70,16 +70,14 @@ async function events(name?: string): Promise<RecentEvents> {
 }
 
 beforeAll(async () => {
-  server = await createServer({
+  server = await startDevServer({
     root,
     configFile: resolve(root, 'vite.config.ts'),
     mode: 'development',
     logLevel: 'error',
-    server: { host: '127.0.0.1', port: 0, strictPort: true },
+    server: { host: '127.0.0.1', strictPort: true },
   });
-  await server.listen();
-  const address = server.httpServer!.address() as AddressInfo;
-  base = 'http://127.0.0.1:' + String(address.port);
+  base = serverUrl(server);
   browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-sandbox'] });
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('request', (req) => {
