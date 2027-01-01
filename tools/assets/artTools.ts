@@ -20,6 +20,7 @@ import {
 import { SeededRng } from '../../src/engine/rng.ts';
 import { defineTool, ToolExecutionError, type ToolRegistry } from '../core/index.ts';
 import { countsFromIssues, enforceFailOnInvalid, failOnInvalidField, validationResultFields } from '../core/validation.ts';
+import { despillEdges } from './edgeDespill.ts';
 import {
   applyOutline,
   checkImageConsistency,
@@ -481,7 +482,7 @@ export function registerArtTools(registry: ToolRegistry): void {
     defineTool({
       name: 'art.process',
       description:
-        'Deterministically process a staged image: background removal, trim/pad/nearest-neighbour resize to grid, palette quantization with dithering, pixel outline, and optional layer splitting for rig/tween parts.',
+        'Deterministically process a staged image: background removal, trim/pad/nearest-neighbour resize to grid, palette quantization with dithering, edge despill, pixel outline, and optional layer splitting for rig/tween parts.',
       inputSchema: z.strictObject({
         inputPath: z.string().min(1),
         outputPath: z.string().min(1),
@@ -509,6 +510,30 @@ export function registerArtTools(registry: ToolRegistry): void {
             padMode: z.enum(['center', 'bottom_center', 'top_left']).default('center'),
             snapToGrid: z.number().int().min(1).max(512).optional(),
             filter: ResizeFilterSchema.default('nearest'),
+          })
+          .optional(),
+        edgeDespill: z
+          .strictObject({
+            enabled: z.boolean().default(true),
+            edgeWidth: z.number().int().min(1).max(64).default(12)
+              .describe('Only change pixels within this many pixels of a transparent pixel or the image border.'),
+            hueMin: z.number().min(0).max(360).default(60)
+              .describe('Start of the hue range in degrees. If greater than hueMax, the range wraps through 0.'),
+            hueMax: z.number().min(0).max(360).default(170),
+            minSaturation: z.number().min(0).max(1).default(0.2),
+            minBrightness: z.number().min(0).max(1).default(0),
+            rimStrength: z.number().min(0).max(1).default(0.5)
+              .describe('Share of the darkened original colour kept on outer edges. 0 replaces it with the interior colour.'),
+            rimMaxBrightness: z.number().min(0).max(1).default(0.48),
+            rimColor: HexColorSchema.optional()
+              .describe('Optional colour to blend into the retained outer rim.'),
+            overlapZones: z.array(z.strictObject({
+              x: z.number().min(0).max(4096),
+              y: z.number().min(0).max(4096),
+              width: z.number().positive().max(4096),
+              height: z.number().positive().max(4096),
+            })).max(1024).default([])
+              .describe('Rectangles in pixels after resizing, before layer splitting. Matching colours inside these rectangles are replaced completely.'),
           })
           .optional(),
         outline: z
@@ -619,6 +644,14 @@ export function registerArtTools(registry: ToolRegistry): void {
           const dither = input.quantize?.dither ?? preset?.defaultDither ?? 'none';
           img = quantizePalette(img, palette, dither);
           stepsApplied.push(`quantize:${palette.length}colors:${dither}`);
+        }
+
+        // Edge despill changes colour only, so existing pivots and crops remain valid.
+        if (input.edgeDespill?.enabled) {
+          img = despillEdges(img, input.edgeDespill);
+          stepsApplied.push(
+            'edgeDespill:' + input.edgeDespill.edgeWidth + 'px:' + input.edgeDespill.overlapZones.length + 'zones',
+          );
         }
 
         // 4. Outline

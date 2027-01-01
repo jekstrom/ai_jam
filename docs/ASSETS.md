@@ -98,6 +98,12 @@ npm run tool -- audio.promote --input '{"id":"sfx_ui_click","sourcePath":".stagi
 
 ---
 
+### Cleaning coloured edges
+
+Set `art.process` `edgeDespill` to recolour spill near transparent pixels and image borders. By default it finds green and lime hues within 12 pixels. Use `edgeWidth`, `hueMin`, `hueMax`, `minSaturation` and `minBrightness` to choose which pixels it changes. If `hueMin` is greater than `hueMax`, the hue range wraps through red.
+
+In each rectangle listed in `overlapZones`, the tool replaces matching pixels with nearby interior colours. Rectangle coordinates refer to the image after resizing and before splitting layers. Outside those rectangles, it keeps a darker version of the rim. `rimStrength` controls how much of that rim remains, from 0 (replace it completely) to 1. `rimMaxBrightness` limits its brightness, and `rimColor` optionally tints it. The tool changes only RGB values of visible pixels, so dimensions, crops and pivots stay the same. It runs after palette quantization and before adding an outline.
+
 ## Atlas promotion
 
 `art.pack` writes provenance sidecars for the atlas image and JSON, derived from the packed inputs. Promote the atlas image first, then promote the atlas JSON with `kind: "data"` into the same folder. `art.promote` rewrites the atlas `image` field to the sheet's file name, relative to the atlas JSON, which is what `AssetLoader.loadAtlas` fetches; it fails with `NOT_FOUND` if the sheet is not promoted next to it.

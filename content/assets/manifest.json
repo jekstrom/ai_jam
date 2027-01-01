@@ -3548,7 +3548,7 @@
       "id": "warrior_part_belt",
       "kind": "image",
       "path": "public/assets/art/warrior/belt.png",
-      "sha256": "b1cc14bc53354b2a01ac9844973bcbaf8f60c8196157a94f40449b93028473cc",
+      "sha256": "c43d89d9db7b4a373a7c768b2e3d83e64241b33232e618062e1cbaaf73aa337a",
       "tags": [
         "warrior",
         "rig_part"
@@ -3556,7 +3556,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:00.344Z",
+        "timestamp": "2027-01-01T08:37:45.651Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3564,12 +3564,12 @@
         "promptHash": "1eacc765f4fb31781bb40d3c9b6d1bdfb2490743129a2529d2282b84728f081b",
         "seed": 7201,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_core_belt.png"
+          ".staging/art/warrior_despill_source/belt.png"
         ],
         "outputs": [
           "public/assets/art/warrior/belt.png"
         ],
-        "notes": "Processed (resize:160x78) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:85zones) | prior: Processed (resize:160x78) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
@@ -3604,7 +3604,7 @@
       "id": "warrior_part_foot_l",
       "kind": "image",
       "path": "public/assets/art/warrior/foot_l.png",
-      "sha256": "cbd180d4fffead753e196813aad715829d2a69979c02aa077940b16d7128a98b",
+      "sha256": "d57bc0ea1bd0b28ca16cab436e32f806794cd27425a78abe87df1079283367d0",
       "tags": [
         "warrior",
         "rig_part"
@@ -3612,7 +3612,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:25.397Z",
+        "timestamp": "2027-01-01T08:37:45.851Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3620,19 +3620,19 @@
         "promptHash": "eaf86117a86d41f04365f79c73f574df91f5b34a089e98aaf0a5ff9257da1496",
         "seed": 7203,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_legs_foot_l.png"
+          ".staging/art/warrior_despill_source/foot_l.png"
         ],
         "outputs": [
           "public/assets/art/warrior/foot_l.png"
         ],
-        "notes": "Processed (resize:104x72) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:4zones) | prior: Processed (resize:104x72) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_foot_r",
       "kind": "image",
       "path": "public/assets/art/warrior/foot_r.png",
-      "sha256": "cf93ef53af2e868e2c4c02609323cc09fef75023cf76e6079b058239d0325d8c",
+      "sha256": "471be6715782a44a038e05f34b3ef2d1e23b844639e3985b0885c3d4f594f623",
       "tags": [
         "warrior",
         "rig_part"
@@ -3640,7 +3640,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:19.384Z",
+        "timestamp": "2027-01-01T08:37:45.815Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3648,19 +3648,19 @@
         "promptHash": "eaf86117a86d41f04365f79c73f574df91f5b34a089e98aaf0a5ff9257da1496",
         "seed": 7203,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_legs_foot_r.png"
+          ".staging/art/warrior_despill_source/foot_r.png"
         ],
         "outputs": [
           "public/assets/art/warrior/foot_r.png"
         ],
-        "notes": "Processed (resize:109x74) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:5zones) | prior: Processed (resize:109x74) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_forearm_l",
       "kind": "image",
       "path": "public/assets/art/warrior/forearm_l.png",
-      "sha256": "ea2ff685c9a09f4817cd52fa84cbad359e692f3fd621ec72859cfdccf14a5571",
+      "sha256": "bb3575c7348f5fb99e37287b59bdd9305f168ac361da1c82908402879023e8b0",
       "tags": [
         "warrior",
         "rig_part"
@@ -3668,7 +3668,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:11.132Z",
+        "timestamp": "2027-01-01T08:37:45.772Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3676,19 +3676,19 @@
         "promptHash": "b5214e061a9e42a313676d737ccb77edaaa6846f4f9c3759a0b87628663f2db5",
         "seed": 7202,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_arms_forearm_l.png"
+          ".staging/art/warrior_despill_source/forearm_l.png"
         ],
         "outputs": [
           "public/assets/art/warrior/forearm_l.png"
         ],
-        "notes": "Processed (resize:65x144) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:40zones) | prior: Processed (resize:65x144) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_forearm_r",
       "kind": "image",
       "path": "public/assets/art/warrior/forearm_r.png",
-      "sha256": "41c3483f46cc57ffca54b00e59f5fabf01d5fdc176cb8d688f2a50694e8fbe8e",
+      "sha256": "cb3c21b8da340b9969197187f5977d58ce77f0d5c017e607f94268a33fd71650",
       "tags": [
         "warrior",
         "rig_part"
@@ -3696,7 +3696,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:05.290Z",
+        "timestamp": "2027-01-01T08:37:45.742Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3704,19 +3704,19 @@
         "promptHash": "b5214e061a9e42a313676d737ccb77edaaa6846f4f9c3759a0b87628663f2db5",
         "seed": 7202,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_arms_forearm_r.png"
+          ".staging/art/warrior_despill_source/forearm_r.png"
         ],
         "outputs": [
           "public/assets/art/warrior/forearm_r.png"
         ],
-        "notes": "Processed (resize:69x152) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:44zones) | prior: Processed (resize:69x152) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_hand_l",
       "kind": "image",
       "path": "public/assets/art/warrior/hand_l.png",
-      "sha256": "a4b98f38eea24eb9add63b04d835284c2a1a04a61e8b6a9271090bf93494f955",
+      "sha256": "5ef437de1be88e9dc3c0ef1501267e3335e64a0d9487c097b1646d3066651ff9",
       "tags": [
         "warrior",
         "rig_part"
@@ -3724,7 +3724,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:13.163Z",
+        "timestamp": "2027-01-01T08:37:45.779Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3732,19 +3732,19 @@
         "promptHash": "b5214e061a9e42a313676d737ccb77edaaa6846f4f9c3759a0b87628663f2db5",
         "seed": 7202,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_arms_hand_l.png"
+          ".staging/art/warrior_despill_source/hand_l.png"
         ],
         "outputs": [
           "public/assets/art/warrior/hand_l.png"
         ],
-        "notes": "Processed (resize:70x92) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:28zones) | prior: Processed (resize:70x92) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_hand_r",
       "kind": "image",
       "path": "public/assets/art/warrior/hand_r.png",
-      "sha256": "e515a58364a0dff570ae029cac0a26ed5b5a4ecc7059299b75558457fd9337cc",
+      "sha256": "a651ec687df0e53673f1f7f76a0bb896e6f0c5fe69effe957dc9a680c97a4972",
       "tags": [
         "warrior",
         "rig_part"
@@ -3752,7 +3752,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:07.667Z",
+        "timestamp": "2027-01-01T08:37:45.748Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3760,19 +3760,19 @@
         "promptHash": "b5214e061a9e42a313676d737ccb77edaaa6846f4f9c3759a0b87628663f2db5",
         "seed": 7202,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_arms_hand_r.png"
+          ".staging/art/warrior_despill_source/hand_r.png"
         ],
         "outputs": [
           "public/assets/art/warrior/hand_r.png"
         ],
-        "notes": "Processed (resize:55x92) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:23zones) | prior: Processed (resize:55x92) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_head",
       "kind": "image",
       "path": "public/assets/art/warrior/head.png",
-      "sha256": "276254e30bc94026de8ea8277edb328dcfb2ebd27c0de887fbe44d362d292b46",
+      "sha256": "45c6cc46335a0c551ae986001fd19d415c19c5273cd95a1ba88975a625119fe2",
       "tags": [
         "warrior",
         "rig_part"
@@ -3780,7 +3780,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:09:54.066Z",
+        "timestamp": "2027-01-01T08:37:45.712Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3788,12 +3788,12 @@
         "promptHash": "1eacc765f4fb31781bb40d3c9b6d1bdfb2490743129a2529d2282b84728f081b",
         "seed": 7201,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_core_head.png"
+          ".staging/art/warrior_despill_source/head.png"
         ],
         "outputs": [
           "public/assets/art/warrior/head.png"
         ],
-        "notes": "Processed (resize:143x132) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:27zones) | prior: Processed (resize:143x132) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
@@ -3884,7 +3884,7 @@
       "id": "warrior_part_pelvis",
       "kind": "image",
       "path": "public/assets/art/warrior/pelvis.png",
-      "sha256": "b98de62673418e79b9ae932ac454c32f6579385772739f273c6e145879b2e7a2",
+      "sha256": "25213cdd55f0590fdcc0ba96fa9cb6b5fc6ce5b2515713d53280bb0a6c787fb6",
       "tags": [
         "warrior",
         "rig_part"
@@ -3892,7 +3892,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:09:57.797Z",
+        "timestamp": "2027-01-01T08:37:45.625Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3900,19 +3900,19 @@
         "promptHash": "1eacc765f4fb31781bb40d3c9b6d1bdfb2490743129a2529d2282b84728f081b",
         "seed": 7201,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_core_pelvis.png"
+          ".staging/art/warrior_despill_source/pelvis.png"
         ],
         "outputs": [
           "public/assets/art/warrior/pelvis.png"
         ],
-        "notes": "Processed (resize:220x176) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:30px:160zones) | prior: Processed (resize:220x176) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_shin_l",
       "kind": "image",
       "path": "public/assets/art/warrior/shin_l.png",
-      "sha256": "15329a1205fcf009c29660508583f9e8c743a8b4ec5ab0f382a5024864b32e6c",
+      "sha256": "aa0e7ab6c38b529236cbe9e4d00ca57424849ca1a44dac221d6814fc910b390b",
       "tags": [
         "warrior",
         "rig_part"
@@ -3920,7 +3920,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:23.272Z",
+        "timestamp": "2027-01-01T08:37:45.843Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3928,19 +3928,19 @@
         "promptHash": "eaf86117a86d41f04365f79c73f574df91f5b34a089e98aaf0a5ff9257da1496",
         "seed": 7203,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_legs_shin_l.png"
+          ".staging/art/warrior_despill_source/shin_l.png"
         ],
         "outputs": [
           "public/assets/art/warrior/shin_l.png"
         ],
-        "notes": "Processed (resize:96x178) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:31zones) | prior: Processed (resize:96x178) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_shin_r",
       "kind": "image",
       "path": "public/assets/art/warrior/shin_r.png",
-      "sha256": "8c24b881badd2e76a2ee4d8311067594635c2c9db064d3c56ac23d40abac0542",
+      "sha256": "7f7fce4f2250265443424184c95b11e76ae33afa212b8ab555bad277db33c8c6",
       "tags": [
         "warrior",
         "rig_part"
@@ -3948,7 +3948,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:17.775Z",
+        "timestamp": "2027-01-01T08:37:45.808Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3956,19 +3956,19 @@
         "promptHash": "eaf86117a86d41f04365f79c73f574df91f5b34a089e98aaf0a5ff9257da1496",
         "seed": 7203,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_legs_shin_r.png"
+          ".staging/art/warrior_despill_source/shin_r.png"
         ],
         "outputs": [
           "public/assets/art/warrior/shin_r.png"
         ],
-        "notes": "Processed (resize:102x182) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:27zones) | prior: Processed (resize:102x182) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_thigh_l",
       "kind": "image",
       "path": "public/assets/art/warrior/thigh_l.png",
-      "sha256": "e0914fee2182edd59db443ddef8ad94dccc6c6fe9f6aaa0c54b1648da509dc02",
+      "sha256": "312597decc2db77b80eda650460774312386a07f603649c47cdba63bb6c0fbeb",
       "tags": [
         "warrior",
         "rig_part"
@@ -3976,7 +3976,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:21.381Z",
+        "timestamp": "2027-01-01T08:37:45.829Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -3984,19 +3984,19 @@
         "promptHash": "eaf86117a86d41f04365f79c73f574df91f5b34a089e98aaf0a5ff9257da1496",
         "seed": 7203,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_legs_thigh_l.png"
+          ".staging/art/warrior_despill_source/thigh_l.png"
         ],
         "outputs": [
           "public/assets/art/warrior/thigh_l.png"
         ],
-        "notes": "Processed (resize:104x172) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:69zones) | prior: Processed (resize:104x172) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_thigh_r",
       "kind": "image",
       "path": "public/assets/art/warrior/thigh_r.png",
-      "sha256": "49638774ecd44ce1f1a7037299c18dcf975229b24453091ef375f5e7d9407c42",
+      "sha256": "ccb3be00ad46ba4da776245fdf0a6339fbbc1c6c0538d8f45abc2139ef7d7087",
       "tags": [
         "warrior",
         "rig_part"
@@ -4004,7 +4004,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:15.918Z",
+        "timestamp": "2027-01-01T08:37:45.794Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -4012,19 +4012,19 @@
         "promptHash": "eaf86117a86d41f04365f79c73f574df91f5b34a089e98aaf0a5ff9257da1496",
         "seed": 7203,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_legs_thigh_r.png"
+          ".staging/art/warrior_despill_source/thigh_r.png"
         ],
         "outputs": [
           "public/assets/art/warrior/thigh_r.png"
         ],
-        "notes": "Processed (resize:106x176) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:70zones) | prior: Processed (resize:106x176) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_torso",
       "kind": "image",
       "path": "public/assets/art/warrior/torso.png",
-      "sha256": "f7403d9c44fc1e412da5e0de4019ffed3ea0aba743a6c836e17b7c865a789425",
+      "sha256": "1206988a11e47dad296ea79e3245f0c350e725d3db32efeb5c29cc59698f9ba7",
       "tags": [
         "warrior",
         "rig_part"
@@ -4032,7 +4032,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:09:56.232Z",
+        "timestamp": "2027-01-01T08:37:45.683Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -4040,19 +4040,19 @@
         "promptHash": "1eacc765f4fb31781bb40d3c9b6d1bdfb2490743129a2529d2282b84728f081b",
         "seed": 7201,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_core_torso.png"
+          ".staging/art/warrior_despill_source/torso.png"
         ],
         "outputs": [
           "public/assets/art/warrior/torso.png"
         ],
-        "notes": "Processed (resize:195x186) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:95zones) | prior: Processed (resize:195x186) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_upper_arm_l",
       "kind": "image",
       "path": "public/assets/art/warrior/upper_arm_l.png",
-      "sha256": "68224df5241bdfd94b8458a595aad5a93ea8ed2e4dc3d8f9e9cb4adb91263126",
+      "sha256": "3f80c915221fc54a5fd10bf7cb29d39b6d69330204919ac979e169cbcabcf6fb",
       "tags": [
         "warrior",
         "rig_part"
@@ -4060,7 +4060,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:08.935Z",
+        "timestamp": "2027-01-01T08:37:45.762Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -4068,19 +4068,19 @@
         "promptHash": "b5214e061a9e42a313676d737ccb77edaaa6846f4f9c3759a0b87628663f2db5",
         "seed": 7202,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_arms_upper_arm_l.png"
+          ".staging/art/warrior_despill_source/upper_arm_l.png"
         ],
         "outputs": [
           "public/assets/art/warrior/upper_arm_l.png"
         ],
-        "notes": "Processed (resize:87x156) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:40zones) | prior: Processed (resize:87x156) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "warrior_part_upper_arm_r",
       "kind": "image",
       "path": "public/assets/art/warrior/upper_arm_r.png",
-      "sha256": "09fd262991d5086551afeb2631f9bd3e3edc1ab7d8d499d2e0a921068bfd153a",
+      "sha256": "353c8120fcdd307ac3d1e71b2c7a575fea386a37a105c26bb58cf9e1b2dca791",
       "tags": [
         "warrior",
         "rig_part"
@@ -4088,7 +4088,7 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:10:02.270Z",
+        "timestamp": "2027-01-01T08:37:45.732Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
@@ -4096,12 +4096,12 @@
         "promptHash": "b5214e061a9e42a313676d737ccb77edaaa6846f4f9c3759a0b87628663f2db5",
         "seed": 7202,
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_arms_upper_arm_r.png"
+          ".staging/art/warrior_despill_source/upper_arm_r.png"
         ],
         "outputs": [
           "public/assets/art/warrior/upper_arm_r.png"
         ],
-        "notes": "Processed (resize:94x168) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "Processed (edgeDespill:16px:34zones) | prior: Processed (resize:94x168) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
@@ -4116,32 +4116,32 @@
       "preload": true,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:11:53.316Z",
+        "timestamp": "2027-01-01T08:37:45.963Z",
         "tool": "art.pack",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
         "inputs": [
-          ".staging/art/warrior_parts/pelvis.png",
-          ".staging/art/warrior_parts/belt.png",
-          ".staging/art/warrior_parts/torso.png",
-          ".staging/art/warrior_parts/head.png",
-          ".staging/art/warrior_parts/upper_arm_r.png",
-          ".staging/art/warrior_parts/forearm_r.png",
-          ".staging/art/warrior_parts/hand_r.png",
-          ".staging/art/warrior_parts/upper_arm_l.png",
-          ".staging/art/warrior_parts/forearm_l.png",
-          ".staging/art/warrior_parts/hand_l.png",
-          ".staging/art/warrior_parts/thigh_r.png",
-          ".staging/art/warrior_parts/shin_r.png",
-          ".staging/art/warrior_parts/foot_r.png",
-          ".staging/art/warrior_parts/thigh_l.png",
-          ".staging/art/warrior_parts/shin_l.png",
-          ".staging/art/warrior_parts/foot_l.png",
-          ".staging/art/warrior_parts/pauldron_r.png",
-          ".staging/art/warrior_parts/pauldron_l.png",
-          ".staging/art/warrior_parts/cape.png",
-          ".staging/art/warrior_parts/oath.png"
+          ".staging/art/warrior_despill/pelvis.png",
+          ".staging/art/warrior_despill/belt.png",
+          ".staging/art/warrior_despill/torso.png",
+          ".staging/art/warrior_despill/head.png",
+          ".staging/art/warrior_despill/upper_arm_r.png",
+          ".staging/art/warrior_despill/forearm_r.png",
+          ".staging/art/warrior_despill/hand_r.png",
+          ".staging/art/warrior_despill/upper_arm_l.png",
+          ".staging/art/warrior_despill/forearm_l.png",
+          ".staging/art/warrior_despill/hand_l.png",
+          ".staging/art/warrior_despill/thigh_r.png",
+          ".staging/art/warrior_despill/shin_r.png",
+          ".staging/art/warrior_despill/foot_r.png",
+          ".staging/art/warrior_despill/thigh_l.png",
+          ".staging/art/warrior_despill/shin_l.png",
+          ".staging/art/warrior_despill/foot_l.png",
+          ".staging/art/warrior_despill/pauldron_r.png",
+          ".staging/art/warrior_despill/pauldron_l.png",
+          ".staging/art/warrior_despill/cape.png",
+          ".staging/art/warrior_despill/oath.png"
         ],
         "outputs": [
           "public/assets/art/warrior/warrior_atlas.json"
@@ -4153,7 +4153,7 @@
       "id": "warrior_parts_atlas_image",
       "kind": "image",
       "path": "public/assets/art/warrior/warrior_atlas.png",
-      "sha256": "b719bd7b5f72ef92f0617a9c93b2b6c036c178cf107e4a5e88c93309a4373e9a",
+      "sha256": "a9fc5afc4201ebc494f011fec6c2573098d314ed7e709a699ac2fe1dc45a8210",
       "tags": [
         "warrior",
         "atlas"
@@ -4161,32 +4161,32 @@
       "preload": true,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:11:53.316Z",
+        "timestamp": "2027-01-01T08:37:45.963Z",
         "tool": "art.pack",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
         "inputs": [
-          ".staging/art/warrior_parts/pelvis.png",
-          ".staging/art/warrior_parts/belt.png",
-          ".staging/art/warrior_parts/torso.png",
-          ".staging/art/warrior_parts/head.png",
-          ".staging/art/warrior_parts/upper_arm_r.png",
-          ".staging/art/warrior_parts/forearm_r.png",
-          ".staging/art/warrior_parts/hand_r.png",
-          ".staging/art/warrior_parts/upper_arm_l.png",
-          ".staging/art/warrior_parts/forearm_l.png",
-          ".staging/art/warrior_parts/hand_l.png",
-          ".staging/art/warrior_parts/thigh_r.png",
-          ".staging/art/warrior_parts/shin_r.png",
-          ".staging/art/warrior_parts/foot_r.png",
-          ".staging/art/warrior_parts/thigh_l.png",
-          ".staging/art/warrior_parts/shin_l.png",
-          ".staging/art/warrior_parts/foot_l.png",
-          ".staging/art/warrior_parts/pauldron_r.png",
-          ".staging/art/warrior_parts/pauldron_l.png",
-          ".staging/art/warrior_parts/cape.png",
-          ".staging/art/warrior_parts/oath.png"
+          ".staging/art/warrior_despill/pelvis.png",
+          ".staging/art/warrior_despill/belt.png",
+          ".staging/art/warrior_despill/torso.png",
+          ".staging/art/warrior_despill/head.png",
+          ".staging/art/warrior_despill/upper_arm_r.png",
+          ".staging/art/warrior_despill/forearm_r.png",
+          ".staging/art/warrior_despill/hand_r.png",
+          ".staging/art/warrior_despill/upper_arm_l.png",
+          ".staging/art/warrior_despill/forearm_l.png",
+          ".staging/art/warrior_despill/hand_l.png",
+          ".staging/art/warrior_despill/thigh_r.png",
+          ".staging/art/warrior_despill/shin_r.png",
+          ".staging/art/warrior_despill/foot_r.png",
+          ".staging/art/warrior_despill/thigh_l.png",
+          ".staging/art/warrior_despill/shin_l.png",
+          ".staging/art/warrior_despill/foot_l.png",
+          ".staging/art/warrior_despill/pauldron_r.png",
+          ".staging/art/warrior_despill/pauldron_l.png",
+          ".staging/art/warrior_despill/cape.png",
+          ".staging/art/warrior_despill/oath.png"
         ],
         "outputs": [
           "public/assets/art/warrior/warrior_atlas.png"
