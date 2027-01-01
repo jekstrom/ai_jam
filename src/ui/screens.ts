@@ -10,6 +10,7 @@ import { ALL_INPUT_ACTIONS, formatBindingLabel } from '../systems/input.ts';
 import type { AudioMixer } from './audioWeb.ts';
 import type { AccessibilityStore, ColorblindMode } from '../systems/accessibility.ts';
 import type { Telemetry } from '../systems/telemetry.ts';
+import type { PerfGuard } from '../dice/perfGuard.ts';
 import {
   DialogManager,
   FocusGroup,
@@ -37,6 +38,7 @@ export interface ScreenManagerDeps {
   onToggleFullscreen: () => void;
   getRunStats: () => { tick: number; bounces: number; seed: number };
   telemetry?: Telemetry;
+  perfGuard?: PerfGuard;
 }
 
 const ACTION_LABELS: Readonly<Record<InputAction, string>> = {
@@ -549,6 +551,30 @@ export class ScreenManager {
         onClick: () => this.deps.onToggleFullscreen(),
       }),
     );
+
+    if (this.deps.perfGuard) {
+      const pg = this.deps.perfGuard;
+      const pgSettings = pg.getSettings();
+      accessSec.append(
+        createToggle({
+          label: 'Auto Performance Guard',
+          checked: pgSettings.enabled,
+          tooltip: 'Automatically lowers the hero-die cap when frame time exceeds the target budget',
+          testId: 'toggle-perf-guard',
+          onChange: (checked) => pg.updateSettings({ enabled: checked }),
+        }).row,
+        createSlider({
+          label: 'Frame Budget (ms)',
+          min: 16,
+          max: 50,
+          step: 1,
+          value: pgSettings.targetFrameMs,
+          format: (v) => Math.round(v) + ' ms',
+          testId: 'slider-perf-target-ms',
+          onChange: (v) => pg.updateSettings({ targetFrameMs: v }),
+        }).row,
+      );
+    }
 
 
     // --- Keybinds section ---

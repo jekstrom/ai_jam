@@ -16,6 +16,8 @@ import { AudioBusNameSchema, AudioMixerSnapshotSchema } from '../systems/audioMi
 import { AccessibilityPatchSchema, AccessibilitySettingsSchema } from '../systems/accessibility.ts';
 import { SaveSlotMetaSchema } from '../systems/saveSlots.ts';
 import { TelemetryEventSchema } from '../systems/telemetrySchema.ts';
+import { PerfGuardSettingsSchema } from '../dice/perfGuard.ts';
+import { HERO_DIE_CAP_MAX, HERO_DIE_CAP_MIN } from '../dice/handoff.ts';
 
 import { ToolErrorSchema } from './errors.ts';
 import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from './jumps.ts';
@@ -442,6 +444,38 @@ export const diceSpikeStats = op({
   output: DiceSpikeStatsSchema,
 });
 
+const PerfGuardStatusSchema = z.strictObject({
+  settings: PerfGuardSettingsSchema,
+  currentCap: z.number().int().min(HERO_DIE_CAP_MIN).max(HERO_DIE_CAP_MAX),
+  avgFrameMs: z.number().finite().min(0),
+  p95FrameMs: z.number().finite().min(0),
+  sampleCount: z.number().int().min(0),
+  adjustments: z.number().int().min(0),
+  lastDirection: z.enum(['down', 'up', 'manual', 'none']),
+});
+
+export const perfGuardStatus = op({
+  name: 'perf_guard.status',
+  description: 'Returns the live performance guard state, rolling frame time and active hero-die cap.',
+  target: 'game',
+  input: Empty,
+  output: PerfGuardStatusSchema,
+});
+
+export const perfGuardSet = op({
+  name: 'perf_guard.set',
+  description: 'Updates performance guard settings (enabled, targetFrameMs, minHeroCap, maxHeroCap) or applies a manual hero-die cap.',
+  target: 'game',
+  input: z.strictObject({
+    enabled: z.boolean().optional(),
+    targetFrameMs: z.number().finite().min(8).max(100).optional(),
+    minHeroCap: z.number().int().min(HERO_DIE_CAP_MIN).max(HERO_DIE_CAP_MAX).optional(),
+    maxHeroCap: z.number().int().min(HERO_DIE_CAP_MIN).max(HERO_DIE_CAP_MAX).optional(),
+    manualCap: z.number().int().min(HERO_DIE_CAP_MIN).max(HERO_DIE_CAP_MAX).optional(),
+  }),
+  output: PerfGuardStatusSchema,
+});
+
 export const DEVLOOP_OPERATIONS = [
   bridgeStatus,
   opsList,
@@ -474,6 +508,8 @@ export const DEVLOOP_OPERATIONS = [
   telemetryFlush,
   telemetrySetEnabled,
   diceSpikeStats,
+  perfGuardStatus,
+  perfGuardSet,
 ] as const;
 
 export type DevloopOperation = (typeof DEVLOOP_OPERATIONS)[number];

@@ -220,6 +220,27 @@ export function connectBridge(runtime: Runtime): () => void {
         fluidMass: s.fluidMass,
       };
     },
+    'perf_guard.status': (input) => {
+      parseInput('perf_guard.status', input);
+      return runtime.perfGuard.status();
+    },
+    'perf_guard.set': (input) => {
+      const req = parseInput<{
+        enabled?: boolean;
+        targetFrameMs?: number;
+        minHeroCap?: number;
+        maxHeroCap?: number;
+        manualCap?: number;
+      }>('perf_guard.set', input);
+      const { manualCap, ...patch } = req;
+      if (Object.keys(patch).length > 0) {
+        runtime.perfGuard.updateSettings(patch);
+      }
+      if (manualCap !== undefined) {
+        runtime.perfGuard.setManualCap(manualCap);
+      }
+      return runtime.perfGuard.status();
+    },
   };
 
   async function handle(call: GameCall): Promise<void> {

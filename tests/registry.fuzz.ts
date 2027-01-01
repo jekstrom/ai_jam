@@ -81,6 +81,28 @@ function bridgeReply(op: string): unknown {
       return { reducedMotion: false, colorblindMode: 'none', textScale: 1, highContrastFocus: false };
     case 'saves.list':
       return { slots: [] };
+    case 'perf_guard.status':
+    case 'perf_guard.set':
+      return {
+        settings: {
+          schemaVersion: 1,
+          enabled: true,
+          targetFrameMs: 33,
+          minHeroCap: 600,
+          maxHeroCap: 2000,
+          stepDownFactor: 0.65,
+          stepUpAmount: 100,
+          windowSize: 30,
+          hysteresisLowRatio: 0.72,
+          cooldownFrames: 30,
+        },
+        currentCap: 2000,
+        avgFrameMs: 16.6,
+        p95FrameMs: 18.2,
+        sampleCount: 30,
+        adjustments: 0,
+        lastDirection: 'none',
+      };
     default: return undefined;
   }
 }

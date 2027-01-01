@@ -30,6 +30,7 @@ import { ParticleSystem } from '../systems/particles.ts';
 import { SaveSlotManager } from '../systems/saveSlots.ts';
 import { SceneFlow, type FlowSceneId } from '../systems/sceneFlow.ts';
 import { Telemetry } from '../systems/telemetry.ts';
+import { PerfGuard } from '../dice/perfGuard.ts';
 import { getTunables } from '../tuning/index.ts';
 import type { TunablesRegistry, TunableValue } from '../tuning/registry.ts';
 import { getOrCreateHotSlot } from './hotState.ts';
@@ -75,6 +76,8 @@ export class Runtime {
   readonly feel: GameFeel;
   readonly saveSlots: SaveSlotManager<SceneState>;
   readonly telemetry: Telemetry;
+  readonly perfGuard: PerfGuard;
+  private captureCanvas: HTMLCanvasElement | null = null;
 
   system: HotSlot<SceneSystem>;
   renderer: HotSlot<SceneRenderer>;
@@ -147,6 +150,16 @@ export class Runtime {
     this.cleanups.push(unsubAcc);
 
     this.telemetry = new Telemetry({ isDev: import.meta.env.DEV });
+    this.perfGuard = new PerfGuard({
+      onCapChange: (ev) => {
+        this.telemetry.track('perf_guard_cap_changed', {
+          fromCap: ev.fromCap,
+          toCap: ev.toCap,
+          avgFrameMs: Math.round(ev.avgFrameMs * 10) / 10,
+          direction: ev.direction,
+        });
+      },
+    });
     this.telemetry.start(storeRestored ? 'reload' : 'load');
     // Scene flow drives scene_enter and scene_exit automatically.
     let lastScene: FlowSceneId = this.flow.current;
@@ -428,8 +441,12 @@ export class Runtime {
     this.cleanups.push(fn);
   }
 
+  setCaptureCanvas(canvas: HTMLCanvasElement | null): void {
+    this.captureCanvas = canvas;
+  }
+
   getCanvas(): HTMLCanvasElement {
-    return this.canvas;
+    return this.captureCanvas ?? this.canvas;
   }
 
   // ---------- game actions ----------

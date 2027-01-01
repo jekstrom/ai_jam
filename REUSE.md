@@ -10,6 +10,7 @@ The jam rules require disclosing substantial reuse of earlier work. The followin
 | `src/engine/save.ts` | `src/engine/save.ts` (localStorage save/load with defaults) | Generalized: versioned envelope, injected storage, recursive defaults for missing fields, migrations |
 | Build setup | `package.json`, `tsconfig.json`, `vite.config.ts` | Same Vite + TypeScript + Vitest setup |
 | Three-tier dice architecture & perf targets (`src/dice/`, `docs/DICE_SPIKE.md`) | Design idea and frame-budget targets from James's pre-jam Pip prototype (Tier 1 Rapier hero dice, Tier 2 SoA heightfield granular sim, Tier 3 baked GPU texture) | Rebuilt from scratch for `ai_jam`; zero code, shaders or prose copied |
+| `src/dice/diceRenderer.ts` | Architectural ideas from James Ekstrom's pre-jam Pip dice perf test (`polyhedralPerf.ts` and `TECH_ARCHITECTURE.md`): one instanced draw call per geometry bucket, GPU vertex-shader rotation from quaternion without per-die CPU sin/cos, and the three-tier hero/granular/baked-dune split | Rebuilt from scratch in Three.js (`three/webgpu` and `three/tsl`) with automatic WebGL2 fallback, GPU transform interpolation, dynamic face buckets, and a toggleable GPU particle fluid layer; no code, shaders, or text were copied |
 
 Everything else (test scene, HUD, capture, packaging, validation, trailer, evidence, LLM helper, schema core, generic content/effect engine, CLI/MCP tool registry, docs) was written for this repo.
 
@@ -23,6 +24,7 @@ James allowed ideas from his unfinished PIP — the Sword project, including his
 | --- | --- | --- |
 | zod | Runtime schema validation and JSON Schema generation | MIT |
 | @dimforge/rapier3d-compat | 3D convex-hull rigid-body physics (WASM, lazy-loaded in worker) | Apache-2.0 |
+| three | WebGPU and WebGL2 3D rendering, instancing, and TSL shaders | MIT |
 | @modelcontextprotocol/sdk | Node-only stdio MCP server (not bundled in browser build) | MIT |
 | vite | Dev server and bundler | MIT |
 | vitest | Tests | MIT |

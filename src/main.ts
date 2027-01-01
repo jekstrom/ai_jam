@@ -114,6 +114,28 @@ if (import.meta.env.DEV) {
 
 runtime.mount({ applyUrlJump: !storeRestored });
 
+if (new URLSearchParams(location.search).get('spike') === 'dice') {
+  void import('./dice/spikeScene.ts').then(async ({ mountDiceSpikeScene }) => {
+    const spike = await mountDiceSpikeScene({
+      container: document.body,
+      perfGuard: runtime.perfGuard,
+      onCanvasReady: (canvas) => {
+        runtime.setCaptureCanvas(canvas);
+        if (import.meta.env.DEV) {
+          void import('./dev/capture.ts').then(({ CanvasRecorder }) => {
+            const rec = new CanvasRecorder(canvas, { fps: 60, getAudioStream: () => runtime.audio.getActiveMediaStream() });
+            (globalThis as unknown as { __devCapture?: InstanceType<typeof CanvasRecorder> }).__devCapture = rec;
+          });
+        }
+      },
+    });
+    runtime.addCleanup(() => {
+      runtime.setCaptureCanvas(null);
+      spike.dispose();
+    });
+  });
+}
+
 // Exposed for automated checks (evidence screenshots, QA). Read-only use.
 (window as unknown as { __starter: unknown }).__starter = {
   get state() { return runtime.store.scene; },

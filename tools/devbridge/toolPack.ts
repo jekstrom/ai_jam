@@ -38,9 +38,10 @@ const WRITE_OPS = new Set([
   'telemetry.setEnabled',
   'audio.setVolume',
   'accessibility.set',
+  'perf_guard.set',
 ]);
 
-const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats']);
+const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'perf_guard.status', 'perf_guard.set']);
 
 const ERROR_MAP: Record<ErrorCode, ToolErrorCode> = {
   INVALID_INPUT: 'INVALID_INPUT',
@@ -193,7 +194,10 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
     case 'accessibility.set': {
       const cur = await client.call('accessibility.get');
       return { ...cur, ...input };
-
+    }
+    case 'perf_guard.set': {
+      const cur = (await client.callRaw('perf_guard.status', {})) as Record<string, unknown>;
+      return cur;
     }
     default:
       throw new ToolExecutionError('INTERNAL_ERROR', `No dry-run implementation for ${op}`);
