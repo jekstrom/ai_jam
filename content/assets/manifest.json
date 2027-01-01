@@ -9,6 +9,1183 @@
         "example",
         "neutral"
       ]
+    },
+    {
+      "id": "sfx_acid_hiss",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_acid_hiss.ogg",
+      "sha256": "2fe5362e8837d9a5d5e737695e7a98a106a9b0c1c06eebdaaffc59680b4ea57b",
+      "tags": [
+        "sfx",
+        "combat",
+        "acid"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:51.097Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "1c50568e1906c8b10dab93affc839d408e5dbb0842fa0101a4b552398aa0ed85",
+        "inputs": [
+          ".staging/audio/sfx_acid_hiss_c2_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_acid_hiss.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.02, areverse, afade=t=in:st=0:d=0.08, areverse)"
+      }
+    },
+    {
+      "id": "sfx_blade_heat",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_blade_heat.ogg",
+      "sha256": "2909e802438f2f3ae04a7bd1d9f37430eb0597085685d8dc2f3c811a164fb53d",
+      "tags": [
+        "sfx",
+        "combat",
+        "heat"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:26.093Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "90b0e8e19aab4cf640afa4fc4618c8d61804ad5445e91acb3607fce7446483ca",
+        "inputs": [
+          ".staging/audio/sfx_blade_heat_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_blade_heat.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.02, areverse, afade=t=in:st=0:d=0.08, areverse)"
+      }
+    },
+    {
+      "id": "sfx_damage_tick_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_damage_tick_01.ogg",
+      "sha256": "b70288f1da155f4becf232814b488140359dc7d601ce796bc146a29d574a872f",
+      "tags": [
+        "sfx",
+        "payoff",
+        "tick",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:57.675Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "36da2d4420359b78782f72fd7e77d63df37734665072b74d8678451d088eede7",
+        "inputs": [
+          ".staging/audio/sfx_damage_tick_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_damage_tick_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.02, areverse)"
+      }
+    },
+    {
+      "id": "sfx_damage_tick_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_damage_tick_02.ogg",
+      "sha256": "5900d243a37d30e54d3d5bf96138d0649e1cad3876a974305617ec34f83b1d3e",
+      "tags": [
+        "sfx",
+        "payoff",
+        "tick",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:57.916Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "39c97a82c689efc288fd8bf51d7318560905ca1c490b4d8b9acca36637d4c39d",
+        "inputs": [
+          ".staging/audio/sfx_damage_tick_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_damage_tick_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.02, areverse)"
+      }
+    },
+    {
+      "id": "sfx_damage_tick_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_damage_tick_03.ogg",
+      "sha256": "88c248e0bd3fe335262576a90221bb6bd3d0bb9a44514495c64f5451eeed68e1",
+      "tags": [
+        "sfx",
+        "payoff",
+        "tick",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:29.217Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "e87757b42c05e2a3f3c589b77c01a197611bc31b847769b21f12b1359f15bf11",
+        "inputs": [
+          ".staging/audio/sfx_damage_tick_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_damage_tick_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_death_notch_burn",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_death_notch_burn.ogg",
+      "sha256": "da01ffc047ceec47f783a20237f10df89d4c97aa16a1df8991e6d0fa2adb06ca",
+      "tags": [
+        "sfx",
+        "floor-mode",
+        "notch"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:53.806Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "6c1652ff8653e2dbd25826f17b11fbd561c7a697386161c9bd0449300ead39d2",
+        "inputs": [
+          ".staging/audio/sfx_death_notch_burn_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_death_notch_burn.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-15:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.02, areverse, afade=t=in:st=0:d=0.1, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_clack_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_clack_01.ogg",
+      "sha256": "72bdca023a363a06481efb50977f52b82ba99a1e10b7197b439a596df9cec7c7",
+      "tags": [
+        "sfx",
+        "dice",
+        "clack",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:17.872Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "e7909822d4ca907c9a60451cbce27e0d6c8269493c653d94caa2337a90623bbd",
+        "inputs": [
+          ".staging/audio/sfx_dice_clack_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_clack_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.04, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_clack_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_clack_02.ogg",
+      "sha256": "d10a00ba67d76effba50be0331082a0be62d78c67683c9f0ffda21321dd5f868",
+      "tags": [
+        "sfx",
+        "dice",
+        "clack",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:31.894Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "111127cce7622693dac56f6a1ceb6fa558f73ba9625f3c406f0833189b2cb8c6",
+        "inputs": [
+          ".staging/audio/sfx_dice_clack_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_clack_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_clack_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_clack_03.ogg",
+      "sha256": "d1c2c085f25c9b116c00abb05af5567a841867075d23de1cffca3c5a3814ff3f",
+      "tags": [
+        "sfx",
+        "dice",
+        "clack",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:31.945Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "f026acfdf80b87d5c8bf89ba6e7adeb3a000360a713c7f69dc3e3aaf85a8bc9f",
+        "inputs": [
+          ".staging/audio/sfx_dice_clack_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_clack_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_clack_04",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_clack_04.ogg",
+      "sha256": "c1c3719c6f0f2eac023e17a4d21119e670b112c0b1b518ed39209fd31e9ef43d",
+      "tags": [
+        "sfx",
+        "dice",
+        "clack",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:19.859Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "33a54510ad2f68371e5bb3e807cc939fa1c5f18bd53f09abac46c7cf9233afaa",
+        "inputs": [
+          ".staging/audio/sfx_dice_clack_04_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_clack_04.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.04, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_rattle_bed",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_rattle_bed.ogg",
+      "sha256": "5112f94065ae358dd647ef100ab038ccb5840cc857d19bb8d6c3ccd266777d7d",
+      "tags": [
+        "sfx",
+        "dice",
+        "rattle",
+        "loop"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:42.017Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "094bb4200e3fcccac07ad8398376f01393b4c6b4e9067b091a1861b95ff33ceb",
+        "inputs": [
+          ".staging/audio/sfx_dice_rattle_bed_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_rattle_bed.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-18:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.1, areverse, afade=t=in:st=0:d=0.1, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_reroll_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_reroll_01.ogg",
+      "sha256": "9930b06c7fa1f83255f6e1b8e04ff467c3828a14341b25d1a8d75f80de5465df",
+      "tags": [
+        "sfx",
+        "dice",
+        "reroll",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:39.559Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "298cb2043a9a03dee292316bd02a1adbbe71b704a930fb7a941858deb8d475d5",
+        "inputs": [
+          ".staging/audio/sfx_dice_reroll_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_reroll_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.05, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_reroll_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_reroll_02.ogg",
+      "sha256": "5d2df21877e8067a62b40d0c372ee416ad48ebcf0aea1359affe2ff781f46e4a",
+      "tags": [
+        "sfx",
+        "dice",
+        "reroll",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:06.781Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "6012a5389a09ba9c5325ab792abce2ec359bccdd1c801e31d05e1d0db4e63cf6",
+        "inputs": [
+          ".staging/audio/sfx_dice_reroll_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_reroll_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.05, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_reroll_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_reroll_03.ogg",
+      "sha256": "e6cc3e078a0cee3493595d9065623cd405d80c8e22cea4e1b442eb653f0956c5",
+      "tags": [
+        "sfx",
+        "dice",
+        "reroll",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:08.335Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "ca3cdb3812ec4d8c8a64cb2feed83805ed3b72629fa9f3281fa38933d3499241",
+        "inputs": [
+          ".staging/audio/sfx_dice_reroll_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_reroll_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.05, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_tray_drop_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_tray_drop_01.ogg",
+      "sha256": "793ad73579be759c7c45ee3770cd51d99537ff0e1f0fdc3528c3ed5cd34b933d",
+      "tags": [
+        "sfx",
+        "dice",
+        "tray",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:36.908Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "3d7efbdf0162b41d94d597a71907d0ff492b3b2584dc7dc300413ce9f3cc7f78",
+        "inputs": [
+          ".staging/audio/sfx_dice_tray_drop_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_tray_drop_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_tray_drop_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_tray_drop_02.ogg",
+      "sha256": "5e81f01b01ef4afc661f96bab715b51b4a72157f17cb376919b0f5c7d5d4f92b",
+      "tags": [
+        "sfx",
+        "dice",
+        "tray",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:11.931Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "544d132670068906819bb4dfc11885b72101e4a6c96b9ca77eba419b06c87df1",
+        "inputs": [
+          ".staging/audio/sfx_dice_tray_drop_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_tray_drop_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.04, areverse)"
+      }
+    },
+    {
+      "id": "sfx_dice_tray_drop_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_dice_tray_drop_03.ogg",
+      "sha256": "f4e02084197d7eeb0a4c5bc577b179ac3b958b9ca4a88fae76584d0bd00823ed",
+      "tags": [
+        "sfx",
+        "dice",
+        "tray",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:36.746Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "f1815382adba8da5e26a21cae1cddfbf753d0103ed86e9fccaf5d0c859a29a96",
+        "inputs": [
+          ".staging/audio/sfx_dice_tray_drop_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_dice_tray_drop_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ghost_trait_absorb",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ghost_trait_absorb.ogg",
+      "sha256": "34e47004720f7fb6b07532767695e4bfae6b10cc91fcacf052e6d78848f34035",
+      "tags": [
+        "sfx",
+        "floor-mode",
+        "ghost"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:56.553Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "4d67db826d4c73efd23da506372d230fcf7b7ae25ddd4d9f1256b88d525b066e",
+        "inputs": [
+          ".staging/audio/sfx_ghost_trait_absorb_c2_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ghost_trait_absorb.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.03, areverse, afade=t=in:st=0:d=0.1, areverse)"
+      }
+    },
+    {
+      "id": "sfx_jackpot_ding",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_jackpot_ding.ogg",
+      "sha256": "0f48f5ac819c93000303fe7c3c8ecf532224d4dd35f08c590b6ab9289a8d18ca",
+      "tags": [
+        "sfx",
+        "payoff",
+        "jackpot"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:59.671Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "d960aaa161c10d6112c8e16b1c1db5f9f421455c975ada943a7b0eea185a3054",
+        "inputs": [
+          ".staging/audio/sfx_jackpot_ding_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_jackpot_ding.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-14:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.1, areverse)"
+      }
+    },
+    {
+      "id": "sfx_map_whisper",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_map_whisper.ogg",
+      "sha256": "8b0259c39c44d3c9663a007f61efa15d65b34fc999e91e45019e026e339b23bd",
+      "tags": [
+        "sfx",
+        "map",
+        "whisper"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:44.020Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "ce5fb4647e70debad2fd142681317a2229542c228639a69a3fb7e2dd7eeaca79",
+        "inputs": [
+          ".staging/audio/sfx_map_whisper_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_map_whisper.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-18:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.05, areverse, afade=t=in:st=0:d=0.1, areverse)"
+      }
+    },
+    {
+      "id": "sfx_monolith_detonation",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_monolith_detonation.ogg",
+      "sha256": "9a4ceee070de738fcd286eb00b64efb2c371aca39eac8c913a0375a46bdaa2e5",
+      "tags": [
+        "sfx",
+        "payoff",
+        "monolith"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:37:05.535Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "d646ff54bec14a3dee6bab989ce198328eef5b7eea6b48c3eb80b113f069ac43",
+        "inputs": [
+          ".staging/audio/sfx_monolith_detonation_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_monolith_detonation.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-13:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.15, areverse)"
+      }
+    },
+    {
+      "id": "sfx_monolith_slam",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_monolith_slam.ogg",
+      "sha256": "57f24a1465fd4ba2d83dd9e4df3e1237bcb3f78c43190f564b28ec53e7b3ed2b",
+      "tags": [
+        "sfx",
+        "payoff",
+        "monolith"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:37:02.908Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "6d2e3756d19ee5c7bccf7712879ef2b5cf961804cd8140501cdb03c32c04ce6a",
+        "inputs": [
+          ".staging/audio/sfx_monolith_slam_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_monolith_slam.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-13:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.08, areverse)"
+      }
+    },
+    {
+      "id": "sfx_orc_cleave_telegraph",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_orc_cleave_telegraph.ogg",
+      "sha256": "0359d5e0fb3ddfe9ee2a095c912a287288c25506c653db32cfd442d7419110a6",
+      "tags": [
+        "sfx",
+        "combat",
+        "telegraph"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:48.643Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "a24bbf14067c413dc1fa185e1ef3a329ead17edad47350961120e3a5a873712f",
+        "inputs": [
+          ".staging/audio/sfx_orc_cleave_telegraph_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_orc_cleave_telegraph.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-15:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.01, areverse, afade=t=in:st=0:d=0.06, areverse)"
+      }
+    },
+    {
+      "id": "sfx_parry_clang_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_parry_clang_01.ogg",
+      "sha256": "34b9071d9715b163d75b3dea079c7e5844d24becc6bdcf4ef8e957cce36f9db7",
+      "tags": [
+        "sfx",
+        "combat",
+        "parry",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:26.756Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "362d497c42b1f03c2629e2d5e15616fe9f057fd8b44ea7875eb80dcce03f45f7",
+        "inputs": [
+          ".staging/audio/sfx_parry_clang_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_parry_clang_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-14:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.06, areverse)"
+      }
+    },
+    {
+      "id": "sfx_parry_clang_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_parry_clang_02.ogg",
+      "sha256": "c22e1c4847264359a4a9872a905702266a7ddd356a9013d0d6947d702a719d52",
+      "tags": [
+        "sfx",
+        "combat",
+        "parry",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:26.312Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "3a14de5a27515e167e0b8e164c0b58dd0c237ad813b2cef642eb245318546c92",
+        "inputs": [
+          ".staging/audio/sfx_parry_clang_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_parry_clang_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-14:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.06, areverse)"
+      }
+    },
+    {
+      "id": "sfx_parry_clang_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_parry_clang_03.ogg",
+      "sha256": "4fb52fc876806cd4425398cc87db4ea0177c8027556d0f8498b700b0f0955b53",
+      "tags": [
+        "sfx",
+        "combat",
+        "parry",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:10.262Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "1cbd92c968c331476f74a4772d1d960d8fc5be9b8df3c812adc3a493be2f4ae5",
+        "inputs": [
+          ".staging/audio/sfx_parry_clang_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_parry_clang_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-14:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.06, areverse)"
+      }
+    },
+    {
+      "id": "sfx_sand_avalanche",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_sand_avalanche.ogg",
+      "sha256": "898d36c7a80260a0ff913349e50f4e8ab615ca370676945ed73be70627b81148",
+      "tags": [
+        "sfx",
+        "payoff",
+        "dice",
+        "sand",
+        "loop"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:37:02.202Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "f231b912efa8bda3513ae90e52ab7123a0fc2394b07592950ad870266f230ee2",
+        "inputs": [
+          ".staging/audio/sfx_sand_avalanche_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_sand_avalanche.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-15:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.12, areverse, afade=t=in:st=0:d=0.12, areverse)"
+      }
+    },
+    {
+      "id": "sfx_suspicion_tick_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_suspicion_tick_01.ogg",
+      "sha256": "63f720367c7b55bbe25a0d5b02c8150222c975213ab8f632b010a155ee4a0848",
+      "tags": [
+        "sfx",
+        "map",
+        "suspicion",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:45.384Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "ea8e3165a1beb08987692fdcb31550d73b6e31c3fdf87b7458b3bd207f734d9c",
+        "inputs": [
+          ".staging/audio/sfx_suspicion_tick_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_suspicion_tick_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_suspicion_tick_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_suspicion_tick_02.ogg",
+      "sha256": "6f5fae2b497e86c7d44d27dedb8d90914dce02d7c2f957f81839350b02c14bb9",
+      "tags": [
+        "sfx",
+        "map",
+        "suspicion",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:46.657Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "735a25677e148bf3b6aead9d416d29192b8c280d460b1f72d664b9f0689ad7f5",
+        "inputs": [
+          ".staging/audio/sfx_suspicion_tick_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_suspicion_tick_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_suspicion_tick_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_suspicion_tick_03.ogg",
+      "sha256": "1ee64d6f81ef9414bbe21d39cc85e80c9bd27b1a9c2b9035e15cbe6716da8bb3",
+      "tags": [
+        "sfx",
+        "map",
+        "suspicion",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:46.917Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "db87df27bafce7c4885b31b8b1783972d7a7af8657162a79635e2688ba23e16d",
+        "inputs": [
+          ".staging/audio/sfx_suspicion_tick_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_suspicion_tick_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_sword_floor_clang",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_sword_floor_clang.ogg",
+      "sha256": "93e609f92af5efecd6f8a3aab139cfa051677817ac26d3f09fc6d6335b33ab01",
+      "tags": [
+        "sfx",
+        "floor-mode",
+        "impact"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:53.309Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "2a955341b87c5946ba63de44f1dc71287961d088fb6367484409506642cd7f08",
+        "inputs": [
+          ".staging/audio/sfx_sword_floor_clang_c2_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_sword_floor_clang.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-14:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.08, areverse)"
+      }
+    },
+    {
+      "id": "sfx_sword_hum_loop",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_sword_hum_loop.ogg",
+      "sha256": "4954996b0293fade73f757223cf5e6bae71d3c93908211a3972c41bf1437ce46",
+      "tags": [
+        "sfx",
+        "oath",
+        "fall",
+        "loop"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:21.297Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "b061a588c9164e80964d4d6ffffe0e56b625047e112deb2a171aacde50dec747",
+        "inputs": [
+          ".staging/audio/sfx_sword_hum_loop_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_sword_hum_loop.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-22:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.12, areverse, afade=t=in:st=0:d=0.12, areverse)"
+      }
+    },
+    {
+      "id": "sfx_sword_plunge",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_sword_plunge.ogg",
+      "sha256": "ba6d158fd032b3f02a24c645e01f65441863821e87576e1347b2172f33df8b8f",
+      "tags": [
+        "sfx",
+        "oath",
+        "fall",
+        "impact"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:36:20.728Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "ea073bb33d461138863d52557a149dd3306ac47367298cd6de3cf66a7fc24266",
+        "inputs": [
+          ".staging/audio/sfx_sword_plunge_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_sword_plunge.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-14:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.08, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_back_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_back_01.ogg",
+      "sha256": "c28d91fad80767d24f9e797b0317eead279a6426612b4b8f1430ddcdcee29a58",
+      "tags": [
+        "sfx",
+        "ui",
+        "back",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:13.505Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "68b4af393fc7e478ac664a929293c23fd5b81c0cc8cd7acb07702a0857b48e46",
+        "inputs": [
+          ".staging/audio/sfx_ui_back_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_back_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.04, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_back_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_back_02.ogg",
+      "sha256": "2a774c62233a99b25f25babd1a3430eb00d8fc119df95afc001116627ca6ce14",
+      "tags": [
+        "sfx",
+        "ui",
+        "back",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:37:13.873Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "0117051f6fe38293e74be872c4c6dc36268326a4afd3505746960392d0edce27",
+        "inputs": [
+          ".staging/audio/sfx_ui_back_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_back_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_back_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_back_03.ogg",
+      "sha256": "af0600fb7b834f3eff623d502eb75fb82abeb19b182f82d7f2453fda5ac96b82",
+      "tags": [
+        "sfx",
+        "ui",
+        "back",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:15.857Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "bb0b196c195bbfa205c1e3f7dc78981ab43e6a835efa4c0a20a1fc7a73e28540",
+        "inputs": [
+          ".staging/audio/sfx_ui_back_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_back_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.04, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_confirm_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_confirm_01.ogg",
+      "sha256": "7b0cac37943253cde9f33b4d6f4dff6bb428026f55fc9df4569aeaeda821959e",
+      "tags": [
+        "sfx",
+        "ui",
+        "confirm",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:25.638Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "4787a8b53c1f0f3de1f65c7a9a69be907863c908b6459ba8caf077f4ac871cbb",
+        "inputs": [
+          ".staging/audio/sfx_ui_confirm_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_confirm_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.04, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_confirm_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_confirm_02.ogg",
+      "sha256": "9add21b3b7372758a4bd9e4075e0a3917b478743f42a008ec78a0071b13e137d",
+      "tags": [
+        "sfx",
+        "ui",
+        "confirm",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:27.878Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "14ae480c0c570292be884248cc3069a918aed3d717d0d6ae40420ac11d765cfa",
+        "inputs": [
+          ".staging/audio/sfx_ui_confirm_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_confirm_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.04, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_confirm_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_confirm_03.ogg",
+      "sha256": "a7560cf299606d48dbf0ef99b0625e138615447865b6e6f89487c783e3871319",
+      "tags": [
+        "sfx",
+        "ui",
+        "confirm",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:37:11.850Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "5fd8076cf377ad8ab2fd283f60646e286c4fbede516d48b19642d7e10d126460",
+        "inputs": [
+          ".staging/audio/sfx_ui_confirm_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_confirm_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-16:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_hover_01",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_hover_01.ogg",
+      "sha256": "a7c9dc82a10d2d0bc087f08c13ee3364389036ff2a6e29cb2e198e409d87e63a",
+      "tags": [
+        "sfx",
+        "ui",
+        "hover",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:21.741Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "1a79d1de8e669c801da4516879accced679a7d36b209afd909ea474085385381",
+        "inputs": [
+          ".staging/audio/sfx_ui_hover_01_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_hover_01.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-20:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_hover_02",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_hover_02.ogg",
+      "sha256": "52498bfc4c3c4846149e4e0557fb3d5542fd32c4a5d6fd14d9a9941b357f72f0",
+      "tags": [
+        "sfx",
+        "ui",
+        "hover",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:38:24.011Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "72e84584aac9236c733cea3761c24a779305e7418ee6043aa282d48cb72bbb91",
+        "inputs": [
+          ".staging/audio/sfx_ui_hover_02_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_hover_02.ogg"
+        ],
+        "notes": "Processed audio -> ogg (loudnorm=I=-20:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.03, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_hover_03",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_hover_03.ogg",
+      "sha256": "e403dc201bd09012be69c5c7637ac8524b842b5b9b6ab43908ae814b1bfe82a7",
+      "tags": [
+        "sfx",
+        "ui",
+        "hover",
+        "variation"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:37:09.089Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "8f0a1d76372b4c04ef60cb393abf23f59a78b143b0a81fd1b904412c7d4c237b",
+        "inputs": [
+          ".staging/audio/sfx_ui_hover_03_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_hover_03.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-20:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.02, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_level_up",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_level_up.ogg",
+      "sha256": "318fb61a935f4d3ade62ce59206a00a25a973fdc3dc9ca24e624828a18a9f08c",
+      "tags": [
+        "sfx",
+        "ui",
+        "level-up"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:37:18.996Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "51029239f7dae0f89c861a23ce0a99bcf73f5d3e69e700f2fd86cf8832e3132d",
+        "inputs": [
+          ".staging/audio/sfx_ui_level_up_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_level_up.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-15:TP=-1.5:LRA=11, afade=t=in:st=0:d=0.01, areverse, afade=t=in:st=0:d=0.12, areverse)"
+      }
+    },
+    {
+      "id": "sfx_ui_rune_socket",
+      "kind": "audio",
+      "path": "public/assets/audio/sfx_ui_rune_socket.ogg",
+      "sha256": "996642610cdee3b8c31597455336c81060fcd471d91c0aa2bcc1c025548da44f",
+      "tags": [
+        "sfx",
+        "ui",
+        "rune"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T06:37:16.633Z",
+        "tool": "audio.process",
+        "discipline": "audio",
+        "model": "elevenlabs:sfx",
+        "promptHash": "8433ec8ee0d8f344ffd1e8d91794922186394ffec6085ab5a72ed33864b7beac",
+        "inputs": [
+          ".staging/audio/sfx_ui_rune_socket_c1_raw.mp3"
+        ],
+        "outputs": [
+          "public/assets/audio/sfx_ui_rune_socket.ogg"
+        ],
+        "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-15:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.06, areverse)"
+      }
     }
   ]
 }

@@ -1,11 +1,12 @@
 /**
  * WebAudio mixer with typed buses (master, music, sfx, ui), ducking,
- * crossfading music, one-shot pool with pitch/volume variation,
- * AssetManifest loading, settings persistence, and a MediaStream tap
- * for the dev trailer recorder (src/dev/capture.ts).
+ * hitstop silence cuts, crossfading music, one-shot pool with pitch/volume
+ * variation, AssetManifest loading, settings persistence, and a MediaStream
+ * tap for the dev trailer recorder (src/dev/capture.ts).
  *
  * AudioMixerModel is completely DOM-free and holds all gain math, clamping,
- * ducking, and manifest index state. AudioMixer wraps WebAudio when available.
+ * ducking, hitstop silence, and manifest index state. AudioMixer wraps WebAudio
+ * when available.
  */
 import { z } from 'zod';
 import { AssetManifestSchema, type AssetManifest, type AssetManifestEntry } from '../content/schemas.ts';
@@ -79,8 +80,8 @@ export function defaultAudioSettings(): AudioSettings {
 }
 
 /**
- * Pure, DOM-free mixer model for gain math, clamping, ducking, settings persistence,
- * and audio manifest lookup.
+ * Pure, DOM-free mixer model for gain math, clamping, ducking, hitstop silence,
+ * settings persistence, and audio manifest lookup.
  */
 export class AudioMixerModel {
   private settings: AudioSettings;
@@ -88,6 +89,7 @@ export class AudioMixerModel {
   private duckGain = 1;
   private duckTarget = 1;
   private duckHoldLeft = 0;
+  private hitstopLeft = 0;
   private activeMusicId: string | null = null;
   private readonly manifestAudio = new Map<string, AssetManifestEntry>();
   private readonly listeners = new Set<(settings: AudioSettings) => void>();
@@ -132,7 +134,7 @@ export class AudioMixerModel {
   }
 
   effectiveGain(bus: AudioBusName): number {
-    if (this.settings.muted) return 0;
+    if (this.settings.muted || this.hitstopLeft > 0) return 0;
     const master = clampGain(this.settings.master);
     if (bus === 'master') return master;
     const busVol = clampGain(this.settings[bus]);
@@ -144,6 +146,31 @@ export class AudioMixerModel {
     this.duckTarget = clampGain(targetGain);
     this.duckGain = Math.min(this.duckGain, this.duckTarget);
     this.duckHoldLeft = Math.max(this.duckHoldLeft, Math.max(0, holdSeconds));
+  }
+
+  /**
+   * Cuts all mixer output to dead silence for durationSeconds (for example,
+   * the 120ms hitstop before the monolith slam).
+   */
+  triggerHitstop(durationSeconds = 0.12): void {
+    if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return;
+    this.hitstopLeft = Math.max(this.hitstopLeft, Math.min(5, durationSeconds));
+  }
+
+  updateHitstop(dt: number): number {
+    if (!Number.isFinite(dt) || dt <= 0) return this.hitstopFactor;
+    if (this.hitstopLeft > 0) {
+      this.hitstopLeft = Math.max(0, this.hitstopLeft - dt);
+    }
+    return this.hitstopFactor;
+  }
+
+  get hitstopFactor(): number {
+    return this.hitstopLeft > 0 ? 0 : 1;
+  }
+
+  get hitstopRemainingSeconds(): number {
+    return this.hitstopLeft;
   }
 
   updateDuck(dt: number): number {
@@ -220,4 +247,3 @@ export class AudioMixerModel {
     for (const l of this.listeners) l(copy);
   }
 }
-
