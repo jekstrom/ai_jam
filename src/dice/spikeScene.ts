@@ -53,6 +53,11 @@ export interface DiceSpikeHandle {
   }): void;
   triggerNewlySettled(count?: number): void;
   triggerCarve(x?: number, z?: number, radius?: number): void;
+  spawnFaceMix(count?: number, faces?: readonly number[]): void;
+  reshapeMix(count?: number, faces?: readonly number[]): void;
+  setCamera(px: number, py: number, pz: number, tx?: number, ty?: number, tz?: number): void;
+  clearCameraLock(): void;
+  setAutoTune(enabled: boolean): void;
   resetRoom(): void;
   setHudVisible(visible: boolean): void;
   measureFrames(frames?: number, warmup?: number): Promise<DiceSpikeBenchmarkRow>;
@@ -199,7 +204,25 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
     },
   });
 
-  hudPanel.append(btnRow1, btnRow2, btnRow3, fluidToggle.row, meltBtn);
+  const nFaceRow = document.createElement('div');
+  nFaceRow.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:4px;';
+  const mixedFaces = [2, 3, 7, 13, 37, 100, 250, 1_000_000];
+  const reshapeFaces = [3, 7, 13, 37, 100, 250, 1_000_000];
+  nFaceRow.append(
+    createButton({
+      label: 'Mix N faces',
+      onClick: () => {
+        if (feed instanceof PhysicsDiceFeed) feed.spawnFaceMix(480, mixedFaces);
+      },
+    }),
+    createButton({
+      label: 'Reshape up',
+      onClick: () => {
+        if (feed instanceof PhysicsDiceFeed) feed.reshapeMix(240, reshapeFaces);
+      },
+    }),
+  );
+  hudPanel.append(btnRow1, btnRow2, btnRow3, nFaceRow, fluidToggle.row, meltBtn);
   root.appendChild(hudPanel);
 
   // The perf guard sets this feed's render limit; the engine owns auto-tuning.
@@ -402,6 +425,15 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
     },
     triggerNewlySettled: (count = 360) => feed.triggerNewlySettled?.(count),
     triggerCarve: (x = 0, z = 0, radius = 5.5) => feed.triggerCarve?.(x, z, radius),
+    spawnFaceMix: (count = 480, faces = mixedFaces) => {
+      if (feed instanceof PhysicsDiceFeed) feed.spawnFaceMix(count, faces);
+    },
+    reshapeMix: (count = 240, faces = reshapeFaces) => {
+      if (feed instanceof PhysicsDiceFeed) feed.reshapeMix(count, faces);
+    },
+    setCamera: (px, py, pz, tx = 0, ty = 1.2, tz = 0) => renderer.setCamera(px, py, pz, tx, ty, tz),
+    clearCameraLock: () => renderer.clearCameraLock(),
+    setAutoTune: (enabled) => { if (feed instanceof PhysicsDiceFeed) feed.setAutoTune(enabled); },
     resetRoom: () => {
       if (feed instanceof PhysicsDiceFeed) feed.reset();
       renderer.resetRoom();

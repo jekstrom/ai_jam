@@ -173,6 +173,14 @@ export function connectBridge(runtime: Runtime): () => void {
     'dice.reshape': async (input) => {
       const req = parseInput<{ ids?: number[]; count: number; newFaces: BigNum | number; seed: number }>('dice.reshape', input);
       const toBucket = facesToFaceBucket(req.newFaces);
+      const spike = (globalThis as unknown as {
+        __diceSpike?: { reshapeMix(count?: number, faces?: readonly number[]): void };
+      }).__diceSpike;
+      if (spike && !(req.ids && req.ids.length > 0)) {
+        const faces = typeof req.newFaces === 'number' ? req.newFaces : req.newFaces.mantissa * Math.pow(10, req.newFaces.exp10);
+        spike.reshapeMix(req.count, [faces]);
+        return { active: true, reshaped: req.count, toBucket, elapsedMs: 0 };
+      }
       const bench = (globalThis as unknown as {
         __diceBench?: {
           reshapeDice: (requests: Array<{ id: number; newFaces: BigNum | number }>, seed?: number) => Promise<{ reshaped: number; elapsedMs: number }>;

@@ -299,4 +299,43 @@ describe.each(browsers)('dice spike: $name', ({ name, launch }) => {
     await logDiagnostics();
     }
   }, 120000);
+
+  it('renders non-standard face buckets and sphere dice', async () => {
+    await page.goto(base + '/?spike=dice&tier1=200&fluid=0', { waitUntil: 'domcontentloaded' });
+    await expect.poll(async () => page.evaluate(() => {
+      const spike = (window as unknown as { __diceSpike?: { getStats(): { drawCalls: number; tier1Count: number } } }).__diceSpike;
+      if (!spike) return false;
+      const st = spike.getStats();
+      return st.drawCalls > 0 && st.tier1Count > 0;
+    }), { timeout: 25000, interval: 200 }).toBe(true);
+
+    await page.evaluate(() => {
+      const spike = (window as unknown as {
+        __diceSpike: { spawnFaceMix(count?: number, faces?: readonly number[]): void; setPerfGuardEnabled(enabled: boolean): void };
+      }).__diceSpike;
+      spike.setPerfGuardEnabled(false);
+      spike.spawnFaceMix(160, [2, 3, 7, 13, 37, 100, 250, 1_000_000]);
+    });
+
+    await expect.poll(async () => page.evaluate(() => {
+      const spike = (window as unknown as {
+        __diceSpike: { getStats(): { livePolyBuckets: number; sphereDice: number; drawCalls: number; tier1Count: number } };
+      }).__diceSpike;
+      const st = spike.getStats();
+      return st.tier1Count >= 80 && st.livePolyBuckets >= 6 && st.sphereDice > 0 && st.drawCalls > 0;
+    }), { timeout: 30000, interval: 200 }).toBe(true);
+
+    const shot = await page.locator('#dice-spike-canvas').screenshot();
+    expect(shot.byteLength).toBeGreaterThan(4000);
+
+    await page.evaluate(() => {
+      const spike = (window as unknown as { __diceSpike: { reshapeMix(count?: number, faces?: readonly number[]): void } }).__diceSpike;
+      spike.reshapeMix(80, [3, 7, 13, 37, 100, 250, 1_000_000]);
+    });
+    await expect.poll(async () => page.evaluate(() => {
+      const spike = (window as unknown as { __diceSpike: { getStats(): { morphingDice: number; sphereDice: number } } }).__diceSpike;
+      return spike.getStats().morphingDice + spike.getStats().sphereDice;
+    }), { timeout: 20000, interval: 100 }).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  }, 120000);
 });

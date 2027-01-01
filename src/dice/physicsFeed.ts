@@ -1,6 +1,7 @@
 import { SeededRng } from '../engine/rng.ts';
 import { DicePhysicsClient } from './physicsClient.ts';
 import type { PhysicsEngineStats, SpawnDieSpec } from './physicsCore.ts';
+import type { ReshapeRequest } from './reshapeOps.ts';
 import {
   BIG_NUM_ZERO,
   DIE_SIDES,
@@ -382,6 +383,55 @@ export class PhysicsDiceFeed {
       const room = Math.max(0, this.packet.heroCap - this.packet.frame.tiers!.tier1.count);
       const n = Math.min(room, Math.max(1, Math.trunc(count)));
       if (n > 0) await this.client.spawn(this.specs(n, true), this.seed + this.generation);
+    });
+  }
+
+  setAutoTune(enabled: boolean): void {
+    this.enqueue(async () => { await this.client.setAutoTune(enabled); });
+  }
+
+  /** Spawns a hero-die mix. facesList cycles across the spawned dice. */
+  spawnFaceMix(count: number, facesList: readonly number[]): void {
+    const n = Math.max(1, Math.min(3000, Math.trunc(count)));
+    const faces = facesList.length > 0 ? facesList : [6];
+    this.enqueue(async () => {
+      await this.client.reset();
+      await this.syncRenderCapLimitNow();
+      this.lastRawTick = 0;
+      this.forceTick = true;
+      const specs = this.specs(n, true);
+      for (let i = 0; i < specs.length; i++) {
+        const faceCount = faces[i % faces.length];
+        specs[i].faces = faceCount;
+        if (faceCount > 100) {
+          specs[i].targetFace = 1;
+          specs[i].value = faceCount >= 1_000_000
+            ? { mantissa: 4.2, exp10: 5 }
+            : bigNumFromNumber(Math.max(1, Math.floor(faceCount * 0.73)));
+        } else {
+          const rolled = 1 + ((i * 17 + faceCount) % faceCount);
+          specs[i].targetFace = rolled;
+          specs[i].value = bigNumFromNumber(rolled);
+        }
+      }
+      await this.client.spawn(specs, this.seed + this.generation);
+    });
+  }
+
+  /** Reshapes up to count active hero dice, cycling through facesList. */
+  reshapeMix(count: number, facesList: readonly number[]): void {
+    const faces = facesList.length > 0 ? facesList : [6];
+    const want = Math.max(1, Math.trunc(count));
+    this.enqueue(async () => {
+      const frame = this.packet.frame;
+      const tier1 = frame.tiers ? frame.tiers.tier1.count : frame.count;
+      const n = Math.min(want, tier1, frame.ids.length);
+      if (n <= 0) return;
+      const requests: ReshapeRequest[] = [];
+      for (let i = 0; i < n; i++) {
+        requests.push({ id: frame.ids[i], newFaces: faces[i % faces.length] });
+      }
+      await this.client.reshapeDice(requests, this.seed + this.generation);
     });
   }
 
