@@ -624,4 +624,34 @@ describe('Fixed 60 Hz accumulator & polyhedra shape properties', () => {
       { numRuns: 10 },
     );
   });
+
+  it('GranularDiceTier settles 2,400-dice bursts deterministically within 280 frames without wall-trapped stragglers', async () => {
+    await check(
+      'granular-2400-bounded-settle',
+      fc.property(fc.integer({ min: 1, max: 100_000 }), (seed) => {
+        const run = (): { frames: number; baked: number } => {
+          const tier2 = new GranularDiceTier();
+          tier2.spawnBurst(2400, 'd8', 0, 0, seed);
+          tier2.carveCrater(1, -1, 3, 0, 'd6', seed);
+          let frames = 0;
+          for (let f = 1; f <= 280; f++) {
+            const res = tier2.step(FIXED_SIM_DT);
+            if (res.activeCount === 0) {
+              frames = f;
+              break;
+            }
+          }
+          return { frames, baked: tier2.totalBakedCount };
+        };
+
+        const a = run();
+        const b = run();
+        expect(a).toEqual(b);
+        expect(a.frames).toBeGreaterThan(0);
+        expect(a.frames).toBeLessThanOrEqual(280);
+        expect(a.baked).toBe(2400);
+      }),
+      { numRuns: 15 },
+    );
+  });
 });

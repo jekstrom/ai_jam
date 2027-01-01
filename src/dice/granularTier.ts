@@ -16,6 +16,7 @@ const HORIZ_FRICTION_RATE = 6.0;
 const ANGULAR_DAMP_RATE = 5.0;
 const AIR_DRAG_RATE = 0.35;
 const AVALANCHE_ACCEL = 14.0;
+const MIN_AVALANCHE_ACCEL = 7.5;
 const AVALANCHE_SPIN = 1.5;
 const MAX_STEP_DT = 0.1;
 const MAX_BAKE_EVENT_IDS = 64;
@@ -578,17 +579,39 @@ export class GranularDiceTier {
     const maxRow = gridRows - 1;
     const invCellW = gridCols / (arenaHalfX * 2);
     const invCellD = gridRows / (arenaHalfZ * 2);
+    const cellW = (arenaHalfX * 2) / gridCols;
+    const cellD = (arenaHalfZ * 2) / gridRows;
+
+    // Grid bounds reachable by die centers inside the physical walls.
+    // Border cells outside these bounds cannot receive baked dice and must behave as walls,
+    // not as permanent 0-height cliffs that trap avalanching dice against the walls.
+    let minReachCol = ((minWallX + arenaHalfX) * invCellW) | 0;
+    if (minReachCol < 0) minReachCol = 0;
+    else if (minReachCol > maxCol) minReachCol = maxCol;
+    let maxReachCol = ((maxWallX + arenaHalfX) * invCellW) | 0;
+    if (maxReachCol < minReachCol) maxReachCol = minReachCol;
+    else if (maxReachCol > maxCol) maxReachCol = maxCol;
+
+    let minReachRow = ((minWallZ + arenaHalfZ) * invCellD) | 0;
+    if (minReachRow < 0) minReachRow = 0;
+    else if (minReachRow > maxRow) minReachRow = maxRow;
+    let maxReachRow = ((maxWallZ + arenaHalfZ) * invCellD) | 0;
+    if (maxReachRow < minReachRow) maxReachRow = minReachRow;
+    else if (maxReachRow > maxRow) maxReachRow = maxRow;
 
     const gravityY = cfg.gravity > 0 ? -cfg.gravity : cfg.gravity;
     const gravityDt = gravityY * simDt;
     const avalancheSlope = cfg.avalancheSlope;
     const settleTime = cfg.settleTimeSeconds;
+    const maxStepHCol = avalancheSlope * cellW;
+    const maxStepHRow = avalancheSlope * cellD;
 
     const halfDt = 0.5 * simDt;
     const horizFriction = Math.exp(-HORIZ_FRICTION_RATE * simDt);
     const angDamping = Math.exp(-ANGULAR_DAMP_RATE * simDt);
     const airDrag = Math.exp(-AIR_DRAG_RATE * simDt);
     const avalancheAccelDt = AVALANCHE_ACCEL * simDt;
+    const minAvalancheAccelDt = MIN_AVALANCHE_ACCEL * simDt;
 
     let active = this._activeCount;
     let bakedThisStep = 0;
@@ -669,10 +692,10 @@ export class GranularDiceTier {
           vy = vy < FLOOR_BOUNCE_CUTOFF ? vy * FLOOR_RESTITUTION : 0;
         }
 
-        const hL = col > 0 ? heightfield[cellIdx - 1]! : cellHeight;
-        const hR = col < maxCol ? heightfield[cellIdx + 1]! : cellHeight;
-        const hD = row > 0 ? heightfield[cellIdx - gridCols]! : cellHeight;
-        const hU = row < maxRow ? heightfield[cellIdx + gridCols]! : cellHeight;
+        const hL = col > minReachCol ? heightfield[cellIdx - 1]! : cellHeight;
+        const hR = col < maxReachCol ? heightfield[cellIdx + 1]! : cellHeight;
+        const hD = row > minReachRow ? heightfield[cellIdx - gridCols]! : cellHeight;
+        const hU = row < maxReachRow ? heightfield[cellIdx + gridCols]! : cellHeight;
 
         const slopeL = (cellHeight - hL) * invCellW;
         const slopeR = (cellHeight - hR) * invCellW;
@@ -685,18 +708,32 @@ export class GranularDiceTier {
 
         if (maxSlope > avalancheSlope) {
           avalanching = true;
-          let dirX = slopeR - slopeL;
-          let dirZ = slopeU - slopeD;
-          if (dirX === 0 && dirZ === 0) {
-            const tie = dieId[i]! & 3;
-            if (tie === 0) dirX = maxSlope;
-            else if (tie === 1) dirX = -maxSlope;
-            else if (tie === 2) dirZ = maxSlope;
-            else dirZ = -maxSlope;
+          const tie = dieId[i]!;
+          let dirX = 0;
+          if (slopeR > 0 && slopeL > 0) {
+            if (slopeR > slopeL) dirX = slopeR;
+            else if (slopeL > slopeR) dirX = -slopeL;
+            else dirX = (tie & 1) === 0 ? slopeR : -slopeL;
+          } else if (slopeR > 0) {
+            dirX = slopeR;
+          } else if (slopeL > 0) {
+            dirX = -slopeL;
           }
+
+          let dirZ = 0;
+          if (slopeU > 0 && slopeD > 0) {
+            if (slopeU > slopeD) dirZ = slopeU;
+            else if (slopeD > slopeU) dirZ = -slopeD;
+            else dirZ = (tie & 2) === 0 ? slopeU : -slopeD;
+          } else if (slopeU > 0) {
+            dirZ = slopeU;
+          } else if (slopeD > 0) {
+            dirZ = -slopeD;
+          }
+
           const dirLenSq = dirX * dirX + dirZ * dirZ;
           const invDirLen = dirLenSq > 1e-8 ? 1 / Math.sqrt(dirLenSq) : 0;
-          const push = (maxSlope - avalancheSlope) * avalancheAccelDt * invDirLen;
+          const push = (minAvalancheAccelDt + (maxSlope - avalancheSlope) * avalancheAccelDt) * invDirLen;
           vx += dirX * push;
           vz += dirZ * push;
           ax += dirZ * push * AVALANCHE_SPIN;
@@ -750,7 +787,46 @@ export class GranularDiceTier {
       }
 
       if (rt >= settleTime) {
-        heightfield[cellIdx] = cellHeight + DIE_VOLUME_INCREMENT;
+        const nextH = cellHeight + DIE_VOLUME_INCREMENT;
+        // Local volume-conserving slope relaxation into the steepest reachable neighbor
+        // keeps baked piles near the angle of repose without forming needle spikes.
+        let relaxIdx = -1;
+        let relaxExcess = 0;
+        if (col > minReachCol) {
+          const ex = nextH - heightfield[cellIdx - 1]! - maxStepHCol;
+          if (ex > relaxExcess) {
+            relaxExcess = ex;
+            relaxIdx = cellIdx - 1;
+          }
+        }
+        if (col < maxReachCol) {
+          const ex = nextH - heightfield[cellIdx + 1]! - maxStepHCol;
+          if (ex > relaxExcess) {
+            relaxExcess = ex;
+            relaxIdx = cellIdx + 1;
+          }
+        }
+        if (row > minReachRow) {
+          const ex = nextH - heightfield[cellIdx - gridCols]! - maxStepHRow;
+          if (ex > relaxExcess) {
+            relaxExcess = ex;
+            relaxIdx = cellIdx - gridCols;
+          }
+        }
+        if (row < maxReachRow) {
+          const ex = nextH - heightfield[cellIdx + gridCols]! - maxStepHRow;
+          if (ex > relaxExcess) {
+            relaxExcess = ex;
+            relaxIdx = cellIdx + gridCols;
+          }
+        }
+        if (relaxIdx !== -1) {
+          const transfer = relaxExcess * 0.5;
+          heightfield[cellIdx] = nextH - transfer;
+          heightfield[relaxIdx] = heightfield[relaxIdx]! + transfer;
+        } else {
+          heightfield[cellIdx] = nextH;
+        }
 
         const tOff = bakedThisStep * TRANSFORM_STRIDE;
         newlyBakedTransforms[tOff] = px;
