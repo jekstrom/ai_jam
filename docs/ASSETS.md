@@ -106,6 +106,10 @@ npm run tool -- audio.promote --input '{"id":"sfx_ui_click","sourcePath":".stagi
 
 Use `--root <dir>` (or `AI_JAM_ROOT`) to stage and promote assets in a folder outside the repo (see `docs/TOOLING.md`, section 9).
 
+## 3D models as a source for sprites
+
+The `model3d.*` tools can generate a 3D model with Tripo and render it with Blender into frames under `.staging/art/<name>/`. Those frames are normal PNGs with provenance sidecars, so `art.process`, `art.check`, `art.pack` and `art.promote` handle them like any other staged art. See `docs/MODELS3D.md`.
+
 ## Asset Hot Reload in Development
 
 During `npm run dev`, `assetHotReloadPlugin()` in `vite.config.ts` watches `content/assets/manifest.json` and `public/assets/**`. Whenever a tool promotes or overwrites an asset, Vite emits the custom HMR event `ai-jam:asset-changed`. Calling `loader.enableDevHotReload()` on `AssetLoader` (`src/assets/loader.ts`) reloads modified manifests, textures, and atlases in place with cache-busting query params without restarting the game state. Both the plugin (`apply: 'serve'`) and client listener (`import.meta.env.DEV`) are omitted from production builds and the release ZIP.

@@ -241,3 +241,7 @@ npm run llm -- --list-models --provider openai
 ```
 
 CI runs the property tests with mocked provider requests and does not need either API key.
+
+## 13. 3D model tools
+
+`model3d.balance`, `model3d.generate`, `model3d.status`, `model3d.render`, `model3d.list`, `model3d.inspect` and `model3d.promote` make 3D models with the Tripo API and render them to sprite frames with headless Blender. They follow the same contract as the other tools. `model3d.balance`, `model3d.generate` and `model3d.status` need `TRIPO_API_KEY` and return `MISSING_KEY` when it is unset; dry runs of generate and status do not need it. See `docs/MODELS3D.md`.

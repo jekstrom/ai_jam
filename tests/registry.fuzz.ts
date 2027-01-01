@@ -21,6 +21,8 @@ import { arbFromZod, invalidArbFromZod } from './support/zodArbitrary.ts';
 import { fuzzCheck, FUZZ_SEED } from './support/params.ts';
 import { setReleaseDepsOverride } from '../tools/release/deps.ts';
 import { createReleaseMock } from './support/releaseMock.ts';
+import { setTripoClientOverride } from '../tools/model3d/tripoClient.ts';
+import { setBlenderFinderOverride } from '../tools/model3d/blender.ts';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const CALL_TIMEOUT_MS = 10_000;
@@ -106,6 +108,15 @@ beforeAll(async () => {
   setAudioProviderOverride({ providerName: 'mock-elevenlabs', async generate(req: { sfxEndpoint: string }) { return { provider: 'mock-elevenlabs', endpoint: req.sfxEndpoint, mimeType: 'audio/mpeg', bytes: new Uint8Array([0x49, 0x44, 0x33]) }; } } as never);
   setFfmpegRunnerOverride(async () => ({ stdout: '', stderr: '' }));
   setReleaseDepsOverride(createReleaseMock().deps);
+  // Tripo is stubbed so fuzzing never spends credits, and Blender is reported missing so no render starts.
+  setTripoClientOverride({
+    async createTask() { return { task_id: 'fuzz-task' }; },
+    async uploadFile() { return { file_token: 'file_fuzz' }; },
+    async getTask(taskId: string) { return { task_id: taskId, status: 'running', progress: 5 }; },
+    async getBalance() { return { balance: 100, frozen: 0 }; },
+    async download() { return new Uint8Array(); },
+  });
+  setBlenderFinderOverride(() => null);
   writeFileSync(join(sandbox, 'package.json'), JSON.stringify({ name: 'test-game', version: '1.0.0' }));
   setStructuredGenerator(async () => ({ model: 'mock-gemini', text: '[]' }));
   wss = new WebSocketServer({ host: '127.0.0.1', port: 0 });
@@ -128,6 +139,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   setReleaseDepsOverride(null);
+  setTripoClientOverride(null);
+  setBlenderFinderOverride(undefined);
   setImageProviderOverride(null);
   setAudioProviderOverride(null);
   setFfmpegRunnerOverride(null);

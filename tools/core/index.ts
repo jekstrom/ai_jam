@@ -11,6 +11,7 @@ import type { ToolContext, ToolDefinition } from './types.ts';
 import { registerLevelTools } from '../level/levelTools.ts';
 import { registerReleaseTools } from '../release/index.ts';
 import { registerPackagingTools } from '../release/packageTools.ts';
+import { registerModel3dTools } from '../model3d/modelTools.ts';
 
 export { ToolRegistry, zodToJsonSchema } from './registry.ts';
 export { defineTool, ToolExecutionError } from './types.ts';
@@ -57,6 +58,7 @@ export function createDefaultToolRegistry(options?: CreateRegistryOptions): Tool
   registerAssetTools(registry);
   registerReleaseTools(registry);
   registerPackagingTools(registry);
+  registerModel3dTools(registry);
   for (const pack of packList()) {
     pack(registry);
   }
