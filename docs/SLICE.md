@@ -19,7 +19,7 @@ The first storyboard path runs through these beats:
 
 - The fall.
 - The host pick.
-- One fight, with the steel bar, the host HP bar and Blade Heat on parry.
+- One fight against the Grave Goblin (`enemy_grave_goblin`, 45 HP), with the steel bar, the host HP bar and Blade Heat on parry.
 - A clear screen after the fight, or a shatter screen if the steel runs out.
 
 ### 1.3 Stretch tasks, in this order
@@ -159,52 +159,58 @@ Whetstone is a stretch item for Jan 4 (stretch 4), because the must-have build i
 
 ### 3.9 Worked example (seed 7, warrior host)
 
-The player picked a warrior with no attack bonus from traits. The thrall has 36 HP, Strike 4 on odd turns and Heavy Strike 6 on even turns. Oath has 3 Memory Dice, 40 steel, the host has 12 HP, heat 0.
+The player picked a warrior with no attack bonus from traits. The Grave Goblin has 45 HP. Oath has 3 Memory Dice, 40 steel, the host has 12 HP, and heat is 0. The warrior's Heavy Swing adds 1 to each attack die; parry dice get no tray bonus. The warrior's passive, Tempered, does not apply while he is the host, so winning does not restore 2 steel. The rolls use `SeededRng(7).intRange(1, 6)`; live play uses the run's dice stream.
 
 | Turn | Intent | Rolls | Rerolls | Attack tray | Parry tray | Attack damage | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Strike 4 | 1, 1, 6 | 1→5, 1→4 | 5, 4, 6 → +1 each = 6, 5, 7 | none | 18 (heat 0) | Thrall 36→18. No parry, so the host takes 4: host HP 12→8. Steel 40. Heat 0. |
-| 2 | Heavy 6 | 3, 3, 2 | 2→4 | 3, 3 → 4, 4 | 4 | 8 (heat 0) | Thrall 18→10. Parry 4 absorbs 4, overflow 2. Steel 40→36, host HP 8→6. Heat 4. |
-| 3 | Strike 4 | 5, 2, 1 | 1→5, 2→4 | 4, 5 → 5, 6 | 5 | floor(11 × 1.4) = 15 | Thrall 10→0 and dies. The kill adds 1 Memory Die. No strike, so no steel or host damage. |
+| 1 | Stab 4 | 1, 1, 6 | 1→5, 1→4 | 5, 4, 6 → +1 each = 6, 5, 7 | none | 18 (heat 0) | Goblin 45→27. No parry, so the host takes 4: host HP 12→8. Steel 40. Heat 0. |
+| 2 | Feint 3 ("LUNGE NEXT") | 3, 3, 2 | 2→4 | 3, 4 → +1 each = 4, 5 | 3 | 9 (heat 0) | Goblin 27→18. Parry 3 blocks the whole blow: steel 40→37, host HP 8. The full parry adds 1 Memory Die for the next turn. Heat 3. |
+| 3 | Lunge 8 | 5, 2, 1, 5 | 1→4, 2→2 | 5, 2, 4, 5 → +1 each = 6, 3, 5, 6 | none | floor(20 × 1.3) = 26 (heat 3) | Goblin 18→0 and dies. The kill adds 1 Memory Die. The goblin doesn't strike, so steel stays at 37 and host HP at 8. Heat 0. |
 
-After the fight, Oath has 4 dice and 36 steel, and the host has 6 HP. Turn 2 shows the parry moving 4 damage onto the steel, and turn 3 shows Blade Heat turning that into 15 damage instead of 11.
+After the fight, Oath has 5 dice and 37 steel, the host has 8 HP, and Blade Heat is 0. Turn 2 shows a full parry moving 3 damage onto the steel. Turn 3 shows Blade Heat turning 20 damage into 26, which kills the goblin before its Lunge.
 
-With Whetstone in the edge socket (stretch 4), the same fight also grows faces:
+With Whetstone in the edge socket (stretch 4), the same moves also grow faces:
 
 | Turn | Attack dice that hit | Face gains | Faces after the turn |
 | --- | --- | --- | --- |
-| 1 | 3 dice | 3 (limit 6) | the 3 dice have 7 faces each |
-| 2 | 2 dice | 2 (5 of 6 used) | those 2 dice have 8 faces; the parry die stays at 6 |
-| 3 | 2 dice | 1 (limit reached after the leftmost) | one die has 9 faces |
+| 1 | 3 dice | 3 (limit 6) | 7, 7, 7 |
+| 2 | 2 dice | 2 (5 of 6 used) | 7, 8, 8, then 6 for the full-parry die |
+| 3 | 4 dice | 1 (limit reached after the leftmost) | 8, 8, 8, 6, then 6 for the kill die |
 
-The kill die joins with 6 faces. Face growth changes later rolls, so this table only tracks faces.
+Both the full-parry die and the kill die join with 6 faces. Face growth changes later rolls, so this table only tracks faces.
 
 ## 4. Enemies
 
-### 4.1 Barrow Thrall (must)
+### 4.1 Grave Goblin (must)
 
-One enemy type, `enemy_barrow_thrall`, appears in the Jan 4 fight. Its intent alternates every turn: **Strike** on odd turns, **Heavy Strike** on even turns. The intent and its damage are shown before the player commits. Its blows target the host, so the parry decides how much moves onto the steel.
+The Jan 4 first fight is against the Grave Goblin, `enemy_grave_goblin`, from `slice_first_fight_enemies`. It has **45 HP**, and every blow targets the host, so the parry decides how much damage moves onto the steel. It repeats this three-turn cycle; turn 4 starts again with Stab. The game shows each intent and its damage before the player commits.
+
+| Turn in cycle | Intent | Damage | Telegraph | Warning |
+| --- | --- | --- | --- | --- |
+| 1 | Stab | 4 | Twirl | — |
+| 2 | Feint | 3 | Crouch | LUNGE NEXT |
+| 3 | Lunge | 8 | Leap | — |
+
+Scratch simulation of the first fight, 3,000 seeds per host:
+
+| Bot | Result |
+| --- | --- |
+| Sensible parry | Wins 100% of fights in about 4 turns, ending with 31–34 steel and 4–5 host HP |
+| Always attack | Loses the host in 34% of fights as the warrior, 95% as the thief and 59% as the sorceress |
+
+If the fight feels too short, the first thing to change is raising the Grave Goblin from 45 to 50 HP.
+
+#### Later enemy: Barrow Thrall
+
+The Barrow Thrall, `enemy_barrow_thrall`, remains available as a later enemy or a room variant. Its intent alternates every turn: **Strike** on odd turns and **Heavy Strike** on even turns. Its blows target the host. Its base `enemy` values are for room 1, and `roomVariants` holds rooms 2–5.
 
 | Fight | HP | Strike | Heavy Strike |
 | --- | --- | --- | --- |
-| Jan 4 fight (room 1 values) | 36 | 4 | 6 |
+| Base values (room 1 variant) | 36 | 4 | 6 |
 | Room 2 | 50 | 5 | 7 |
 | Room 3 | 64 | 6 | 8 |
 | Room 4 | 80 | 6 | 9 |
 | Room 5 | 100 | 7 | 10 |
-
-The room 2 to 5 values are for the next milestone's floor.
-
-Scratch simulations of a 5-room floor with these rules (1,500 seeds per bot, with Blade Heat) gave these results:
-
-| Bot | Cleared the floor | Turns per fight | Dice after rooms 1 to 5 | Runs with a host death |
-| --- | --- | --- | --- | --- |
-| Careful: parries only what would bring host HP near 3 | 99% | about 2 to 3 | 4.6 / 6.8 / 8.9 / 10.9 / 12.5 | 0% |
-| Always full parry | 99.5% | about 2 to 3 | 6.0 / 9.3 / 12.1 / 14.5 / 17.1 | 0% |
-| Always attack | 100% | about 2.5 to 3 | 4.0 / 6.2 / 8.3 / 10.3 / 12.3 | 100% |
-| Random split | 100% | about 2 to 3 | 5.4 / 7.1 / 8.8 / 10.4 / 11.5 | 2% |
-
-These bots used a warrior host. Fights last only 2 to 3 turns, which is short. If playtests find turns too few to plan, raise enemy HP before changing damage rules.
 
 ### 4.2 Acid enemy (stretch 1)
 
@@ -336,10 +342,11 @@ All records below are in the repo, written with `content.upsert` and checked wit
 | `rune_thief_twin` | modifier | Twin Memory, copy rune, edge socket (next milestone) |
 | `rune_sorceress_echo` | modifier | Echoing Oath, echo rune, edge socket (next milestone) |
 | `rune_warrior_whetstone` | modifier | Whetstone, face-growth rune, edge socket: `stats.faces_per_hit` 1, `stats.face_gains_per_fight` 6 (stretch 4) |
-| `enemy_barrow_thrall` | entity | Barrow Thrall, HP and intents per room |
+| `enemy_grave_goblin` | entity | Grave Goblin, Jan 4 first fight: 45 HP, targets the host; repeats Stab 4, Feint 3 ("LUNGE NEXT") and Lunge 8 |
+| `enemy_barrow_thrall` | entity | Barrow Thrall, later enemy or room variant, with HP and intents per room |
 | `reward_bind_wound` | item | Bind the Wound, host HP +4 (next milestone) |
 | `reward_hone_steel` | item | Hone the Steel, steel +3 (next milestone) |
-| `slice_room_1` … `slice_room_5` | room | Rooms, each referencing the thrall |
+| `slice_room_1` … `slice_room_5` | room | Rooms referencing the Barrow Thrall for later floors or room variants; the Jan 4 first fight uses `slice_first_fight_enemies` |
 | `host_class_warrior`, `host_class_thief`, `host_class_ranger`, `host_class_sorceress` | entity | Classes with host HP, Ego, map drive; refs name the parry style, tray bonus and class passive |
 | `parry_brace`, `parry_slip`, `parry_deflect`, `parry_ward` | modifier | Parry styles |
 | `tray_warrior_heavy_swing`, `tray_thief_quick_hands`, `tray_ranger_steady_guard`, `tray_sorceress_spell_edge` | modifier | Tray bonuses |
@@ -360,6 +367,7 @@ All records below are in the repo, written with `content.upsert` and checked wit
 | `slice_starting_dice` | `die_memory_d6` |
 | `slice_rune_offers` | the 3 runes |
 | `slice_rewards` | the 2 rewards |
+| `slice_first_fight_enemies` | `enemy_grave_goblin` |
 | `slice_floor_1_rooms` | `slice_room_1` … `slice_room_5` |
 | `host_classes` | the 4 classes, each with `start_level` 1 and `start_xp` 0 |
 | `slice_shrines` | `shrine_mercy` |
@@ -384,7 +392,7 @@ Sizes: S is under half a day, M is about a day, L is two days or more.
 | ENG-02 | Big-number type (reuse the Engine Programmer's type if it has landed) and seeded streams (`dice`, `offers`, `hosts`, `rooms`) on top of `SeededRng`. | Add, multiply, compare and floor work past 1e100; same seed gives same streams; streams do not affect each other. | none | M |
 | ENG-03 | Host model and seeded generator `host.generate` (CLI and MCP tool): class, traits, name, look, HP, Ego, map drive, parry style, tray bonus, class passive. | Same seed and index give the same host; 3 candidates have different names; reads only content tables. | ENG-01, ENG-02 | M |
 | ENG-04 | Dice pool and turn resolver: roll, reroll, tray split, attack left to right, parry moving damage to steel, host HP, Blade Heat, kill and full-parry dice. Rolls are seeded uniform integers from 1 to each die's face count. | Matches section 3, including the worked example for seed 7 with a warrior host; resolution is bounded; no NaN; rolls meet the invariants in section 10. | ENG-02 | L |
-| ENG-05 | Slice flow: fall, host pick, one fight against the thrall, clear, shatter, retry, and host death ending the fight until stretch 2. Use `StateMachine` for slice states and `SceneFlow` for scenes. | Section 2 must states and transitions work. | ENG-03, ENG-04 | M |
+| ENG-05 | Slice flow: fall, host pick, one fight against the Grave Goblin, clear, shatter, retry, and host death ending the fight until stretch 2. Use `StateMachine` for slice states and `SceneFlow` for scenes. | Section 2 must states and transitions work. | ENG-03, ENG-04 | M |
 | ENG-06 | Save and load a run in progress with `SaveSlotManager`. | Save and load give the same next results as not saving. | ENG-05 | S |
 
 ### 8.2 Frontend Programmer
@@ -422,7 +430,7 @@ Sizes: S is under half a day, M is about a day, L is two days or more.
 
 | ID | Task | Acceptance criteria | Size |
 | --- | --- | --- | --- |
-| ART-01 | Placeholder painted shapes for Oath, the hosts (rigged parts: head, body, cloak, palette), the thrall, and dice. No pixel art. | Each part can be swapped for final art by asset id. | M |
+| ART-01 | Placeholder painted shapes for Oath, the hosts (rigged parts: head, body, cloak, palette), the Grave Goblin, the Barrow Thrall, and dice. No pixel art. | Each part can be swapped for final art by asset id. | M |
 | AUD-01 | Placeholder sounds: fall, dice roll, commit, hit, parry, steel chip, dice gained, through `runtime.audio`. | Sounds play on the right events and are in trailer captures. | S |
 
 ### 8.5 QA
@@ -440,7 +448,7 @@ Sizes: S is under half a day, M is about a day, L is two days or more.
 | NEXT-01 | Any Jan 4 stretch task not finished | Engine, Frontend | S to M |
 | NEXT-02 | Floor of 5 rooms with a floor map, rune pick after the first fight, rewards after later fights | Engine, Frontend | L |
 | NEXT-03 | Rune effect blocks (`copy_die`, `echo_die`, `grow_die`, `split_die`) and the edge socket | Engine | M |
-| NEXT-04 | Crossroads: a choice between a path with the thrall, which threatens the host, and a path with the acid enemy, which damages steel | Engine, Frontend | M |
+| NEXT-04 | Crossroads: a choice between a path with the Barrow Thrall, which threatens the host, and a path with the acid enemy, which damages steel | Engine, Frontend | M |
 | NEXT-05 | QA adapter for the slice (`src/game/qaAdapter.ts`) following `tools/qa/adapter.ts` | Engine | M |
 
 Later, not in these milestones: Willpower and map drive, mutiny, Body-Hopper, host levels above 3 and their perk tiers, more shrines and alignment effects, die surgery, enemy dice, the pommel, crossguard and tip sockets, and campfires.
