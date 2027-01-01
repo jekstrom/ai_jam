@@ -112,6 +112,8 @@ A run has at least 9 shrines, one or more per floor, and the sorceress tends to 
 | Forge-saint | Trade 25% of Oath's dice to repair 1 steel (+1) | Melt one rune to double the faces on one die (−2) |
 | Whisper well | Spend 1 Willpower to set the host's Suspicion to 0 (+1) | Gain 2 Willpower; the host loses 1 Ego (−2) |
 
+Pending James's confirmation, both of the Shrine of Mercy's options move alignment by 1 (+1 or −1), as in [SLICE.md](SLICE.md).
+
 Each overriding whisper moves alignment by −0.5. Release and sacrifice apply only their shrine's change, and normal combat deaths are neutral. A released host leaves no Death Notch; a sacrificed host does. Raising a trait above Legendary leaves it at Legendary.
 
 **Endings.** Oath's alignment at the sealed throne decides the ending. Each ending is a painted end card and one line of narration.

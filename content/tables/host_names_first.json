@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "host_names_first",
+  "tags": [
+    "slice",
+    "host",
+    "name"
+  ],
+  "entries": [
+    {
+      "refId": "name_first_brannoc",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_first_ysolde",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_first_corvin",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_first_maera",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_first_osric",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_first_tamsin",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

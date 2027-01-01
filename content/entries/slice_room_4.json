@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_room_4",
+  "kind": "room",
+  "name": "Barrow Room 4",
+  "tags": [
+    "slice",
+    "room",
+    "fight"
+  ],
+  "stats": {
+    "room_index": 4,
+    "enemy_count": 1
+  },
+  "effects": [
+    {
+      "id": "slice_room_4_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "enemy_barrow_thrall"
+  ]
+}

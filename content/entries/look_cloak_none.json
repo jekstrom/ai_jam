@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "look_cloak_none",
+  "kind": "item",
+  "name": "None",
+  "tags": [
+    "slice",
+    "host",
+    "look",
+    "cloak"
+  ],
+  "stats": {},
+  "effects": [
+    {
+      "id": "look_cloak_none_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

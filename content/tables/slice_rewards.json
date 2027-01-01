@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_rewards",
+  "tags": [
+    "slice",
+    "reward"
+  ],
+  "entries": [
+    {
+      "refId": "reward_bind_wound",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "reward_hone_steel",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

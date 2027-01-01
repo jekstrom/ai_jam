@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "name_epithet_one_eye",
+  "kind": "item",
+  "name": "One Eye",
+  "tags": [
+    "slice",
+    "host",
+    "name",
+    "epithet"
+  ],
+  "stats": {},
+  "effects": [
+    {
+      "id": "name_epithet_one_eye_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

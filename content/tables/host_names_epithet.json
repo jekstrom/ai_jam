@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "host_names_epithet",
+  "tags": [
+    "slice",
+    "host",
+    "name"
+  ],
+  "entries": [
+    {
+      "refId": "name_epithet_the_red",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_epithet_graveborn",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_epithet_one_eye",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_epithet_of_the_fens",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_epithet_ashwalker",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "name_epithet_the_starved",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

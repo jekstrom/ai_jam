@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "parry_brace",
+  "kind": "modifier",
+  "name": "Brace",
+  "tags": [
+    "slice",
+    "parry",
+    "warrior"
+  ],
+  "stats": {
+    "parry_total_percent": 100
+  },
+  "effects": [
+    {
+      "id": "parry_brace_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

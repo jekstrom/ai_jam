@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "host_class_thief",
+  "kind": "entity",
+  "name": "Thief",
+  "tags": [
+    "slice",
+    "host",
+    "class",
+    "thief"
+  ],
+  "stats": {
+    "body_hp": 9,
+    "ego": 5,
+    "map_drive": 4,
+    "start_level": 1,
+    "start_xp": 0
+  },
+  "effects": [
+    {
+      "id": "host_class_thief_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "parry_slip",
+    "tray_thief_quick_hands",
+    "passive_thief_opportunist"
+  ]
+}

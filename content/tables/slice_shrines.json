@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_shrines",
+  "tags": [
+    "slice",
+    "shrine"
+  ],
+  "entries": [
+    {
+      "refId": "shrine_mercy",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

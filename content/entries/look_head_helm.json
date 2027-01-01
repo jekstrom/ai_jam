@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "look_head_helm",
+  "kind": "item",
+  "name": "Helm",
+  "tags": [
+    "slice",
+    "host",
+    "look",
+    "head"
+  ],
+  "stats": {},
+  "effects": [
+    {
+      "id": "look_head_helm_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

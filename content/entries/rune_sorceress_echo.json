@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "rune_sorceress_echo",
+  "kind": "modifier",
+  "name": "Echoing Oath",
+  "tags": [
+    "slice",
+    "rune",
+    "echo",
+    "sorceress",
+    "socket_edge"
+  ],
+  "stats": {
+    "echoes": 1
+  },
+  "effects": [
+    {
+      "id": "rune_sorceress_echo_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

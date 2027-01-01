@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "host_looks_body",
+  "tags": [
+    "slice",
+    "host",
+    "look"
+  ],
+  "entries": [
+    {
+      "refId": "look_body_mail",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_body_leather",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_body_robe",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

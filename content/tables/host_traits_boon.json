@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "host_traits_boon",
+  "tags": [
+    "slice",
+    "host",
+    "trait"
+  ],
+  "entries": [
+    {
+      "refId": "trait_hardy",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "trait_steady_hand",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "trait_blooded",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

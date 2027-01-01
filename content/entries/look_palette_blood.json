@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "look_palette_blood",
+  "kind": "item",
+  "name": "Blood",
+  "tags": [
+    "slice",
+    "host",
+    "look",
+    "palette"
+  ],
+  "stats": {},
+  "effects": [
+    {
+      "id": "look_palette_blood_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

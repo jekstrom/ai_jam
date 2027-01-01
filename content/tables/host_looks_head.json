@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "host_looks_head",
+  "tags": [
+    "slice",
+    "host",
+    "look"
+  ],
+  "entries": [
+    {
+      "refId": "look_head_helm",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_head_hood",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_head_bare",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

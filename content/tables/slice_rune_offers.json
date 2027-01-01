@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_rune_offers",
+  "tags": [
+    "slice",
+    "rune"
+  ],
+  "entries": [
+    {
+      "refId": "rune_thief_twin",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "rune_sorceress_echo",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "rune_warrior_whetstone",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

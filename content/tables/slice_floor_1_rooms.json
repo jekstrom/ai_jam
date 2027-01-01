@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_floor_1_rooms",
+  "tags": [
+    "slice",
+    "room"
+  ],
+  "entries": [
+    {
+      "refId": "slice_room_1",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "slice_room_2",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "slice_room_3",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "slice_room_4",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "slice_room_5",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

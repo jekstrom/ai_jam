@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "host_class_warrior",
+  "kind": "entity",
+  "name": "Warrior",
+  "tags": [
+    "slice",
+    "host",
+    "class",
+    "warrior"
+  ],
+  "stats": {
+    "body_hp": 12,
+    "ego": 3,
+    "map_drive": 2,
+    "start_level": 1,
+    "start_xp": 0
+  },
+  "effects": [
+    {
+      "id": "host_class_warrior_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "parry_brace",
+    "tray_warrior_heavy_swing",
+    "passive_warrior_tempered"
+  ]
+}

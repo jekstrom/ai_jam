@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "reward_hone_steel",
+  "kind": "item",
+  "name": "Hone the Steel",
+  "tags": [
+    "slice",
+    "reward",
+    "hone"
+  ],
+  "stats": {
+    "steel_repair": 3
+  },
+  "effects": [
+    {
+      "id": "reward_hone_steel_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

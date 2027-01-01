@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_starting_dice",
+  "tags": [
+    "slice",
+    "die"
+  ],
+  "entries": [
+    {
+      "refId": "die_memory_d6",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

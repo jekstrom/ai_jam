@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "host_looks_cloak",
+  "tags": [
+    "slice",
+    "host",
+    "look"
+  ],
+  "entries": [
+    {
+      "refId": "look_cloak_tattered",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_cloak_fur",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_cloak_none",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

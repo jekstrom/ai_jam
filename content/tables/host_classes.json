@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "host_classes",
+  "tags": [
+    "slice",
+    "host"
+  ],
+  "entries": [
+    {
+      "refId": "host_class_warrior",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "host_class_thief",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "host_class_ranger",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "host_class_sorceress",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

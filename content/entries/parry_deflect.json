@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "parry_deflect",
+  "kind": "modifier",
+  "name": "Deflect",
+  "tags": [
+    "slice",
+    "parry",
+    "ranger"
+  ],
+  "stats": {
+    "parry_bonus_if_any": 2
+  },
+  "effects": [
+    {
+      "id": "parry_deflect_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "enemy_barrow_thrall",
+  "kind": "entity",
+  "name": "Barrow Thrall",
+  "tags": [
+    "slice",
+    "enemy"
+  ],
+  "stats": {
+    "hp_room_1": 36,
+    "hp_room_2": 50,
+    "hp_room_3": 64,
+    "hp_room_4": 80,
+    "hp_room_5": 100,
+    "strike_room_1": 4,
+    "strike_room_2": 5,
+    "strike_room_3": 6,
+    "strike_room_4": 6,
+    "strike_room_5": 7,
+    "heavy_room_1": 6,
+    "heavy_room_2": 7,
+    "heavy_room_3": 8,
+    "heavy_room_4": 9,
+    "heavy_room_5": 10
+  },
+  "effects": [
+    {
+      "id": "enemy_barrow_thrall_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

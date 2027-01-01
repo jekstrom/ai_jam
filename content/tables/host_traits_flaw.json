@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "host_traits_flaw",
+  "tags": [
+    "slice",
+    "host",
+    "trait"
+  ],
+  "entries": [
+    {
+      "refId": "trait_frail",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "trait_reckless",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "trait_scarred_grip",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

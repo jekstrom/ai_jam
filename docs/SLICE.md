@@ -312,7 +312,7 @@ The slice has one **Shrine of Mercy** event (`shrine_mercy`), shown after the fi
 
 Mercy always leaves at least 1 die, because 25% of the pool rounded down is less than the pool. Alignment stays between −10 and +10.
 
-CONCEPT.md gives Mercy a cost of 25% of the dice and both Mercy options ±2 alignment. This spec uses the ±1 from the slice brief and the 25% cost from CONCEPT.md. See open questions.
+Both choices move alignment by 1: +1 for Mercy and −1 for Bleed. This is provisional until James confirms it.
 
 The blade tint is cheap to add: one colour overlay on the blade that shifts toward cold silver for Vow and toward red rust for Devour, as CONCEPT.md describes, in three steps (leaning Vow, neutral, leaning Devour). If it costs more than that, store alignment and skip the tint.
 
@@ -469,15 +469,15 @@ Later, not in these milestones: Willpower and map drive, mutiny, Body-Hopper, ho
 
 ## 11. Open questions for James
 
-1. Should the gift die stay after a host dies? The latest rules drop the gift die, so this no longer applies. Confirm.
-2. Does the player pick the next host, or get one at random? Default: the player picks 1 of 3.
-3. How much steel should Oath lose when a host dies? The latest rules say none. Confirm.
-4. Blade Heat rate: +10% per steel point lost, spent on the next attack?
-5. Should the Jan 4 build open with a pick of 3 generated hosts, as proposed here, instead of a fixed warrior?
-6. If the host dies in the Jan 4 build before Floor Mode lands, should the fight end as proposed in section 3.4?
-7. Whetstone's per-fight limit: 6 face gains per fight?
-8. The per-floor band for face counts on floor 1: at most 6 + 6 per fight?
-9. Shrine of Mercy: is the good choice +1 alignment and the evil choice −1, as in the slice brief, or ±2, as in CONCEPT.md? And does Mercy cost 25% of the dice?
-10. Do new hosts start at level 1, as proposed, or keep some of the dead host's level?
+GameLord says to proceed on these 8 defaults. They stay provisional until James confirms them.
 
-GameLord approved the 7 provisional defaults in CONCEPT.md until James replies: Blade Heat at +10% per steel point lost, no cap on Ghost Traits, no steel repair at campfires, all 4 starters open, and Body-Hopper deferred. James has since replaced veterancy ranks with host levels and the keep-or-break ending with shrines and alignment. This spec follows them where they apply.
+1. Hosts have no gift die, and a host's death costs Oath no steel.
+2. After a host dies, the player picks the next host from 3 candidates.
+3. Blade Heat is +10% per steel point lost, spent on the next attack.
+4. The Jan 4 build opens with a pick of 3 generated hosts, instead of a fixed warrior.
+5. If the host dies in the Jan 4 build before Floor Mode lands, the fight ends as described in section 3.4.
+6. Whetstone adds at most 6 face gains per fight, and floor 1 dice have at most 6 faces plus 6 per fight.
+7. Shrine of Mercy: the good choice gives +1 alignment and costs 25% of the dice; the evil choice gives −1 alignment.
+8. New hosts start at level 1.
+
+The earlier provisional defaults in [CONCEPT.md](CONCEPT.md) still apply where this spec uses them, until James replies.

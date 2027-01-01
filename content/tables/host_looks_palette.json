@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "host_looks_palette",
+  "tags": [
+    "slice",
+    "host",
+    "look"
+  ],
+  "entries": [
+    {
+      "refId": "look_palette_iron",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_palette_moss",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_palette_blood",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "look_palette_dusk",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}
