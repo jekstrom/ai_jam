@@ -344,7 +344,8 @@ describe('boot asset loading', () => {
     page.on('pageerror', (e) => errors.push(String(e)));
     try {
       await checkAutomaticBoot(page, zipUrl);
-      expect(missingRequests.filter((p) => p !== '/favicon.ico')).toEqual([]);
+      // Vitest's NODE_ENV=test can leave the dev bridge in this package; it is not an asset request.
+      expect(missingRequests.filter((p) => p !== '/favicon.ico' && p !== '/__devloop/bridge')).toEqual([]);
       expect(errors).toEqual([]);
       const game = await browser.newPage();
       try {
