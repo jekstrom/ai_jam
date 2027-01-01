@@ -14,7 +14,7 @@ Everything else (test scene, HUD, capture, packaging, validation, trailer, evide
 
 ## Design ideas from PIP — the Sword
 
-James allowed ideas from his unfinished PIP — the Sword project to carry over as design ideas for this entry, rebuilt from scratch. `docs/CONCEPT.md` names the ideas it reuses: dice-driven combat with attack and parry trays, parried damage landing on the sword (rebuilt from scratch), sword sockets and runes, positional rune order, Hydra-style die copying, the sword outliving its carrier (rebuilt from scratch), big-number handling, and the four carrier types (warrior, thief, ranger and sorceress), which are the starting characters and base classes. No PIP code, art, prompts or docs were copied.
+James allowed ideas from his unfinished PIP — the Sword project, including his PIP vision doc, to carry over as design ideas for this entry. `docs/CONCEPT.md` describes these ideas in new wording, and we will rebuild them from scratch. The core reuses dice-driven combat with attack and parry trays, Hydra-style die copying, big-number handling, two health bars for the sword and its carrier, parried damage landing on the sword and building Blade Heat, the sword outliving its carrier and lying on the floor until another one picks it up, host veterancy, traits inherited from dead hosts, host willpower and map drives, the four host classes (warrior, thief, ranger and sorceress), positional blade sockets, and the three-act pacing. The stretch list also reuses ideas for suspicion, mutiny and infamy, hijacking monsters, enemy dice, die surgery, jackpots, sensory escalation, endgame builds, blade shapes, endless mode and async features. No PIP code, art, prompts or docs were copied.
 
 ## Third-party libraries
 
