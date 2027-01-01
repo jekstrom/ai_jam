@@ -42,7 +42,8 @@
       "enum": [
         "regular",
         "elite",
-        "summon"
+        "summon",
+        "boss"
       ]
     },
     "acts": {

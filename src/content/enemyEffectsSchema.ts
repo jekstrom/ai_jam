@@ -337,7 +337,7 @@ export const EnemyEffectsConfigSchema = z
   });
 export type EnemyEffectsConfig = z.output<typeof EnemyEffectsConfigSchema>;
 
-export const EnemyTierSchema = z.enum(['regular', 'elite', 'summon']);
+export const EnemyTierSchema = z.enum(['regular', 'elite', 'summon', 'boss']);
 export type EnemyTier = z.output<typeof EnemyTierSchema>;
 
 export const EnemyActSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
