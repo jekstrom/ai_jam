@@ -186,6 +186,10 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
       const snap = await client.call('audio.status');
       return snap;
     }
+    case 'telemetry.flush':
+    case 'telemetry.setEnabled':
+      // A dry run changes nothing and reports the current telemetry state.
+      return client.callRaw('telemetry.live', {});
     case 'accessibility.set': {
       const cur = await client.call('accessibility.get');
       return { ...cur, ...input };
