@@ -85,6 +85,13 @@ function regexArb(pattern: RegExp, ctx: Ctx): fc.Arbitrary<string> | null {
       return fc.array(fc.constantFrom(...'0123456789abcdef'.split('')), { minLength: 64, maxLength: 64 }).map((t) => t.join(''));
     case '^#[0-9a-fA-F]{6}$':
       return fc.array(fc.constantFrom(...'0123456789abcdefABCDEF'.split('')), { minLength: 6, maxLength: 6 }).map((t) => '#' + t.join(''));
+    case '^[a-zA-Z0-9_-]+$':
+      return fc
+        .array(
+          fc.constantFrom(...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'.split('')),
+          { minLength: 1, maxLength: 12 },
+        )
+        .map((t) => t.join(''));
     case '^(adapter|metric:[A-Za-z_][A-Za-z0-9_]*)$':
       return fc.oneof(fc.constant('adapter'), identArb(10).map((s) => 'metric:' + s));
     default:

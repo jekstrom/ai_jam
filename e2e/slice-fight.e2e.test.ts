@@ -241,6 +241,37 @@ describe('ENG-05 playable fight slice e2e', () => {
     const afterKb = (await bridge.callRaw('fight.state', {})) as { fight: { turn: number } };
     expect(afterKb.fight.turn).toBeGreaterThanOrEqual(2);
 
+    // ENG-06 save/load deterministic resume check via bridge & SaveSlotManager:
+    // Save mid-fight, play turn 2 to record expected result, then load slot and replay turn 2 identically.
+    await bridge.callRaw('slice.restart', { seed: 42 });
+    await bridge.callRaw('slice.pickHost', { hostClass: 'warrior' });
+    await bridge.callRaw('fight.roll', {});
+    await bridge.callRaw('fight.confirm', {});
+    const saved = (await bridge.callRaw('slice.save', { slotId: 'e2e-slot', label: 'Mid-fight seed 42' })) as {
+      slotId: string;
+      snapshot: { seed: number; sliceState: string };
+    };
+    expect(saved.slotId).toBe('e2e-slot');
+    expect(saved.snapshot.seed).toBe(42);
+
+    const rollExpected = await bridge.callRaw('fight.roll', {});
+    const confirmExpected = await bridge.callRaw('fight.confirm', {});
+
+    // Mutate state completely, then load the saved slot and replay turn 2.
+    await bridge.callRaw('slice.restart', { seed: 999 });
+    const loaded = (await bridge.callRaw('slice.load', { slotId: 'e2e-slot' })) as {
+      slotId: string;
+      snapshot: { seed: number; sliceState: string };
+    };
+    expect(loaded.slotId).toBe('e2e-slot');
+    expect(loaded.snapshot.seed).toBe(42);
+    expect(loaded.snapshot.sliceState).toBe('fight');
+
+    const rollActual = await bridge.callRaw('fight.roll', {});
+    const confirmActual = await bridge.callRaw('fight.confirm', {});
+    expect(rollActual).toEqual(rollExpected);
+    expect(confirmActual).toEqual(confirmExpected);
+
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
     expect(failedRequests).toEqual([]);

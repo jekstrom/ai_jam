@@ -21,7 +21,12 @@ import { AccessibilityStore } from '../systems/accessibility.ts';
 import { applyAccessibilityToDocument, detectSystemReducedMotion } from '../ui/accessibilityDom.ts';
 import { AudioMixer } from '../ui/audioWeb.ts';
 import { createFightAudio } from '../systems/fightAudio.ts';
-import { SliceLoop } from '../systems/sliceLoop.ts';
+import {
+  SliceLoop,
+  SliceSaveStateSchema,
+  type SliceSaveState,
+  type SliceSnapshot,
+} from '../systems/sliceLoop.ts';
 import { getSliceContentEntries } from '../game/contentBundle.ts';
 import type { RigPlayer } from '../anim/player.ts';
 import type { AssetLoader } from '../assets/loader.ts';
@@ -32,7 +37,7 @@ import { InputManager } from '../systems/input.ts';
 import { attachBrowserInput, pollBrowserGamepads } from '../ui/inputDom.ts';
 import { TimerManager, TweenManager } from '../systems/motion.ts';
 import { ParticleSystem } from '../systems/particles.ts';
-import { SaveSlotManager } from '../systems/saveSlots.ts';
+import { SaveSlotManager, type SaveSlotId, type SaveSlotMeta } from '../systems/saveSlots.ts';
 import { SceneFlow, type FlowSceneId } from '../systems/sceneFlow.ts';
 import { Telemetry } from '../systems/telemetry.ts';
 import { PerfGuard } from '../dice/perfGuard.ts';
@@ -80,6 +85,7 @@ export class Runtime {
   readonly particles: ParticleSystem;
   readonly feel: GameFeel;
   readonly saveSlots: SaveSlotManager<SceneState>;
+  readonly sliceSaves: SaveSlotManager<SliceSaveState>;
   readonly telemetry: Telemetry;
   readonly perfGuard: PerfGuard;
   readonly slice: SliceLoop;
@@ -155,6 +161,11 @@ export class Runtime {
       namespace: 'starter_slots',
       currentVersion: 1,
       schema: SceneStateSchema,
+    });
+    this.sliceSaves = new SaveSlotManager<SliceSaveState>({
+      namespace: 'pip_slice_slots',
+      currentVersion: 1,
+      schema: SliceSaveStateSchema,
     });
 
     applyAccessibilityToDocument(this.accessibility.get());
@@ -305,7 +316,10 @@ export class Runtime {
       input: this.input,
       audio: this.audio,
       accessibility: this.accessibility,
-      hasContinueSave: () => this.saveSlots.getLatestSlot() !== null || this.saves.load() !== null,
+      hasContinueSave: () =>
+        this.sliceSaves.getLatestSlot() !== null
+        || this.saveSlots.getLatestSlot() !== null
+        || this.saves.load() !== null,
       telemetry: this.telemetry,
       bootAssets: this.bootAssets,
       onSettingsChange: () => {
@@ -324,12 +338,22 @@ export class Runtime {
         const latest = this.saveSlots.getLatestSlot();
         const loaded = latest ? this.saveSlots.readSlot(latest.slotId)?.data ?? null : this.saves.load();
         if (loaded) replaceScene(this.store, this.store.sceneId, loaded);
+        const latestSlice = this.sliceSaves.getLatestSlot();
+        const loadedSlice = latestSlice ? this.sliceSaves.readSlot(latestSlice.slotId) : null;
+        if (loadedSlice) {
+          this.slice.importSave(loadedSlice.data);
+        }
         this.flow.transition('game');
       },
       onSaveSlot: () => {
+        const snap = this.slice.snapshot();
         this.saveSlots.writeSlot('slot-1', this.store.scene, {
-          label: `Seed ${this.store.scene.seed}`,
+          label: `Seed ${snap.seed}`,
           playtimeSeconds: this.store.scene.tick * FIXED_DT,
+        });
+        this.sliceSaves.writeSlot('slot-1', this.slice.exportSave(), {
+          label: `Seed ${snap.seed} (${snap.sliceState})`,
+          playtimeSeconds: snap.tick * FIXED_DT,
         });
         this.saves.save(this.store.scene);
       },
@@ -509,6 +533,42 @@ export class Runtime {
 
   getCanvas(): HTMLCanvasElement {
     return this.captureCanvas ?? this.canvas;
+  }
+
+  /** Saves the current ENG-05/ENG-06 slice run (including PRNG streams) to a named slot. */
+  saveSliceRun(
+    slotId: SaveSlotId = 'slot-1',
+    label?: string,
+  ): { slotId: SaveSlotId; meta: SaveSlotMeta; snapshot: SliceSnapshot } {
+    const payload = this.slice.exportSave();
+    const res = this.sliceSaves.writeSlot(slotId, payload, {
+      label: label ?? `Seed ${payload.seed} (${payload.sliceState})`,
+      playtimeSeconds: payload.tick * FIXED_DT,
+    });
+    if (!res.ok) {
+      throw new DevloopError('WRITE_FAILED', `Failed to save slice run to slot "${slotId}": ${res.reason}`);
+    }
+    return {
+      slotId: res.meta.slotId,
+      meta: res.meta,
+      snapshot: this.slice.snapshot(),
+    };
+  }
+
+  /** Loads a saved slice run from a named slot and restores exact PRNG stream continuity. */
+  loadSliceRun(
+    slotId: SaveSlotId = 'slot-1',
+  ): { slotId: SaveSlotId; meta: SaveSlotMeta; snapshot: SliceSnapshot } {
+    const loaded = this.sliceSaves.readSlot(slotId);
+    if (!loaded) {
+      throw new DevloopError('INVALID_INPUT', `No valid slice save found in slot "${slotId}".`);
+    }
+    const snapshot = this.slice.importSave(loaded.data);
+    return {
+      slotId: loaded.meta.slotId,
+      meta: loaded.meta,
+      snapshot,
+    };
   }
 
   // ---------- game actions ----------

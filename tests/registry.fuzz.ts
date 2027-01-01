@@ -186,6 +186,15 @@ function bridgeReply(op: string): unknown {
       return { sliceState: 'fight', seed: 7, state: stubFightState };
     case 'slice.restart':
       return { sliceState: 'host_pick', seed: 8, hosts: [stubHost] };
+    case 'slice.save':
+    case 'slice.load':
+      return {
+        slotId: 'slot-1',
+        meta: { slotId: 'slot-1', version: 1, savedAt: '2027-01-01T00:00:00.000Z', label: 'Seed 7', playtimeSeconds: 0 },
+        snapshot: { sliceState: 'fight', seed: 7, tick: 0, hosts: [stubHost], fight: stubFightState, lastResolution: stubResolution },
+      };
+    case 'slice.saves':
+      return { slots: [] };
     case 'dice.hullBudget':
       return { active: true, hullBudget: 1000, hullBodiesActive: 0, hullBudgetForced: false };
     default: return undefined;

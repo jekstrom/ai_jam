@@ -16,7 +16,10 @@ import {
   toNumber,
 } from '../game/core/bigNum.ts';
 import {
+  RunStreamsStateSchema,
   createRunStreams,
+  restoreRunStreams,
+  snapshotRunStreams,
   type RunStreams,
 } from '../game/core/runStreams.ts';
 import {
@@ -72,6 +75,18 @@ export const SliceSnapshotSchema = z.strictObject({
 });
 export type SliceSnapshot = z.infer<typeof SliceSnapshotSchema>;
 
+export const SliceSaveStateSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  seed: z.number().int(),
+  sliceState: SliceLoopStateIdSchema,
+  tick: z.number().int().min(0),
+  streams: RunStreamsStateSchema,
+  hosts: z.array(FightHostConfigSchema),
+  fight: FightStateSchema.nullable(),
+  lastResolution: TurnResolutionSchema.nullable(),
+});
+export type SliceSaveState = z.infer<typeof SliceSaveStateSchema>;
+
 export interface SliceLoopOptions {
   seed?: number;
   entriesById?: Readonly<Record<string, ContentEntryLike>>;
@@ -83,7 +98,7 @@ export type SliceLoopListener = (snapshot: SliceSnapshot) => void;
 export const DEFAULT_SLICE_SEED = 7;
 
 export class SliceLoop {
-  private readonly machine: StateMachine<SliceLoopStateId>;
+  private machine: StateMachine<SliceLoopStateId>;
   private readonly entriesById?: Readonly<Record<string, ContentEntryLike>>;
   private readonly audio?: FightAudio;
   private readonly listeners = new Set<SliceLoopListener>();
@@ -138,6 +153,39 @@ export class SliceLoop {
       fight: this.currentFight ? structuredClone(this.currentFight) : null,
       lastResolution: this.currentLastResolution ? structuredClone(this.currentLastResolution) : null,
     };
+  }
+
+  /** Serializes full run state, including exact PRNG stream states, for ENG-06 SaveSlotManager persistence. */
+  exportSave(): SliceSaveState {
+    const payload: SliceSaveState = {
+      schemaVersion: 1,
+      seed: this.currentSeed,
+      sliceState: this.machine.state,
+      tick: this.currentTick,
+      streams: snapshotRunStreams(this.streams),
+      hosts: structuredClone(this.currentHosts),
+      fight: this.currentFight ? structuredClone(this.currentFight) : null,
+      lastResolution: this.currentLastResolution ? structuredClone(this.currentLastResolution) : null,
+    };
+    return SliceSaveStateSchema.parse(payload);
+  }
+
+  /** Restores a previously saved run state with exact stream continuity. */
+  importSave(raw: unknown): SliceSnapshot {
+    const parsed = SliceSaveStateSchema.parse(raw);
+    if (parsed.sliceState !== 'host_pick' && parsed.fight === null) {
+      throw new Error(`Invalid slice save: state "${parsed.sliceState}" requires a fight payload.`);
+    }
+    this.currentSeed = parsed.seed;
+    this.streams = restoreRunStreams(parsed.streams);
+    this.currentHosts = structuredClone(parsed.hosts);
+    this.currentFight = parsed.fight ? structuredClone(parsed.fight) : null;
+    this.currentLastResolution = parsed.lastResolution ? structuredClone(parsed.lastResolution) : null;
+    this.currentTick = parsed.tick;
+    this.machine = new StateMachine<SliceLoopStateId>(parsed.sliceState, SLICE_LOOP_TRANSITIONS);
+    this.audio?.reset();
+    this.emit();
+    return this.snapshot();
   }
 
   subscribe(listener: SliceLoopListener): () => void {

@@ -332,6 +332,18 @@ export function connectBridge(runtime: Runtime): () => void {
         throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
       }
     },
+    'slice.save': (input) => {
+      const req = parseInput<{ slotId?: string; label?: string }>('slice.save', input);
+      return runtime.saveSliceRun(req.slotId ?? 'slot-1', req.label);
+    },
+    'slice.load': (input) => {
+      const req = parseInput<{ slotId?: string }>('slice.load', input);
+      return runtime.loadSliceRun(req.slotId ?? 'slot-1');
+    },
+    'slice.saves': (input) => {
+      parseInput('slice.saves', input);
+      return { slots: runtime.sliceSaves.listSlots() };
+    },
   };
 
   async function handle(call: GameCall): Promise<void> {

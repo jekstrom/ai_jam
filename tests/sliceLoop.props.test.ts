@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { check } from './support/params.ts';
-import { SliceLoop, SliceSnapshotSchema } from '../src/systems/sliceLoop.ts';
+import { SliceLoop, SliceSaveStateSchema, SliceSnapshotSchema } from '../src/systems/sliceLoop.ts';
+import { SaveSlotManager, createMemoryStore } from '../src/systems/saveSlots.ts';
 import { createFightAudio, type FightAudioSink } from '../src/systems/fightAudio.ts';
 import { getSliceContentEntries } from '../src/game/contentBundle.ts';
 import { toNumber, type HostClassId } from '../src/game/core/index.ts';
@@ -179,5 +180,107 @@ describe('ENG-05 SliceLoop properties', () => {
       if (loop.state === 'host_fell') reachedHostFell = true;
     }
     expect(reachedHostFell).toBe(true);
+  });
+
+  it('ENG-06: saving and loading mid-run via SaveSlotManager resumes with exact deterministic equality', async () => {
+    await check(
+      'sliceLoop.saveLoadDeterministicResume',
+      fc.property(
+        fc.integer({ min: 1, max: 50_000 }),
+        arbHostClass,
+        fc.integer({ min: 0, max: 3 }),
+        fc.array(
+          fc.record({
+            rerollFirst: fc.boolean(),
+            parryMask: fc.integer({ min: 0, max: 15 }),
+            saveAfterRoll: fc.boolean(),
+          }),
+          { minLength: 2, maxLength: 8 },
+        ),
+        (seed, hostClass, saveAtTurnIdx, turns) => {
+          const entries = getSliceContentEntries();
+          const splitIndex = Math.min(saveAtTurnIdx, turns.length - 1);
+
+          // Reference continuous run (never saves or loads)
+          const baseline = new SliceLoop({ seed, entriesById: entries });
+          baseline.pickHost(hostClass);
+
+          // Save/load run
+          const store = createMemoryStore();
+          const manager = new SaveSlotManager({
+            namespace: 'test_pip_slice',
+            currentVersion: 1,
+            schema: SliceSaveStateSchema,
+            storage: store,
+            now: () => new Date('2027-01-01T00:00:00.000Z'),
+          });
+
+          let active = new SliceLoop({ seed, entriesById: entries });
+          active.pickHost(hostClass);
+
+          const applyTurnPlan = (
+            loop: SliceLoop,
+            plan: { rerollFirst: boolean; parryMask: number; saveAfterRoll: boolean },
+            onSavePoint?: () => SliceLoop,
+          ): SliceLoop => {
+            if (loop.state !== 'fight') return loop;
+            loop.stepTick();
+            let current = loop;
+            const rolled = current.roll();
+            if (plan.saveAfterRoll && onSavePoint) {
+              current = onSavePoint();
+            }
+            if (plan.rerollFirst && rolled.state.dice.length > 0) {
+              current.reroll([0]);
+            }
+            const parryIndices: number[] = [];
+            for (let i = 0; i < rolled.state.dice.length; i += 1) {
+              if ((plan.parryMask & (1 << (i % 4))) !== 0) parryIndices.push(i);
+            }
+            if (parryIndices.length > 0) {
+              current.setTray(parryIndices, 'parry');
+            }
+            current.confirm();
+            if (!plan.saveAfterRoll && onSavePoint) {
+              current = onSavePoint();
+            }
+            return current;
+          };
+
+          for (let i = 0; i < turns.length; i += 1) {
+            const plan = turns[i];
+            applyTurnPlan(baseline, plan);
+            const saveHook = i === splitIndex
+              ? () => {
+                  const written = manager.writeSlot('slot-1', active.exportSave(), { label: `Turn ${i}` });
+                  expect(written.ok).toBe(true);
+                  const exportedJson = manager.exportSlot('slot-1');
+                  expect(exportedJson).not.toBeNull();
+
+                  const reloadedManager = new SaveSlotManager({
+                    namespace: 'test_pip_slice_reloaded',
+                    currentVersion: 1,
+                    schema: SliceSaveStateSchema,
+                    storage: createMemoryStore(),
+                    now: () => new Date('2027-01-01T00:00:01.000Z'),
+                  });
+                  const imported = reloadedManager.importSlot('slot-2', exportedJson!);
+                  expect(imported.ok).toBe(true);
+                  const readBack = reloadedManager.readSlot('slot-2');
+                  expect(readBack).not.toBeNull();
+
+                  const freshLoop = new SliceLoop({ seed: seed + 9999, entriesById: entries });
+                  freshLoop.importSave(readBack!.data);
+                  return freshLoop;
+                }
+              : undefined;
+            active = applyTurnPlan(active, plan, saveHook);
+          }
+
+          expect(active.snapshot()).toEqual(baseline.snapshot());
+          expect(active.exportSave()).toEqual(baseline.exportSave());
+        },
+      ),
+    );
   });
 });

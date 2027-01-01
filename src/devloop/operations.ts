@@ -14,7 +14,7 @@ import { FlowSceneIdSchema, FlowSnapshotSchema } from '../systems/sceneFlow.ts';
 import { InputActionSchema, KeybindMapSchema } from '../systems/input.ts';
 import { AudioBusNameSchema, AudioMixerSnapshotSchema } from '../systems/audioMixer.ts';
 import { AccessibilityPatchSchema, AccessibilitySettingsSchema } from '../systems/accessibility.ts';
-import { SaveSlotMetaSchema } from '../systems/saveSlots.ts';
+import { SaveSlotIdSchema, SaveSlotMetaSchema } from '../systems/saveSlots.ts';
 import { TelemetryEventSchema } from '../systems/telemetrySchema.ts';
 import { PerfGuardSettingsSchema } from '../dice/perfGuard.ts';
 import { HERO_DIE_CAP_MAX, HERO_DIE_CAP_MIN, SPHERE_FACE_BUCKET } from '../dice/handoff.ts';
@@ -618,6 +618,41 @@ export const sliceRestart = op({
   }),
 });
 
+export const SliceSaveResultSchema = z.strictObject({
+  slotId: SaveSlotIdSchema,
+  meta: SaveSlotMetaSchema,
+  snapshot: SliceSnapshotSchema,
+});
+
+export const sliceSave = op({
+  name: 'slice.save',
+  description: 'Saves the active slice run (including PRNG stream states and fight state) to a SaveSlotManager slot.',
+  target: 'game',
+  input: z.strictObject({
+    slotId: SaveSlotIdSchema.optional(),
+    label: z.string().max(120).optional(),
+  }),
+  output: SliceSaveResultSchema,
+});
+
+export const sliceLoad = op({
+  name: 'slice.load',
+  description: 'Loads a saved slice run from a SaveSlotManager slot, restoring exact deterministic PRNG state.',
+  target: 'game',
+  input: z.strictObject({
+    slotId: SaveSlotIdSchema.optional(),
+  }),
+  output: SliceSaveResultSchema,
+});
+
+export const sliceSavesList = op({
+  name: 'slice.saves',
+  description: 'Lists saved slice run slots ordered by most recent save.',
+  target: 'game',
+  input: Empty,
+  output: z.strictObject({ slots: z.array(SaveSlotMetaSchema) }),
+});
+
 export const DEVLOOP_OPERATIONS = [
   bridgeStatus,
   opsList,
@@ -661,6 +696,9 @@ export const DEVLOOP_OPERATIONS = [
   fightConfirm,
   slicePickHost,
   sliceRestart,
+  sliceSave,
+  sliceLoad,
+  sliceSavesList,
 ] as const;
 
 export type DevloopOperation = (typeof DEVLOOP_OPERATIONS)[number];

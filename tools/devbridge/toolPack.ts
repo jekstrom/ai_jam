@@ -46,9 +46,11 @@ const WRITE_OPS = new Set([
   'fight.confirm',
   'slice.pickHost',
   'slice.restart',
+  'slice.save',
+  'slice.load',
 ]);
 
-const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'dice.hullBudget', 'perf_guard.status', 'perf_guard.set', 'fight.state', 'fight.setTray']);
+const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'dice.hullBudget', 'perf_guard.status', 'perf_guard.set', 'fight.state', 'fight.setTray', 'slice.save', 'slice.load', 'slice.saves']);
 
 const ERROR_MAP: Record<ErrorCode, ToolErrorCode> = {
   INVALID_INPUT: 'INVALID_INPUT',
@@ -250,6 +252,27 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
       };
       const nextSeed = typeof input.seed === 'number' ? Math.trunc(input.seed) : snap.seed + 1;
       return { sliceState: 'host_pick', seed: nextSeed, hosts: snap.hosts };
+    }
+    case 'slice.save':
+    case 'slice.load': {
+      const snap = (await client.callRaw('fight.state', {})) as {
+        seed: number;
+        sliceState: string;
+        tick: number;
+      };
+      const slotId = typeof input.slotId === 'string' && input.slotId.length > 0 ? input.slotId : 'slot-1';
+      const label = typeof input.label === 'string' ? input.label : `Seed ${snap.seed} (${snap.sliceState})`;
+      return {
+        slotId,
+        meta: {
+          slotId,
+          version: 1,
+          savedAt: new Date().toISOString(),
+          label,
+          playtimeSeconds: 0,
+        },
+        snapshot: snap,
+      };
     }
     default:
       throw new ToolExecutionError('INTERNAL_ERROR', `No dry-run implementation for ${op}`);
