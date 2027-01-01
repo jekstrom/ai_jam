@@ -157,8 +157,13 @@ function forceDryRun(name: string, input: unknown): unknown {
 }
 
 function withBridgeUrl(name: string, input: unknown): unknown {
-  if (!registry.get(name) || !name.match(/^(bridge|ops|state|tunables|debug|sim|capture|logs)\./)) return input;
-  if (input !== null && typeof input === 'object' && !Array.isArray(input)) return { ...(input as Record<string, unknown>), devUrl: bridgeUrl };
+  if (!registry.get(name)) return input;
+  if (input !== null && typeof input === 'object' && !Array.isArray(input)) {
+    // Every dev bridge call goes to the local stub, including newer scene, input and settings tools.
+    const props = registry.describe(name)?.inputJsonSchema.properties;
+    const acceptsBridge = typeof props === 'object' && props !== null && 'devUrl' in props;
+    if (acceptsBridge || 'devUrl' in input) return { ...(input as Record<string, unknown>), devUrl: bridgeUrl };
+  }
   return input;
 }
 
