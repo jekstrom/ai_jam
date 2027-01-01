@@ -2,6 +2,16 @@
 
 Record every AI tool used, per discipline, for the jam's disclosure requirement.
 
+## AI tools used so far
+
+- **xAI Grok** (Grok Bot agents): design, code, writing, QA and project coordination.
+- **OpenAI** (gpt-6.3-astra, rendering through gpt-image-2.6-sunburst): art and text.
+- **Google Gemini** (gemini-4-neon and gemini-3.1-flash-image): code, text and art.
+- **ElevenLabs**: sound effects.
+- **God Mode AI** ([godmodeai.co](https://www.godmodeai.co/)): animation.
+
+The table below records each use in detail.
+
 In the "Tool and model" column, write the provider and the exact model, for example `OpenAI (gpt-6.3-astra) via llm.generate` or `Gemini (gemini-4-neon) via content.draft`. The `llm.generate` and `content.draft` tools append rows automatically, as do `art.promote` and `audio.promote`. Add rows by hand for text generated with `npm run llm`.
 
 | Date | Discipline (design / code / art / audio / writing / video / other) | Tool and model | What it was used for | Human edits / review |
@@ -398,4 +408,4 @@ In the "Tool and model" column, write the provider and the exact model, for exam
 | 2027-01-01 | art | Gemini (gemini-3.1-flash-image) via art.generate | Generated 6 approved Warrior (Brannoc the Grim) pose concept art paintings (`docs/concepts/poses/warrior/{idle,walk,attack,pickup,hurt,die}.jpg`, `attack` v2 seed 9533) following `docs/STYLE_GUIDE.md` and `dark_pulp_concept.json` | Reviewed by James (sword grip fixed in v2 attack painting; corner signatures cleaned). |
 | 2027-01-01 | design / code / writing | Antigravity (Spine-2D Engine & Pipeline) | Deep research & 7-stage reproducible concept-to-Spine-2D pipeline (`docs/ANIMATION_ARCHITECTURE.md`, `.agents/skills/slay-the-spire-2d-animation/SKILL.md`); upgraded `src/anim/` with LBS weighted 2D meshes, analytical 2-bone IK constraints, deterministic spring-damper physics constraints, clip slot attachment timelines, per-slot additive VFX blending, and `RigPlayer` hitstop freeze frames across WebGPU/WebGL2, Canvas2D, and software preview rasterizers | Verified with `tests/spineMeshIkPhysics.props.test.ts`, `schemas:export`, `typecheck`, `eslint`, and live WebGL2/Canvas2D renders. |
 | 2027-01-01 | art / code | Gemini (gemini-3.1-flash-image) via art.generate + `art.pack` + `tools/anim/authorWarriorSpine.ts` | Generated 10 clean unoccluded neutral Setup-Pose Warrior parts + additive slash VFX (seeds 4101–4110, 4121–4122), extracted & packed 16-part `public/assets/art/warrior_spine/warrior_spine_atlas.{png,json}` (6px padding), authored mesh-skinned `content/rigs/warrior_spine.rig.json` + 6 clips (`idle`, `walk`, `attack`, `pickup`, `hurt`, `die`), and wired into `?spike=rig` & `src/ui/combatStage.ts` | 1:1 8-frame walk strip, 2x zoomed joint close-ups, live `1280x720` Chromium WebGL2 + Crypt Combat screenshots visually verified; `tests/warriorSpine.props.test.ts` + full gate pass. |
-| 2027-01-01 | art | God Mode AI ([godmodeai.co](https://www.godmodeai.co/)), AI sprite, 2D Spine animation, 3D, UI and VFX generator | Used by James; which assets it made is still to be filled in | Used by James directly |
+| 2027-01-01 | art / animation | God Mode AI ([godmodeai.co](https://www.godmodeai.co/)) | Character animation | Used by James directly |
