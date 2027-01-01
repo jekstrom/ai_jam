@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "atlas": "public/assets/ui/ui_atlas.json",
+  "scale": 2,
+  "frames": {
+    "btn_primary_idle": {
+      "slice": {
+        "left": 16,
+        "top": 14,
+        "right": 16,
+        "bottom": 14
+      },
+      "fill": "stretch"
+    },
+    "btn_primary_hover": {
+      "slice": {
+        "left": 16,
+        "top": 14,
+        "right": 16,
+        "bottom": 14
+      },
+      "fill": "stretch"
+    },
+    "btn_primary_pressed": {
+      "slice": {
+        "left": 16,
+        "top": 14,
+        "right": 16,
+        "bottom": 14
+      },
+      "fill": "stretch"
+    },
+    "btn_primary_disabled": {
+      "slice": {
+        "left": 16,
+        "top": 14,
+        "right": 16,
+        "bottom": 14
+      },
+      "fill": "stretch"
+    },
+    "btn_primary_focus": {
+      "slice": {
+        "left": 16,
+        "top": 14,
+        "right": 16,
+        "bottom": 14
+      },
+      "fill": "stretch"
+    },
+    "bar_host_hp": {
+      "slice": {
+        "left": 12,
+        "top": 8,
+        "right": 12,
+        "bottom": 8
+      },
+      "fill": "stretch",
+      "axis": "x",
+      "fillInset": {
+        "l": 6,
+        "t": 4,
+        "r": 6,
+        "b": 4
+      },
+      "capFrame": "bar_host_hp_cap",
+      "ghostFrame": "bar_host_hp_ghost"
+    },
+    "bar_steel": {
+      "slice": {
+        "left": 12,
+        "top": 8,
+        "right": 12,
+        "bottom": 8
+      },
+      "fill": "stretch",
+      "axis": "x",
+      "fillInset": {
+        "l": 6,
+        "t": 4,
+        "r": 6,
+        "b": 4
+      },
+      "capFrame": "bar_steel_cap",
+      "ghostFrame": "bar_steel_ghost"
+    },
+    "bar_enemy_hp": {
+      "slice": {
+        "left": 10,
+        "top": 6,
+        "right": 10,
+        "bottom": 6
+      },
+      "fill": "stretch",
+      "axis": "x",
+      "fillInset": {
+        "l": 4,
+        "t": 3,
+        "r": 4,
+        "b": 3
+      },
+      "ghostFrame": "bar_enemy_hp_ghost"
+    },
+    "plaque_portrait": {
+      "slice": {
+        "left": 18,
+        "top": 18,
+        "right": 18,
+        "bottom": 18
+      },
+      "fill": "stretch"
+    },
+    "card_host": {
+      "slice": {
+        "left": 20,
+        "top": 20,
+        "right": 20,
+        "bottom": 20
+      },
+      "fill": "stretch"
+    }
+  }
+}

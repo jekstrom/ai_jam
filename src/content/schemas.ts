@@ -24,6 +24,7 @@ import { SpriteAtlasSchema, StylePresetSchema } from '../assets/schemas.ts';
 import { PartsSidecarSchema, RigSchema } from '../anim/rigSchema.ts';
 import { ClipSchema } from '../anim/clipSchema.ts';
 import { BakedDiceShapesSchema } from '../dice/bakedShapesSchema.ts';
+import { UiPartsSchema } from '../ui/uiPartsSchema.ts';
 
 export const SchemaVersionSchema = z.literal(CURRENT_SCHEMA_VERSION);
 
@@ -271,4 +272,5 @@ export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'anim-clip': ClipSchema,
   'parts-sidecar': PartsSidecarSchema,
   'baked-dice-shapes': BakedDiceShapesSchema,
+  'ui-parts': UiPartsSchema,
 };
