@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "id": "goblin_parts_atlas",
+  "image": "goblin_atlas.png",
+  "width": 1606,
+  "height": 414,
+  "padding": 2,
+  "frames": {
+    "oath": {
+      "x": 2,
+      "y": 2,
+      "w": 128,
+      "h": 410,
+      "pivotX": 0.5,
+      "pivotY": 0.19,
+      "part": "goblin/oath"
+    },
+    "cape": {
+      "x": 132,
+      "y": 2,
+      "w": 198,
+      "h": 170,
+      "pivotX": 0.7576,
+      "pivotY": 0.0824,
+      "part": "goblin/cape"
+    },
+    "cleaver": {
+      "x": 332,
+      "y": 2,
+      "w": 52,
+      "h": 150,
+      "pivotX": 0.5,
+      "pivotY": 0.12,
+      "part": "goblin/cleaver"
+    },
+    "torso": {
+      "x": 386,
+      "y": 2,
+      "w": 107,
+      "h": 115,
+      "pivotX": 0.5047,
+      "pivotY": 0.887,
+      "part": "goblin/torso"
+    },
+    "shin_r": {
+      "x": 495,
+      "y": 2,
+      "w": 53,
+      "h": 113,
+      "pivotX": 0.566,
+      "pivotY": 0.1504,
+      "part": "goblin/shin_r"
+    },
+    "shin_l": {
+      "x": 550,
+      "y": 2,
+      "w": 43,
+      "h": 110,
+      "pivotX": 0.5581,
+      "pivotY": 0.1455,
+      "part": "goblin/shin_l"
+    },
+    "pelvis": {
+      "x": 595,
+      "y": 2,
+      "w": 107,
+      "h": 109,
+      "pivotX": 0.486,
+      "pivotY": 0.1468,
+      "part": "goblin/pelvis"
+    },
+    "thigh_r": {
+      "x": 704,
+      "y": 2,
+      "w": 62,
+      "h": 109,
+      "pivotX": 0.4839,
+      "pivotY": 0.1468,
+      "part": "goblin/thigh_r"
+    },
+    "thigh_l": {
+      "x": 768,
+      "y": 2,
+      "w": 63,
+      "h": 107,
+      "pivotX": 0.4762,
+      "pivotY": 0.1495,
+      "part": "goblin/thigh_l"
+    },
+    "upper_arm_r": {
+      "x": 833,
+      "y": 2,
+      "w": 49,
+      "h": 104,
+      "pivotX": 0.5306,
+      "pivotY": 0.1538,
+      "part": "goblin/upper_arm_r"
+    },
+    "pauldron_r": {
+      "x": 884,
+      "y": 2,
+      "w": 96,
+      "h": 102,
+      "pivotX": 0.5,
+      "pivotY": 0.451,
+      "part": "goblin/pauldron_r"
+    },
+    "upper_arm_l": {
+      "x": 982,
+      "y": 2,
+      "w": 41,
+      "h": 97,
+      "pivotX": 0.4878,
+      "pivotY": 0.1546,
+      "part": "goblin/upper_arm_l"
+    },
+    "forearm_r": {
+      "x": 1025,
+      "y": 2,
+      "w": 27,
+      "h": 94,
+      "pivotX": 0.5185,
+      "pivotY": 0.1489,
+      "part": "goblin/forearm_r"
+    },
+    "forearm_l": {
+      "x": 1054,
+      "y": 2,
+      "w": 25,
+      "h": 89,
+      "pivotX": 0.48,
+      "pivotY": 0.1461,
+      "part": "goblin/forearm_l"
+    },
+    "pauldron_l": {
+      "x": 1081,
+      "y": 2,
+      "w": 80,
+      "h": 87,
+      "pivotX": 0.5,
+      "pivotY": 0.3448,
+      "part": "goblin/pauldron_l"
+    },
+    "head": {
+      "x": 1163,
+      "y": 2,
+      "w": 124,
+      "h": 82,
+      "pivotX": 0.5806,
+      "pivotY": 0.9024,
+      "part": "goblin/head"
+    },
+    "hand_l": {
+      "x": 1289,
+      "y": 2,
+      "w": 39,
+      "h": 57,
+      "pivotX": 0.4872,
+      "pivotY": 0.1579,
+      "part": "goblin/hand_l"
+    },
+    "hand_r": {
+      "x": 1330,
+      "y": 2,
+      "w": 38,
+      "h": 57,
+      "pivotX": 0.5,
+      "pivotY": 0.1579,
+      "part": "goblin/hand_r"
+    },
+    "belt": {
+      "x": 1370,
+      "y": 2,
+      "w": 98,
+      "h": 48,
+      "pivotX": 0.5102,
+      "pivotY": 0.4167,
+      "part": "goblin/belt"
+    },
+    "foot_r": {
+      "x": 1470,
+      "y": 2,
+      "w": 68,
+      "h": 48,
+      "pivotX": 0.2941,
+      "pivotY": 0.2708,
+      "part": "goblin/foot_r"
+    },
+    "foot_l": {
+      "x": 1540,
+      "y": 2,
+      "w": 64,
+      "h": 47,
+      "pivotX": 0.2969,
+      "pivotY": 0.2553,
+      "part": "goblin/foot_l"
+    }
+  }
+}

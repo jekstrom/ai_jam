@@ -1,0 +1,506 @@
+{
+  "schemaVersion": 1,
+  "characterId": "goblin",
+  "bodyType": "goblin",
+  "facing": "right_3q",
+  "units": "painted_pixels",
+  "rigSpaceConventions": {
+    "yAxis": "up",
+    "angles": "degrees_ccw",
+    "imagePixelOrigin": "top_left_x_right_y_down",
+    "atlasPivotFields": "pivotX and pivotY (normalized 0..1 from top-left in SpriteAtlasFrameSchema)"
+  },
+  "atlasId": "goblin_parts_atlas",
+  "drawOrder": [
+    "cape",
+    "upper_arm_l",
+    "cleaver",
+    "hand_l",
+    "forearm_l",
+    "thigh_l",
+    "foot_l",
+    "shin_l",
+    "thigh_r",
+    "foot_r",
+    "shin_r",
+    "pelvis",
+    "torso",
+    "belt",
+    "head",
+    "pauldron_l",
+    "upper_arm_r",
+    "pauldron_r",
+    "oath",
+    "hand_r",
+    "forearm_r"
+  ],
+  "parts": {
+    "pelvis": {
+      "partTag": "goblin/pelvis",
+      "imagePath": "public/assets/art/goblin/pelvis.png",
+      "width": 107,
+      "height": 109,
+      "pivotPx": {
+        "x": 52,
+        "y": 16
+      },
+      "pivotNormalized": {
+        "pivotX": 0.486,
+        "pivotY": 0.1468
+      },
+      "childJoints": {
+        "waist": {
+          "x": 52,
+          "y": 10,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": 6
+          }
+        },
+        "hip_r": {
+          "x": 34,
+          "y": 52,
+          "offsetFromPivotYUp": {
+            "x": -18,
+            "y": -36
+          }
+        },
+        "hip_l": {
+          "x": 70,
+          "y": 52,
+          "offsetFromPivotYUp": {
+            "x": 18,
+            "y": -36
+          }
+        }
+      }
+    },
+    "belt": {
+      "partTag": "goblin/belt",
+      "imagePath": "public/assets/art/goblin/belt.png",
+      "width": 98,
+      "height": 48,
+      "pivotPx": {
+        "x": 50,
+        "y": 20
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5102,
+        "pivotY": 0.4167
+      },
+      "childJoints": {}
+    },
+    "torso": {
+      "partTag": "goblin/torso",
+      "imagePath": "public/assets/art/goblin/torso.png",
+      "width": 107,
+      "height": 115,
+      "pivotPx": {
+        "x": 54,
+        "y": 102
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5047,
+        "pivotY": 0.887
+      },
+      "childJoints": {
+        "neck": {
+          "x": 66,
+          "y": 16,
+          "offsetFromPivotYUp": {
+            "x": 12,
+            "y": 86
+          }
+        },
+        "shoulder_r": {
+          "x": 24,
+          "y": 34,
+          "offsetFromPivotYUp": {
+            "x": -30,
+            "y": 68
+          }
+        },
+        "shoulder_l": {
+          "x": 88,
+          "y": 32,
+          "offsetFromPivotYUp": {
+            "x": 34,
+            "y": 70
+          }
+        },
+        "cape_anchor": {
+          "x": 78,
+          "y": 24,
+          "offsetFromPivotYUp": {
+            "x": 24,
+            "y": 78
+          }
+        }
+      }
+    },
+    "head": {
+      "partTag": "goblin/head",
+      "imagePath": "public/assets/art/goblin/head.png",
+      "width": 124,
+      "height": 82,
+      "pivotPx": {
+        "x": 72,
+        "y": 74
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5806,
+        "pivotY": 0.9024
+      },
+      "childJoints": {}
+    },
+    "upper_arm_r": {
+      "partTag": "goblin/upper_arm_r",
+      "imagePath": "public/assets/art/goblin/upper_arm_r.png",
+      "width": 49,
+      "height": 104,
+      "pivotPx": {
+        "x": 26,
+        "y": 16
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5306,
+        "pivotY": 0.1538
+      },
+      "childJoints": {
+        "elbow_r": {
+          "x": 24,
+          "y": 90,
+          "offsetFromPivotYUp": {
+            "x": -2,
+            "y": -74
+          }
+        }
+      }
+    },
+    "forearm_r": {
+      "partTag": "goblin/forearm_r",
+      "imagePath": "public/assets/art/goblin/forearm_r.png",
+      "width": 27,
+      "height": 94,
+      "pivotPx": {
+        "x": 14,
+        "y": 14
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5185,
+        "pivotY": 0.1489
+      },
+      "childJoints": {
+        "wrist_r": {
+          "x": 14,
+          "y": 82,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -68
+          }
+        }
+      }
+    },
+    "hand_r": {
+      "partTag": "goblin/hand_r",
+      "imagePath": "public/assets/art/goblin/hand_r.png",
+      "width": 38,
+      "height": 57,
+      "pivotPx": {
+        "x": 19,
+        "y": 9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1579
+      },
+      "childJoints": {},
+      "sockets": {
+        "sword_r": {
+          "x": 20,
+          "y": 32,
+          "offsetFromPivotYUp": {
+            "x": 1,
+            "y": -23
+          },
+          "bladeAngleDeg": 16
+        }
+      }
+    },
+    "upper_arm_l": {
+      "partTag": "goblin/upper_arm_l",
+      "imagePath": "public/assets/art/goblin/upper_arm_l.png",
+      "width": 41,
+      "height": 97,
+      "pivotPx": {
+        "x": 20,
+        "y": 15
+      },
+      "pivotNormalized": {
+        "pivotX": 0.4878,
+        "pivotY": 0.1546
+      },
+      "childJoints": {
+        "elbow_l": {
+          "x": 20,
+          "y": 84,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -69
+          }
+        }
+      }
+    },
+    "forearm_l": {
+      "partTag": "goblin/forearm_l",
+      "imagePath": "public/assets/art/goblin/forearm_l.png",
+      "width": 25,
+      "height": 89,
+      "pivotPx": {
+        "x": 12,
+        "y": 13
+      },
+      "pivotNormalized": {
+        "pivotX": 0.48,
+        "pivotY": 0.1461
+      },
+      "childJoints": {
+        "wrist_l": {
+          "x": 12,
+          "y": 78,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -65
+          }
+        }
+      }
+    },
+    "hand_l": {
+      "partTag": "goblin/hand_l",
+      "imagePath": "public/assets/art/goblin/hand_l.png",
+      "width": 39,
+      "height": 57,
+      "pivotPx": {
+        "x": 19,
+        "y": 9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.4872,
+        "pivotY": 0.1579
+      },
+      "childJoints": {},
+      "sockets": {
+        "prop_l": {
+          "x": 20,
+          "y": 32,
+          "offsetFromPivotYUp": {
+            "x": 1,
+            "y": -23
+          },
+          "angleDeg": 0
+        }
+      }
+    },
+    "thigh_r": {
+      "partTag": "goblin/thigh_r",
+      "imagePath": "public/assets/art/goblin/thigh_r.png",
+      "width": 62,
+      "height": 109,
+      "pivotPx": {
+        "x": 30,
+        "y": 16
+      },
+      "pivotNormalized": {
+        "pivotX": 0.4839,
+        "pivotY": 0.1468
+      },
+      "childJoints": {
+        "knee_r": {
+          "x": 40,
+          "y": 94,
+          "offsetFromPivotYUp": {
+            "x": 10,
+            "y": -78
+          }
+        }
+      }
+    },
+    "shin_r": {
+      "partTag": "goblin/shin_r",
+      "imagePath": "public/assets/art/goblin/shin_r.png",
+      "width": 53,
+      "height": 113,
+      "pivotPx": {
+        "x": 30,
+        "y": 17
+      },
+      "pivotNormalized": {
+        "pivotX": 0.566,
+        "pivotY": 0.1504
+      },
+      "childJoints": {
+        "ankle_r": {
+          "x": 24,
+          "y": 100,
+          "offsetFromPivotYUp": {
+            "x": -6,
+            "y": -83
+          }
+        }
+      }
+    },
+    "foot_r": {
+      "partTag": "goblin/foot_r",
+      "imagePath": "public/assets/art/goblin/foot_r.png",
+      "width": 68,
+      "height": 48,
+      "pivotPx": {
+        "x": 20,
+        "y": 13
+      },
+      "pivotNormalized": {
+        "pivotX": 0.2941,
+        "pivotY": 0.2708
+      },
+      "childJoints": {}
+    },
+    "thigh_l": {
+      "partTag": "goblin/thigh_l",
+      "imagePath": "public/assets/art/goblin/thigh_l.png",
+      "width": 63,
+      "height": 107,
+      "pivotPx": {
+        "x": 30,
+        "y": 16
+      },
+      "pivotNormalized": {
+        "pivotX": 0.4762,
+        "pivotY": 0.1495
+      },
+      "childJoints": {
+        "knee_l": {
+          "x": 40,
+          "y": 92,
+          "offsetFromPivotYUp": {
+            "x": 10,
+            "y": -76
+          }
+        }
+      }
+    },
+    "shin_l": {
+      "partTag": "goblin/shin_l",
+      "imagePath": "public/assets/art/goblin/shin_l.png",
+      "width": 43,
+      "height": 110,
+      "pivotPx": {
+        "x": 24,
+        "y": 16
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5581,
+        "pivotY": 0.1455
+      },
+      "childJoints": {
+        "ankle_l": {
+          "x": 20,
+          "y": 98,
+          "offsetFromPivotYUp": {
+            "x": -4,
+            "y": -82
+          }
+        }
+      }
+    },
+    "foot_l": {
+      "partTag": "goblin/foot_l",
+      "imagePath": "public/assets/art/goblin/foot_l.png",
+      "width": 64,
+      "height": 47,
+      "pivotPx": {
+        "x": 19,
+        "y": 12
+      },
+      "pivotNormalized": {
+        "pivotX": 0.2969,
+        "pivotY": 0.2553
+      },
+      "childJoints": {}
+    },
+    "pauldron_r": {
+      "partTag": "goblin/pauldron_r",
+      "imagePath": "public/assets/art/goblin/pauldron_r.png",
+      "width": 96,
+      "height": 102,
+      "pivotPx": {
+        "x": 48,
+        "y": 46
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.451
+      },
+      "childJoints": {}
+    },
+    "cleaver": {
+      "partTag": "goblin/cleaver",
+      "imagePath": "public/assets/art/goblin/cleaver.png",
+      "width": 52,
+      "height": 150,
+      "pivotPx": {
+        "x": 26,
+        "y": 18
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.12
+      },
+      "childJoints": {}
+    },
+    "pauldron_l": {
+      "partTag": "goblin/pauldron_l",
+      "imagePath": "public/assets/art/goblin/pauldron_l.png",
+      "width": 80,
+      "height": 87,
+      "pivotPx": {
+        "x": 40,
+        "y": 30
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.3448
+      },
+      "childJoints": {}
+    },
+    "cape": {
+      "partTag": "goblin/cape",
+      "imagePath": "public/assets/art/goblin/cape.png",
+      "width": 198,
+      "height": 170,
+      "pivotPx": {
+        "x": 150,
+        "y": 14
+      },
+      "pivotNormalized": {
+        "pivotX": 0.7576,
+        "pivotY": 0.0824
+      },
+      "childJoints": {}
+    },
+    "oath": {
+      "partTag": "goblin/oath",
+      "imagePath": "public/assets/art/goblin/oath.png",
+      "width": 128,
+      "height": 410,
+      "pivotPx": {
+        "x": 64,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.19
+      },
+      "childJoints": {}
+    }
+  }
+}

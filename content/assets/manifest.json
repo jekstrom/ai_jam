@@ -4342,6 +4342,730 @@
         ],
         "notes": "Packed 20 sprite(s) into atlas dark_knight_parts_atlas"
       }
+    },
+    {
+      "id": "goblin_part_belt",
+      "kind": "image",
+      "path": "public/assets/art/goblin/belt.png",
+      "preload": false,
+      "sha256": "e5f354feab2e409826cb8f72438e0d4ad4d53038c953ff62822713c1406bdeae",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:47.683Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "89e5018a16d54f3487ca3874c65e2908288b4c17dc839c7a874cefe5a7dfca28",
+        "seed": 8201,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_core_belt_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/belt.png"
+        ],
+        "notes": "Processed (resize:98x48) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_cape",
+      "kind": "image",
+      "path": "public/assets/art/goblin/cape.png",
+      "preload": false,
+      "sha256": "e8e7885d649f77f52f1dc4126ab525cef9badd970bf5199e5ed78099136257c6",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:49:03.045Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "0e2fe35da91d168ca446fd17f62fe5044b973817f3d0e182786bac0d5af9daa7",
+        "seed": 8205,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_rags_cape_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/cape.png"
+        ],
+        "notes": "Processed (resize:198x170) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_cleaver",
+      "kind": "image",
+      "path": "public/assets/art/goblin/cleaver.png",
+      "preload": false,
+      "sha256": "e03bd0b40a0df592d1576a80d40ffa32d6083da0269391c8f62c2c2f92ab4266",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:42:00.177Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "67046a5f9da682d11d13f3ae9491be9725d2ccc2e62c10ec37f9750b18abe60a",
+        "seed": 8204,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_kit_cleaver_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/cleaver.png"
+        ],
+        "notes": "Processed (resize:52x150) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_foot_l",
+      "kind": "image",
+      "path": "public/assets/art/goblin/foot_l.png",
+      "preload": false,
+      "sha256": "ff81970405a02c6556614ed6db6b2080213e67e6cb65d94b9c0f23a02aa540bb",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:58.141Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "f14d95da6d64037f98dd4feeb849a80a3f6549ac7f7ae4238b6bb9b9883851fd",
+        "seed": 8203,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_legs_foot_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/foot_l.png"
+        ],
+        "notes": "Processed (resize:64x47) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_foot_r",
+      "kind": "image",
+      "path": "public/assets/art/goblin/foot_r.png",
+      "preload": false,
+      "sha256": "60619f174ca5946c41adf77b92bd877917c707579897783eb753fd48b3365001",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:57.257Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "f14d95da6d64037f98dd4feeb849a80a3f6549ac7f7ae4238b6bb9b9883851fd",
+        "seed": 8203,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_legs_foot_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/foot_r.png"
+        ],
+        "notes": "Processed (resize:68x48) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_forearm_l",
+      "kind": "image",
+      "path": "public/assets/art/goblin/forearm_l.png",
+      "preload": false,
+      "sha256": "38a6ba9962e2b0006af23da20929f26f7120ffe07b61dc984845a7a8a4f3ec5b",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:52.097Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "097660de68843abd93ef7726018986bdc1e2399f3a69ee42ac5e93d076e8d08e",
+        "seed": 8202,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_arms_forearm_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/forearm_l.png"
+        ],
+        "notes": "Processed (resize:25x89) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_forearm_r",
+      "kind": "image",
+      "path": "public/assets/art/goblin/forearm_r.png",
+      "preload": false,
+      "sha256": "eb348302a157552d0b7fc2cff7bdd3e3018cdedfa9559e1cc5e7d08780f50a6b",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:49.528Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "097660de68843abd93ef7726018986bdc1e2399f3a69ee42ac5e93d076e8d08e",
+        "seed": 8202,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_arms_forearm_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/forearm_r.png"
+        ],
+        "notes": "Processed (resize:27x94) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_hand_l",
+      "kind": "image",
+      "path": "public/assets/art/goblin/hand_l.png",
+      "preload": false,
+      "sha256": "38a9491df3cb5c6ee806bca2817b0d3cc020e29d1f6415dfabd7e8f3dc13f3f3",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:52.943Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "097660de68843abd93ef7726018986bdc1e2399f3a69ee42ac5e93d076e8d08e",
+        "seed": 8202,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_arms_hand_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/hand_l.png"
+        ],
+        "notes": "Processed (resize:39x57) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_hand_r",
+      "kind": "image",
+      "path": "public/assets/art/goblin/hand_r.png",
+      "preload": false,
+      "sha256": "1b63fa80b68b8451cd15463f2305d793c141e7b48dc165e85526087db1ccbf8b",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:50.454Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "097660de68843abd93ef7726018986bdc1e2399f3a69ee42ac5e93d076e8d08e",
+        "seed": 8202,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_arms_hand_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/hand_r.png"
+        ],
+        "notes": "Processed (resize:38x57) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_head",
+      "kind": "image",
+      "path": "public/assets/art/goblin/head.png",
+      "preload": false,
+      "sha256": "430308f7b93f08319d28c869f9fbdfe9fa6849e4ff50429dff6ceffb80acb9f4",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:44.940Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "89e5018a16d54f3487ca3874c65e2908288b4c17dc839c7a874cefe5a7dfca28",
+        "seed": 8201,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_core_head_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/head.png"
+        ],
+        "notes": "Processed (resize:124x82) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_oath",
+      "kind": "image",
+      "path": "public/assets/art/goblin/oath.png",
+      "preload": false,
+      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:11:44.845Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
+        "seed": 7204,
+        "inputs": [
+          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/oath.png"
+        ],
+        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_pauldron_l",
+      "kind": "image",
+      "path": "public/assets/art/goblin/pauldron_l.png",
+      "preload": false,
+      "sha256": "ce27c664701e821bdabc5674dc7547b1eb8ae5054bddf69fe5d6c22d83dda303",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:49:02.354Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "0e2fe35da91d168ca446fd17f62fe5044b973817f3d0e182786bac0d5af9daa7",
+        "seed": 8205,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_rags_pauldron_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/pauldron_l.png"
+        ],
+        "notes": "Processed (resize:80x87) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_pauldron_r",
+      "kind": "image",
+      "path": "public/assets/art/goblin/pauldron_r.png",
+      "preload": false,
+      "sha256": "a0e7e4a586fbe88af3632794117e014ac7ff85da2cd356fb9e66f24458a1e240",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:59.141Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "67046a5f9da682d11d13f3ae9491be9725d2ccc2e62c10ec37f9750b18abe60a",
+        "seed": 8204,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_kit_pauldron_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/pauldron_r.png"
+        ],
+        "notes": "Processed (resize:96x102) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_pelvis",
+      "kind": "image",
+      "path": "public/assets/art/goblin/pelvis.png",
+      "preload": false,
+      "sha256": "ca80263e81a50b1823dbdef2902de0600a238353f02418e29dd59f5bb3de7ccc",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:46.857Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "89e5018a16d54f3487ca3874c65e2908288b4c17dc839c7a874cefe5a7dfca28",
+        "seed": 8201,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_core_pelvis_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/pelvis.png"
+        ],
+        "notes": "Processed (resize:107x109) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_shin_l",
+      "kind": "image",
+      "path": "public/assets/art/goblin/shin_l.png",
+      "preload": false,
+      "sha256": "e21e07ed85121e9ac7c26768d591b9eef34e86e99e87e0b353b7d8c6bcf8c047",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:55.436Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "f14d95da6d64037f98dd4feeb849a80a3f6549ac7f7ae4238b6bb9b9883851fd",
+        "seed": 8203,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_legs_shin_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/shin_l.png"
+        ],
+        "notes": "Processed (resize:43x110) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_shin_r",
+      "kind": "image",
+      "path": "public/assets/art/goblin/shin_r.png",
+      "preload": false,
+      "sha256": "43f70a32915f17b04bed3180592df094b6cc1f1cffd6d30516cb190d1f5dc82c",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:54.619Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "f14d95da6d64037f98dd4feeb849a80a3f6549ac7f7ae4238b6bb9b9883851fd",
+        "seed": 8203,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_legs_shin_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/shin_r.png"
+        ],
+        "notes": "Processed (resize:53x113) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_thigh_l",
+      "kind": "image",
+      "path": "public/assets/art/goblin/thigh_l.png",
+      "preload": false,
+      "sha256": "61465fc28abb7ae0df68fd80e98ffb79fd6f629f21736370eee24c061ab7035a",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:56.405Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "f14d95da6d64037f98dd4feeb849a80a3f6549ac7f7ae4238b6bb9b9883851fd",
+        "seed": 8203,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_legs_thigh_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/thigh_l.png"
+        ],
+        "notes": "Processed (resize:63x107) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_thigh_r",
+      "kind": "image",
+      "path": "public/assets/art/goblin/thigh_r.png",
+      "preload": false,
+      "sha256": "3bb50a71932f22c4ba75b518fa911ee02299a664be466f92eb7136f57f6155c5",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:53.766Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "f14d95da6d64037f98dd4feeb849a80a3f6549ac7f7ae4238b6bb9b9883851fd",
+        "seed": 8203,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_legs_thigh_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/thigh_r.png"
+        ],
+        "notes": "Processed (resize:62x109) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_torso",
+      "kind": "image",
+      "path": "public/assets/art/goblin/torso.png",
+      "preload": false,
+      "sha256": "95943acb9c5f28ce7e08119400f8376f983817450139c6a3a22089cd40ab5a83",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:45.857Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "89e5018a16d54f3487ca3874c65e2908288b4c17dc839c7a874cefe5a7dfca28",
+        "seed": 8201,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_core_torso_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/torso.png"
+        ],
+        "notes": "Processed (resize:107x115) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_upper_arm_l",
+      "kind": "image",
+      "path": "public/assets/art/goblin/upper_arm_l.png",
+      "preload": false,
+      "sha256": "a0f655387031fe9df316e8a016571d67fe260fc0e85826e1ced4342987119b05",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:51.266Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "097660de68843abd93ef7726018986bdc1e2399f3a69ee42ac5e93d076e8d08e",
+        "seed": 8202,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_arms_upper_arm_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/upper_arm_l.png"
+        ],
+        "notes": "Processed (resize:41x97) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_part_upper_arm_r",
+      "kind": "image",
+      "path": "public/assets/art/goblin/upper_arm_r.png",
+      "preload": false,
+      "sha256": "f277c66a7a65b0f3fd87e37569edebe9f51ef77826b5e4a9280a495c6ecb3e41",
+      "tags": [
+        "goblin",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:48.543Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "097660de68843abd93ef7726018986bdc1e2399f3a69ee42ac5e93d076e8d08e",
+        "seed": 8202,
+        "inputs": [
+          ".staging/art/goblin_split/goblin_sheet_arms_upper_arm_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/upper_arm_r.png"
+        ],
+        "notes": "Processed (resize:49x104) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "goblin_parts_atlas",
+      "kind": "data",
+      "path": "public/assets/art/goblin/goblin_atlas.json",
+      "sha256": "8d4cfafca884e81b3caec5ba224f10934a20bed5eabb0869636a35e283b09cc0",
+      "tags": [
+        "goblin",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:50:17.659Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/goblin_parts/pelvis.png",
+          ".staging/art/goblin_parts/belt.png",
+          ".staging/art/goblin_parts/torso.png",
+          ".staging/art/goblin_parts/head.png",
+          ".staging/art/goblin_parts/upper_arm_r.png",
+          ".staging/art/goblin_parts/forearm_r.png",
+          ".staging/art/goblin_parts/hand_r.png",
+          ".staging/art/goblin_parts/upper_arm_l.png",
+          ".staging/art/goblin_parts/forearm_l.png",
+          ".staging/art/goblin_parts/hand_l.png",
+          ".staging/art/goblin_parts/thigh_r.png",
+          ".staging/art/goblin_parts/shin_r.png",
+          ".staging/art/goblin_parts/foot_r.png",
+          ".staging/art/goblin_parts/thigh_l.png",
+          ".staging/art/goblin_parts/shin_l.png",
+          ".staging/art/goblin_parts/foot_l.png",
+          ".staging/art/goblin_parts/pauldron_r.png",
+          ".staging/art/goblin_parts/cleaver.png",
+          ".staging/art/goblin_parts/pauldron_l.png",
+          ".staging/art/goblin_parts/cape.png",
+          ".staging/art/goblin_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/goblin_atlas.json"
+        ],
+        "notes": "Packed 21 sprite(s) into atlas goblin_parts_atlas"
+      }
+    },
+    {
+      "id": "goblin_parts_atlas_image",
+      "kind": "image",
+      "path": "public/assets/art/goblin/goblin_atlas.png",
+      "sha256": "f1310799a5a52b68e32e91d2276a09de5d54f9160e1f159057cf77295ad905dc",
+      "tags": [
+        "goblin",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:50:17.659Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/goblin_parts/pelvis.png",
+          ".staging/art/goblin_parts/belt.png",
+          ".staging/art/goblin_parts/torso.png",
+          ".staging/art/goblin_parts/head.png",
+          ".staging/art/goblin_parts/upper_arm_r.png",
+          ".staging/art/goblin_parts/forearm_r.png",
+          ".staging/art/goblin_parts/hand_r.png",
+          ".staging/art/goblin_parts/upper_arm_l.png",
+          ".staging/art/goblin_parts/forearm_l.png",
+          ".staging/art/goblin_parts/hand_l.png",
+          ".staging/art/goblin_parts/thigh_r.png",
+          ".staging/art/goblin_parts/shin_r.png",
+          ".staging/art/goblin_parts/foot_r.png",
+          ".staging/art/goblin_parts/thigh_l.png",
+          ".staging/art/goblin_parts/shin_l.png",
+          ".staging/art/goblin_parts/foot_l.png",
+          ".staging/art/goblin_parts/pauldron_r.png",
+          ".staging/art/goblin_parts/cleaver.png",
+          ".staging/art/goblin_parts/pauldron_l.png",
+          ".staging/art/goblin_parts/cape.png",
+          ".staging/art/goblin_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/goblin_atlas.png"
+        ],
+        "notes": "Packed 21 sprite(s) into atlas goblin_parts_atlas"
+      }
+    },
+    {
+      "id": "goblin_parts_sidecar",
+      "kind": "data",
+      "path": "public/assets/art/goblin/goblin.parts.json",
+      "preload": false,
+      "sha256": "f4d4ad4f1e57e235ab3e8b3f78725955f697754fc5ee7a8f1bdf6a9f075c7d4e",
+      "tags": [
+        "goblin",
+        "rig_sidecar"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:50:17.659Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/goblin_parts/pelvis.png",
+          ".staging/art/goblin_parts/belt.png",
+          ".staging/art/goblin_parts/torso.png",
+          ".staging/art/goblin_parts/head.png",
+          ".staging/art/goblin_parts/upper_arm_r.png",
+          ".staging/art/goblin_parts/forearm_r.png",
+          ".staging/art/goblin_parts/hand_r.png",
+          ".staging/art/goblin_parts/upper_arm_l.png",
+          ".staging/art/goblin_parts/forearm_l.png",
+          ".staging/art/goblin_parts/hand_l.png",
+          ".staging/art/goblin_parts/thigh_r.png",
+          ".staging/art/goblin_parts/shin_r.png",
+          ".staging/art/goblin_parts/foot_r.png",
+          ".staging/art/goblin_parts/thigh_l.png",
+          ".staging/art/goblin_parts/shin_l.png",
+          ".staging/art/goblin_parts/foot_l.png",
+          ".staging/art/goblin_parts/pauldron_r.png",
+          ".staging/art/goblin_parts/cleaver.png",
+          ".staging/art/goblin_parts/pauldron_l.png",
+          ".staging/art/goblin_parts/cape.png",
+          ".staging/art/goblin_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/goblin/goblin.parts.json"
+        ],
+        "notes": "Packed 21 sprite(s) into atlas goblin_parts_atlas"
+      }
     }
   ]
 }
