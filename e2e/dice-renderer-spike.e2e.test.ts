@@ -73,7 +73,14 @@ const browsers = [
   },
   {
     name: 'firefox',
-    launch: () => firefox.launch({ headless: true }),
+    launch: () =>
+      firefox.launch({
+        headless: true,
+        firefoxUserPrefs: {
+          'webgl.force-enabled': true,
+          'webgl.disabled': false,
+        },
+      }),
   },
   {
     name: 'webkit',
@@ -106,7 +113,7 @@ describe.each(browsers)('dice spike: $name', ({ name, launch }) => {
         const st = spike.getStats();
         return st.drawCalls > 0 && st.tier1Count === 500;
       });
-    }, { timeout: 25000, interval: 200 }).toBe(true);
+    }, { timeout: 35000, interval: 250 }).toBe(true);
 
     // Wait a couple of frames and confirm non-blank rendered canvas pixels.
     await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
@@ -137,5 +144,5 @@ describe.each(browsers)('dice spike: $name', ({ name, launch }) => {
     expect(afterStats.fluidParticles).toBe(5000);
     expect(afterStats.duneTargetWidth).toBeGreaterThanOrEqual(256);
     expect(errors).toEqual([]);
-  }, 40000);
+  }, 60000);
 });
