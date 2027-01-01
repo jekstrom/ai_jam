@@ -150,6 +150,9 @@ The `content.*` tools write game content as entries with effect blocks. Weighted
 
 Title screen with Start and Settings; one floor of 4 to 5 rooms with a campfire and a shrine; turn-based attack and parry with host HP, steel and Blade Heat; the warrior starter and one enemy type; painted, rigged 2D art for all of them; 3 starting dice that carry over between fights; a pick of 1 of 3 runes for the 4 sockets; one Floor Mode with a choice of 3 generated hosts; and one whisper that spends Willpower and raises Suspicion. Leaving the last room opens a floor-clear screen. At zero steel, Oath shatters and a death screen offers Retry and Title.
 
+
+The slice spec, with fight rules, content and tasks, is in [SLICE.md](SLICE.md).
+
 ## Stretch list
 
 In priority order. S is under 1 day, M is 1–3 days, L is 4+ days.
@@ -165,6 +168,7 @@ In priority order. S is under 1 day, M is 1–3 days, L is 4+ days.
 9. **Alignment-variant final boss (M):** changes the boss with alignment. **Endless mode (S):** reuses the run after the ending.
 10. **Offline seeded ghost blades (M):** imitates rival swords without a server; the only async idea that fits.
 - **Out of scope (L):** networked sword ghosts, rival blades, a global dice tide and a World-Eater raid, because the entry is a ZIP judged live and must work offline.
+
 
 ## Ideas carried over from PIP
 

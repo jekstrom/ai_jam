@@ -125,6 +125,7 @@ npm run tool -- table.sample --input '{"tableId":"example_table_a","seed":42,"bu
 - `scripts/` packaging, ZIP validation, trailer, evidence, content/schema CI checks
 - `src/devloop/`, `src/tuning/`, `src/systems/`, `tools/devbridge/` dev loop: hot reload, tunables, debug jumps, dev bridge (`docs/DEVLOOP.md`)
 - `docs/` jam rules, formal tooling contract (`TOOLING.md`), trailer notes, devlog, AI disclosure log
+- `docs/CONCEPT.md` game concept, `docs/SLICE.md` first playable slice spec
 
 ## Model keys
 
