@@ -17,7 +17,7 @@ import {
   type FightAudioSink,
   type FightCueOverrides,
 } from '../src/systems/fightAudio.ts';
-import type { SfxCueId } from '../src/systems/sfxCatalog.ts';
+import { ALL_SFX_CUES, type SfxCueId } from '../src/systems/sfxCatalog.ts';
 
 type Call =
   | { fn: 'playCue'; cue: SfxCueId; overrides?: FightCueOverrides }
@@ -172,9 +172,16 @@ describe('fight audio adapter properties', () => {
           const { sink, calls } = fakeSink();
           createFightAudio(sink).onEvent({ t: `enemy_${beat}`, enemy } as FightAudioEvent);
           const expected = resolveEnemyCue(enemy, beat);
-          if (beat === 'telegraph') expect(expected).toBe('orc_cleave_telegraph');
-          if (beat === 'attack') expect(expected).toBe(FIGHT_BEAT_CUES.hit);
-          if (beat === 'aggro' || beat === 'hurt' || beat === 'death') expect(expected).toBeNull();
+          const rig = enemy.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+          const specific = `enemy_${rig}_${beat}`;
+          if (rig && (ALL_SFX_CUES as readonly string[]).includes(specific)) {
+            // An enemy with its own cue for this beat plays that cue instead of the fallback.
+            expect(expected).toBe(specific);
+          } else {
+            if (beat === 'telegraph') expect(expected).toBe('orc_cleave_telegraph');
+            if (beat === 'attack') expect(expected).toBe(FIGHT_BEAT_CUES.hit);
+            if (beat === 'aggro' || beat === 'hurt' || beat === 'death') expect(expected).toBeNull();
+          }
           expect(cuesOf(calls)).toEqual(expected ? [expected] : []);
         },
       ),
