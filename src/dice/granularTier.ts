@@ -691,6 +691,29 @@ export class GranularDiceTier {
     return count;
   }
 
+  private readonly bakedView: {
+    transforms: Float32Array;
+    types: Uint8Array;
+    count: number;
+    total: number;
+  } = {
+    transforms: new Float32Array(0),
+    types: new Uint8Array(0),
+    count: 0,
+    total: 0,
+  };
+
+  /** Returns a reusable view of the most recent baked Tier 2 dice without copying. */
+  /** @hotpath */
+  peekNewlyBaked(): { readonly transforms: Float32Array; readonly types: Uint8Array; readonly count: number; readonly total: number } {
+    const v = this.bakedView;
+    v.transforms = this.newlyBakedTransforms;
+    v.types = this.newlyBakedTypes;
+    v.count = this._newlyBakedCount;
+    v.total = this._totalBakedCount;
+    return v;
+  }
+
   copyNewlyBaked(): {
     transforms: Float32Array;
     types: Uint8Array;

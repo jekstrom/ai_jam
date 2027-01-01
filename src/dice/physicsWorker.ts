@@ -4,7 +4,7 @@ import {
   type PhysicsOptimizationOptions,
   type SpawnDieSpec,
 } from './physicsCore.ts';
-import type { DicePhysicsFrame } from './handoff.ts';
+import type { DicePhysicsFrame, DieType } from './handoff.ts';
 import { DiceFrameDriver } from './frameDriver.ts';
 
 export type WorkerRequest =
@@ -14,6 +14,8 @@ export type WorkerRequest =
   | { id: number; kind: 'setAutoTune'; enabled: boolean }
   | { id: number; kind: 'setHeroDieCap'; cap: number }
   | { id: number; kind: 'spawn'; specs: SpawnDieSpec[]; seed: number; capOverride?: number }
+  | { id: number; kind: 'spawnTier2'; count: number; type: DieType; x: number; z: number; seed: number }
+  | { id: number; kind: 'carve'; x: number; z: number; radius: number; seed: number }
   | { id: number; kind: 'step' }
   | { id: number; kind: 'advance'; frameDtSeconds: number }
   | { id: number; kind: 'stepBatch'; steps: number; burstSpecs?: SpawnDieSpec[][]; burstIntervalSteps?: number; seed?: number; capOverride?: number; trace?: boolean }
@@ -113,6 +115,16 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
       }
       case 'spawn': {
         engine.spawnDice(req.specs, req.seed, req.capOverride);
+        self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
+        break;
+      }
+      case 'spawnTier2': {
+        const spawned = engine.spawnTier2Burst(req.count, req.type, req.x, req.z, req.seed);
+        self.postMessage({ id: req.id, ok: true, kind: 'ack', value: spawned } satisfies WorkerResponse);
+        break;
+      }
+      case 'carve': {
+        engine.carveCrater(req.x, req.z, req.radius, 0, 'd6', req.seed);
         self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
         break;
       }

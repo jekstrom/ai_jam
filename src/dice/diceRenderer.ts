@@ -57,6 +57,7 @@ export interface DiceRenderStats {
   fluidEnabled: boolean;
   meltingCount: number;
   uploadMs: number;
+  uploadBytes: number;
   submitMs: number;
   totalCpuMs: number;
   gpuMs: number | null;
@@ -83,11 +84,13 @@ interface InstancedBucket {
   colorPulseAttr: THREE.InstancedBufferAttribute;
   capacity: number;
   count: number;
+  partialUploads: boolean;
 }
 
 const ARENA_WORLD_W = 42;
 const ARENA_WORLD_D = 32;
 const MAX_MELT = 400;
+const MAX_UPLOAD_RANGES = 8;
 const MAX_DUNE_W = 1920;
 const MAX_DUNE_H = 1080;
 
@@ -309,7 +312,118 @@ function createBucket(
     colorPulseAttr,
     capacity: cap,
     count: 0,
+    partialUploads: false,
   };
+}
+
+type UploadRange = { start: number; count: number };
+
+/**
+ * Three.js uploads DynamicDrawUsage attributes on every render.
+ * Static attributes upload only when needsUpdate changes their version.
+ * Reuse descriptor objects so partial updates don't allocate every tick.
+ */
+function preparePartialAttribute(attr: THREE.InstancedBufferAttribute): void {
+  attr.setUsage(THREE.StaticDrawUsage);
+  const pool: UploadRange[] = [];
+  for (let i = 0; i < MAX_UPLOAD_RANGES; i++) pool.push({ start: 0, count: 0 });
+  attr.addUpdateRange = (start: number, count: number): void => {
+    if (count <= 0) return;
+    const ranges = attr.updateRanges;
+    const n = ranges.length;
+    if (n > 0) {
+      const last = ranges[n - 1];
+      if (start >= last.start && start <= last.start + last.count + 16) {
+        last.count = Math.max(last.start + last.count, start + count) - last.start;
+        return;
+      }
+      for (let i = 0; i < n - 1; i++) {
+        const range = ranges[i];
+        if (start >= range.start && start <= range.start + range.count) {
+          range.count = Math.max(range.start + range.count, start + count) - range.start;
+          return;
+        }
+      }
+      if (n >= MAX_UPLOAD_RANGES) {
+        let lo = start;
+        let hi = start + count;
+        for (let i = 0; i < n; i++) {
+          lo = Math.min(lo, ranges[i].start);
+          hi = Math.max(hi, ranges[i].start + ranges[i].count);
+        }
+        ranges.length = 1;
+        ranges[0].start = lo;
+        ranges[0].count = hi - lo;
+        return;
+      }
+    }
+    let range = pool[0];
+    for (let i = 0; i < pool.length; i++) {
+      let used = false;
+      for (let j = 0; j < n; j++) {
+        if (ranges[j] === pool[i]) { used = true; break; }
+      }
+      if (!used) { range = pool[i]; break; }
+    }
+    range.start = start;
+    range.count = count;
+    ranges.push(range);
+  };
+}
+
+function preparePartialBucket(bucket: InstancedBucket): void {
+  bucket.partialUploads = true;
+  preparePartialAttribute(bucket.prevPosAttr);
+  preparePartialAttribute(bucket.currPosAttr);
+  preparePartialAttribute(bucket.prevQuatAttr);
+  preparePartialAttribute(bucket.currQuatAttr);
+  preparePartialAttribute(bucket.colorPulseAttr);
+}
+
+function writeVec4(
+  attr: THREE.InstancedBufferAttribute,
+  array: Float32Array,
+  dst: number,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+): number {
+  const fx = Math.fround(x);
+  const fy = Math.fround(y);
+  const fz = Math.fround(z);
+  const fw = Math.fround(w);
+  if (array[dst] === fx && array[dst + 1] === fy && array[dst + 2] === fz && array[dst + 3] === fw) return 0;
+  array[dst] = fx;
+  array[dst + 1] = fy;
+  array[dst + 2] = fz;
+  array[dst + 3] = fw;
+  attr.addUpdateRange(dst, 4);
+  return 16;
+}
+
+function commitAttribute(attr: THREE.InstancedBufferAttribute): void {
+  if (attr.updateRanges.length > 0) attr.needsUpdate = true;
+}
+
+function commitBucket(bucket: InstancedBucket): void {
+  bucket.geom.instanceCount = bucket.count;
+  bucket.mesh.visible = bucket.count > 0;
+  commitAttribute(bucket.prevPosAttr);
+  commitAttribute(bucket.currPosAttr);
+  commitAttribute(bucket.prevQuatAttr);
+  commitAttribute(bucket.currQuatAttr);
+  commitAttribute(bucket.colorPulseAttr);
+}
+
+function clearRenderedBucket(bucket: InstancedBucket): void {
+  // Three.js doesn't clear update ranges when it first creates a GPU buffer.
+  if (!bucket.mesh.visible) return;
+  bucket.prevPosAttr.clearUpdateRanges();
+  bucket.currPosAttr.clearUpdateRanges();
+  bucket.prevQuatAttr.clearUpdateRanges();
+  bucket.currQuatAttr.clearUpdateRanges();
+  bucket.colorPulseAttr.clearUpdateRanges();
 }
 
 function ensureBucketCapacity(bucket: InstancedBucket, needed: number): void {
@@ -349,6 +463,7 @@ function ensureBucketCapacity(bucket: InstancedBucket, needed: number): void {
   bucket.geom.setAttribute('aPrevQuat', bucket.prevQuatAttr);
   bucket.geom.setAttribute('aCurrQuat', bucket.currQuatAttr);
   bucket.geom.setAttribute('aInstColorPulse', bucket.colorPulseAttr);
+  if (bucket.partialUploads) preparePartialBucket(bucket);
 }
 
 /**
@@ -418,6 +533,8 @@ export class DiceRenderer {
   private backend: RendererBackendKind = 'webgl2';
   private gpuInfo = 'unknown';
   private elapsed = 0;
+  private lastPackedTick = -1;
+  private lastPackedElapsed = 0;
   private disposed = false;
 
   // Mutated in place every frame (zero allocations).
@@ -433,6 +550,7 @@ export class DiceRenderer {
     fluidEnabled: false,
     meltingCount: 0,
     uploadMs: 0,
+    uploadBytes: 0,
     submitMs: 0,
     totalCpuMs: 0,
     gpuMs: null,
@@ -543,6 +661,8 @@ export class DiceRenderer {
     const b1 = createBucket(faceBucket, baseGeom, this.dieMat, 1024);
     const b2 = createBucket(faceBucket, baseGeom, this.dieMat, 28_000);
     const bStamp = createBucket(faceBucket, baseGeom, this.stampMat, 512);
+    preparePartialBucket(b1);
+    preparePartialBucket(b2);
 
     this.tier1Buckets.push(b1);
     this.tier2Buckets.push(b2);
@@ -933,6 +1053,7 @@ export class DiceRenderer {
     }
 
     // 3. Seed melting ghosts from merge events (zero-GC SoA pool).
+    const meltAdded = events.mergeCount > 0;
     if (events.mergeCount > 0) {
       const mCount = events.mergeCount;
       for (let m = 0; m < mCount && this.meltCount < MAX_MELT; m++) {
@@ -952,13 +1073,7 @@ export class DiceRenderer {
       events.mergeCount = 0;
     }
 
-    // 4. Reset per-bucket counts.
-    const numBuckets = this.tier1Buckets.length;
-    for (let b = 0; b < numBuckets; b++) {
-      this.tier1Buckets[b].count = 0;
-      this.tier2Buckets[b].count = 0;
-    }
-
+    // 4. Read the current tier layout.
     const prevArr = frame.prevTransforms;
     const currArr = frame.transforms;
     const faces = frame.faceBucket;
@@ -969,172 +1084,123 @@ export class DiceRenderer {
     const t2Offset = frame.tiers ? frame.tiers.tier2.offset : 0;
     const t2Count = frame.tiers ? frame.tiers.tier2.count : 0;
 
-    // Upload Tier 1 hero dice (zero allocations, zero trig).
-    const t1End = Math.min(frame.count, t1Offset + t1Count);
-    for (let i = t1Offset; i < t1End; i++) {
-      const face = faces[i];
-      let slot = this.bucketSlotByFace[face];
-      if (slot === -1) slot = this.ensureFaceBucket(face);
-      const bucket = this.tier1Buckets[slot];
-      const idx = bucket.count;
-      if (idx >= bucket.capacity) ensureBucketCapacity(bucket, idx + 1);
+    // Repack Tier 1 and Tier 2 only on a new simulation tick or merge event.
+    // The shader interpolates prev/current transforms using frame.alpha between ticks.
+    let uploadBytes = 0;
+    if (packet.tick !== this.lastPackedTick || meltAdded) {
+      const packDt = this.lastPackedTick < 0 ? dt : Math.max(0, this.elapsed - this.lastPackedElapsed);
+      this.lastPackedTick = packet.tick;
+      this.lastPackedElapsed = this.elapsed;
 
-      const src = i * FLOATS_PER_DIE;
-      const dst = idx * 4;
-      const isSettled = settled[i] === 1;
-      const scale = isSettled ? 1.06 : 1.0;
-
-      bucket.prevPosScale[dst] = prevArr[src];
-      bucket.prevPosScale[dst + 1] = prevArr[src + 1];
-      bucket.prevPosScale[dst + 2] = prevArr[src + 2];
-      bucket.prevPosScale[dst + 3] = scale;
-
-      bucket.currPosScale[dst] = currArr[src];
-      bucket.currPosScale[dst + 1] = currArr[src + 1];
-      bucket.currPosScale[dst + 2] = currArr[src + 2];
-      bucket.currPosScale[dst + 3] = scale;
-
-      bucket.prevQuat[dst] = prevArr[src + 3];
-      bucket.prevQuat[dst + 1] = prevArr[src + 4];
-      bucket.prevQuat[dst + 2] = prevArr[src + 5];
-      bucket.prevQuat[dst + 3] = prevArr[src + 6];
-
-      bucket.currQuat[dst] = currArr[src + 3];
-      bucket.currQuat[dst + 1] = currArr[src + 4];
-      bucket.currQuat[dst + 2] = currArr[src + 5];
-      bucket.currQuat[dst + 3] = currArr[src + 6];
-
-      bucket.colorPulse[dst] = bucket.colorR;
-      bucket.colorPulse[dst + 1] = bucket.colorG;
-      bucket.colorPulse[dst + 2] = bucket.colorB;
-      bucket.colorPulse[dst + 3] = isSettled ? 0.55 : 0.0;
-      bucket.count = idx + 1;
-    }
-
-    // Step and append melting hero dice in place (swap-remove, zero GC).
-    let mIdx = 0;
-    while (mIdx < this.meltCount) {
-      const age = this.meltAge[mIdx] + dt;
-      if (age >= 0.38) {
-        const last = this.meltCount - 1;
-        this.meltPx[mIdx] = this.meltPx[last];
-        this.meltPy[mIdx] = this.meltPy[last];
-        this.meltPz[mIdx] = this.meltPz[last];
-        this.meltQx[mIdx] = this.meltQx[last];
-        this.meltQy[mIdx] = this.meltQy[last];
-        this.meltQz[mIdx] = this.meltQz[last];
-        this.meltQw[mIdx] = this.meltQw[last];
-        this.meltBucket[mIdx] = this.meltBucket[last];
-        this.meltAge[mIdx] = this.meltAge[last];
-        this.meltCount = last;
-        continue;
-      }
-      this.meltAge[mIdx] = age;
-      const frac = age / 0.38;
-      const scale = Math.max(0.05, 1 - frac * 0.92);
-      const face = this.meltBucket[mIdx];
-      let slot = this.bucketSlotByFace[face];
-      if (slot === -1) slot = this.ensureFaceBucket(face);
-      const bucket = this.tier1Buckets[slot];
-      const idx = bucket.count;
-      if (idx >= bucket.capacity) ensureBucketCapacity(bucket, idx + 1);
-      const dst = idx * 4;
-      const my = this.meltPy[mIdx] * (1 - frac * 0.85) + 0.15;
-
-      bucket.prevPosScale[dst] = this.meltPx[mIdx];
-      bucket.prevPosScale[dst + 1] = my;
-      bucket.prevPosScale[dst + 2] = this.meltPz[mIdx];
-      bucket.prevPosScale[dst + 3] = scale;
-
-      bucket.currPosScale[dst] = this.meltPx[mIdx];
-      bucket.currPosScale[dst + 1] = my;
-      bucket.currPosScale[dst + 2] = this.meltPz[mIdx];
-      bucket.currPosScale[dst + 3] = scale;
-
-      bucket.prevQuat[dst] = this.meltQx[mIdx];
-      bucket.prevQuat[dst + 1] = this.meltQy[mIdx];
-      bucket.prevQuat[dst + 2] = this.meltQz[mIdx];
-      bucket.prevQuat[dst + 3] = this.meltQw[mIdx];
-
-      bucket.currQuat[dst] = this.meltQx[mIdx];
-      bucket.currQuat[dst + 1] = this.meltQy[mIdx];
-      bucket.currQuat[dst + 2] = this.meltQz[mIdx];
-      bucket.currQuat[dst + 3] = this.meltQw[mIdx];
-
-      bucket.colorPulse[dst] = 1.0;
-      bucket.colorPulse[dst + 1] = 0.85;
-      bucket.colorPulse[dst + 2] = 0.4;
-      bucket.colorPulse[dst + 3] = 1.0;
-      bucket.count = idx + 1;
-      mIdx += 1;
-    }
-
-    // Upload Tier 2 granular avalanche dice (up to 150k, zero GC).
-    const t2End = Math.min(frame.count, t2Offset + t2Count);
-    for (let i = t2Offset; i < t2End; i++) {
-      const face = faces[i];
-      let slot = this.bucketSlotByFace[face];
-      if (slot === -1) slot = this.ensureFaceBucket(face);
-      const bucket = this.tier2Buckets[slot];
-      const idx = bucket.count;
-      if (idx >= bucket.capacity) ensureBucketCapacity(bucket, idx + 1);
-
-      const src = i * FLOATS_PER_DIE;
-      const dst = idx * 4;
-
-      bucket.prevPosScale[dst] = prevArr[src];
-      bucket.prevPosScale[dst + 1] = prevArr[src + 1];
-      bucket.prevPosScale[dst + 2] = prevArr[src + 2];
-      bucket.prevPosScale[dst + 3] = 0.72;
-
-      bucket.currPosScale[dst] = currArr[src];
-      bucket.currPosScale[dst + 1] = currArr[src + 1];
-      bucket.currPosScale[dst + 2] = currArr[src + 2];
-      bucket.currPosScale[dst + 3] = 0.72;
-
-      bucket.prevQuat[dst] = prevArr[src + 3];
-      bucket.prevQuat[dst + 1] = prevArr[src + 4];
-      bucket.prevQuat[dst + 2] = prevArr[src + 5];
-      bucket.prevQuat[dst + 3] = prevArr[src + 6];
-
-      bucket.currQuat[dst] = currArr[src + 3];
-      bucket.currQuat[dst + 1] = currArr[src + 4];
-      bucket.currQuat[dst + 2] = currArr[src + 5];
-      bucket.currQuat[dst + 3] = currArr[src + 6];
-
-      bucket.colorPulse[dst] = bucket.colorR * 0.92;
-      bucket.colorPulse[dst + 1] = bucket.colorG * 0.92;
-      bucket.colorPulse[dst + 2] = bucket.colorB * 0.92;
-      bucket.colorPulse[dst + 3] = 0.0;
-      bucket.count = idx + 1;
-    }
-
-    // Commit instance counts & dirty flags.
-    const totalBuckets = this.tier1Buckets.length;
-    for (let b = 0; b < totalBuckets; b++) {
-      const b1 = this.tier1Buckets[b];
-      b1.geom.instanceCount = b1.count;
-      b1.mesh.visible = b1.count > 0;
-      if (b1.count > 0) {
-        b1.prevPosAttr.needsUpdate = true;
-        b1.currPosAttr.needsUpdate = true;
-        b1.prevQuatAttr.needsUpdate = true;
-        b1.currQuatAttr.needsUpdate = true;
-        b1.colorPulseAttr.needsUpdate = true;
+      const numBuckets = this.tier1Buckets.length;
+      for (let b = 0; b < numBuckets; b++) {
+        this.tier1Buckets[b].count = 0;
+        this.tier2Buckets[b].count = 0;
       }
 
-      const b2 = this.tier2Buckets[b];
-      b2.geom.instanceCount = b2.count;
-      b2.mesh.visible = b2.count > 0;
-      if (b2.count > 0) {
-        b2.prevPosAttr.needsUpdate = true;
-        b2.currPosAttr.needsUpdate = true;
-        b2.prevQuatAttr.needsUpdate = true;
-        b2.currQuatAttr.needsUpdate = true;
-        b2.colorPulseAttr.needsUpdate = true;
+      // Tier 1 hero dice (zero allocations, zero trig).
+      const t1End = Math.min(frame.count, t1Offset + t1Count);
+      for (let i = t1Offset; i < t1End; i++) {
+        const face = faces[i];
+        let slot = this.bucketSlotByFace[face];
+        if (slot === -1) slot = this.ensureFaceBucket(face);
+        const bucket = this.tier1Buckets[slot];
+        const idx = bucket.count;
+        if (idx >= bucket.capacity) ensureBucketCapacity(bucket, idx + 1);
+
+        const src = i * FLOATS_PER_DIE;
+        const dst = idx * 4;
+        const isSettled = settled[i] === 1;
+        const scale = isSettled ? 1.06 : 1.0;
+
+        uploadBytes += writeVec4(bucket.prevPosAttr, bucket.prevPosScale, dst, prevArr[src], prevArr[src + 1], prevArr[src + 2], scale);
+
+        uploadBytes += writeVec4(bucket.currPosAttr, bucket.currPosScale, dst, currArr[src], currArr[src + 1], currArr[src + 2], scale);
+
+        uploadBytes += writeVec4(bucket.prevQuatAttr, bucket.prevQuat, dst, prevArr[src + 3], prevArr[src + 4], prevArr[src + 5], prevArr[src + 6]);
+
+        uploadBytes += writeVec4(bucket.currQuatAttr, bucket.currQuat, dst, currArr[src + 3], currArr[src + 4], currArr[src + 5], currArr[src + 6]);
+
+        uploadBytes += writeVec4(bucket.colorPulseAttr, bucket.colorPulse, dst, bucket.colorR, bucket.colorG, bucket.colorB, isSettled ? 0.55 : 0.0);
+        bucket.count = idx + 1;
+      }
+
+      // Step and append melting hero dice in place (swap-remove, zero GC).
+      let mIdx = 0;
+      while (mIdx < this.meltCount) {
+        const age = this.meltAge[mIdx] + packDt;
+        if (age >= 0.38) {
+          const last = this.meltCount - 1;
+          this.meltPx[mIdx] = this.meltPx[last];
+          this.meltPy[mIdx] = this.meltPy[last];
+          this.meltPz[mIdx] = this.meltPz[last];
+          this.meltQx[mIdx] = this.meltQx[last];
+          this.meltQy[mIdx] = this.meltQy[last];
+          this.meltQz[mIdx] = this.meltQz[last];
+          this.meltQw[mIdx] = this.meltQw[last];
+          this.meltBucket[mIdx] = this.meltBucket[last];
+          this.meltAge[mIdx] = this.meltAge[last];
+          this.meltCount = last;
+          continue;
+        }
+        this.meltAge[mIdx] = age;
+        const frac = age / 0.38;
+        const scale = Math.max(0.05, 1 - frac * 0.92);
+        const face = this.meltBucket[mIdx];
+        let slot = this.bucketSlotByFace[face];
+        if (slot === -1) slot = this.ensureFaceBucket(face);
+        const bucket = this.tier1Buckets[slot];
+        const idx = bucket.count;
+        if (idx >= bucket.capacity) ensureBucketCapacity(bucket, idx + 1);
+        const dst = idx * 4;
+        const my = this.meltPy[mIdx] * (1 - frac * 0.85) + 0.15;
+
+        uploadBytes += writeVec4(bucket.prevPosAttr, bucket.prevPosScale, dst, this.meltPx[mIdx], my, this.meltPz[mIdx], scale);
+
+        uploadBytes += writeVec4(bucket.currPosAttr, bucket.currPosScale, dst, this.meltPx[mIdx], my, this.meltPz[mIdx], scale);
+
+        uploadBytes += writeVec4(bucket.prevQuatAttr, bucket.prevQuat, dst, this.meltQx[mIdx], this.meltQy[mIdx], this.meltQz[mIdx], this.meltQw[mIdx]);
+
+        uploadBytes += writeVec4(bucket.currQuatAttr, bucket.currQuat, dst, this.meltQx[mIdx], this.meltQy[mIdx], this.meltQz[mIdx], this.meltQw[mIdx]);
+
+        uploadBytes += writeVec4(bucket.colorPulseAttr, bucket.colorPulse, dst, 1.0, 0.85, 0.4, 1.0);
+        bucket.count = idx + 1;
+        mIdx += 1;
+      }
+
+      // Upload Tier 2 granular avalanche dice (up to 150k, zero GC).
+      const t2End = Math.min(frame.count, t2Offset + t2Count);
+      for (let i = t2Offset; i < t2End; i++) {
+        const face = faces[i];
+        let slot = this.bucketSlotByFace[face];
+        if (slot === -1) slot = this.ensureFaceBucket(face);
+        const bucket = this.tier2Buckets[slot];
+        const idx = bucket.count;
+        if (idx >= bucket.capacity) ensureBucketCapacity(bucket, idx + 1);
+
+        const src = i * FLOATS_PER_DIE;
+        const dst = idx * 4;
+
+        uploadBytes += writeVec4(bucket.prevPosAttr, bucket.prevPosScale, dst, prevArr[src], prevArr[src + 1], prevArr[src + 2], 0.72);
+
+        uploadBytes += writeVec4(bucket.currPosAttr, bucket.currPosScale, dst, currArr[src], currArr[src + 1], currArr[src + 2], 0.72);
+
+        uploadBytes += writeVec4(bucket.prevQuatAttr, bucket.prevQuat, dst, prevArr[src + 3], prevArr[src + 4], prevArr[src + 5], prevArr[src + 6]);
+
+        uploadBytes += writeVec4(bucket.currQuatAttr, bucket.currQuat, dst, currArr[src + 3], currArr[src + 4], currArr[src + 5], currArr[src + 6]);
+
+        uploadBytes += writeVec4(bucket.colorPulseAttr, bucket.colorPulse, dst, bucket.colorR * 0.92, bucket.colorG * 0.92, bucket.colorB * 0.92, 0.0);
+        bucket.count = idx + 1;
+      }
+
+      const totalBuckets = this.tier1Buckets.length;
+      for (let b = 0; b < totalBuckets; b++) {
+        commitBucket(this.tier1Buckets[b]);
+        commitBucket(this.tier2Buckets[b]);
       }
     }
 
+    this.stats.uploadBytes = uploadBytes;
     const uploadDone = performance.now();
 
     const orbit = Math.sin(this.elapsed * 0.22) * 0.24;
@@ -1146,6 +1212,10 @@ export class DiceRenderer {
     }
 
     this.renderer.render(this.scene, this.camera);
+    for (let b = 0; b < this.tier1Buckets.length; b++) {
+      if (this.tier1Group.visible) clearRenderedBucket(this.tier1Buckets[b]);
+      if (this.tier2Group.visible) clearRenderedBucket(this.tier2Buckets[b]);
+    }
     const submitDone = performance.now();
 
     const info = this.renderer.info.render as { drawCalls: number; calls: number; triangles: number; timestamp?: number };

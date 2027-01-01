@@ -3,9 +3,11 @@ import {
   HERO_DIE_CAP_DEFAULT,
   HERO_DIE_CAP_MAX,
   HERO_DIE_CAP_MIN,
-  clampHeroDieCap,
-  setHeroDieCap,
 } from './handoff.ts';
+import {
+  getHeroDieCap,
+  setHeroDieCap,
+} from '../game/core/diceFlow.ts';
 
 export const PERF_GUARD_STORAGE_KEY = 'starter_perf_guard_v1';
 
@@ -72,7 +74,6 @@ export interface PerfGuardStatus {
 export interface PerfGuardOptions {
   storage?: PerfGuardStorage | null;
   storageKey?: string;
-  applyCap?: (cap: number) => number;
   onCapChange?: (event: PerfGuardCapChangeEvent) => void;
 }
 
@@ -100,10 +101,15 @@ export class PerfGuard {
   private settings: PerfGuardSettings;
   private readonly storage: PerfGuardStorage | null;
   private readonly storageKey: string;
-  private readonly applyCap: (cap: number) => number;
   private readonly onCapChange?: (event: PerfGuardCapChangeEvent) => void;
 
-  private currentCap: number;
+  private get currentCap(): number {
+    return getHeroDieCap();
+  }
+
+  private set currentCap(cap: number) {
+    setHeroDieCap(cap);
+  }
   private samples: number[] = [];
   private sampleIndex = 0;
   private framesSinceChange = 0;
@@ -114,10 +120,9 @@ export class PerfGuard {
   constructor(options: PerfGuardOptions = {}) {
     this.storage = options.storage === undefined ? browserStorage() : options.storage;
     this.storageKey = options.storageKey ?? PERF_GUARD_STORAGE_KEY;
-    this.applyCap = options.applyCap ?? setHeroDieCap;
     this.onCapChange = options.onCapChange;
     this.settings = this.loadSettings();
-    this.currentCap = this.applyCap(this.settings.maxHeroCap);
+    this.currentCap = this.settings.maxHeroCap;
     this.framesSinceChange = this.settings.cooldownFrames;
   }
 
@@ -192,7 +197,7 @@ export class PerfGuard {
   }
 
   setManualCap(cap: number): number {
-    const clamped = clampHeroDieCap(cap);
+    const clamped = Number.isFinite(cap) ? Math.round(cap) : getHeroDieCap();
     const bounded = Math.max(this.settings.minHeroCap, Math.min(this.settings.maxHeroCap, clamped));
     this.changeCap(bounded, 'manual');
     this.notify();
@@ -210,10 +215,10 @@ export class PerfGuard {
   }
 
   private changeCap(nextCap: number, direction: Exclude<PerfGuardDirection, 'none'>): void {
-    const clamped = clampHeroDieCap(nextCap);
-    if (clamped === this.currentCap) return;
+    if (nextCap === this.currentCap) return;
     const fromCap = this.currentCap;
-    this.currentCap = this.applyCap(clamped);
+    this.currentCap = setHeroDieCap(nextCap);
+    if (this.currentCap === fromCap) return;
     this.framesSinceChange = 0;
     this.adjustments += 1;
     this.lastDirection = direction;
@@ -240,7 +245,13 @@ export class PerfGuard {
   }
 
   recordFrame(frameMs: number): PerfGuardStatus {
-    if (!Number.isFinite(frameMs) || frameMs < 0) return this.status();
+    this.sampleFrame(frameMs);
+    return this.status();
+  }
+
+  /** Records a frame without allocating a status object; used by the render loop. */
+  sampleFrame(frameMs: number): void {
+    if (!Number.isFinite(frameMs) || frameMs < 0) return;
     const clampedMs = Math.min(1000, frameMs);
     if (this.samples.length < this.settings.windowSize) {
       this.samples.push(clampedMs);
@@ -271,7 +282,6 @@ export class PerfGuard {
         this.notify();
       }
     }
-    return this.status();
   }
 
   status(): PerfGuardStatus {

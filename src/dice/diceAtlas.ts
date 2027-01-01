@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SPHERE_FACE_BUCKET } from './handoff.ts';
+import { getDieShape } from './polyhedra.ts';
 
 /**
  * Distinct pulp-fantasy die colors keyed by faceBucket (extensible to arbitrary N).
@@ -23,47 +24,13 @@ export function colorForFaceBucket(bucket: number): readonly [number, number, nu
   }
 }
 
-function createD10Geometry(radius: number): THREE.BufferGeometry {
-  const sides = 10;
-  const h = radius * 1.05;
-  const belt = radius * 0.14;
-  const vertices: number[] = [];
-  const ring: THREE.Vector3[] = [];
-  for (let i = 0; i < sides; i++) {
-    const angle = (i * Math.PI * 2) / sides;
-    const y = i % 2 === 0 ? belt : -belt;
-    ring.push(new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius));
-  }
-  const top = new THREE.Vector3(0, h, 0);
-  const bottom = new THREE.Vector3(0, -h, 0);
-  const pushTri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
-    vertices.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-  };
-  for (let i = 0; i < sides; i++) {
-    const curr = ring[i];
-    const next = ring[(i + 1) % sides];
-    const next2 = ring[(i + 2) % sides];
-    if (i % 2 === 0) {
-      pushTri(top, next, curr);
-      pushTri(top, next2, next);
-    } else {
-      pushTri(bottom, curr, next);
-      pushTri(bottom, next, next2);
-    }
-  }
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  geom.computeVertexNormals();
-  return geom;
-}
-
 function assignAtlasFaceUVs(geom: THREE.BufferGeometry, bucket: number): THREE.BufferGeometry {
   const nonIndexed = geom.index ? geom.toNonIndexed() : geom;
   nonIndexed.computeVertexNormals();
   const pos = nonIndexed.getAttribute('position');
   const uvs = new Float32Array(pos.count * 2);
-  const cols = 4;
-  const rows = 4;
+  const cols = ATLAS_COLS;
+  const rows = ATLAS_ROWS;
   const baseCell = (bucket * 3) % 16;
 
   for (let i = 0; i < pos.count; i += 3) {
@@ -103,7 +70,82 @@ function assignAtlasFaceUVs(geom: THREE.BufferGeometry, bucket: number): THREE.B
   return nonIndexed;
 }
 
+/**
+ * Uses the physics engine's geometry, including its physical size, and draws
+ * each face's own value from the atlas.
+ */
+function createEngineDieGeometry(bucket: number): THREE.BufferGeometry {
+  const shape = getDieShape(bucket);
+  const count = shape.indices.length;
+  const positions = new Float32Array(count * 3);
+  const normals = new Float32Array(count * 3);
+  const uvs = new Float32Array(count * 2);
+
+  for (let i = 0; i < count; i++) {
+    const v = shape.indices[i];
+    const f = shape.faceIndex[v];
+    const x = shape.positions[v * 3];
+    const y = shape.positions[v * 3 + 1];
+    const z = shape.positions[v * 3 + 2];
+    const nx = shape.normals[v * 3];
+    const ny = shape.normals[v * 3 + 1];
+    const nz = shape.normals[v * 3 + 2];
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    normals[i * 3] = nx;
+    normals[i * 3 + 1] = ny;
+    normals[i * 3 + 2] = nz;
+
+    // Build an orthonormal basis on the face.
+    let ux: number, uy: number, uz: number;
+    if (Math.abs(ny) < 0.9) {
+      // up (0,1,0) cross normal
+      ux = nz; uy = 0; uz = -nx;
+    } else {
+      // (1,0,0) projected, using Z cross normal
+      ux = ny; uy = -nx; uz = 0;
+    }
+    const ul = Math.hypot(ux, uy, uz) || 1;
+    ux /= ul; uy /= ul; uz /= ul;
+    const vx = ny * uz - nz * uy;
+    const vy = nz * ux - nx * uz;
+    const vz = nx * uy - ny * ux;
+
+    let extent = 0;
+    for (let k = 0; k < shape.faceIndex.length; k++) {
+      if (shape.faceIndex[k] !== f) continue;
+      const dx = shape.positions[k * 3] - shape.faceCenters[f * 3];
+      const dy = shape.positions[k * 3 + 1] - shape.faceCenters[f * 3 + 1];
+      const dz = shape.positions[k * 3 + 2] - shape.faceCenters[f * 3 + 2];
+      extent = Math.max(extent, Math.abs(dx * ux + dy * uy + dz * uz), Math.abs(dx * vx + dy * vy + dz * vz));
+    }
+    const dx = x - shape.faceCenters[f * 3];
+    const dy = y - shape.faceCenters[f * 3 + 1];
+    const dz = z - shape.faceCenters[f * 3 + 2];
+    const su = (dx * ux + dy * uy + dz * uz) / (extent || 1);
+    const sv = (dx * vx + dy * vy + dz * vz) / (extent || 1);
+    const value = shape.faceValues[f];
+    const cell = atlasCellForValue(value);
+    const cx = cell % ATLAS_COLS;
+    const cy = Math.floor(cell / ATLAS_COLS);
+    // Inscribed square keeps every projected vertex inside the atlas cell.
+    const spread = bucket === 6 ? 0.44 : 0.30;
+    uvs[i * 2] = (cx + 0.5 + su * spread) / ATLAS_COLS;
+    uvs[i * 2 + 1] = 1 - (cy + 0.5 - sv * spread) / ATLAS_ROWS;
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  return geom;
+}
+
 export function createGeometryForBucket(bucket: number, radius = 0.52): THREE.BufferGeometry {
+  if (bucket === 4 || bucket === 6 || bucket === 8 || bucket === 10 || bucket === 12 || bucket === 20) {
+    return createEngineDieGeometry(bucket);
+  }
   let raw: THREE.BufferGeometry;
   switch (bucket) {
     case 2:
@@ -111,24 +153,6 @@ export function createGeometryForBucket(bucket: number, radius = 0.52): THREE.Bu
       break;
     case 3:
       raw = new THREE.CylinderGeometry(radius * 0.95, radius * 0.95, radius * 1.15, 3);
-      break;
-    case 4:
-      raw = new THREE.TetrahedronGeometry(radius * 1.15, 0);
-      break;
-    case 6:
-      raw = new THREE.BoxGeometry(radius * 1.35, radius * 1.35, radius * 1.35);
-      break;
-    case 8:
-      raw = new THREE.OctahedronGeometry(radius * 1.08, 0);
-      break;
-    case 10:
-      raw = createD10Geometry(radius * 1.02);
-      break;
-    case 12:
-      raw = new THREE.DodecahedronGeometry(radius * 1.04, 0);
-      break;
-    case 20:
-      raw = new THREE.IcosahedronGeometry(radius * 1.06, 0);
       break;
     case SPHERE_FACE_BUCKET:
       raw = new THREE.SphereGeometry(radius * 1.02, 16, 12);
@@ -149,60 +173,54 @@ const PIP_LAYOUTS: Record<number, ReadonlyArray<readonly [number, number]>> = {
   6: [[0.28, 0.24], [0.72, 0.24], [0.28, 0.5], [0.72, 0.5], [0.28, 0.76], [0.72, 0.76]],
 };
 
+const ATLAS_COLS = 5;
+const ATLAS_ROWS = 4;
+
+function atlasCellForValue(value: number): number {
+  return Math.max(0, Math.min(19, value - 1));
+}
+
 export function createDiceAtlasTexture(): THREE.CanvasTexture {
-  const size = 512;
-  const cell = size / 4;
+  const cellSize = 128;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = cellSize * ATLAS_COLS;
+  canvas.height = cellSize * ATLAS_ROWS;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Could not acquire 2D context for dice atlas');
+  if (!ctx) throw new Error('Could not create the dice atlas canvas.');
 
   ctx.fillStyle = '#e7e1d3';
-  ctx.fillRect(0, 0, size, size);
-
-  const labels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '14', '16', '18', '20'];
-  for (let i = 0; i < 16; i++) {
-    const x = (i % 4) * cell;
-    const y = Math.floor(i / 4) * cell;
-    const grad = ctx.createLinearGradient(x, y, x + cell, y + cell);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < ATLAS_COLS * ATLAS_ROWS; i++) {
+    const x = (i % ATLAS_COLS) * cellSize;
+    const y = Math.floor(i / ATLAS_COLS) * cellSize;
+    const grad = ctx.createLinearGradient(x, y, x + cellSize, y + cellSize);
     grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.55, '#e8e2d5');
-    grad.addColorStop(1, '#c8bea8');
+    grad.addColorStop(1, '#d8cfbb');
     ctx.fillStyle = grad;
-    ctx.fillRect(x, y, cell, cell);
-
+    ctx.fillRect(x, y, cellSize, cellSize);
     ctx.strokeStyle = 'rgba(20, 18, 16, 0.42)';
     ctx.lineWidth = 4;
-    ctx.strokeRect(x + 4, y + 4, cell - 8, cell - 8);
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 8, y + 8, cell - 16, cell - 16);
-
-    if (i < 6) {
-      const pips = PIP_LAYOUTS[i + 1];
-      for (const [px, py] of pips) {
-        const cx = x + px * cell;
-        const cy = y + py * cell;
-        ctx.beginPath();
-        ctx.arc(cx, cy, cell * 0.088, 0, Math.PI * 2);
-        ctx.fillStyle = '#181412';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(cx - 2, cy - 2, cell * 0.03, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 240, 210, 0.35)';
-        ctx.fill();
+    ctx.strokeRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+    ctx.fillStyle = '#171310';
+    const value = i + 1;
+    if (value <= 6) {
+      ctx.beginPath();
+      for (const [px, py] of PIP_LAYOUTS[value]) {
+        const cx = x + px * cellSize;
+        const cy = y + py * cellSize;
+        ctx.moveTo(cx + 11, cy);
+        ctx.arc(cx, cy, 11, 0, Math.PI * 2);
       }
+      ctx.fill();
     } else {
-      ctx.fillStyle = '#171310';
       ctx.font = 'bold 54px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(labels[i], x + cell * 0.5, y + cell * 0.54);
+      ctx.fillText(String(value), x + cellSize / 2, y + cellSize / 2);
+      // Underline values that could be read upside down.
+      if (value === 9) ctx.fillRect(x + cellSize / 2 - 14, y + cellSize / 2 + 29, 28, 4);
     }
   }
-
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;

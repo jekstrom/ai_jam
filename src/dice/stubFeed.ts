@@ -1,11 +1,12 @@
 import { SeededRng } from '../engine/rng.ts';
+import { FixedStepAccumulator } from '../game/core/fixedStep.ts';
 import {
+  getHeroDieCap,
+  setHeroDieCap,
   FLOATS_PER_DIE,
-  HERO_DIE_CAP_DEFAULT,
   SPHERE_FACE_BUCKET,
   addBigNum,
   bigNumFromNumber,
-  clampHeroDieCap,
   createEventRings,
   createFrameBuffers,
   mulBigNum,
@@ -28,6 +29,15 @@ export interface StubFeedOptions {
 
 const BUCKET_POOL = [4, 6, 8, 10, 12, 20] as const;
 
+/** Placeholder crystallize event; the physics engine does not produce these yet. */
+export function writeStubCrystallize(events: DiceEventRings, radius: number, rng: SeededRng): void {
+  if (events.crystallizeCount < events.capacity) {
+    const idx = events.crystallizeCount++;
+    events.crystallizeCounts[idx] = Math.min(180, Math.max(24, Math.round(radius * 28)));
+    events.crystallizeBuckets[idx] = BUCKET_POOL[rng.intRange(0, BUCKET_POOL.length - 1)];
+  }
+}
+
 /**
  * Zero-GC deterministic CPU kinematic stand-in behind the final DiceFeed contract.
  * Steps at fixed 60 Hz, maintains prevTransforms + transforms for high-Hz interpolation,
@@ -42,7 +52,6 @@ export class StubDiceFeed implements DiceFeed {
   private readonly fluid: FluidTotals;
   private readonly packet: DiceHandoffFrame;
 
-  private heroCap: number;
   private targetTier1: number;
   private targetTier2: number;
   private activeTier1 = 0;
@@ -67,7 +76,6 @@ export class StubDiceFeed implements DiceFeed {
   constructor(options: StubFeedOptions = {}) {
     this.rng = new SeededRng(options.seed ?? 20270101);
     this.maxCapacity = Math.max(5000, Math.trunc(options.maxCapacity ?? 155_000));
-    this.heroCap = clampHeroDieCap(options.heroCap ?? HERO_DIE_CAP_DEFAULT);
     this.targetTier1 = Math.max(0, Math.trunc(options.initialTier1 ?? 500));
     this.targetTier2 = Math.max(0, Math.trunc(options.initialTier2 ?? 0));
 
@@ -80,7 +88,7 @@ export class StubDiceFeed implements DiceFeed {
       eventRings: this.events,
       events: [],
       fluid: this.fluid,
-      heroCap: this.heroCap,
+      heroCap: getHeroDieCap(),
     };
 
     this.vx = new Float32Array(this.maxCapacity);
@@ -99,18 +107,32 @@ export class StubDiceFeed implements DiceFeed {
     return this.packet;
   }
 
+  private readonly driver = new FixedStepAccumulator();
+  private readonly tickOnce = (dt: number): void => {
+    // Keep events written by the user between ticks until the renderer reads them.
+    const crystallize = this.events.crystallizeCount;
+    this.step(dt);
+    if (crystallize > 0 && this.events.crystallizeCount === 0) this.events.crystallizeCount = crystallize;
+  };
+
+  /** Advances only the optional headless stub feed. */
+  advance(frameDtSeconds: number): DiceHandoffFrame {
+    this.driver.advance(frameDtSeconds, this.tickOnce);
+    this.setAlpha(this.driver.alpha);
+    return this.packet;
+  }
+
   setAlpha(alpha: number): void {
     this.frame.alpha = alpha < 0 ? 0 : alpha > 1 ? 1 : alpha;
   }
 
   setHeroDieCap(n: number): number {
-    this.heroCap = clampHeroDieCap(n);
-    this.packet.heroCap = this.heroCap;
-    return this.heroCap;
+    this.packet.heroCap = setHeroDieCap(n);
+    return this.packet.heroCap;
   }
 
   getHeroDieCap(): number {
-    return this.heroCap;
+    return getHeroDieCap();
   }
 
   setTargetCounts(tier1Count: number, tier2Count: number): void {
@@ -160,11 +182,7 @@ export class StubDiceFeed implements DiceFeed {
       this.events.carveCentersZ[idx] = z;
       this.events.carveRadii[idx] = radius;
     }
-    if (this.events.crystallizeCount < this.events.capacity) {
-      const idx = this.events.crystallizeCount++;
-      this.events.crystallizeCounts[idx] = Math.min(180, Math.max(24, Math.round(radius * 28)));
-      this.events.crystallizeBuckets[idx] = BUCKET_POOL[this.rng.intRange(0, BUCKET_POOL.length - 1)];
-    }
+    writeStubCrystallize(this.events, radius, this.rng);
 
     // Launch nearby Tier 1 dice upward out of the crater.
     const t = this.frame.transforms;
@@ -264,8 +282,8 @@ export class StubDiceFeed implements DiceFeed {
   }
 
   private syncCounts(silent: boolean): void {
-    const desiredT1 = Math.min(this.targetTier1, this.heroCap);
-    const excessT1 = Math.max(0, this.targetTier1 - this.heroCap);
+    const desiredT1 = Math.min(this.targetTier1, getHeroDieCap());
+    const excessT1 = Math.max(0, this.targetTier1 - getHeroDieCap());
     const desiredT2 = Math.min(this.targetTier2, this.maxCapacity - desiredT1);
 
     if (this.activeTier1 > desiredT1) {
@@ -493,7 +511,7 @@ export class StubDiceFeed implements DiceFeed {
     this.frame.tiers.tier2.offset = this.activeTier1;
     this.frame.tiers.tier2.count = this.activeTier2;
     this.packet.tick = this.tick;
-    this.packet.heroCap = this.heroCap;
+    this.packet.heroCap = getHeroDieCap();
     return this.packet;
   }
 }

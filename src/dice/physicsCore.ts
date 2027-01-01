@@ -223,6 +223,12 @@ export class DicePhysicsEngine implements DiceSimBackend {
     return this.tier2.spawnBurst(count, type, originX, originZ, seed);
   }
 
+  /** Tier 2 dice that the granular tier removed on its latest step. */
+  /** @hotpath */
+  getTier2Bakes(): ReturnType<GranularDiceTier['peekNewlyBaked']> {
+    return this.tier2.peekNewlyBaked();
+  }
+
   carveCrater(centerX: number, centerZ: number, radius: number, burstCount: number, type: DieType, seed: number): CarveEvent {
     const ev = this.tier2.carveCrater(centerX, centerZ, radius, burstCount, type, seed);
     if (this.eventRings.carveCount < this.eventRings.capacity) {
@@ -755,6 +761,7 @@ export class DicePhysicsEngine implements DiceSimBackend {
     this.fluidFrame.mass = fluid;
     this.fluidFrame.value = this.budget.getFluidValue();
     frame.alpha = alpha;
+    frame.eventRings = this.eventRings;
     frame.count = count;
     frame.tier1Count = tier1Count;
     frame.tier2Count = tier2Count;
@@ -827,6 +834,7 @@ export class DicePhysicsEngine implements DiceSimBackend {
       this.resultExp10Pool[i] = d.value.exp10;
     }
     this.resizeFrameViews(frame, count);
+    frame.eventRings = this.eventRings;
     frame.count = count;
     frame.tier1Count = count;
     frame.tier2Count = 0;

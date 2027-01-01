@@ -180,21 +180,61 @@ describe.each(browsers)('dice spike: $name', ({ name, launch }) => {
       const shot = await page.locator('#dice-spike-canvas').screenshot();
       expect(shot.byteLength).toBeGreaterThan(4000);
 
-      // Exercise Tier 3 incremental stamp, single-pass crater carve, and Act 3 fluid toggle.
-      const afterStats = await page.evaluate(async () => {
+      // Real physics must settle the dice before they are stamped into the dune.
+      await page.evaluate(() => {
         const spike = (window as unknown as {
           __diceSpike: {
             triggerNewlySettled(n?: number): void;
-            triggerCarve(x?: number, z?: number, r?: number): void;
-            setConfig(c: { fluidEnabled?: boolean; fluidParticles?: number }): void;
-            getStats(): { backend: string; gpuInfo: string; drawCalls: number; bakedCount: number; fluidParticles: number; duneTargetWidth: number };
+            setConfig(c: { tier1?: number; tier2?: number }): void;
+            getStats(): { tier1Count: number };
+            setPerfGuardEnabled(enabled: boolean): void;
           };
         }).__diceSpike;
+        spike.setPerfGuardEnabled(false);
         spike.triggerNewlySettled(60);
-        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      });
+
+      const feedStatus = () => page.evaluate(() => {
+        const spike = (window as unknown as {
+          __diceSpike: { getFeedStatus(): Promise<{ mode: string; tick: number; error: string | null; spawnEvents: number; carveEvents: number; crystallizeEvents: number }> };
+        }).__diceSpike;
+        return spike.getFeedStatus();
+      });
+      const initialFeed = await feedStatus();
+      expect(initialFeed.mode).toBe('worker');
+      expect(initialFeed.error).toBeNull();
+      expect(initialFeed.spawnEvents).toBeGreaterThan(0);
+
+      await expect.poll(async () => {
+        return page.evaluate(() => {
+          const spike = (window as unknown as { __diceSpike: { getStats(): { bakedCount: number } } }).__diceSpike;
+          return spike.getStats().bakedCount;
+        });
+      }, { timeout: 60000, interval: 250 }).toBeGreaterThanOrEqual(60);
+
+      // Exercise a worker-produced crater event and the Act 3 fluid toggle.
+      await page.evaluate(() => {
+        const spike = (window as unknown as { __diceSpike: { triggerCarve(x?: number, z?: number, r?: number): void } }).__diceSpike;
         spike.triggerCarve(0, 0, 5);
+      });
+      await expect.poll(async () => (await feedStatus()).carveEvents, { timeout: 15000, interval: 100 }).toBe(1);
+      await page.evaluate(() => {
+        const spike = (window as unknown as { __diceSpike: { setConfig(c: { fluidEnabled?: boolean; fluidParticles?: number }): void } }).__diceSpike;
         spike.setConfig({ fluidEnabled: true, fluidParticles: 5000 });
-        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      });
+      await expect.poll(async () => page.evaluate(() => {
+        const spike = (window as unknown as { __diceSpike: { getStats(): { fluidParticles: number } } }).__diceSpike;
+        return spike.getStats().fluidParticles;
+      }), { timeout: 15000, interval: 100 }).toBe(5000);
+
+      const finalFeed = await feedStatus();
+      expect(finalFeed.error).toBeNull();
+      expect(finalFeed.tick).toBeGreaterThan(0);
+      expect(finalFeed.crystallizeEvents).toBe(1);
+      const afterStats = await page.evaluate(() => {
+        const spike = (window as unknown as {
+          __diceSpike: { getStats(): { backend: string; gpuInfo: string; drawCalls: number; bakedCount: number; fluidParticles: number; duneTargetWidth: number } };
+        }).__diceSpike;
         return spike.getStats();
       });
 
@@ -207,5 +247,5 @@ describe.each(browsers)('dice spike: $name', ({ name, launch }) => {
     } finally {
     await logDiagnostics();
     }
-  }, 40000);
+  }, 120000);
 });

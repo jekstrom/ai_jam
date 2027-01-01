@@ -1,5 +1,5 @@
 import { FIXED_SIM_DT, FixedStepAccumulator } from '../game/core/fixedStep.ts';
-import { FLOATS_PER_DIE, type DicePhysicsFrame } from './handoff.ts';
+import { FLOATS_PER_DIE, createEventRings, dieTypeIndexToFaceBucket, resetEventRings, type DiceEventRings, type DicePhysicsFrame } from './handoff.ts';
 import type { DicePhysicsEngine } from './physicsCore.ts';
 import { slerpQuatInto } from './polyhedra.ts';
 
@@ -13,8 +13,9 @@ const SETTLED_CAPACITY = 2048;
 export class DiceFrameDriver {
   readonly accumulator = new FixedStepAccumulator();
   private frame: DicePhysicsFrame | null = null;
-  private readonly settledTransforms = new Float32Array(SETTLED_CAPACITY * FLOATS_PER_DIE);
-  private readonly settledFaces = new Uint16Array(SETTLED_CAPACITY);
+  private settledTransforms = new Float32Array(SETTLED_CAPACITY * FLOATS_PER_DIE);
+  private settledFaces = new Uint16Array(SETTLED_CAPACITY);
+  private tier2BakedTotal = 0;
   private settledCount = 0;
   private outputTransforms = this.settledTransforms.subarray(0, 0);
   private outputFaces = this.settledFaces.subarray(0, 0);
@@ -29,8 +30,13 @@ export class DiceFrameDriver {
   private readonly tick = (dt: number): void => {
     const f = this.engine.step(dt, 0);
     this.frame = f;
-    const copy = Math.min(f.newlySettledCount, SETTLED_CAPACITY - this.settledCount);
-    for (let i = 0; i < copy; i++) {
+    const baked = this.engine.getTier2Bakes();
+    if (baked.total < this.tier2BakedTotal) this.tier2BakedTotal = 0;
+    const tier2Baked = Math.min(baked.count, baked.total - this.tier2BakedTotal);
+    this.tier2BakedTotal = baked.total;
+    const tier1Settled = f.newlySettledCount;
+    this.ensureSettledCapacity(this.settledCount + tier1Settled + tier2Baked);
+    for (let i = 0; i < tier1Settled; i++) {
       const src = i * FLOATS_PER_DIE;
       const dst = (this.settledCount + i) * FLOATS_PER_DIE;
       for (let k = 0; k < FLOATS_PER_DIE; k++) {
@@ -38,13 +44,48 @@ export class DiceFrameDriver {
       }
       this.settledFaces[this.settledCount + i] = f.settledFaces[i];
     }
-    this.settledCount += copy;
+    this.settledCount += tier1Settled;
+    // The granular tier removes baked dice from its active list; send them to the dune too.
+    for (let i = 0; i < tier2Baked; i++) {
+      const src = i * FLOATS_PER_DIE;
+      const dst = this.settledCount * FLOATS_PER_DIE;
+      for (let k = 0; k < FLOATS_PER_DIE; k++) {
+        this.settledTransforms[dst + k] = baked.transforms[src + k];
+      }
+      this.settledFaces[this.settledCount] = dieTypeIndexToFaceBucket(baked.types[i]);
+      this.settledCount += 1;
+    }
   };
 
+  /** @hotpath */
+  private ensureSettledCapacity(needed: number): void {
+    if (needed <= this.settledFaces.length) return;
+    this.growSettled(needed);
+  }
+
+  private growSettled(needed: number): void {
+    let capacity = this.settledFaces.length * 2;
+    while (capacity < needed) capacity *= 2;
+    const transforms = new Float32Array(capacity * FLOATS_PER_DIE);
+    const faces = new Uint16Array(capacity);
+    transforms.set(this.settledTransforms);
+    faces.set(this.settledFaces);
+    this.settledTransforms = transforms;
+    this.settledFaces = faces;
+    this.cachedTransforms.length = 0;
+    this.cachedFaces.length = 0;
+    this.outputTransforms = this.settledTransforms.subarray(0, 0);
+  }
+
+  private engineEvents: DiceEventRings | null = null;
+  private readonly deliveredEvents: DiceEventRings = createEventRings(512);
+
   reset(): void {
+    resetEventRings(this.deliveredEvents);
     this.accumulator.reset();
     this.frame = null;
     this.settledCount = 0;
+    this.tier2BakedTotal = this.engine.getTier2Bakes().total;
   }
 
   /** @hotpath */
@@ -57,6 +98,50 @@ export class DiceFrameDriver {
       f = this.ensureInitialFrame();
     }
     f.alpha = this.accumulator.alpha;
+    f.tick = this.accumulator.totalTicks;
+    const engineEvents = this.engineEvents ?? f.eventRings;
+    this.engineEvents = engineEvents;
+    if (
+      engineEvents.spawnCount > 0 || engineEvents.mergeCount > 0 || engineEvents.crystallizeCount > 0 ||
+      engineEvents.carveCount > 0 || engineEvents.reshapeCount > 0
+    ) {
+      const out = this.deliveredEvents;
+      out.spawnCount = engineEvents.spawnCount;
+      for (let i = 0; i < out.spawnCount; i++) {
+        out.spawnIds[i] = engineEvents.spawnIds[i];
+        out.spawnBuckets[i] = engineEvents.spawnBuckets[i];
+        out.spawnMantissa[i] = engineEvents.spawnMantissa[i];
+        out.spawnExp10[i] = engineEvents.spawnExp10[i];
+      }
+      out.mergeCount = engineEvents.mergeCount;
+      for (let i = 0; i < out.mergeCount; i++) {
+        out.mergeIds[i] = engineEvents.mergeIds[i];
+        out.mergeMass[i] = engineEvents.mergeMass[i];
+        out.mergeMantissa[i] = engineEvents.mergeMantissa[i];
+        out.mergeExp10[i] = engineEvents.mergeExp10[i];
+      }
+      out.crystallizeCount = engineEvents.crystallizeCount;
+      for (let i = 0; i < out.crystallizeCount; i++) {
+        out.crystallizeCounts[i] = engineEvents.crystallizeCounts[i];
+        out.crystallizeBuckets[i] = engineEvents.crystallizeBuckets[i];
+      }
+      out.carveCount = engineEvents.carveCount;
+      for (let i = 0; i < out.carveCount; i++) {
+        out.carveCentersX[i] = engineEvents.carveCentersX[i];
+        out.carveCentersZ[i] = engineEvents.carveCentersZ[i];
+        out.carveRadii[i] = engineEvents.carveRadii[i];
+      }
+      out.reshapeCount = engineEvents.reshapeCount;
+      for (let i = 0; i < out.reshapeCount; i++) {
+        out.reshapeIds[i] = engineEvents.reshapeIds[i];
+        out.reshapeFromBucket[i] = engineEvents.reshapeFromBucket[i];
+        out.reshapeToBucket[i] = engineEvents.reshapeToBucket[i];
+      }
+      resetEventRings(engineEvents);
+    } else {
+      resetEventRings(this.deliveredEvents);
+    }
+    f.eventRings = this.deliveredEvents;
     if (this.outputTransforms.length !== this.settledCount * FLOATS_PER_DIE) {
       const cachedT = this.cachedTransforms[this.settledCount];
       const cachedF = this.cachedFaces[this.settledCount];

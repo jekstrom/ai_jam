@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { check } from './support/params.ts';
+import { getHeroDieCap } from '../src/game/core/diceFlow.ts';
 import {
   HERO_DIE_CAP_MAX,
   HERO_DIE_CAP_MIN,
@@ -31,17 +32,13 @@ describe('perf guard properties', () => {
         fc.integer({ min: 1500, max: HERO_DIE_CAP_MAX }),
         fc.array(fc.double({ min: 1, max: 120, noNaN: true, noDefaultInfinity: true }), { minLength: 10, maxLength: 120 }),
         (minHeroCap, maxHeroCap, frameTimes) => {
-          const applied: number[] = [];
           const guard = new PerfGuard({
             storage: createMemoryStorage(),
-            applyCap: (cap) => {
-              applied.push(cap);
-              return cap;
-            },
           });
           guard.updateSettings({ minHeroCap, maxHeroCap, cooldownFrames: 5, windowSize: 10 });
           for (const ms of frameTimes) {
             const st = guard.recordFrame(ms);
+            expect(st.currentCap).toBe(getHeroDieCap());
             expect(st.currentCap).toBeGreaterThanOrEqual(minHeroCap);
             expect(st.currentCap).toBeLessThanOrEqual(maxHeroCap);
             expect(st.currentCap).toBeGreaterThanOrEqual(HERO_DIE_CAP_MIN);
@@ -62,7 +59,6 @@ describe('perf guard properties', () => {
         (targetFrameMs, excessMs, cooldownFrames) => {
           const guard = new PerfGuard({
             storage: createMemoryStorage(),
-            applyCap: (c) => c,
           });
           guard.updateSettings({
             targetFrameMs,
@@ -93,7 +89,6 @@ describe('perf guard properties', () => {
         (targetFrameMs, hysteresisLowRatio) => {
           const guard = new PerfGuard({
             storage: createMemoryStorage(),
-            applyCap: (c) => c,
           });
           guard.updateSettings({
             targetFrameMs,
@@ -126,10 +121,10 @@ describe('perf guard properties', () => {
         fc.integer({ min: 1000, max: 2800 }),
         (enabled, targetFrameMs, minHeroCap, maxHeroCap) => {
           const storage = createMemoryStorage();
-          const g1 = new PerfGuard({ storage, applyCap: (c) => c });
+          const g1 = new PerfGuard({ storage });
           g1.updateSettings({ enabled, targetFrameMs, minHeroCap, maxHeroCap });
 
-          const g2 = new PerfGuard({ storage, applyCap: (c) => c });
+          const g2 = new PerfGuard({ storage });
           expect(g2.getSettings()).toEqual(g1.getSettings());
 
           expect(

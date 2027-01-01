@@ -1,5 +1,5 @@
 import { DicePhysicsEngine, type PhysicsEngineStats, type PhysicsOptimizationOptions, type SpawnDieSpec } from './physicsCore.ts';
-import type { DicePhysicsFrame } from './handoff.ts';
+import type { DicePhysicsFrame, DieType } from './handoff.ts';
 import { DiceFrameDriver } from './frameDriver.ts';
 import type { StepTrace, WorkerRequest, WorkerResponse } from './physicsWorker.ts';
 import { setHeroDieCap } from '../game/core/diceFlow.ts';
@@ -114,6 +114,22 @@ export class DicePhysicsClient {
       await this.send({ kind: 'spawn', specs, seed, capOverride });
     } else {
       this.mainEngine?.spawnDice(specs, seed, capOverride);
+    }
+  }
+
+  async spawnTier2(count: number, type: DieType, x = 0, z = 0, seed = 1337): Promise<void> {
+    if (this.worker) {
+      await this.send({ kind: 'spawnTier2', count, type, x, z, seed });
+    } else {
+      this.mainEngine?.spawnTier2Burst(count, type, x, z, seed);
+    }
+  }
+
+  async carve(x: number, z: number, radius: number, seed = 1337): Promise<void> {
+    if (this.worker) {
+      await this.send({ kind: 'carve', x, z, radius, seed });
+    } else {
+      this.mainEngine?.carveCrater(x, z, radius, 0, 'd6', seed);
     }
   }
 

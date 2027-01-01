@@ -3,13 +3,13 @@ import { formatBigNum } from './handoff.ts';
 import { DiceRenderer, type DiceRenderStats, type RendererBackendKind } from './diceRenderer.ts';
 import type { PerfGuard } from './perfGuard.ts';
 import { StubDiceFeed } from './stubFeed.ts';
-
-const FIXED_SIM_DT = 1 / 60;
+import { PhysicsDiceFeed, type PhysicsFeedStatus } from './physicsFeed.ts';
+import { setHeroDieCap } from '../game/core/diceFlow.ts';
 
 export interface DiceSpikeOptions {
   container: HTMLElement;
   perfGuard: PerfGuard;
-  feed?: StubDiceFeed;
+  feed?: StubDiceFeed | PhysicsDiceFeed;
   onCanvasReady?: (canvas: HTMLCanvasElement) => void;
 }
 
@@ -30,12 +30,16 @@ export interface DiceSpikeBenchmarkRow {
   avgCpuMs: number;
   avgGpuMs: number | null;
   within1_5msCpuBudget: boolean;
+  avgMainMs: number;
+  avgUploadBytes: number;
 }
 
 export interface DiceSpikeHandle {
   canvas: HTMLCanvasElement;
   getStats(): DiceRenderStats;
   getBackend(): RendererBackendKind;
+  getFeedStatus(): Promise<PhysicsFeedStatus>;
+  setPerfGuardEnabled(enabled: boolean): void;
   setConfig(cfg: {
     tier1?: number;
     tier2?: number;
@@ -81,12 +85,13 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
   root.appendChild(canvas);
   options.container.appendChild(root);
 
-  const feed = options.feed ?? new StubDiceFeed({
-    seed: 20270101,
-    initialTier1: initTier1,
-    initialTier2: initTier2,
-    heroCap: options.perfGuard.getCurrentCap(),
-  });
+  const feed = options.feed ?? (
+    params.get('feed') === 'stub'
+      ? new StubDiceFeed({ seed: 20270101, initialTier1: initTier1, initialTier2: initTier2 })
+      : new PhysicsDiceFeed({ seed: 20270101, initialTier1: initTier1, initialTier2: initTier2 })
+  );
+
+  if (feed instanceof PhysicsDiceFeed) await feed.init();
 
   const renderer = await DiceRenderer.create({
     canvas,
@@ -139,11 +144,19 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
   btnRow3.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:4px;';
 
   const setPreset = (t1: number, t2: number, overflow = 0) => {
+    if (feed instanceof PhysicsDiceFeed) {
+      // 5,000 real dice: 2,000 hero dice plus 3,000 Tier 2 dice.
+      const t1Real = t1 === 3000 && t2 === 2000 ? 2000 : t1;
+      const t2Real = t1 === 3000 && t2 === 2000 && overflow === 1200 ? 3000 : t2;
+      feed.setTargetCounts(t1Real, t2Real);
+      feed.setOverflowRate(overflow === 1200 ? 0 : overflow);
+      renderer.resetRoom();
+      return;
+    }
     if (t1 > options.perfGuard.getCurrentCap()) {
       options.perfGuard.updateSettings({ maxHeroCap: Math.min(3000, Math.max(2000, t1)) });
       options.perfGuard.setManualCap(Math.min(3000, t1));
     }
-    feed.setHeroDieCap(options.perfGuard.getCurrentCap());
     feed.setTargetCounts?.(t1, t2);
     if ('setOverflowRate' in feed && typeof feed.setOverflowRate === 'function') {
       feed.setOverflowRate(overflow);
@@ -161,7 +174,7 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
   );
   btnRow3.append(
     createButton({
-      label: 'Stamp Dune',
+      label: feed instanceof PhysicsDiceFeed ? 'Drop Dice' : 'Stamp Dune',
       onClick: () => feed.triggerNewlySettled?.(360),
     }),
     createButton({
@@ -183,17 +196,13 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
       renderer.setFluidEnabled(true);
       setPreset(2600, 4000, 8000);
       options.perfGuard.setManualCap(600);
-      feed.setHeroDieCap(600);
     },
   });
 
   hudPanel.append(btnRow1, btnRow2, btnRow3, fluidToggle.row, meltBtn);
   root.appendChild(hudPanel);
 
-  // Sync perf guard cap changes directly into the active DiceFeed.
-  const unsubGuard = options.perfGuard.subscribe((st) => {
-    feed.setHeroDieCap(st.currentCap);
-  });
+  // The perf guard writes the shared backend hero cap; the feed reads that same value.
 
   // Hide HUD with 'H' for clean captures.
   let hudVisible = true;
@@ -211,11 +220,11 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
   };
   window.addEventListener('resize', onResize);
 
-  // Fixed 60 Hz sim accumulator + high-Hz render loop.
+  // The selected feed owns simulation timing; this loop renders the frame it returns.
   let rafId = 0;
   let disposed = false;
+  let guardWarmupFrames = 3;
   let lastNow = performance.now();
-  let accumulator = 0;
   let hudUpdateAccum = 0;
   let rollingFrameMs = 16.67;
 
@@ -228,6 +237,9 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
   let benchSubmitMs: number[] = [];
   let benchCpuMs: number[] = [];
   let benchGpuMs: number[] = [];
+  let benchMainMs = 0;
+  let benchUploadBytes = 0;
+  let benchCollected = 0;
   let benchResolve: ((row: DiceSpikeBenchmarkRow) => void) | null = null;
   let benchLabel = 'custom';
 
@@ -237,27 +249,27 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
 
     const rawDtMs = now - lastNow;
     lastNow = now;
-    const dtSec = Math.min(0.1, Math.max(0.0005, rawDtMs * 0.001));
+    const mainStart = performance.now();
+    const elapsedSec = Math.max(0, rawDtMs * 0.001);
+    const dtSec = elapsedSec;
     rollingFrameMs = rollingFrameMs * 0.9 + rawDtMs * 0.1;
 
-    accumulator += dtSec;
-    let steps = 0;
-    while (accumulator >= FIXED_SIM_DT && steps < 4) {
-      feed.step(FIXED_SIM_DT);
-      accumulator -= FIXED_SIM_DT;
-      steps += 1;
-    }
-    feed.setAlpha(accumulator / FIXED_SIM_DT);
-
-    const packet = feed.getCurrentFrame();
+    const packet = feed.advance(elapsedSec);
     const stats = renderer.renderFrame(packet, dtSec);
-    options.perfGuard.recordFrame(rawDtMs);
+    if (feed instanceof PhysicsDiceFeed) feed.markRendered();
+    // The first frames include shader compilation; don't permanently remove dice because of it.
+    if (guardWarmupFrames > 0) guardWarmupFrames -= 1;
+    else options.perfGuard.sampleFrame(rawDtMs);
+    const mainMs = performance.now() - mainStart;
 
     if (benchActive) {
       if (benchWarmupLeft > 0) {
         benchWarmupLeft -= 1;
       } else if (benchSamplesLeft > 0) {
         benchFrameMs.push(rawDtMs);
+        benchMainMs += mainMs;
+        benchUploadBytes += stats.uploadBytes;
+        benchCollected += 1;
         benchUploadMs.push(stats.uploadMs);
         benchSubmitMs.push(stats.submitMs);
         benchCpuMs.push(stats.totalCpuMs);
@@ -285,6 +297,8 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
             avgSubmitMs: Number(avg(benchSubmitMs).toFixed(3)),
             avgCpuMs: Number(avgCpu.toFixed(3)),
             avgGpuMs: benchGpuMs.length > 0 ? Number(avg(benchGpuMs).toFixed(3)) : null,
+            avgMainMs: Number((benchMainMs / Math.max(1, benchCollected)).toFixed(3)),
+            avgUploadBytes: Math.round(benchUploadBytes / Math.max(1, benchCollected)),
             within1_5msCpuBudget: avgCpu <= 1.5,
           };
           const done = benchResolve;
@@ -312,6 +326,7 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
         const g = options.perfGuard.status();
         metricsEl.textContent = [
           'Backend: ' + stats.backend.toUpperCase(),
+          'Feed: ' + (feed instanceof PhysicsDiceFeed ? 'Rapier ' + feed.getStatus().mode : 'stub'),
           'GPU: ' + stats.gpuInfo.slice(0, 34),
           'FPS: ' + fps.toFixed(1) + ' (' + rollingFrameMs.toFixed(2) + ' ms)',
           'CPU: ' + stats.totalCpuMs.toFixed(2) + ' ms (up ' + stats.uploadMs.toFixed(2) + ' / sub ' + stats.submitMs.toFixed(2) + ')',
@@ -330,11 +345,28 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
     canvas,
     getStats: () => renderer.getStats(),
     getBackend: () => renderer.getBackend(),
+    getFeedStatus: async () => {
+      if (feed instanceof PhysicsDiceFeed) {
+        await feed.refreshWorkerStats();
+        return { ...feed.getStatus() };
+      }
+      const packet = feed.getCurrentFrame();
+      return {
+        mode: 'stub', tick: packet.tick, alpha: packet.frame.alpha, receivedFrames: 0,
+        workerStepMs: 0, workerMeanMs: 0, workerP95Ms: 0, workerRoundTripMs: 0,
+        sleeping: 0, workerHeroCap: feed.getHeroDieCap(), backendHeroCap: feed.getHeroDieCap(),
+        spawnEvents: 0, mergeEvents: 0, crystallizeEvents: 0, carveEvents: 0,
+        pendingElapsedMs: 0, error: null,
+      };
+    },
+    setPerfGuardEnabled: (enabled) => {
+      options.perfGuard.updateSettings({ enabled });
+      options.perfGuard.resetSamples();
+    },
     setConfig: (cfg) => {
       if (cfg.heroCap !== undefined) {
         options.perfGuard.updateSettings({ maxHeroCap: Math.min(3000, Math.max(options.perfGuard.getSettings().minHeroCap, cfg.heroCap)) });
-        options.perfGuard.setManualCap(cfg.heroCap);
-        feed.setHeroDieCap(cfg.heroCap);
+        options.perfGuard.setManualCap(setHeroDieCap(cfg.heroCap));
       }
       if (cfg.tier1 !== undefined || cfg.tier2 !== undefined) {
         const st = renderer.getStats();
@@ -359,7 +391,10 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
     },
     triggerNewlySettled: (count = 360) => feed.triggerNewlySettled?.(count),
     triggerCarve: (x = 0, z = 0, radius = 5.5) => feed.triggerCarve?.(x, z, radius),
-    resetRoom: () => renderer.resetRoom(),
+    resetRoom: () => {
+      if (feed instanceof PhysicsDiceFeed) feed.reset();
+      renderer.resetRoom();
+    },
     setHudVisible,
     measureFrames: (frames = 45, warmup = 15) =>
       new Promise<DiceSpikeBenchmarkRow>((resolve) => {
@@ -370,6 +405,9 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
         benchGpuMs = [];
         benchWarmupLeft = Math.max(1, warmup);
         benchSamplesLeft = Math.max(5, frames);
+        benchMainMs = 0;
+        benchUploadBytes = 0;
+        benchCollected = 0;
         benchLabel = 'sample';
         benchResolve = resolve;
         benchActive = true;
@@ -378,7 +416,7 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
       if (disposed) return;
       disposed = true;
       cancelAnimationFrame(rafId);
-      unsubGuard();
+      if (feed instanceof PhysicsDiceFeed) feed.dispose();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onResize);
       renderer.dispose();

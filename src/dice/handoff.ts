@@ -332,6 +332,8 @@ export interface DiceHandoffFrame {
 }
 
 export interface DicePhysicsFrame {
+  /** Simulation tick of this frame when produced by DiceFrameDriver. */
+  tick?: number;
   prevTransforms: Float32Array;
   transforms: Float32Array;
   alpha: number;
