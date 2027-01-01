@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "adapter": "example.counter",
+  "masterSeed": 1,
+  "policy": {
+    "kind": "random"
+  },
+  "config": {},
+  "stepBudget": 10000,
+  "maxWallMsPerRun": 2000,
+  "ci": {
+    "seeds": {
+      "start": 1,
+      "count": 100
+    },
+    "reportPath": "reports/qa/sweep-ci.json",
+    "csvPath": "reports/qa/sweep-ci.csv",
+    "failOnFlags": true
+  },
+  "nightly": {
+    "seeds": {
+      "start": 1,
+      "count": 2000
+    },
+    "reportPath": "reports/qa/sweep.json",
+    "csvPath": "reports/qa/sweep.csv",
+    "failOnFlags": true
+  }
+}

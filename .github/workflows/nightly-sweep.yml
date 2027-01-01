@@ -1,0 +1,53 @@
+name: Nightly Balance Sweep
+
+on:
+  schedule:
+    # 09:00 UTC = 01:00 AM Pacific (UTC-8)
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'Number of seeds to sweep (defaults to tools/qa/sweep.config.json nightly profile)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Run balance sweep
+        run: |
+          if [ -n "${{ inputs.count }}" ]; then
+            node tools/qa/sweepGate.ts --profile nightly --count "${{ inputs.count }}"
+          else
+            npm run qa:sweep
+          fi
+
+      - name: Upload sweep reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-sweep-report
+          path: |
+            reports/qa/sweep.json
+            reports/qa/sweep.csv
+          if-no-files-found: warn
+          overwrite: true

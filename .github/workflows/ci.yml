@@ -41,6 +41,9 @@ jobs:
       - name: Playtime gate (skipped until tools/qa/playtime.config.json names a game adapter)
         run: npm run qa:playtime
 
+      - name: Balance sweep (CI)
+        run: npm run qa:sweep:ci
+
       - name: Build
         run: npm run build
 

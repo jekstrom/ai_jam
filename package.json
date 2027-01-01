@@ -27,7 +27,9 @@
     "qa:playtime": "node tools/qa/playtimeGate.ts",
     "test:fuzz": "vitest run --config vitest.fuzz.config.ts",
     "lint:toolchain": "eslint -c eslint.toolchain.config.js .",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tools/tsconfig.json && tsc --noEmit -p tools/llm/tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tools/tsconfig.json && tsc --noEmit -p tools/llm/tsconfig.json",
+    "qa:sweep:ci": "node tools/qa/sweepGate.ts --profile ci",
+    "qa:sweep": "node tools/qa/sweepGate.ts --profile nightly"
   },
   "dependencies": {
     "zod": "^4.6.7"

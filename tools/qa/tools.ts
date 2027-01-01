@@ -15,6 +15,14 @@ import { SimulationReportSchema } from './simulate.ts';
 import { evaluatePlaytime, PlaytimeReportSchema, PlaytimeThresholdsSchema, TimeCostModelSchema } from './playtime.ts';
 import { resolveRepoPath, toRepoRelative } from './paths.ts';
 import { eventsToJsonl, simulationTelemetryEvents } from '../telemetry/simEvents.ts';
+import {
+  formatSweepCsv,
+  SweepComboDimensionSchema,
+  SweepComboSchema,
+  SweepConfigFileSchema,
+  SweepReportSchema,
+} from './sweep.ts';
+import { runSweep } from './sweepRunner.ts';
 
 const SeedSchema = z.number().int().min(0).max(0xffffffff);
 
@@ -162,6 +170,73 @@ function readPlaytimeConfig(repoRoot: string): z.infer<typeof PlaytimeConfigFile
   return parsed.data;
 }
 
+
+export const SWEEP_CONFIG_PATH = 'tools/qa/sweep.config.json';
+
+const SweepInputSchema = z.strictObject({
+  /** Config profile in tools/qa/sweep.config.json to draw defaults from ("ci" or "nightly"). */
+  profile: z.enum(['ci', 'nightly']).optional(),
+  /** Adapter id or module path. Defaults to tools/qa/sweep.config.json. */
+  adapter: z.string().min(1).optional(),
+  seeds: SeedsSpecSchema.optional(),
+  masterSeed: SeedSchema.optional(),
+  policy: PolicySpecSchema.optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
+  /** Explicit combo dimensions to sample from instead of the adapter hook or content entries. */
+  comboPool: z.array(SweepComboDimensionSchema).optional(),
+  /** Fix one exact combo for every seed (used to reproduce a flagged run). */
+  fixedCombo: SweepComboSchema.optional(),
+  workers: z.number().int().min(1).max(64).optional(),
+  /** Maximum actions per run before flagging hang_step_budget. */
+  stepBudget: z.number().int().min(1).max(1000000).optional(),
+  /** Maximum wall-clock milliseconds per run before flagging hang_wall_clock. */
+  maxWallMsPerRun: z.number().int().min(1).max(60000).optional(),
+  /** Write the JSON summary report to this repo-relative path. */
+  reportPath: z.string().min(1).optional(),
+  /** Write the CSV summary report to this repo-relative path. */
+  csvPath: z.string().min(1).optional(),
+  /** Return VALIDATION_FAILED when any run is flagged (used by CI). */
+  failOnFlags: z.boolean().optional(),
+  dryRun: z.boolean().default(false),
+});
+
+const SweepOutputSchema = z.strictObject({
+  ...validationResultFields,
+  skipped: z.boolean(),
+  skipReason: z.string().nullable(),
+  report: SweepReportSchema.nullable(),
+  reportPath: z.string().nullable(),
+  csvPath: z.string().nullable(),
+  written: z.boolean(),
+});
+
+function readSweepConfig(repoRoot: string): z.infer<typeof SweepConfigFileSchema> | null {
+  const full = join(repoRoot, SWEEP_CONFIG_PATH);
+  if (!existsSync(full)) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(full, 'utf8'));
+  } catch (err) {
+    throw new ToolExecutionError('IO_ERROR', `Could not parse ${SWEEP_CONFIG_PATH}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  const parsed = SweepConfigFileSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ToolExecutionError('VALIDATION_FAILED', `${SWEEP_CONFIG_PATH} is invalid: ${parsed.error.issues[0]?.message ?? ''}`, {
+      path: parsed.error.issues[0]?.path.join('.'),
+    });
+  }
+  return parsed.data;
+}
+
+function writeText(repoRoot: string, rel: string, text: string, field: string, dryRun: boolean): string {
+  const full = resolveRepoPath(repoRoot, rel, field);
+  if (!dryRun) {
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, text, 'utf8');
+  }
+  return toRepoRelative(repoRoot, full);
+}
+
 export function registerQaTools(registry: ToolRegistry): void {
   registry.register(
     defineTool({
@@ -273,6 +348,109 @@ export function registerQaTools(registry: ToolRegistry): void {
           written: reportPath !== null && !input.dryRun,
           telemetryPath: telemetry?.path ?? null,
           telemetryEvents: telemetry?.count ?? 0,
+        };
+      },
+    }),
+  );
+
+  registry.register(
+    defineTool({
+      name: 'qa.sweep',
+      description:
+        'Run a seeded balance sweep across sampled item/build combinations with a per-run step budget and wall-clock guard. Flags NaN, Infinity, hangs and throws with exact seed+combo repros, and writes JSON and CSV summaries.',
+      inputSchema: SweepInputSchema,
+      outputSchema: SweepOutputSchema,
+      errorCodes: ['INVALID_INPUT', 'NOT_FOUND', 'VALIDATION_FAILED', 'IO_ERROR', 'INTERNAL_ERROR'],
+      sideEffect: 'write',
+      supportsDryRun: true,
+      idempotency: 'idempotent',
+      idempotencyNotes: 'Same seeds, masterSeed, policy, config and combo pool produce identical JSON and CSV summaries regardless of worker count.',
+      deterministicSeedField: 'masterSeed',
+      handler: async (input, ctx) => {
+        const fileCfg = readSweepConfig(ctx.repoRoot);
+        const profileCfg = fileCfg ? (input.profile === 'nightly' ? fileCfg.nightly : fileCfg.ci) : null;
+        const adapter = input.adapter ?? fileCfg?.adapter ?? null;
+
+        if (!adapter) {
+          return {
+            passed: false,
+            errorCount: 0,
+            warningCount: 0,
+            skipped: true,
+            skipReason: `No game adapter configured (set "adapter" in ${SWEEP_CONFIG_PATH} or pass "adapter").`,
+            report: null,
+            reportPath: null,
+            csvPath: null,
+            written: false,
+          };
+        }
+
+        const seeds = expandSeeds(input.seeds ?? profileCfg?.seeds);
+        const masterSeed = input.masterSeed ?? fileCfg?.masterSeed ?? 1;
+        const policy = input.policy ?? fileCfg?.policy ?? { kind: 'random' as const };
+        const config = input.config ?? fileCfg?.config ?? {};
+        const stepBudget = input.stepBudget ?? fileCfg?.stepBudget ?? 10000;
+        const maxWallMsPerRun = input.maxWallMsPerRun ?? fileCfg?.maxWallMsPerRun ?? 2000;
+        const comboPool = input.comboPool ?? fileCfg?.comboPool;
+        const failOnFlags = input.failOnFlags ?? (input.profile ? (profileCfg?.failOnFlags ?? false) : false);
+        const reportRel = input.reportPath ?? (input.profile ? profileCfg?.reportPath : undefined);
+        const csvRel = input.csvPath ?? (input.profile ? profileCfg?.csvPath : undefined);
+
+        let report: z.infer<typeof SweepReportSchema>;
+        try {
+          report = await runSweep({
+            adapterRef: adapter,
+            loadContext: { repoRoot: ctx.repoRoot, contentDir: ctx.contentDir },
+            seeds,
+            masterSeed,
+            workers: input.workers ?? defaultWorkerCount(seeds.length),
+            stepBudget,
+            maxWallMsPerRun,
+            policy,
+            config,
+            comboPool,
+            fixedCombo: input.fixedCombo,
+          });
+        } catch (err) {
+          if (err instanceof PolicyError) throw new ToolExecutionError('INVALID_INPUT', err.message, { path: 'policy' });
+          throw err;
+        }
+
+        let reportPath: string | null = null;
+        if (reportRel) reportPath = writeJson(ctx.repoRoot, reportRel, report, input.dryRun);
+        let csvPath: string | null = null;
+        if (csvRel) csvPath = writeText(ctx.repoRoot, csvRel, formatSweepCsv(report), 'csvPath', input.dryRun);
+
+        const passed = report.flaggedRunsCount === 0;
+        if (failOnFlags && !passed) {
+          throw new ToolExecutionError(
+            'VALIDATION_FAILED',
+            `Balance sweep flagged ${report.flaggedRunsCount} of ${report.runs} run(s)`,
+            {
+              details: {
+                passed: false,
+                errorCount: report.flaggedRunsCount,
+                warningCount: 0,
+                flaggedRunsCount: report.flaggedRunsCount,
+                flagCounts: report.flagCounts,
+                firstFlagged: report.flaggedRuns[0] ?? null,
+                reportPath,
+                csvPath,
+              },
+            },
+          );
+        }
+
+        return {
+          passed,
+          errorCount: report.flaggedRunsCount,
+          warningCount: 0,
+          skipped: false,
+          skipReason: null,
+          report,
+          reportPath,
+          csvPath,
+          written: (reportPath !== null || csvPath !== null) && !input.dryRun,
         };
       },
     }),

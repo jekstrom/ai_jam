@@ -1,0 +1,308 @@
+{
+  "$id": "https://ai-jam.local/schemas/sweep-config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "adapter": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "masterSeed": {
+      "default": 1,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "policy": {
+      "default": {
+        "kind": "random"
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "random"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "greedy"
+            },
+            "scorer": {
+              "default": "adapter",
+              "type": "string",
+              "pattern": "^(adapter|metric:[A-Za-z_][A-Za-z0-9_]*)$"
+            },
+            "epsilon": {
+              "default": 0,
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "kind",
+            "scorer",
+            "epsilon"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "scripted"
+            },
+            "actions": {
+              "minItems": 1,
+              "type": "array",
+              "items": {}
+            },
+            "afterScript": {
+              "default": "stop",
+              "type": "string",
+              "enum": [
+                "random",
+                "stop"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "actions",
+            "afterScript"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "config": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "stepBudget": {
+      "default": 10000,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "maxWallMsPerRun": {
+      "default": 2000,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60000
+    },
+    "comboPool": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "options": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "pickCount": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          }
+        },
+        "required": [
+          "name",
+          "options",
+          "pickCount"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ci": {
+      "type": "object",
+      "properties": {
+        "seeds": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "default": 1,
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "count": {
+                  "default": 1000,
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000
+                }
+              },
+              "required": [
+                "start",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "list": {
+                  "minItems": 1,
+                  "maxItems": 100000,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295
+                  }
+                }
+              },
+              "required": [
+                "list"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "reportPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "csvPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "failOnFlags": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "seeds",
+        "reportPath",
+        "csvPath",
+        "failOnFlags"
+      ],
+      "additionalProperties": false
+    },
+    "nightly": {
+      "type": "object",
+      "properties": {
+        "seeds": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "default": 1,
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "count": {
+                  "default": 1000,
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000
+                }
+              },
+              "required": [
+                "start",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "list": {
+                  "minItems": 1,
+                  "maxItems": 100000,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295
+                  }
+                }
+              },
+              "required": [
+                "list"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "reportPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "csvPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "failOnFlags": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "seeds",
+        "reportPath",
+        "csvPath",
+        "failOnFlags"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "adapter",
+    "masterSeed",
+    "policy",
+    "config",
+    "stepBudget",
+    "maxWallMsPerRun",
+    "ci",
+    "nightly"
+  ],
+  "additionalProperties": false
+}

@@ -23,6 +23,7 @@ import {
 } from './contentStore.ts';
 import { ReleaseConfigSchema, ReleaseLogSchema } from '../release/schemas.ts';
 import { TelemetryConfigSchema, TelemetryEventSchema } from '../../src/systems/telemetrySchema.ts';
+import { SweepConfigFileSchema } from '../qa/sweep.ts';
 import { ToolRegistry, zodToJsonSchema } from './registry.ts';
 
 const ALL_EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
@@ -31,6 +32,7 @@ const ALL_EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'release-log': ReleaseLogSchema,
   'telemetry-config': TelemetryConfigSchema,
   'telemetry-event': TelemetryEventSchema,
+  'sweep-config': SweepConfigFileSchema,
 };
 import { defineTool, ToolExecutionError } from './types.ts';
 

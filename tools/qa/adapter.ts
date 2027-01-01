@@ -16,6 +16,22 @@ import type { SeededRng } from '../../src/engine/rng.ts';
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
+export type ComboScalar = string | number | boolean | null;
+export type ComboValue = ComboScalar | ComboScalar[];
+
+/** A named choice dimension for balance sweeps (e.g. starting loadout, item pool, modifier). */
+export interface SweepComboDimension {
+  /** Stable dimension key recorded in sweep reports and repro inputs. */
+  name: string;
+  /** Candidate values to choose from. */
+  options: readonly ComboScalar[];
+  /** Distinct values to draw per run (default 1). When > 1, the sampled value is an array. */
+  pickCount?: number;
+}
+
+/** One sampled combination across sweep dimensions. */
+export type SweepCombo = Record<string, ComboValue>;
+
 export type OutcomeStatus = 'win' | 'loss' | 'draw' | 'incomplete';
 
 export interface GameOutcome {
@@ -63,6 +79,12 @@ export interface GameAdapter<TState = unknown, TAction = unknown, TConfig = unkn
   scoreAction?(state: TState, action: TAction): number;
   /** True if `state` is the beginning of a run (defaults to actionCount === 0 tracking by the runner). */
   isBeginning?(state: TState): boolean;
+  /** Optional combo dimensions that `qa.sweep` samples from when no explicit `comboPool` is passed. */
+  comboDimensions?(config: TConfig): readonly SweepComboDimension[];
+  /** Optional hook that applies a sampled combo to the base adapter config for one sweep run. */
+  applyCombo?(config: TConfig, combo: SweepCombo): TConfig;
+  /** Optional progress label (e.g. floor, room, depth) used by `qa.sweep` to group deaths and runs. */
+  location?(state: TState): string;
 }
 
 export function defaultActionKind(action: unknown): string {

@@ -24,6 +24,9 @@ The future game implements `GameAdapter<TState, TAction, TConfig>` in a DOM-free
 | `contentUsage?(state)` | Per entry `{ offered, picked, used }` counts, for content stats |
 | `scoreAction?(state, action)` | Heuristic for the greedy policy |
 | `isBeginning?(state)` | Defaults to true for the initial state |
+| `comboDimensions?(config)` | Optional item/build dimensions that `qa.sweep` samples per run |
+| `applyCombo?(config, combo)` | Optional hook that applies a sampled combo to the run config |
+| `location?(state)` | Optional progress label (e.g. floor or room) used by `qa.sweep` to group deaths and runs |
 
 An adapter module exports `createAdapter({ repoRoot, contentDir, entries })` (or a default adapter). Tools refer to it
 by module path relative to the repo root, e.g. `src/game/qaAdapter.ts`. The builtin `example.counter`
@@ -77,6 +80,49 @@ Inputs: `adapter`, simulation options, `timeCosts`, `thresholds`, `simulationRep
 
 CI runs `npm run qa:playtime` (`tools/qa/playtimeGate.ts`), which reads `tools/qa/playtime.config.json` and passes
 `failOnGate: true`. It is skipped until the game adapter is named in that file.
+
+## `qa.sweep` (balance sweep)
+
+Runs N seeded headless games across sampled item/build combinations with a per-run step budget and wall-clock guard.
+Results are deterministic for the same `masterSeed`, `seeds`, `policy`, `config` and combo pool regardless of worker count.
+
+```bash
+npm run -s tool -- qa.sweep --input '{"profile":"ci","dryRun":true}'
+npm run qa:sweep:ci      # fast fixed-seed CI sweep (fails on any flag)
+npm run qa:sweep         # larger nightly/manual sweep (2000 seeds by default)
+```
+
+### Hooking the game adapter (one-line change)
+
+`tools/qa/sweep.config.json` holds the shared sweep defaults and the `ci` and `nightly` profiles. While no game adapter
+exists, it runs against the neutral `example.counter` fixture so the CI gate stays active. When the Engine Programmer adds
+the game adapter, change one line in `tools/qa/sweep.config.json`:
+
+```json
+"adapter": "src/game/qaAdapter.ts"
+```
+
+### Optional adapter hooks for sweeps
+
+- `comboDimensions?(config)`: return an array of `{ name, options, pickCount? }` dimensions (for example starting loadout,
+  relics or modifiers). If omitted and no `comboPool` is passed in input/config, `qa.sweep` falls back to loaded content entries.
+- `applyCombo?(config, combo)`: return the run's config with the sampled `combo` applied.
+- `location?(state)`: return a short progress label such as `"floor-2"` or `"room-5"` for grouping deaths and runs. If
+  omitted, `qa.sweep` checks numeric metrics named `floor`, `room`, `depth`, `stage` or `level`, and falls back to `"unknown"`.
+
+### Flags and reports
+
+Every run is checked for five failure flags: `nan`, `infinity`, `hang_step_budget`, `hang_wall_clock` (guarded both inside
+the loop and by a worker watchdog that terminates stuck runs), and `throw`. Each flagged run records its exact `seed`,
+`masterSeed`, `combo`, `policy`, `config`, `step`, `detail`, `reproInput` and a ready-to-paste `reproCommand`.
+
+`qa.sweep` writes JSON (`reportPath`, e.g. `reports/qa/sweep.json`) and RFC 4180 CSV (`csvPath`, e.g. `reports/qa/sweep.csv`)
+under gitignored `reports/`: win rate, action-length and game-time distributions, deaths and outcomes by location, combo stats,
+time-to-first-win (run index, seed, winning run game time, and cumulative game time), and the flagged-run list. Passing
+`failOnFlags: true` returns `VALIDATION_FAILED` if any run is flagged.
+
+CI runs `npm run qa:sweep:ci` on every push to `master`. `.github/workflows/nightly-sweep.yml` runs `npm run qa:sweep` on a
+nightly schedule and on manual dispatch, uploading `reports/qa/sweep.json` and `reports/qa/sweep.csv` as an artifact.
 
 ## Agent workflow
 

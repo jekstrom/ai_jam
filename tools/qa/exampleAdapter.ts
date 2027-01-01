@@ -1,7 +1,7 @@
 import { SeededRng } from '../../src/engine/rng.ts';
 import type { ContentEntry } from '../../src/content/schemas.ts';
 import { z } from 'zod';
-import type { ContentUsage, GameAdapter, GameOutcome } from './adapter.ts';
+import type { ContentUsage, GameAdapter, GameOutcome, SweepCombo, SweepComboDimension } from './adapter.ts';
 
 /**
  * Neutral example adapter used by tests and docs. It is NOT a game design:
@@ -129,6 +129,26 @@ export function createExampleAdapter(
     scoreAction(_state, action) {
       if (action.kind === 'skip') return 0;
       return power.get(action.entryId) ?? 1;
+    },
+    comboDimensions(): readonly SweepComboDimension[] {
+      const dims: SweepComboDimension[] = [{ name: 'offerCount', options: [1, 2, 3] }];
+      if (pool.length > 0) {
+        dims.unshift({ name: 'entryPool', options: ['all', ...pool.map((c) => c.id)] });
+      }
+      return dims;
+    },
+    applyCombo(config: ExampleConfig, combo: SweepCombo): ExampleConfig {
+      const next: ExampleConfig = { ...config };
+      if (typeof combo.entryPool === 'string' && combo.entryPool !== 'all') {
+        next.entryIds = [combo.entryPool];
+      }
+      if (typeof combo.offerCount === 'number' && Number.isInteger(combo.offerCount)) {
+        next.offerCount = combo.offerCount;
+      }
+      return next;
+    },
+    location(state) {
+      return `stage-${Math.floor(state.turn / 10) + 1}`;
     },
   };
 }

@@ -59,7 +59,7 @@ Allowed `ToolErrorCode` values (also exported in `schemas/tool-error.schema.json
 
 `content.validate`, `level.validate` and `art.validatePreset` keep their existing `valid` field, which equals `passed`.
 
-`qa.playtime` follows the same `passed` field. When no game adapter is configured it returns `skipped: true` together with `passed: false`, because a skipped gate has not passed. Otherwise `passed` is the playtime report's gate result.
+`qa.playtime` and `qa.sweep` follow the same `passed` field. When no game adapter is configured they return `skipped: true` together with `passed: false`, because a skipped gate has not passed. Otherwise `passed` is the playtime gate result or whether the sweep finished with zero flagged runs.
 
 `trailer.check` also returns `passed`, true when both the total length (at least 60 s) and the unedited gameplay length (at least 30 s) are met.
 
