@@ -70,3 +70,11 @@ The Warrior, Thief, Ranger, and Sorceress are the four starting characters. Late
 
 - **Unquantized concept art.** Concept pieces stay unquantized so the painterly oil brushwork remains intact. When we produce final in-game rig parts, we will use a dedicated runtime preset and run `art.process` and `art.check` against its target sizes and transparency rules.
 - **Kept out of the shipped ZIP.** Promoted concept picks live under `docs/concepts/picks/` (with alternates under `docs/concepts/alts/`, key moments under `docs/concepts/moments/`, the lineup sheet at `docs/concepts/lineup.png`, and the modular kit sheet at `docs/concepts/modular_kit_sheet.png`) instead of `public/assets/art/`. Vite only bundles `public/` into `dist/` and the itch.io ZIP, so keeping concepts under `docs/concepts/` keeps the release package small while `art.promote` still records every pick in `content/assets/manifest.json` and `docs/AI_LOG.md`.
+
+## Hero roster direction (updated after Warrior quality-bar review)
+
+- **Warrior (kept as quality bar):** `docs/concepts/picks/warrior.png` — Heavy Male archetype; raw oil grit, heavy chiaroscuro, spiked pauldron, crimson cape.
+- **Ranger (redone as Male Lean):** `docs/concepts/picks/ranger.png` — Lithe, agile, acrobatic male scout/hunter in a dynamic athletic stance, visibly lighter and faster than the Warrior, carrying a bow/quiver class prop and gripping Oath in his right hand.
+- **Thief (redone as petite adult elfin woman):** `docs/concepts/picks/thief.png` — Petite adult woman with pointed elfin ears and fine adult facial structure in tight fitted dark leather, gripping Oath in her right hand.
+- **Sorceress (redone as crimson pulp seductress):** `docs/concepts/picks/sorceress.png` — Busty crimson-clad 1970s pulp femme fatale in a bold, confident, stream-safe costume, gripping Oath in her right hand.
+- **Generation path:** Hero redo renders use `art.generate` with `provider: "openai"`, `model: "gpt-6.3-astra"`, routing through OpenAI's Responses API `image_generation` tool (`gpt-6.3-astra -> gpt-image-2.6-sunburst`) so Astra plans and directs each render from the brief while recording both `driverModel` and `imageModel` in provenance sidecars.

@@ -22,6 +22,8 @@ export interface ImageGenerateRequest {
 
 export interface ImageGenerateResponse {
   model: string;
+  driverModel?: string;
+  imageModel?: string;
   mimeType: string;
   bytes: Uint8Array;
   textNote?: string;
@@ -268,6 +270,68 @@ export class OpenAiImageProvider implements ImageGenerationProvider {
       raw = JSON.parse(text);
     } catch {
       throw new ToolExecutionError('IO_ERROR', `OpenAI model "${req.model}" returned a response that is not JSON.`);
+    }
+    if (request.url.endsWith('/responses')) {
+      const respParsed = z.object({
+        model: z.string().min(1).optional(),
+        status: z.string().optional(),
+        error: z.object({ code: z.string().nullable().optional(), message: z.string().optional() }).nullable().optional(),
+        output: z.array(z.object({
+          type: z.string(),
+          status: z.string().optional(),
+          result: z.string().min(1).optional(),
+          revised_prompt: z.string().optional(),
+          content: z.array(z.object({
+            type: z.string(),
+            text: z.string().optional(),
+            refusal: z.string().optional(),
+          })).optional(),
+        })).optional(),
+      }).safeParse(raw);
+      const outputs = respParsed.success ? (respParsed.data.output ?? []) : [];
+      const imageCalls = outputs.filter((o) => o.type === 'image_generation_call' && typeof o.result === 'string');
+      const lastCall = imageCalls[imageCalls.length - 1];
+      const refusals = outputs
+        .flatMap((o) => o.content ?? [])
+        .map((c) => c.refusal)
+        .filter((r): r is string => typeof r === 'string' && r.trim().length > 0);
+      if (refusals.length > 0) {
+        const safeRefusal = redactSecrets(refusals.join(' '), process.env, [this.apiKey]);
+        throw new ToolExecutionError('IO_ERROR', `OpenAI model "${req.model}" refused image generation: ${safeRefusal.slice(0, 300)}`, {
+          details: { model: req.model, refusal: safeRefusal.slice(0, 400), retryable: false },
+        });
+      }
+      if (!lastCall?.result) {
+        const textNotes = outputs
+          .flatMap((o) => o.content ?? [])
+          .map((c) => c.text)
+          .filter((t): t is string => typeof t === 'string' && t.trim().length > 0);
+        throw new ToolExecutionError('IO_ERROR', `OpenAI Responses model "${req.model}" returned no image_generation_call result`, {
+          details: {
+            model: req.model,
+            textNote: redactSecrets(textNotes.join(' '), process.env, [this.apiKey]).slice(0, 300),
+            retryable: true,
+          },
+        });
+      }
+      const bytes = new Uint8Array(Buffer.from(lastCall.result, 'base64'));
+      if (!isPngBuffer(bytes)) {
+        throw new ToolExecutionError('IO_ERROR', `OpenAI Responses model "${req.model}" did not return a PNG image.`, {
+          details: { model: req.model, retryable: true },
+        });
+      }
+      const driverModel = (respParsed.success && respParsed.data.model) ? respParsed.data.model : req.model;
+      const toolsArr = Array.isArray(request.body.tools) ? request.body.tools : [];
+      const imgTool = toolsArr.find((t): t is Record<string, unknown> => !!t && typeof t === 'object' && (t as Record<string, unknown>).type === 'image_generation');
+      const imageModel = typeof imgTool?.model === 'string' ? imgTool.model : undefined;
+      return {
+        model: driverModel,
+        driverModel,
+        ...(imageModel ? { imageModel } : {}),
+        mimeType: 'image/png',
+        bytes,
+        ...(lastCall.revised_prompt ? { textNote: redactSecrets(lastCall.revised_prompt, process.env, [this.apiKey]) } : {}),
+      };
     }
     const parsed = z.object({
       model: z.string().min(1).optional(),

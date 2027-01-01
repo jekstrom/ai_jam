@@ -41,18 +41,25 @@
     }
   },
   "referenceImages": [],
-  "promptTemplate": "1970s dark sword-and-sorcery paperback cover and painted fantasy magazine oil painting concept art of {subject}. {pose}. Thick visible oil brushwork, heavy chiaroscuro shadows, eerie emerald crypt firelight rimming dark stone and metal, gritty battle-worn surfaces, sculptural muscular anatomy, bold unapologetic 1970s pulp fantasy energy, and earthy iron, weathered leather, and bone tones paired with lurid {palette_focus} accents. Painted against a dark smoky crypt-charcoal backdrop with subtle atmospheric depth and no clutter so the outer silhouette reads cleanly. Designed for 2D cutout rigging with clear joints and separable parts, entire subject visible with generous margin.",
+  "promptTemplate": "Raw 1970s Frank Frazetta, Heavy Metal magazine, and Savage Sword of Conan paperback cover oil painting with Richard Corben's gritty, exaggerated sculpted anatomy: {subject}. {pose}. Unapologetically sexy 1970s pulp-cover sensuality with bare skin, tight fitted costumes, and confident dramatic posture, while staying stream-safe (breasts, groin, and buttocks fully covered by real opaque leather, cloth, fur, or metal; no sheer cloth, no nudity). Painted with loose, visible impasto oil brushstrokes, raw palette-knife texture, heavy chiaroscuro shadows, warm flesh against soot-black crypt stone, eerie emerald crypt firelight rimming the figure, and lurid color accents ({palette_focus}). Zero modern polished digital airbrushing, zero glossy CG sheen, zero anime softness. Clean dark charcoal-and-emerald smoky backdrop with no text, no labels, no frames, and no watermarks.",
   "requiredSlots": [
     "subject",
     "pose",
     "palette_focus"
   ],
   "negativeConstraints": [
-    "no nudity, no exposed breasts, no exposed genitals, no exposed buttocks, no explicit sexual content, streamable on Twitch and YouTube",
-    "no text, no labels, no titles, no letters, no signatures, no watermarks",
-    "no borders, no picture frames, no comic panels, no split screens",
-    "no anime style, no cartoon cel-shading, no sterile modern digital airbrush, no cute chibi proportions",
-    "no extra limbs, no extra fingers, no cropped head or feet"
+    "polished digital illustration",
+    "smooth airbrushed skin",
+    "glossy 3D render or CG plastic sheen",
+    "clean modern mobile game art",
+    "soft anime or cute cartoon style",
+    "childlike face or underage proportions",
+    "sheer or see-through clothing",
+    "exposed nipples, exposed genitals, or exposed buttocks",
+    "flat even studio lighting without deep chiaroscuro",
+    "text, letters, logos, UI borders, or watermarks",
+    "extra fingers, extra limbs, or fused hands",
+    "multiple swords or wrong weapon replacing the reference sword"
   ],
   "backgroundMode": "opaque",
   "seedPolicy": {

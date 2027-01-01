@@ -60,6 +60,17 @@
       }
     },
     {
+      "id": "concept_lineup",
+      "kind": "image",
+      "path": "docs/concepts/lineup.png",
+      "sha256": "d9151382447425d49f13b188d27b1d4ac350b424982f35395d876a91cdf93292",
+      "tags": [
+        "concept",
+        "lineup",
+        "reference"
+      ]
+    },
+    {
       "id": "concept_lineup_sheet",
       "kind": "image",
       "path": "docs/concepts/lineup.png",
@@ -74,12 +85,12 @@
       "id": "concept_modular_kit_sheet",
       "kind": "image",
       "path": "docs/concepts/modular_kit_sheet.png",
-      "sha256": "fc1f5bbf07ccefc702594234883bc196185e9a0984ada94290eacacf41099912",
+      "sha256": "1af6622f5de51bb41b362c94bb5abf2257cb424712b3691b8632961f1e6726f7",
       "tags": [
         "concept",
-        "modular_kit",
-        "rig",
-        "sheet"
+        "rigging",
+        "modular-kit",
+        "reference"
       ]
     },
     {
@@ -210,7 +221,7 @@
       "id": "concept_ranger",
       "kind": "image",
       "path": "docs/concepts/picks/ranger.png",
-      "sha256": "9d9de95b20ea6ccef599d0e30dcac1e0fe233399937c9eec956e7f6d2735ab25",
+      "sha256": "52021b33a011df58d7f7b182c18c3767acbcee749a36257cca1c4b38d33bce7f",
       "tags": [
         "concept",
         "hero",
@@ -220,28 +231,30 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T06:31:43.026Z",
+        "timestamp": "2027-01-01T07:20:22.532Z",
         "tool": "art.generate",
         "discipline": "art",
         "provider": "openai",
-        "model": "gpt-image-2.6-sunburst",
-        "promptHash": "f5d2b143f498367e83ede32a4755448e4526eccc62bc2237558833b603b03de7",
-        "seed": 4102,
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "ecec8278e750581b4b8237fd4bc9e681b0d185d1fee1a542470458ced0f37ed1",
+        "seed": 4202,
         "inputs": [
           "content/assets/presets/dark_pulp_concept.json",
-          ".staging/art/oath_violet_v2_openai.png"
+          "docs/concepts/picks/oath_sword.png"
         ],
         "outputs": [
           "docs/concepts/picks/ranger.png"
         ],
-        "notes": "Generated sprite via openai (dark_pulp_concept)"
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "concept_sorceress",
       "kind": "image",
       "path": "docs/concepts/picks/sorceress.png",
-      "sha256": "266ebf9174d89df111ac743c94c7700d8218b9ff1a9230653d873b3f5293ae2a",
+      "sha256": "c73e72094aca94aff70bf9e7b50aa1aa6bf8e1a2a8b5cc88435bec3708f701da",
       "tags": [
         "concept",
         "hero",
@@ -251,28 +264,30 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T06:32:42.351Z",
+        "timestamp": "2027-01-01T07:23:22.706Z",
         "tool": "art.generate",
         "discipline": "art",
         "provider": "openai",
-        "model": "gpt-image-2.6-sunburst",
-        "promptHash": "ea3976aded958138c2e3a89043212251f07f5396d653ad6f788903fd4cbba843",
-        "seed": 5102,
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "068ba56ef806934ba8e018a5d7986d3a4c6058cc573d46e508293dbf2aaa0416",
+        "seed": 5201,
         "inputs": [
           "content/assets/presets/dark_pulp_concept.json",
-          ".staging/art/oath_violet_v2_openai.png"
+          "docs/concepts/picks/oath_sword.png"
         ],
         "outputs": [
           "docs/concepts/picks/sorceress.png"
         ],
-        "notes": "Generated sprite via openai (dark_pulp_concept)"
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
       "id": "concept_thief",
       "kind": "image",
       "path": "docs/concepts/picks/thief.png",
-      "sha256": "9e048d6ef8b4203cc177ee451a1cc021e275ff9636c2f4df44456350ac3f8fe9",
+      "sha256": "c2a735697b8293c0d34715b78a7735db11d1f63a0fbd470c92bd6da5951d41e9",
       "tags": [
         "concept",
         "hero",
@@ -282,21 +297,23 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T06:30:48.488Z",
+        "timestamp": "2027-01-01T07:21:22.865Z",
         "tool": "art.generate",
         "discipline": "art",
         "provider": "openai",
-        "model": "gpt-image-2.6-sunburst",
-        "promptHash": "6eacd5b940951296d85d8a724966877697b273c2dc00cd77de05176fed1b7c37",
-        "seed": 3102,
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "cc9dc8e6c9e8ca95f7c58ff2f7f3d04cfe0c95b823b1501dbb1444dbebc893f1",
+        "seed": 3201,
         "inputs": [
           "content/assets/presets/dark_pulp_concept.json",
-          ".staging/art/oath_violet_v2_openai.png"
+          "docs/concepts/picks/oath_sword.png"
         ],
         "outputs": [
           "docs/concepts/picks/thief.png"
         ],
-        "notes": "Generated sprite via openai (dark_pulp_concept)"
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {

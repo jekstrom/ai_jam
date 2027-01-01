@@ -613,6 +613,14 @@
                     "type": "string",
                     "minLength": 1
                   },
+                  "driverModel": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "imageModel": {
+                    "type": "string",
+                    "minLength": 1
+                  },
                   "promptHash": {
                     "type": "string",
                     "minLength": 1

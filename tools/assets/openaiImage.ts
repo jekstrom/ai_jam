@@ -83,6 +83,40 @@ export function buildOpenAiImageRequest(
     }
   }
 
+  if (caps?.api === 'responses') {
+    const imageModel = caps.imageModel ?? cfg?.model ?? req.model;
+    const content: Array<Record<string, unknown>> = [
+      { type: 'input_text', text: prompt },
+      ...req.referenceImages.map((r) => ({
+        type: 'input_image',
+        image_url: `data:${r.mimeType};base64,${r.base64}`,
+      })),
+    ];
+    const body: Record<string, unknown> = {
+      model: req.model,
+      input: [{ role: 'user', content }],
+      tools: [
+        {
+          type: 'image_generation',
+          model: imageModel,
+          size,
+          quality,
+          background,
+          output_format: 'png',
+        },
+      ],
+      tool_choice: { type: 'image_generation' },
+    };
+    return {
+      provider: 'openai',
+      model: req.model,
+      method: 'POST',
+      url: `${OPENAI_BASE}/responses`,
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    };
+  }
+
   const body: Record<string, unknown> = {
     model: req.model,
     prompt,
@@ -114,6 +148,32 @@ export function previewRequest(req: RequestPreview, references: readonly { path:
       body: {
         ...req.body,
         images: references.map((r) => ({ image_url: `<base64 data URL of ${r.path}>` })),
+      },
+    };
+  }
+  if (Array.isArray(req.body.input)) {
+    let i = 0;
+    return {
+      ...req,
+      body: {
+        ...req.body,
+        input: req.body.input.map((msg: unknown) => {
+          if (!msg || typeof msg !== 'object') return msg;
+          const obj = msg as Record<string, unknown>;
+          if (!Array.isArray(obj.content)) return msg;
+          return {
+            ...obj,
+            content: obj.content.map((part: unknown) => {
+              if (part && typeof part === 'object' && (part as Record<string, unknown>).type === 'input_image') {
+                return {
+                  type: 'input_image',
+                  image_url: `<base64 data URL of ${references[i++]?.path ?? 'reference image'}>`,
+                };
+              }
+              return part;
+            }),
+          };
+        }),
       },
     };
   }

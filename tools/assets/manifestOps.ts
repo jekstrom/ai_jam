@@ -111,12 +111,13 @@ export function readProvenanceSidecar(assetAbsPath: string): ProvenanceEntry | n
 }
 
 /** Name the tool, provider and exact model for an AI disclosure row. */
-export function provenanceLogLabel(p: Pick<ProvenanceEntry, 'tool' | 'provider' | 'model'>): string {
+export function provenanceLogLabel(p: Pick<ProvenanceEntry, 'tool' | 'provider' | 'model' | 'driverModel' | 'imageModel'>): string {
+  const modelLabel = p.driverModel && p.imageModel ? `${p.driverModel} -> ${p.imageModel}` : p.model;
   if (p.provider) {
     const names = { gemini: 'Gemini', openai: 'OpenAI', elevenlabs: 'ElevenLabs' } as const;
-    return `${names[p.provider]}${p.model ? ` (${p.model})` : ''} via ${p.tool}`;
+    return `${names[p.provider]}${modelLabel ? ` (${modelLabel})` : ''} via ${p.tool}`;
   }
-  return `${p.tool}${p.model ? ` (${p.model})` : ''}`;
+  return `${p.tool}${modelLabel ? ` (${modelLabel})` : ''}`;
 }
 
 export function formatAiLogRow(params: {
@@ -330,6 +331,8 @@ export const ImageBackgroundSchema = z.enum(['transparent', 'opaque', 'auto']);
 
 const ImageCapabilitiesSchema = z.strictObject({
   provider: AiProviderSchema,
+  api: z.enum(['images', 'responses']).default('images'),
+  imageModel: z.string().min(1).optional(),
   transparentBackground: z.boolean(),
   customSizes: z.boolean(),
   extraQuality: z.boolean(),

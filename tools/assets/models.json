@@ -42,6 +42,14 @@
           "transparentBackground": true,
           "customSizes": true,
           "extraQuality": true
+        },
+        "gpt-6.3-astra": {
+          "provider": "openai",
+          "api": "responses",
+          "imageModel": "gpt-image-2.6-sunburst",
+          "transparentBackground": true,
+          "customSizes": true,
+          "extraQuality": true
         }
       },
       "sizes": {

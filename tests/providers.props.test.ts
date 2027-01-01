@@ -108,6 +108,18 @@ async function harness(
       const base64 = Buffer.from(h.png).toString('base64');
       if (provider === 'openai') {
         if (url.includes('/images/')) return Response.json({ data: [{ b64_json: base64 }] });
+        const toolsArr = Array.isArray(call.body.tools) ? call.body.tools : [];
+        const hasImgTool = toolsArr.some((t) => t && typeof t === 'object' && (t as Record<string, unknown>).type === 'image_generation');
+        if (hasImgTool) {
+          return Response.json({
+            model: String(call.body.model),
+            status: 'completed',
+            output: [
+              { type: 'image_generation_call', status: 'completed', result: base64, revised_prompt: 'astra planned prompt' },
+              { type: 'message', content: [{ type: 'output_text', text: '' }] },
+            ],
+          });
+        }
         const answer = call.body.text ? JSON.stringify({ entries: [entry] }) : 'neutral answer';
         return Response.json({
           model: String(call.body.model),
@@ -508,5 +520,118 @@ describe('AI provider properties', () => {
         }, { gemini: secret + '_g', openai: secret });
       },
     ), { numRuns: 20 });
+  });
+
+  it('routes OpenAI Responses image driver models through /v1/responses, scrubs dry-run refs, records both driverModel and imageModel, and stops on refusals', async () => {
+    await harness(async (h) => {
+      await checkAsync('providers.openaiResponsesImage', fc.asyncProperty(
+        text,
+        fc.constantFrom('sprite', 'portrait', 'background'),
+        fc.integer({ min: 1, max: 100000 }),
+        fc.boolean(),
+        async (subject, assetClass, seed, withRef) => {
+          h.calls.length = 0;
+          const refRel = 'ref_oath.png';
+          if (withRef) writeFileSync(join(h.dir, refRel), h.png);
+          const input = {
+            provider: 'openai' as const,
+            model: 'gpt-6.3-astra',
+            presetId: 'test_style',
+            assetClass,
+            slots: { subject },
+            seed,
+            ...(withRef ? { extraReferenceImages: [refRel] } : {}),
+          };
+
+          const dry = data<{ requests: RequestPreview[]; model: string }>(
+            await registry.invoke('art.generate', { ...input, dryRun: true }, h.ctx),
+          );
+          expect(h.calls).toHaveLength(0);
+          expect(dry.requests[0].url).toBe('https://api.openai.com/v1/responses');
+          const dryBody = dry.requests[0].body;
+          expect(dryBody.model).toBe('gpt-6.3-astra');
+          expect(dryBody.tool_choice).toEqual({ type: 'image_generation' });
+          const dryTools = dryBody.tools as Array<Record<string, unknown>>;
+          expect(dryTools[0].type).toBe('image_generation');
+          expect(dryTools[0].model).toBe('gpt-image-2.6-sunburst');
+          if (withRef) {
+            expect(JSON.stringify(dryBody.input)).toContain('<base64 data URL of ' + refRel + '>');
+          }
+
+          const res = data<{
+            model: string;
+            stagedFiles: Array<{ path: string; provenancePath: string }>;
+            provenance: ProvenanceEntry;
+          }>(await registry.invoke('art.generate', input, h.ctx));
+          expect(h.calls).toHaveLength(1);
+          expect(h.calls[0].url).toBe('https://api.openai.com/v1/responses');
+          expect(res.model).toBe('gpt-6.3-astra');
+          expect(res.provenance.driverModel).toBe('gpt-6.3-astra');
+          expect(res.provenance.imageModel).toBe('gpt-image-2.6-sunburst');
+
+          const sidecar = JSON.parse(readFileSync(join(h.dir, res.stagedFiles[0].provenancePath), 'utf8')) as ProvenanceEntry;
+          expect(sidecar.provider).toBe('openai');
+          expect(sidecar.model).toBe('gpt-6.3-astra');
+          expect(sidecar.driverModel).toBe('gpt-6.3-astra');
+          expect(sidecar.imageModel).toBe('gpt-image-2.6-sunburst');
+
+          const promoted = data<{ aiLogRow: string }>(
+            await registry.invoke('art.promote', {
+              id: 'astra_test_img',
+              sourcePath: res.stagedFiles[0].path,
+              overwrite: true,
+            }, h.ctx),
+          );
+          expect(promoted.aiLogRow).toContain('OpenAI (gpt-6.3-astra -> gpt-image-2.6-sunburst) via art.generate');
+        },
+      ), { numRuns: 20 });
+    });
+
+    // Verify refusal responses fail with retryable: false and never leak OPENAI_API_KEY
+    await checkAsync('providers.openaiResponsesRefusal', fc.asyncProperty(
+      secretArb,
+      text,
+      async (secret, reason) => {
+        const dir = mkdtempSync(join(tmpdir(), 'aijam-astra-refusal-'));
+        const savedFetch = globalThis.fetch;
+        const savedKey = process.env.OPENAI_API_KEY;
+        try {
+          cpSync(join(repo, 'content'), join(dir, 'content'), { recursive: true });
+          mkdirSync(join(dir, 'tools/assets'), { recursive: true });
+          cpSync(join(repo, 'tools/assets/models.json'), join(dir, 'tools/assets/models.json'));
+          process.env.OPENAI_API_KEY = secret;
+          let callCount = 0;
+          globalThis.fetch = (async () => {
+            callCount++;
+            return Response.json({
+              model: 'gpt-6.3-astra',
+              status: 'completed',
+              output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'Refused: ' + reason + ' ' + secret }] }],
+            });
+          }) as typeof fetch;
+          const ctx = createDefaultToolContext({ repoRoot: dir });
+          const r = await registry.invoke('art.generate', {
+            provider: 'openai',
+            model: 'gpt-6.3-astra',
+            presetId: 'test_style',
+            assetClass: 'icon',
+            slots: { subject: 'red rune' },
+            seed: 9,
+          }, ctx);
+          expect(r.ok).toBe(false);
+          expect(callCount).toBe(1);
+          if (!r.ok) {
+            expect(r.error.code).toBe('IO_ERROR');
+            expect(JSON.stringify(r.error)).not.toContain(secret);
+            expect((r.error.details as Record<string, unknown>)?.retryable).toBe(false);
+          }
+        } finally {
+          globalThis.fetch = savedFetch;
+          if (savedKey === undefined) delete process.env.OPENAI_API_KEY;
+          else process.env.OPENAI_API_KEY = savedKey;
+          rmSync(dir, { recursive: true, force: true });
+        }
+      },
+    ), { numRuns: 10 });
   });
 });

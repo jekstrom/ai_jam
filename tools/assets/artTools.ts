@@ -375,7 +375,7 @@ export function registerArtTools(registry: ToolRegistry): void {
         const provider = getImageProvider(route.provider);
         mkdirSync(stagingRootAbs, { recursive: true });
         const outputRelPaths: string[] = [];
-        const used: { provider: AiProvider; model: string }[] = [];
+        const used: { provider: AiProvider; model: string; driverModel?: string; imageModel?: string }[] = [];
 
         for (let i = 0; i < input.count; i++) {
           const itemSeed = itemSeeds[i];
@@ -400,7 +400,12 @@ export function registerArtTools(registry: ToolRegistry): void {
               if (c === route.chain.length - 1 || !imageErrorRetryable(err)) throw err;
             }
           }
-          used.push({ provider: usedProvider, model: gen.model || route.model });
+          used.push({
+            provider: usedProvider,
+            model: gen.model || route.model,
+            ...(gen.driverModel ? { driverModel: gen.driverModel } : {}),
+            ...(gen.imageModel ? { imageModel: gen.imageModel } : {}),
+          });
           const ext = extensionFromMime(gen.mimeType);
           const fileName = input.count === 1 ? `${baseName}${ext}` : `${baseName}_${i + 1}${ext}`;
           const outAbs = join(stagingRootAbs, fileName);
@@ -415,11 +420,13 @@ export function registerArtTools(registry: ToolRegistry): void {
             discipline: 'art',
             provider: usedProvider,
             model: gen.model,
+            ...(gen.driverModel ? { driverModel: gen.driverModel } : {}),
+            ...(gen.imageModel ? { imageModel: gen.imageModel } : {}),
             promptHash,
             seed: itemSeed,
             inputs: [toPosixRelPath(ctx.repoRoot, presetAbsPath), ...refPaths],
             outputs: [relOut],
-            notes: `Generated ${input.assetClass} via ${usedProviderName} (${preset.id})`,
+            notes: `Generated ${input.assetClass} via ${usedProviderName} (${preset.id})${gen.driverModel && gen.imageModel ? `; driver=${gen.driverModel}, image=${gen.imageModel}` : ''}`,
           };
           const provAbs = writeProvenanceSidecar(outAbs, itemProv);
           stagedFiles.push({
@@ -444,6 +451,8 @@ export function registerArtTools(registry: ToolRegistry): void {
           discipline: 'art',
           ...(!fellBack ? { provider: firstUsed?.provider ?? route.provider } : {}),
           model: resultModel,
+          ...(firstUsed?.driverModel ? { driverModel: firstUsed.driverModel } : {}),
+          ...(firstUsed?.imageModel ? { imageModel: firstUsed.imageModel } : {}),
           promptHash,
           seed: input.seed,
           inputs: [toPosixRelPath(ctx.repoRoot, presetAbsPath), ...refPaths],
