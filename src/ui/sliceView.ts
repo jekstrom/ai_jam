@@ -13,6 +13,7 @@ import {
 } from '../game/core/bigNum.ts';
 import {
   getTotalPoolCount,
+  type AllHostClassId,
   type FightHostConfig,
   type FightState,
   type HostClassId,
@@ -33,18 +34,21 @@ export interface SliceViewDeps {
 const PARRY_LABELS: Readonly<Record<ParryStyleId, string>> = {
   parry_brace: 'Brace: steel takes full absorbed damage',
   parry_slip: 'Slip: full parry halves steel loss (rounded down)',
+  parry_deflect: 'Deflect: +2 parry total with at least one Parry die',
   parry_ward: 'Ward: steel loses 1 less (min 0)',
 };
 
 const TRAY_BONUS_LABELS: Readonly<Record<TrayBonusId, string>> = {
   tray_warrior_heavy_swing: 'Heavy Swing: +1 to each Attack die',
   tray_thief_quick_hands: 'Quick Hands: reroll up to 3 dice',
+  tray_ranger_steady_guard: 'Steady Guard: +1 to each Parry die',
   tray_sorceress_spell_edge: 'Spell Edge: +2 flat Attack damage (before Heat)',
 };
 
-const CLASS_LABELS: Readonly<Record<HostClassId, string>> = {
+const CLASS_LABELS: Readonly<Record<AllHostClassId, string>> = {
   warrior: 'Warrior',
   thief: 'Thief',
+  ranger: 'Ranger',
   sorceress: 'Sorceress',
 };
 
@@ -54,7 +58,7 @@ function assetUrl(relPath: string): string {
   return `${prefix}${relPath}`;
 }
 
-function portraitForClass(classId: HostClassId): string {
+function portraitForClass(classId: AllHostClassId): string {
   return assetUrl(`assets/art/${classId}/head.png`);
 }
 
@@ -252,7 +256,8 @@ export class SliceView {
     details.append(parryLi, trayLi);
 
     const pickBtn = this.makeButton(`Wield Pip (${CLASS_LABELS[host.classId]})`, `btn-pick-${host.classId}`, () => {
-      this.deps.slice.pickHost(host.classId);
+      const fixedClass: HostClassId = host.classId === 'ranger' ? 'warrior' : host.classId;
+      this.deps.slice.pickHost(fixedClass);
     }, 'primary');
     if (isFirst) pickBtn.dataset.autofocus = 'true';
 

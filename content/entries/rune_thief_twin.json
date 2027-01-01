@@ -10,27 +10,16 @@
     "thief",
     "socket_edge"
   ],
-  "stats": {
-    "copy_min_face": 5,
-    "copies": 1,
-    "copies_per_turn": 1
-  },
-  "effects": [
-    {
-      "id": "rune_thief_twin_rule",
-      "trigger": {
-        "kind": "on_event",
-        "event": "slice_rule"
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "kind": "add_tag",
-          "tag": "slice",
-          "target": "self"
-        }
-      ]
+  "rune": {
+    "socket": "edge",
+    "effect": {
+      "kind": "copy_die",
+      "minFace": 5,
+      "copies": 1,
+      "maxCopiesPerTurn": 1
     }
-  ],
+  },
+  "stats": {},
+  "effects": [],
   "refs": []
 }

@@ -24,10 +24,12 @@ import {
   EnemyIntentSchema,
   FightEnemyConfigSchema,
   FightHostConfigSchema,
+  GhostPassiveIdSchema,
   getEnemyIntentForTurn,
   type EnemyIntent,
   type FightEnemyConfig,
   type FightHostConfig,
+  type GhostPassiveId,
 } from './fightContentAdapter.ts';
 import { GuardIdSchema, getGuardConfig, type GuardId } from './guards.ts';
 
@@ -135,9 +137,13 @@ export const FightStateSchema = z.strictObject({
   rerollLimit: z.number().int().min(0),
   edgeRuneId: z.string().min(1).nullable().optional(),
   guardId: GuardIdSchema.optional(),
+  ghostTraitPassives: z.array(GhostPassiveIdSchema).optional(),
   whetstoneFacesPerHit: z.number().int().min(1).optional(),
   whetstoneGainsUsed: z.number().int().min(0).optional(),
   whetstoneGainsLimit: z.number().int().min(0).optional(),
+  twinCopyMinFace: z.number().int().min(1).optional(),
+  twinMaxCopiesPerTurn: z.number().int().min(1).optional(),
+  echoCount: z.number().int().min(1).optional(),
 });
 export type FightState = z.infer<typeof FightStateSchema>;
 
@@ -160,6 +166,8 @@ export const TurnResolutionSchema = z.strictObject({
   diceAdded: BigNumSchema,
   outcome: FightOutcomeSchema,
   whetstoneFaceGains: z.number().int().min(0).optional(),
+  twinCopiesAdded: BigNumSchema.optional(),
+  echoBonusDamage: BigNumSchema.optional(),
 });
 export type TurnResolution = z.infer<typeof TurnResolutionSchema>;
 
@@ -299,15 +307,32 @@ export function createFightState(options: {
   startingSteel?: BigNum | number;
   maxSteel?: BigNum | number;
   startingHeat?: BigNum | number;
+  startingHostHp?: BigNum | number;
+  hpAlreadyIncludesTraits?: boolean;
   edgeRuneId?: string | null;
   guardId?: GuardId;
+  ghostTraitPassives?: readonly GhostPassiveId[];
   whetstoneFacesPerHit?: number;
   whetstoneGainsLimit?: number;
+  twinCopyMinFace?: number;
+  twinMaxCopiesPerTurn?: number;
+  echoCount?: number;
 }): FightState {
   const { host, enemy } = options;
 
-  const hardyBonus = host.traits.includes('trait_hardy') ? BIG_THREE : BIG_ZERO;
-  const hostMaxHp = maxBigNum(BIG_ONE, addBigNum(host.maxHp, hardyBonus));
+  let hostMaxHp = maxBigNum(BIG_ONE, host.maxHp);
+  if (!options.hpAlreadyIncludesTraits) {
+    if (host.traits.includes('trait_hardy')) {
+      hostMaxHp = addBigNum(hostMaxHp, BIG_THREE);
+    }
+    if (host.traits.includes('trait_frail')) {
+      hostMaxHp = maxBigNum(BIG_ONE, intSubNonNegBigNum(hostMaxHp, BIG_THREE));
+    }
+  }
+  const hostHp = minBigNum(
+    hostMaxHp,
+    maxBigNum(BIG_ONE, resolveBigNumOption(options.startingHostHp, hostMaxHp)),
+  );
 
   const maxSteel = maxBigNum(
     BIG_ZERO,
@@ -388,7 +413,7 @@ export function createFightState(options: {
     maxSteel,
     bladeHeat,
     host,
-    hostHp: hostMaxHp,
+    hostHp,
     hostMaxHp,
     enemy,
     enemyHp: maxBigNum(BIG_ONE, enemy.maxHp),
@@ -405,12 +430,21 @@ export function createFightState(options: {
     baseState.guardId = GuardIdSchema.parse(options.guardId);
   }
 
+  if (options.ghostTraitPassives && options.ghostTraitPassives.length > 0) {
+    baseState.ghostTraitPassives = options.ghostTraitPassives.map((p) => GhostPassiveIdSchema.parse(p));
+  }
+
   if (options.edgeRuneId) {
     baseState.edgeRuneId = options.edgeRuneId;
     if (options.edgeRuneId === 'rune_warrior_whetstone') {
       baseState.whetstoneFacesPerHit = Math.max(1, Math.trunc(options.whetstoneFacesPerHit ?? 1));
       baseState.whetstoneGainsUsed = 0;
       baseState.whetstoneGainsLimit = Math.max(0, Math.trunc(options.whetstoneGainsLimit ?? 6));
+    } else if (options.edgeRuneId === 'rune_thief_twin') {
+      baseState.twinCopyMinFace = Math.max(1, Math.trunc(options.twinCopyMinFace ?? 5));
+      baseState.twinMaxCopiesPerTurn = Math.max(1, Math.trunc(options.twinMaxCopiesPerTurn ?? 1));
+    } else if (options.edgeRuneId === 'rune_sorceress_echo') {
+      baseState.echoCount = Math.max(1, Math.trunc(options.echoCount ?? 1));
     }
   }
 
@@ -685,12 +719,14 @@ export function confirmFightTurn(state: FightState): {
   let exactAttackCount = 0;
   let exactParrySum = BIG_ZERO;
   let exactParryCount = 0;
+  let leftmostAttackDie: FightDie | null = null;
 
   for (const die of state.dice) {
     if (die.rolledValue === null) {
       throw new Error(`Die #${String(die.id)} has no rolled value.`);
     }
     if (die.tray === 'attack') {
+      if (leftmostAttackDie === null) leftmostAttackDie = die;
       exactAttackSum = intAddBigNum(exactAttackSum, die.rolledValue);
       exactAttackCount += 1;
     } else {
@@ -706,6 +742,25 @@ export function confirmFightTurn(state: FightState): {
 
   const attackDieCount = addBigNum(fromNumber(exactAttackCount), bulkAttackCount);
   let rawAttack = addBigNum(exactAttackSum, bulkAttackSum);
+
+  // NEXT-03 edge runes: Echoing Pip (`rune_sorceress_echo`) & Twin Memory (`rune_thief_twin`).
+  const hasEchoRune = state.edgeRuneId === 'rune_sorceress_echo';
+  let echoBonusDamage = BIG_ZERO;
+  if (hasEchoRune && leftmostAttackDie && leftmostAttackDie.rolledValue !== null) {
+    const echoes = Math.max(1, Math.trunc(state.echoCount ?? 1));
+    echoBonusDamage = mulBigNum(leftmostAttackDie.rolledValue, fromNumber(echoes));
+    rawAttack = intAddBigNum(rawAttack, echoBonusDamage);
+  }
+
+  const hasTwinRune = state.edgeRuneId === 'rune_thief_twin';
+  let twinCopiesAdded = BIG_ZERO;
+  if (hasTwinRune && leftmostAttackDie && leftmostAttackDie.rolledValue !== null) {
+    const minFace = fromNumber(Math.max(1, Math.trunc(state.twinCopyMinFace ?? 5)));
+    if (compareBigNum(leftmostAttackDie.rolledValue, minFace) >= 0) {
+      const cap = Math.max(1, Math.trunc(state.twinMaxCopiesPerTurn ?? 1));
+      twinCopiesAdded = fromNumber(Math.min(1, cap));
+    }
+  }
 
   const perAttackDieBonus =
     (state.host.trayBonus === 'tray_warrior_heavy_swing' ? 1 : 0) +
@@ -730,6 +785,15 @@ export function confirmFightTurn(state: FightState): {
 
   const enemyHpAfter = intSubNonNegBigNum(state.enemyHp, attackDamage);
   const enemyDied = compareBigNum(enemyHpAfter, BIG_ZERO) <= 0;
+
+  const ghostPassives = state.ghostTraitPassives ?? [];
+  const countGhost = (id: GhostPassiveId): number => {
+    let n = 0;
+    for (const p of ghostPassives) {
+      if (p === id) n += 1;
+    }
+    return n;
+  };
 
   // ENG-S4 Whetstone: after the attack resolves with damage > 0, each attack die
   // left-to-right gains +facesPerHit faces up to the per-fight cap (default 6).
@@ -774,7 +838,8 @@ export function confirmFightTurn(state: FightState): {
   }
 
   if (enemyDied) {
-    const diceAdded = BIG_ONE;
+    const opportunistBonus = fromNumber(countGhost('passive_thief_opportunist'));
+    const diceAdded = intAddBigNum(intAddBigNum(BIG_ONE, opportunistBonus), twinCopiesAdded);
     const updatedPool = addDiceToPool(
       diceAfterWhetstone,
       bulkAfterWhetstone,
@@ -782,6 +847,11 @@ export function confirmFightTurn(state: FightState): {
       diceAdded,
       fromNumber(DEFAULT_STARTING_DIE_FACES),
     );
+
+    const temperedRepair = countGhost('passive_warrior_tempered') * 2;
+    const steelAfterWin = temperedRepair > 0
+      ? minBigNum(state.maxSteel, intAddBigNum(state.steel, fromNumber(temperedRepair)))
+      : state.steel;
 
     const resolution: TurnResolution = {
       turn: state.turn,
@@ -796,18 +866,21 @@ export function confirmFightTurn(state: FightState): {
       overflow: BIG_ZERO,
       fullParry: false,
       steelLost: BIG_ZERO,
-      steelAfter: state.steel,
+      steelAfter: steelAfterWin,
       hostHpAfter: state.hostHp,
       bladeHeatAfter: BIG_ZERO,
       diceAdded,
       outcome: 'victory',
       ...(hasWhetstone ? { whetstoneFaceGains: whetstoneGainsThisTurn } : {}),
+      ...(hasTwinRune ? { twinCopiesAdded } : {}),
+      ...(hasEchoRune ? { echoBonusDamage } : {}),
     };
 
     const nextState: FightState = {
       ...state,
       phase: 'finished',
       outcome: 'victory',
+      steel: steelAfterWin,
       bladeHeat: BIG_ZERO,
       enemyHp: enemyHpAfter,
       dice: updatedPool.dice,
@@ -842,11 +915,14 @@ export function confirmFightTurn(state: FightState): {
     const parryDieCount = addBigNum(fromNumber(exactParryCount), bulkParryCount);
     let rawParry = addBigNum(exactParrySum, bulkParrySum);
 
-    if (
-      state.host.traits.includes('trait_steady_hand') &&
-      compareBigNum(parryDieCount, BIG_ZERO) > 0
-    ) {
-      rawParry = addBigNum(rawParry, parryDieCount);
+    const perParryDieBonus =
+      (state.host.trayBonus === 'tray_ranger_steady_guard' ? 1 : 0) +
+      (state.host.traits.includes('trait_steady_hand') ? 1 : 0);
+    if (perParryDieBonus > 0 && compareBigNum(parryDieCount, BIG_ZERO) > 0) {
+      rawParry = addBigNum(rawParry, mulBigNum(parryDieCount, fromNumber(perParryDieBonus)));
+    }
+    if (state.host.parryStyle === 'parry_deflect' && compareBigNum(parryDieCount, BIG_ZERO) > 0) {
+      rawParry = intAddBigNum(rawParry, BIG_TWO);
     }
 
     parryTotal = maxBigNum(BIG_ZERO, rawParry);
@@ -861,6 +937,13 @@ export function confirmFightTurn(state: FightState): {
     } else if (state.host.parryStyle === 'parry_ward') {
       steelDamage = intSubNonNegBigNum(absorbed, BIG_ONE);
     }
+    if (state.host.traits.includes('trait_scarred_grip') && compareBigNum(absorbed, BIG_ZERO) > 0) {
+      steelDamage = intAddBigNum(steelDamage, BIG_ONE);
+    }
+    const wardsStacks = countGhost('passive_sorceress_wards');
+    if (wardsStacks > 0) {
+      steelDamage = intSubNonNegBigNum(steelDamage, fromNumber(wardsStacks));
+    }
     if (state.guardId) {
       const guardReduction = getGuardConfig(state.guardId).parrySteelReduction;
       if (guardReduction > 0) {
@@ -868,12 +951,17 @@ export function confirmFightTurn(state: FightState): {
       }
     }
     overflow = intSubNonNegBigNum(intentAmount, absorbed);
+    if (state.host.traits.includes('trait_reckless') && compareBigNum(overflow, BIG_ZERO) > 0) {
+      overflow = intAddBigNum(overflow, BIG_ONE);
+    }
   }
 
   const steelAfter = intSubNonNegBigNum(state.steel, steelDamage);
   const steelLost = intSubNonNegBigNum(state.steel, steelAfter);
   const hostHpAfter = intSubNonNegBigNum(state.hostHp, overflow);
-  const diceAdded = fullParry ? BIG_ONE : BIG_ZERO;
+  const watchfulBonus = fullParry ? fromNumber(countGhost('passive_ranger_watchful')) : BIG_ZERO;
+  const fullParryDice = fullParry ? intAddBigNum(BIG_ONE, watchfulBonus) : BIG_ZERO;
+  const diceAdded = intAddBigNum(fullParryDice, twinCopiesAdded);
   const heatMultiplier = state.guardId ? getGuardConfig(state.guardId).bladeHeatMultiplier : 1;
   const bladeHeatAfter = heatMultiplier === 2 ? intAddBigNum(steelLost, steelLost) : steelLost;
 
@@ -914,6 +1002,8 @@ export function confirmFightTurn(state: FightState): {
     diceAdded,
     outcome,
     ...(hasWhetstone ? { whetstoneFaceGains: whetstoneGainsThisTurn } : {}),
+    ...(hasTwinRune ? { twinCopiesAdded } : {}),
+    ...(hasEchoRune ? { echoBonusDamage } : {}),
   };
 
   const nextState: FightState = {

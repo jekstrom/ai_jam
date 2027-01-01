@@ -226,3 +226,37 @@ export const ShrineSchema = z
     }
   });
 export type Shrine = z.output<typeof ShrineSchema>;
+
+export const RuneSocketSchema = z.enum(['edge', 'pommel', 'crossguard', 'tip']);
+export type RuneSocket = z.output<typeof RuneSocketSchema>;
+
+export const RuneEffectSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('grow_die'),
+    facesPerHit: PositiveSafeIntSchema.default(1),
+    maxGainsPerFight: NonnegativeSafeIntSchema.default(6),
+  }),
+  z.strictObject({
+    kind: z.literal('copy_die'),
+    minFace: PositiveSafeIntSchema.default(5),
+    copies: PositiveSafeIntSchema.default(1),
+    maxCopiesPerTurn: PositiveSafeIntSchema.default(1),
+  }),
+  z.strictObject({
+    kind: z.literal('echo_die'),
+    echoes: PositiveSafeIntSchema.default(1),
+  }),
+  z.strictObject({
+    kind: z.literal('split_die'),
+    minFace: PositiveSafeIntSchema.default(4),
+    intoCount: z.int().min(2).max(4).default(2),
+    maxSplitsPerTurn: PositiveSafeIntSchema.default(1),
+  }),
+]);
+export type RuneEffect = z.output<typeof RuneEffectSchema>;
+
+export const RuneSchema = z.strictObject({
+  socket: RuneSocketSchema,
+  effect: RuneEffectSchema,
+});
+export type Rune = z.output<typeof RuneSchema>;

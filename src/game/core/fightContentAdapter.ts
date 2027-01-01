@@ -15,21 +15,45 @@ import {
 
 // --- Schemas & Types ---
 
-export const ParryStyleIdSchema = z.enum(['parry_brace', 'parry_slip', 'parry_ward']);
+export const ParryStyleIdSchema = z.enum([
+  'parry_brace',
+  'parry_slip',
+  'parry_deflect',
+  'parry_ward',
+]);
 export type ParryStyleId = z.infer<typeof ParryStyleIdSchema>;
 
 export const TrayBonusIdSchema = z.enum([
   'tray_warrior_heavy_swing',
   'tray_thief_quick_hands',
+  'tray_ranger_steady_guard',
   'tray_sorceress_spell_edge',
 ]);
 export type TrayBonusId = z.infer<typeof TrayBonusIdSchema>;
 
-export const HostTraitIdSchema = z.enum(['trait_hardy', 'trait_steady_hand', 'trait_blooded']);
+export const HostTraitIdSchema = z.enum([
+  'trait_hardy',
+  'trait_steady_hand',
+  'trait_blooded',
+  'trait_frail',
+  'trait_reckless',
+  'trait_scarred_grip',
+]);
 export type HostTraitId = z.infer<typeof HostTraitIdSchema>;
+
+export const GhostPassiveIdSchema = z.enum([
+  'passive_warrior_tempered',
+  'passive_thief_opportunist',
+  'passive_ranger_watchful',
+  'passive_sorceress_wards',
+]);
+export type GhostPassiveId = z.infer<typeof GhostPassiveIdSchema>;
 
 export const HostClassIdSchema = z.enum(['warrior', 'thief', 'sorceress']);
 export type HostClassId = z.infer<typeof HostClassIdSchema>;
+
+export const AllHostClassIdSchema = z.enum(['warrior', 'thief', 'ranger', 'sorceress']);
+export type AllHostClassId = z.infer<typeof AllHostClassIdSchema>;
 
 export const EnemyIntentSchema = z.strictObject({
   name: z.string().min(1),
@@ -41,7 +65,7 @@ export type EnemyIntent = z.infer<typeof EnemyIntentSchema>;
 
 export const FightHostConfigSchema = z.strictObject({
   id: z.string().min(1),
-  classId: HostClassIdSchema,
+  classId: AllHostClassIdSchema,
   name: z.string().min(1),
   maxHp: BigNumSchema,
   ego: z.number().int().min(0),
@@ -71,6 +95,20 @@ export const WhetstoneConfigSchema = z.strictObject({
 });
 export type WhetstoneConfig = z.infer<typeof WhetstoneConfigSchema>;
 
+export const TwinMemoryConfigSchema = z.strictObject({
+  runeId: z.literal('rune_thief_twin'),
+  minFace: z.number().int().min(1),
+  copies: z.number().int().min(1),
+  maxCopiesPerTurn: z.number().int().min(1),
+});
+export type TwinMemoryConfig = z.infer<typeof TwinMemoryConfigSchema>;
+
+export const EchoRuneConfigSchema = z.strictObject({
+  runeId: z.literal('rune_sorceress_echo'),
+  echoes: z.number().int().min(1),
+});
+export type EchoRuneConfig = z.infer<typeof EchoRuneConfigSchema>;
+
 export interface ContentEntryLike {
   id: string;
   name?: string;
@@ -95,6 +133,18 @@ export interface ContentEntryLike {
     parryStyle: string;
     trayBonus: string;
     passive?: string;
+  };
+  rune?: {
+    socket: string;
+    effect: {
+      kind: string;
+      facesPerHit?: number;
+      maxGainsPerFight?: number;
+      minFace?: number;
+      copies?: number;
+      maxCopiesPerTurn?: number;
+      echoes?: number;
+    };
   };
   stats?: Readonly<Record<string, number>>;
   tags?: readonly string[];
@@ -180,6 +230,18 @@ export const DEFAULT_WHETSTONE_CONFIG: WhetstoneConfig = {
   runeId: 'rune_warrior_whetstone',
   facesPerHit: 1,
   maxGainsPerFight: 6,
+};
+
+export const DEFAULT_TWIN_MEMORY_CONFIG: TwinMemoryConfig = {
+  runeId: 'rune_thief_twin',
+  minFace: 5,
+  copies: 1,
+  maxCopiesPerTurn: 1,
+};
+
+export const DEFAULT_ECHO_RUNE_CONFIG: EchoRuneConfig = {
+  runeId: 'rune_sorceress_echo',
+  echoes: 1,
 };
 
 // --- Internal Helpers ---
@@ -330,14 +392,77 @@ export function getWhetstoneConfig(
   entriesById?: Readonly<Record<string, ContentEntryLike>>,
 ): WhetstoneConfig {
   const entry = entriesById?.['rune_warrior_whetstone'];
-  const facesPerHit = entry?.stats?.['faces_per_hit'];
-  const maxGainsPerFight = entry?.stats?.['face_gains_per_fight'];
+  const eff = entry?.rune?.effect.kind === 'grow_die' ? entry.rune.effect : undefined;
+  const facesPerHit = eff?.facesPerHit ?? entry?.stats?.['faces_per_hit'];
+  const maxGainsPerFight = eff?.maxGainsPerFight ?? entry?.stats?.['face_gains_per_fight'];
   return WhetstoneConfigSchema.parse({
     runeId: 'rune_warrior_whetstone',
     facesPerHit: isFinitePositive(facesPerHit) ? Math.trunc(facesPerHit) : DEFAULT_WHETSTONE_CONFIG.facesPerHit,
     maxGainsPerFight: isFiniteNonNegative(maxGainsPerFight)
       ? Math.trunc(maxGainsPerFight)
       : DEFAULT_WHETSTONE_CONFIG.maxGainsPerFight,
+  });
+}
+
+// Returns the Twin Memory edge-socket copy rune parameters from `rune_thief_twin` (NEXT-03).
+export function getTwinMemoryConfig(
+  entriesById?: Readonly<Record<string, ContentEntryLike>>,
+): TwinMemoryConfig {
+  const entry = entriesById?.['rune_thief_twin'];
+  const eff = entry?.rune?.effect.kind === 'copy_die' ? entry.rune.effect : undefined;
+  const minFace = eff?.minFace ?? entry?.stats?.['copy_min_face'];
+  const copies = eff?.copies ?? entry?.stats?.['copies'];
+  const maxCopiesPerTurn = eff?.maxCopiesPerTurn ?? entry?.stats?.['copies_per_turn'];
+  return TwinMemoryConfigSchema.parse({
+    runeId: 'rune_thief_twin',
+    minFace: isFinitePositive(minFace) ? Math.trunc(minFace) : DEFAULT_TWIN_MEMORY_CONFIG.minFace,
+    copies: isFinitePositive(copies) ? Math.trunc(copies) : DEFAULT_TWIN_MEMORY_CONFIG.copies,
+    maxCopiesPerTurn: isFinitePositive(maxCopiesPerTurn)
+      ? Math.trunc(maxCopiesPerTurn)
+      : DEFAULT_TWIN_MEMORY_CONFIG.maxCopiesPerTurn,
+  });
+}
+
+// Returns the Echo edge-socket rune parameters from `rune_sorceress_echo` (NEXT-03).
+export function getEchoRuneConfig(
+  entriesById?: Readonly<Record<string, ContentEntryLike>>,
+): EchoRuneConfig {
+  const entry = entriesById?.['rune_sorceress_echo'];
+  const eff = entry?.rune?.effect.kind === 'echo_die' ? entry.rune.effect : undefined;
+  const echoes = eff?.echoes ?? entry?.stats?.['echoes'];
+  return EchoRuneConfigSchema.parse({
+    runeId: 'rune_sorceress_echo',
+    echoes: isFinitePositive(echoes) ? Math.trunc(echoes) : DEFAULT_ECHO_RUNE_CONFIG.echoes,
+  });
+}
+
+/** Converts an ENG-03 GeneratedHost-shaped object into a validated FightHostConfig. */
+export function toFightHostConfig(generated: {
+  classEntryId: string;
+  classId: AllHostClassId;
+  name: string;
+  maxHp: number;
+  ego: number;
+  mapDrive: number;
+  parryStyle: string;
+  trayBonus: string;
+  traits: ReadonlyArray<{ id: string }>;
+}): FightHostConfig {
+  const traits: HostTraitId[] = [];
+  for (const t of generated.traits) {
+    const parsed = HostTraitIdSchema.safeParse(t.id);
+    if (parsed.success) traits.push(parsed.data);
+  }
+  return FightHostConfigSchema.parse({
+    id: generated.classEntryId,
+    classId: generated.classId,
+    name: generated.name,
+    maxHp: fromNumber(Math.max(1, Math.trunc(generated.maxHp))),
+    ego: Math.max(0, Math.trunc(generated.ego)),
+    mapDrive: Math.max(0, Math.trunc(generated.mapDrive)),
+    parryStyle: ParryStyleIdSchema.parse(generated.parryStyle),
+    trayBonus: TrayBonusIdSchema.parse(generated.trayBonus),
+    traits,
   });
 }
 

@@ -50,7 +50,9 @@ export const SliceQaConfigSchema = z.strictObject({
     .enum(['enemy_grave_goblin', 'enemy_acid_ooze', 'enemy_barrow_thrall'])
     .default('enemy_grave_goblin'),
   rooms: z.number().int().min(1).max(5).default(1),
-  edgeRuneId: z.enum(['none', 'rune_warrior_whetstone']).default('none'),
+  edgeRuneId: z
+    .enum(['none', 'rune_warrior_whetstone', 'rune_thief_twin', 'rune_sorceress_echo'])
+    .default('none'),
   guardId: GuardIdSchema.default('guard_plain'),
   floorMode: z.boolean().default(false),
   maxTurnsPerRoom: z.number().int().min(5).max(100).default(40),
@@ -700,7 +702,10 @@ export function createAdapter(ctx?: {
     comboDimensions(): readonly SweepComboDimension[] {
       return [
         { name: 'enemyId', options: ['enemy_grave_goblin', 'enemy_acid_ooze', 'enemy_barrow_thrall'] },
-        { name: 'edgeRuneId', options: ['none', 'rune_warrior_whetstone'] },
+        {
+          name: 'edgeRuneId',
+          options: ['none', 'rune_warrior_whetstone', 'rune_thief_twin', 'rune_sorceress_echo'],
+        },
         {
           name: 'guardId',
           options: [
@@ -722,7 +727,12 @@ export function createAdapter(ctx?: {
       ) {
         next.enemyId = combo.enemyId;
       }
-      if (combo.edgeRuneId === 'none' || combo.edgeRuneId === 'rune_warrior_whetstone') {
+      if (
+        combo.edgeRuneId === 'none' ||
+        combo.edgeRuneId === 'rune_warrior_whetstone' ||
+        combo.edgeRuneId === 'rune_thief_twin' ||
+        combo.edgeRuneId === 'rune_sorceress_echo'
+      ) {
         next.edgeRuneId = combo.edgeRuneId;
       }
       const guardParsed = GuardIdSchema.safeParse(combo.guardId);

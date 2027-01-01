@@ -1,4 +1,4 @@
-import type { EnemyFight, HostModifier, ShrineCost, ShrineEffect } from './sliceSchemas.ts';
+import type { EnemyFight, HostModifier, RuneEffect, ShrineCost, ShrineEffect } from './sliceSchemas.ts';
 import { formatBigNum } from '../game/core/bigNum.ts';
 import { createDefaultBlockRegistry, type BlockRegistry } from './blocks.ts';
 import type { ContentEntry, EffectDefinition } from './schemas.ts';
@@ -104,6 +104,19 @@ function shrineEffectText(e: ShrineEffect): string {
   }
 }
 
+function runeEffectText(e: RuneEffect): string {
+  switch (e.kind) {
+    case 'grow_die':
+      return 'each attack die that hits gains +' + e.facesPerHit + ' face(s), up to ' + e.maxGainsPerFight + ' per fight';
+    case 'copy_die':
+      return 'if the leftmost attack die shows ' + e.minFace + '+, add ' + e.copies + ' copy Memory Die (max ' + e.maxCopiesPerTurn + '/turn)';
+    case 'echo_die':
+      return 'leftmost attack die adds its rolled face ' + e.echoes + ' extra time(s) to attack';
+    case 'split_die':
+      return 'if the leftmost attack die shows ' + e.minFace + '+, split into ' + e.intoCount + ' dice (max ' + e.maxSplitsPerTurn + '/turn)';
+  }
+}
+
 export function renderSliceRulesText(entry: ContentEntry): string[] {
   const lines: string[] = [];
   if (entry.faces) {
@@ -133,6 +146,9 @@ export function renderSliceRulesText(entry: ContentEntry): string[] {
         + shrineCostText(opt.cost) + ' -> ' + shrineEffectText(opt.effect) + '.',
       );
     }
+  }
+  if (entry.rune) {
+    lines.push(entry.rune.socket + ' socket rune: ' + runeEffectText(entry.rune.effect) + '.');
   }
   return lines;
 }

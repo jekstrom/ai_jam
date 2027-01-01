@@ -23,6 +23,7 @@ import {
   rerollFightDice,
   rollFightTurn,
   toNumber,
+  type AllHostClassId,
   type BigNum,
   type ContentEntryLike,
   type EnemyIntent,
@@ -30,7 +31,6 @@ import {
   type FightEnemyConfig,
   type FightHostConfig,
   type FightState,
-  type HostClassId,
   type HostTraitId,
   type ParryStyleId,
   type TrayBonusId,
@@ -67,7 +67,7 @@ interface HostDisplayMetadata {
   parryBonusPerDie: number;
 }
 
-const HOST_DISPLAY_META: Readonly<Record<HostClassId, HostDisplayMetadata>> = {
+const HOST_DISPLAY_META: Readonly<Record<AllHostClassId, HostDisplayMetadata>> = {
   warrior: {
     className: 'Warrior',
     rigId: 'warrior',
@@ -90,6 +90,17 @@ const HOST_DISPLAY_META: Readonly<Record<HostClassId, HostDisplayMetadata>> = {
     attackBonusPerDie: 0,
     parryBonusPerDie: 0,
   },
+  ranger: {
+    className: 'Ranger',
+    rigId: 'ranger',
+    parryStyleName: 'Deflect',
+    trayBonusName: 'Steady Guard',
+    trayBonusSummary: '+1 block per parry die',
+    passiveName: 'Watchful',
+    maxRerolls: 2,
+    attackBonusPerDie: 0,
+    parryBonusPerDie: 1,
+  },
   sorceress: {
     className: 'Sorceress',
     rigId: 'sorceress',
@@ -107,15 +118,24 @@ const TRAIT_ID_TO_LABEL: Readonly<Record<HostTraitId, string>> = {
   trait_hardy: 'Hardy (+3 HP)',
   trait_steady_hand: 'Steady Hand (+1 Parry)',
   trait_blooded: 'Blooded (+1 Atk)',
+  trait_frail: 'Frail (-3 HP)',
+  trait_reckless: 'Reckless (+1 Overflow)',
+  trait_scarred_grip: 'Scarred Grip (+1 Steel Loss)',
 };
 
 const TRAIT_LABEL_TO_ID: Readonly<Record<string, HostTraitId>> = {
   'Hardy (+3 HP)': 'trait_hardy',
   'Steady Hand (+1 Parry)': 'trait_steady_hand',
   'Blooded (+1 Atk)': 'trait_blooded',
+  'Frail (-3 HP)': 'trait_frail',
+  'Reckless (+1 Overflow)': 'trait_reckless',
+  'Scarred Grip (+1 Steel Loss)': 'trait_scarred_grip',
   trait_hardy: 'trait_hardy',
   trait_steady_hand: 'trait_steady_hand',
   trait_blooded: 'trait_blooded',
+  trait_frail: 'trait_frail',
+  trait_reckless: 'trait_reckless',
+  trait_scarred_grip: 'trait_scarred_grip',
 };
 
 function safeNonNegInt(value: BigNum): number {
@@ -195,28 +215,33 @@ function hostStateFromCandidate(candidate: HostCandidate): HostState {
   };
 }
 
-function resolveHostClassId(host: HostState): HostClassId {
+function resolveHostClassId(host: HostState): AllHostClassId {
   if (host.classId.includes('thief') || host.rigId === 'thief') return 'thief';
+  if (host.classId.includes('ranger') || host.rigId === 'ranger') return 'ranger';
   if (host.classId.includes('sorceress') || host.rigId === 'sorceress') return 'sorceress';
   return 'warrior';
 }
 
-function resolveParryStyleId(host: HostState, classId: HostClassId): ParryStyleId {
+function resolveParryStyleId(host: HostState, classId: AllHostClassId): ParryStyleId {
   const lower = host.parryStyleName.toLowerCase();
   if (lower.includes('slip')) return 'parry_slip';
+  if (lower.includes('deflect')) return 'parry_deflect';
   if (lower.includes('ward')) return 'parry_ward';
   if (lower.includes('brace')) return 'parry_brace';
   if (classId === 'thief') return 'parry_slip';
+  if (classId === 'ranger') return 'parry_deflect';
   if (classId === 'sorceress') return 'parry_ward';
   return 'parry_brace';
 }
 
-function resolveTrayBonusId(host: HostState, classId: HostClassId): TrayBonusId {
+function resolveTrayBonusId(host: HostState, classId: AllHostClassId): TrayBonusId {
   const lower = host.trayBonusName.toLowerCase();
   if (lower.includes('quick')) return 'tray_thief_quick_hands';
+  if (lower.includes('steady')) return 'tray_ranger_steady_guard';
   if (lower.includes('spell')) return 'tray_sorceress_spell_edge';
   if (lower.includes('heavy')) return 'tray_warrior_heavy_swing';
   if (classId === 'thief') return 'tray_thief_quick_hands';
+  if (classId === 'ranger') return 'tray_ranger_steady_guard';
   if (classId === 'sorceress') return 'tray_sorceress_spell_edge';
   return 'tray_warrior_heavy_swing';
 }
