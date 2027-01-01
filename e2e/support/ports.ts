@@ -3,6 +3,8 @@
  * Vite treats port 0 as unset and falls back to its default port, so allocate a real port first.
  */
 import { createServer as createNetServer, type AddressInfo } from 'node:net';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer, preview, type InlineConfig, type PreviewServer, type ViteDevServer } from 'vite';
 
@@ -59,7 +61,7 @@ export async function startDevServer(
       ...config,
       // Worktrees can share node_modules through a symlink. Keep each workspace's
       // dependency cache separate so concurrent e2e runs don't rebuild each other's cache.
-      cacheDir: config.cacheDir ?? join(resolve(config.root ?? process.cwd()), '.vite', 'e2e'),
+      cacheDir: config.cacheDir ?? join(tmpdir(), 'aijam-e2e-vite-' + createHash('sha256').update(resolve(config.root ?? process.cwd())).digest('hex').slice(0, 16)),
       server: { ...config.server, host: '127.0.0.1', port, strictPort: true },
     });
     try {
