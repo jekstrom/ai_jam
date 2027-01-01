@@ -76,9 +76,11 @@ const browsers = [
     launch: () =>
       firefox.launch({
         headless: true,
+        env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe' },
         firefoxUserPrefs: {
           'webgl.force-enabled': true,
           'webgl.disabled': false,
+          'gfx.webrender.software': true,
         },
       }),
   },
