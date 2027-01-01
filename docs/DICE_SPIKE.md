@@ -180,4 +180,4 @@ Selected policy (`src/dice/colliderPolicy.ts`):
 ### Buffer Sizing & Content Schema
 
 - Event rings (`createEventRings`), settled pools (`DicePhysicsEngine`, `DiceFrameDriver`), and frame buffers (`createFrameBuffers`) now initialize at `HERO_DIE_CAP_MAX = 3000` so no settled or reshape entries drop at 2,000+ bodies.
-- `ContentEntrySchema` accepts an optional `faces` field (`DieFacesSchema`: integer `>= 2` or canonical `BigNum >= 2`), and `DieContentSchema` defaults `faces` to `6`.
+- `ContentEntrySchema` accepts an optional `faces` field (an integer `>= 1` or a canonical `BigNum >= 1`) and stores it as a `BigNum`. `DieContentSchema` and entries tagged `die` default `faces` to `{ mantissa: 6, exp10: 0 }`. The `dice.reshape` input still uses `DieFacesSchema`.

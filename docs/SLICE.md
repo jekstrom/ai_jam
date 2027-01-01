@@ -332,7 +332,7 @@ All records below are in the repo, written with `content.upsert` and checked wit
 
 | ID | Kind | What it is |
 | --- | --- | --- |
-| `die_memory_d6` | item | Memory Die, `stats.faces` 6 until the `faces` field exists |
+| `die_memory_d6` | item | Memory Die, `faces` `{ mantissa: 6, exp10: 0 }` |
 | `rune_thief_twin` | modifier | Twin Memory, copy rune, edge socket (next milestone) |
 | `rune_sorceress_echo` | modifier | Echoing Oath, echo rune, edge socket (next milestone) |
 | `rune_warrior_whetstone` | modifier | Whetstone, face-growth rune, edge socket: `stats.faces_per_hit` 1, `stats.face_gains_per_fight` 6 (stretch 4) |

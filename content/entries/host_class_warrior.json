@@ -9,30 +9,19 @@
     "class",
     "warrior"
   ],
-  "stats": {
-    "body_hp": 12,
+  "hostClass": {
+    "class": "warrior",
+    "hp": 12,
     "ego": 3,
-    "map_drive": 2,
-    "start_level": 1,
-    "start_xp": 0
+    "mapDrive": 2,
+    "startLevel": 1,
+    "startXp": 0,
+    "parryStyle": "parry_brace",
+    "trayBonus": "tray_warrior_heavy_swing",
+    "passive": "passive_warrior_tempered"
   },
-  "effects": [
-    {
-      "id": "host_class_warrior_rule",
-      "trigger": {
-        "kind": "on_event",
-        "event": "slice_rule"
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "kind": "add_tag",
-          "tag": "slice",
-          "target": "self"
-        }
-      ]
-    }
-  ],
+  "stats": {},
+  "effects": [],
   "refs": [
     "parry_brace",
     "tray_warrior_heavy_swing",

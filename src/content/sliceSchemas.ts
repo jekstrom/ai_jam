@@ -1,0 +1,165 @@
+import { z } from 'zod';
+import { ContentIdSchema } from './ids.ts';
+
+const NonnegativeSafeIntSchema = z.int().nonnegative();
+const PositiveSafeIntSchema = z.int().positive();
+const NonzeroSafeIntSchema = z.int().refine((value) => value !== 0, 'Must not be zero');
+
+export const EnemyTargetSchema = z.enum(['host', 'steel']);
+export type EnemyTarget = z.output<typeof EnemyTargetSchema>;
+
+export const EnemyIntentSchema = z.strictObject({
+  name: z.string().min(1).max(80),
+  amount: NonnegativeSafeIntSchema,
+  telegraph: z.string().min(1).max(64).optional(),
+  warning: z.string().min(1).max(80).optional(),
+});
+export type EnemyIntent = z.output<typeof EnemyIntentSchema>;
+
+// The enemy repeats intents in order; turn 1 uses the first intent.
+export const EnemyFightSchema = z.strictObject({
+  hp: PositiveSafeIntSchema,
+  intents: z.array(EnemyIntentSchema).min(1).max(20),
+});
+export type EnemyFight = z.output<typeof EnemyFightSchema>;
+
+export const EnemyRoomVariantSchema = z.strictObject({
+  ...EnemyFightSchema.shape,
+  room: ContentIdSchema,
+});
+export type EnemyRoomVariant = z.output<typeof EnemyRoomVariantSchema>;
+
+// target 'host' hits the host and can be parried; 'steel' damages the sword and cannot be parried.
+export const EnemySchema = z
+  .strictObject({
+    ...EnemyFightSchema.shape,
+    target: EnemyTargetSchema,
+    roomVariants: z.array(EnemyRoomVariantSchema).min(1).max(100).optional(),
+  })
+  .superRefine((enemy, ctx) => {
+    const seen = new Set<string>();
+    for (const [index, variant] of (enemy.roomVariants ?? []).entries()) {
+      if (seen.has(variant.room)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['roomVariants', index, 'room'],
+          message: 'Duplicate room variant id: ' + variant.room,
+        });
+      }
+      seen.add(variant.room);
+    }
+  });
+export type Enemy = z.output<typeof EnemySchema>;
+
+export function getEnemyFight(enemy: Enemy, roomId?: string): EnemyFight {
+  if (roomId !== undefined && enemy.roomVariants !== undefined) {
+    const variant = enemy.roomVariants.find((entry) => entry.room === roomId);
+    if (variant !== undefined) {
+      return {
+        hp: variant.hp,
+        intents: variant.intents,
+      };
+    }
+  }
+  return {
+    hp: enemy.hp,
+    intents: enemy.intents,
+  };
+}
+
+export const HostClassIdSchema = z.enum(['warrior', 'thief', 'ranger', 'sorceress']);
+export type HostClassId = z.output<typeof HostClassIdSchema>;
+
+export const HostClassSchema = z.strictObject({
+  class: HostClassIdSchema,
+  hp: PositiveSafeIntSchema,
+  ego: NonnegativeSafeIntSchema,
+  mapDrive: NonnegativeSafeIntSchema,
+  startLevel: z.int().min(1).max(20).default(1),
+  startXp: NonnegativeSafeIntSchema.default(0),
+  parryStyle: ContentIdSchema,
+  trayBonus: ContentIdSchema,
+  passive: ContentIdSchema,
+});
+export type HostClass = z.output<typeof HostClassSchema>;
+
+export const HostModifierSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('none'),
+  }),
+  z.strictObject({
+    kind: z.literal('host_hp'),
+    amount: NonzeroSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('attack_die_bonus'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('parry_die_bonus'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('attack_total_bonus'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('reroll_dice'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('parry_bonus_if_any'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('steel_relief'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('overflow_bonus'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('absorbed_bonus'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('steel_repair_after_win'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('kill_bonus_dice'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('full_parry_bonus_dice'),
+    amount: PositiveSafeIntSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('full_parry_steel_percent'),
+    percent: z.int().min(0).max(100),
+  }),
+]);
+export type HostModifier = z.output<typeof HostModifierSchema>;
+
+export const HostPartSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('trait'),
+    trait: z.enum(['boon', 'flaw']),
+    modifier: HostModifierSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('parry'),
+    style: z.enum(['brace', 'slip', 'deflect', 'ward']),
+    modifier: HostModifierSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('tray_bonus'),
+    modifier: HostModifierSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('class_passive'),
+    modifier: HostModifierSchema,
+  }),
+]);
+export type HostPart = z.output<typeof HostPartSchema>;

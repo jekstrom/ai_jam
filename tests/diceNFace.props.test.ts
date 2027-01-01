@@ -653,7 +653,7 @@ describe('N-face dice geometry, rolls, schema and physics properties', () => {
       fc.property(
         fc.constantFrom<unknown>(
           0,
-          1,
+          -1,
           -5,
           2.5,
           { mantissa: 1.5, exp10: 0 },
@@ -680,7 +680,7 @@ describe('N-face dice geometry, rolls, schema and physics properties', () => {
             kind: 'item',
             name,
           });
-          expect(parsed.faces).toBe(DEFAULT_DIE_FACES);
+          expect(parsed.faces).toEqual({ mantissa: DEFAULT_DIE_FACES, exp10: 0 });
         },
       ),
       { numRuns: 25 },

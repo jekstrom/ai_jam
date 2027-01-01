@@ -85,3 +85,6 @@ Genre-neutral, schema-first game systems built for the starter engine. Every sys
   - `getDieShape(N)` returns unit-scale typed-array geometry for d4–d20 with deterministic numbering (opposite faces sum to `N + 1`).
   - `setHeroDieCap(n)` and `getHeroDieCap()` clamp the physical Tier 1 cap to `100..3000` (default `2000`); excess dice merge into fluid on the next frame.
 - **Bridge op:** `dice.spikeStats` returns live body counts, step times, sleeping/settled counts, hero-die cap, and fluid mass when `?spike=dicebench` is open.
+## 12. Slice Content for Fights
+
+Fight code reads enemy health and repeating intents from an entry's `enemy` field, and host values from `hostClass` and the entries referenced by `hostClass.parryStyle`, `hostClass.trayBonus` and `hostClass.passive`. Those referenced entries store their behavior in `hostPart.modifier`. Dice store `faces` as `BigNum`; see [CONTENT_OPS.md](CONTENT_OPS.md#slice-fight-content) for the fields and the migration of older dice.

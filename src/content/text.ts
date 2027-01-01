@@ -1,3 +1,5 @@
+import type { EnemyFight, HostModifier } from './sliceSchemas.ts';
+import { formatBigNum } from '../game/core/bigNum.ts';
 import { createDefaultBlockRegistry, type BlockRegistry } from './blocks.ts';
 import type { ContentEntry, EffectDefinition } from './schemas.ts';
 
@@ -55,5 +57,53 @@ export function renderEntryRulesText(
   entry: ContentEntry,
   registry: BlockRegistry = createDefaultBlockRegistry(),
 ): string[] {
-  return entry.effects.map((effect) => renderEffectText(effect, registry));
+  return [...renderSliceRulesText(entry), ...entry.effects.map((effect) => renderEffectText(effect, registry))];
+}
+
+function modifierText(m: HostModifier): string {
+  switch (m.kind) {
+    case 'none': return 'no change';
+    case 'host_hp': return (m.amount > 0 ? '+' : '') + m.amount + ' host HP';
+    case 'attack_die_bonus': return '+' + m.amount + ' to each attack die';
+    case 'parry_die_bonus': return '+' + m.amount + ' to each parry die';
+    case 'attack_total_bonus': return '+' + m.amount + ' attack damage';
+    case 'reroll_dice': return 'reroll up to ' + m.amount + ' dice';
+    case 'parry_bonus_if_any': return '+' + m.amount + ' parry total with at least one parry die';
+    case 'steel_relief': return 'steel loses ' + m.amount + ' less from absorbed damage, minimum 0';
+    case 'overflow_bonus': return 'overflow damage to the host +' + m.amount;
+    case 'absorbed_bonus': return 'steel loses ' + m.amount + ' more from absorbed damage';
+    case 'steel_repair_after_win': return '+' + m.amount + ' steel after a won fight';
+    case 'kill_bonus_dice': return 'kills add ' + m.amount + ' extra Memory ' + (m.amount === 1 ? 'Die' : 'Dice');
+    case 'full_parry_bonus_dice': return 'full parries add ' + m.amount + ' extra Memory ' + (m.amount === 1 ? 'Die' : 'Dice');
+    case 'full_parry_steel_percent': return 'on a full parry, steel loses ' + m.percent + '% of the absorbed damage, rounded down';
+  }
+}
+
+function fightText(f: EnemyFight, target: 'host' | 'steel'): string {
+  const intents = f.intents.map((i) => i.name + ' ' + i.amount + (i.warning ? ' (' + i.warning + ')' : '')).join(', ');
+  return f.hp + ' HP; repeating intents: ' + intents + '; attacks ' + (target === 'host' ? 'the host' : 'steel directly') + '.';
+}
+
+export function renderSliceRulesText(entry: ContentEntry): string[] {
+  const lines: string[] = [];
+  if (entry.faces) {
+    const faces = formatBigNum(entry.faces);
+    lines.push('Die with ' + faces + (entry.faces.mantissa === 1 && entry.faces.exp10 === 0 ? ' face' : ' faces') + ': roll 1 to ' + faces + '.');
+  }
+  if (entry.enemy) {
+    lines.push(fightText(entry.enemy, entry.enemy.target));
+    for (const v of entry.enemy.roomVariants ?? []) {
+      lines.push(v.room + ': ' + fightText(v, entry.enemy.target));
+    }
+  }
+  if (entry.hostClass) {
+    const h = entry.hostClass;
+    lines.push(h.class + ': ' + h.hp + ' HP, ' + h.ego + ' Ego, map drive ' + h.mapDrive + '; parry style ' + h.parryStyle + '; tray bonus ' + h.trayBonus + '; passive ' + h.passive + '.');
+  }
+  if (entry.hostPart) {
+    const p = entry.hostPart;
+    const label = p.kind === 'trait' ? p.trait + ' trait' : p.kind === 'parry' ? p.style + ' parry' : p.kind === 'tray_bonus' ? 'tray bonus' : 'class passive';
+    lines.push(label + ': ' + modifierText(p.modifier) + '.');
+  }
+  return lines;
 }
