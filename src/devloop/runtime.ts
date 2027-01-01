@@ -13,12 +13,16 @@ import { SaveSlot } from '../engine/save.ts';
 import { defaultSceneState, type SceneEvent, type SceneState } from '../engine/testScene.ts';
 import { Hud } from '../ui/hud.ts';
 import { ScreenManager } from '../ui/screens.ts';
+import { SliceView } from '../ui/sliceView.ts';
 import { startViewport, toggleFullscreen } from '../ui/viewport.ts';
 import type { SceneSystem } from '../systems/sceneSystem.ts';
 import type { SceneRenderer } from '../systems/sceneRenderer.ts';
 import { AccessibilityStore } from '../systems/accessibility.ts';
 import { applyAccessibilityToDocument, detectSystemReducedMotion } from '../ui/accessibilityDom.ts';
 import { AudioMixer } from '../ui/audioWeb.ts';
+import { createFightAudio } from '../systems/fightAudio.ts';
+import { SliceLoop } from '../systems/sliceLoop.ts';
+import { getSliceContentEntries } from '../game/contentBundle.ts';
 import type { RigPlayer } from '../anim/player.ts';
 import type { AssetLoader } from '../assets/loader.ts';
 import { BootAssetLoader } from '../assets/boot.ts';
@@ -78,6 +82,7 @@ export class Runtime {
   readonly saveSlots: SaveSlotManager<SceneState>;
   readonly telemetry: Telemetry;
   readonly perfGuard: PerfGuard;
+  readonly slice: SliceLoop;
   private captureCanvas: HTMLCanvasElement | null = null;
 
   system: HotSlot<SceneSystem>;
@@ -87,6 +92,7 @@ export class Runtime {
 
   private hud: Hud | null = null;
   private screens: ScreenManager | null = null;
+  private sliceView: SliceView | null = null;
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private saves: SaveSlot<SceneState>;
@@ -117,6 +123,11 @@ export class Runtime {
     this.flow = new SceneFlow({ initial: 'boot', defaultFadeSeconds: 0.22, getReducedMotion: isReduced });
     this.input = new InputManager();
     this.audio = new AudioMixer();
+    this.slice = new SliceLoop({
+      seed: this.store.scene.seed,
+      entriesById: getSliceContentEntries(),
+      audio: createFightAudio(this.audio),
+    });
     this.bootAssets = new BootAssetLoader({
       audio: this.audio,
       config: { baseUrl: import.meta.env.BASE_URL || './' },
@@ -206,6 +217,7 @@ export class Runtime {
     const ref = this.store.advanceRef;
     ref.fn = (state) => {
       const event = this.system.current.step(state, FIXED_DT, this.sceneTuning());
+      this.slice.stepTick();
       this.onSimulationEvent(state, event);
       return event;
     };
@@ -274,6 +286,19 @@ export class Runtime {
     });
     for (const h of this.devHelp) this.hud.setDevHelp(h);
 
+    this.sliceView = new SliceView({
+      root: this.overlay,
+      flow: this.flow,
+      slice: this.slice,
+      isSettingsOpen: () => this.screens?.isSettingsOpen ?? false,
+      onPause: () => {
+        this.flow.transition('pause', { instant: true });
+      },
+      onReturnTitle: () => {
+        this.flow.transition('title');
+      },
+    });
+
     this.screens = new ScreenManager({
       root: this.overlay,
       flow: this.flow,
@@ -283,9 +308,13 @@ export class Runtime {
       hasContinueSave: () => this.saveSlots.getLatestSlot() !== null || this.saves.load() !== null,
       telemetry: this.telemetry,
       bootAssets: this.bootAssets,
+      onSettingsChange: () => {
+        this.sliceView?.syncVisibility();
+      },
       onStartNew: () => {
         this.telemetry.runStart('new');
         this.resetScene();
+        this.slice.restart(this.store.scene.seed);
         this.particles.clear();
         this.feel.clear();
         this.flow.transition('game');
@@ -331,7 +360,11 @@ export class Runtime {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
       if (e.key === 'f' || e.key === 'F') { void toggleFullscreen(); return; }
       if (this.flow.current !== 'game' || this.screens?.isSettingsOpen) return;
-      if (e.code === 'Space') { e.preventDefault(); this.store.stepper.togglePause(); }
+      if (e.code === 'Space') {
+        if (e.target instanceof HTMLButtonElement) return;
+        e.preventDefault();
+        this.store.stepper.togglePause();
+      }
       else if (e.key === '.') this.store.stepper.step();
       else if (e.key === 's' || e.key === 'S') this.flash(this.saves.save(this.store.scene) ? 'saved' : 'save failed');
       else if (e.key === 'l' || e.key === 'L') this.loadSave();
@@ -439,6 +472,8 @@ export class Runtime {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.sliceView?.dispose();
+    this.sliceView = null;
     this.screens?.dispose();
     this.telemetry.dispose();
     this.screens = null;

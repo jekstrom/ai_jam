@@ -59,6 +59,8 @@ export function mountTuningPanel(runtime: Runtime): () => void {
   };
   gui.add(actions, 'save').name('Save to data/tunables.json');
   gui.add(actions, 'reset').name('Reset to defaults');
+  // Start collapsed so the dev panel does not cover the playable fight trays.
+  gui.close();
 
   const off = reg.onChange(() => {
     Object.assign(proxy, reg.all());

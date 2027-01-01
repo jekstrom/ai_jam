@@ -39,9 +39,15 @@ const WRITE_OPS = new Set([
   'audio.setVolume',
   'accessibility.set',
   'perf_guard.set',
+  'fight.roll',
+  'fight.reroll',
+  'fight.setTray',
+  'fight.confirm',
+  'slice.pickHost',
+  'slice.restart',
 ]);
 
-const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'perf_guard.status', 'perf_guard.set']);
+const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'perf_guard.status', 'perf_guard.set', 'fight.state', 'fight.setTray']);
 
 const ERROR_MAP: Record<ErrorCode, ToolErrorCode> = {
   INVALID_INPUT: 'INVALID_INPUT',
@@ -198,6 +204,48 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
     case 'perf_guard.set': {
       const cur = (await client.callRaw('perf_guard.status', {})) as Record<string, unknown>;
       return cur;
+    }
+    case 'fight.roll':
+    case 'fight.reroll':
+    case 'fight.setTray': {
+      const snap = (await client.callRaw('fight.state', {})) as {
+        sliceState: string;
+        fight: Record<string, unknown> | null;
+      };
+      if (!snap.fight) {
+        throw new BridgeCallError({ code: 'INVALID_INPUT', message: `No active fight for dry-run of ${op}` });
+      }
+      return { sliceState: snap.sliceState, state: snap.fight };
+    }
+    case 'fight.confirm': {
+      const snap = (await client.callRaw('fight.state', {})) as {
+        sliceState: string;
+        fight: Record<string, unknown> | null;
+        lastResolution: Record<string, unknown> | null;
+      };
+      if (!snap.fight || !snap.lastResolution) {
+        throw new BridgeCallError({ code: 'INVALID_INPUT', message: 'No active fight resolution available for dry-run of fight.confirm' });
+      }
+      return { sliceState: snap.sliceState, state: snap.fight, resolution: snap.lastResolution };
+    }
+    case 'slice.pickHost': {
+      const snap = (await client.callRaw('fight.state', {})) as {
+        sliceState: string;
+        seed: number;
+        fight: Record<string, unknown> | null;
+      };
+      if (!snap.fight) {
+        throw new BridgeCallError({ code: 'INVALID_INPUT', message: 'Dry-run slice.pickHost: no fight state initialized' });
+      }
+      return { sliceState: 'fight', seed: snap.seed, state: snap.fight };
+    }
+    case 'slice.restart': {
+      const snap = (await client.callRaw('fight.state', {})) as {
+        seed: number;
+        hosts: unknown[];
+      };
+      const nextSeed = typeof input.seed === 'number' ? Math.trunc(input.seed) : snap.seed + 1;
+      return { sliceState: 'host_pick', seed: nextSeed, hosts: snap.hosts };
     }
     default:
       throw new ToolExecutionError('INTERNAL_ERROR', `No dry-run implementation for ${op}`);

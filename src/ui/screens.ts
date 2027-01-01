@@ -37,6 +37,7 @@ export interface ScreenManagerDeps {
   onSaveSlot: () => void;
   onToggleFullscreen: () => void;
   getRunStats: () => { tick: number; bounces: number; seed: number };
+  onSettingsChange?: (open: boolean) => void;
   telemetry?: Telemetry;
   perfGuard?: PerfGuard;
 }
@@ -115,12 +116,14 @@ export class ScreenManager {
 
   openSettings(): void {
     this.settingsOpen = true;
+    this.deps.onSettingsChange?.(true);
     this.render(this.deps.flow.snapshot());
   }
 
   closeSettings(): void {
     this.cancelRebind();
     this.settingsOpen = false;
+    this.deps.onSettingsChange?.(false);
     this.render(this.deps.flow.snapshot());
   }
 
@@ -227,11 +230,11 @@ export class ScreenManager {
 
     const title = document.createElement('h1');
     title.className = 'ui-title';
-    title.textContent = 'Starter Sandbox';
+    title.textContent = 'PIP';
 
     const sub = document.createElement('p');
     sub.className = 'ui-subtitle';
-    sub.textContent = 'Reusable Engine & Systems Harness';
+    sub.textContent = 'the Sword';
 
     const nav = document.createElement('div');
     nav.className = 'ui-menu-stack';

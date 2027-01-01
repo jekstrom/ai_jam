@@ -19,6 +19,17 @@ import { TelemetryEventSchema } from '../systems/telemetrySchema.ts';
 import { PerfGuardSettingsSchema } from '../dice/perfGuard.ts';
 import { HERO_DIE_CAP_MAX, HERO_DIE_CAP_MIN, SPHERE_FACE_BUCKET } from '../dice/handoff.ts';
 import { DieFacesSchema } from '../content/schemas.ts';
+import {
+  DieTraySchema,
+  FightHostConfigSchema,
+  FightStateSchema,
+  HostClassIdSchema,
+  TurnResolutionSchema,
+} from '../game/core/index.ts';
+import {
+  SliceLoopStateIdSchema,
+  SliceSnapshotSchema,
+} from '../systems/sliceLoop.ts';
 
 import { ToolErrorSchema } from './errors.ts';
 import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from './jumps.ts';
@@ -505,6 +516,92 @@ export const perfGuardSet = op({
   output: PerfGuardStatusSchema,
 });
 
+export const fightState = op({
+  name: 'fight.state',
+  description: 'Returns a read-only snapshot of the active slice state, fixed host list, FightState, and last turn resolution.',
+  target: 'game',
+  input: Empty,
+  output: SliceSnapshotSchema,
+});
+
+export const fightRoll = op({
+  name: 'fight.roll',
+  description: 'Rolls Pip\'s dice pool for the current fight turn.',
+  target: 'game',
+  input: Empty,
+  output: z.strictObject({
+    sliceState: SliceLoopStateIdSchema,
+    state: FightStateSchema,
+  }),
+});
+
+export const fightReroll = op({
+  name: 'fight.reroll',
+  description: 'Rerolls up to rerollLimit chosen die indices once during the current turn.',
+  target: 'game',
+  input: z.strictObject({
+    dieIndices: z.array(z.number().int().min(0)).max(256),
+  }),
+  output: z.strictObject({
+    sliceState: SliceLoopStateIdSchema,
+    state: FightStateSchema,
+  }),
+});
+
+export const fightSetTray = op({
+  name: 'fight.setTray',
+  description: 'Assigns the specified die indices to the "attack" or "parry" tray.',
+  target: 'game',
+  input: z.strictObject({
+    dieIndices: z.array(z.number().int().min(0)).max(256),
+    tray: DieTraySchema,
+  }),
+  output: z.strictObject({
+    sliceState: SliceLoopStateIdSchema,
+    state: FightStateSchema,
+  }),
+});
+
+export const fightConfirm = op({
+  name: 'fight.confirm',
+  description: 'Commits the current fight turn, returning the updated FightState and TurnResolution.',
+  target: 'game',
+  input: Empty,
+  output: z.strictObject({
+    sliceState: SliceLoopStateIdSchema,
+    state: FightStateSchema,
+    resolution: TurnResolutionSchema,
+  }),
+});
+
+export const slicePickHost = op({
+  name: 'slice.pickHost',
+  description: 'Picks a fixed host ("warrior", "thief", or "sorceress") and enters the Grave Goblin fight.',
+  target: 'game',
+  input: z.strictObject({
+    hostClass: HostClassIdSchema,
+  }),
+  output: z.strictObject({
+    sliceState: SliceLoopStateIdSchema,
+    seed: z.number().int(),
+    state: FightStateSchema,
+  }),
+});
+
+export const sliceRestart = op({
+  name: 'slice.restart',
+  description: 'Restarts the slice loop at host_pick with seed+1 or an explicit seed.',
+  target: 'game',
+  input: z.strictObject({
+    seed: z.number().int().optional(),
+  }),
+  output: z.strictObject({
+    sliceState: SliceLoopStateIdSchema,
+    seed: z.number().int(),
+    hosts: z.array(FightHostConfigSchema),
+  }),
+});
+
 export const DEVLOOP_OPERATIONS = [
   bridgeStatus,
   opsList,
@@ -540,6 +637,13 @@ export const DEVLOOP_OPERATIONS = [
   diceSpikeStats,
   perfGuardStatus,
   perfGuardSet,
+  fightState,
+  fightRoll,
+  fightReroll,
+  fightSetTray,
+  fightConfirm,
+  slicePickHost,
+  sliceRestart,
 ] as const;
 
 export type DevloopOperation = (typeof DEVLOOP_OPERATIONS)[number];

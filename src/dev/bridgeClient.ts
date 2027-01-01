@@ -3,6 +3,7 @@
  * server's bridge endpoint and executes typed operations against the runtime.
  */
 import { getHeroDieCap } from '../game/core/diceFlow.ts';
+import type { DieTray, HostClassId } from '../game/core/index.ts';
 import { facesToFaceBucket } from '../dice/handoff.ts';
 import type { BigNum } from '../game/core/bigNum.ts';
 import { BRIDGE_PATH, BRIDGE_PROTOCOL, type GameCall } from '../devloop/protocol.ts';
@@ -267,6 +268,58 @@ export function connectBridge(runtime: Runtime): () => void {
         runtime.perfGuard.setManualCap(manualCap);
       }
       return runtime.perfGuard.status();
+    },
+    'fight.state': (input) => {
+      parseInput('fight.state', input);
+      return runtime.slice.snapshot();
+    },
+    'fight.roll': (input) => {
+      parseInput('fight.roll', input);
+      try {
+        return runtime.slice.roll();
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'fight.reroll': (input) => {
+      const req = parseInput<{ dieIndices: number[] }>('fight.reroll', input);
+      try {
+        return runtime.slice.reroll(req.dieIndices);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'fight.setTray': (input) => {
+      const req = parseInput<{ dieIndices: number[]; tray: DieTray }>('fight.setTray', input);
+      try {
+        return runtime.slice.setTray(req.dieIndices, req.tray);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'fight.confirm': (input) => {
+      parseInput('fight.confirm', input);
+      try {
+        return runtime.slice.confirm();
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'slice.pickHost': (input) => {
+      const req = parseInput<{ hostClass: HostClassId }>('slice.pickHost', input);
+      try {
+        return runtime.slice.pickHost(req.hostClass);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'slice.restart': (input) => {
+      const req = parseInput<{ seed?: number }>('slice.restart', input);
+      try {
+        return runtime.slice.restart(req.seed);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
     },
   };
 

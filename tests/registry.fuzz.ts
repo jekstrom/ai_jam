@@ -43,6 +43,68 @@ function copyInto(sub: string): void {
 
 const sim = { mode: 'running', eventsApplied: 0, last: null };
 const scene = { seed: 1, rngState: 1, tick: 0, x: 0, y: 0, vx: 1, vy: 1, bounces: 0, hue: 0 };
+const stubHost = {
+  id: 'host_brannoc',
+  classId: 'warrior',
+  name: 'Brannoc the Grim',
+  maxHp: { mantissa: 1.2, exp10: 1 },
+  ego: 3,
+  mapDrive: 2,
+  parryStyle: 'parry_brace',
+  trayBonus: 'tray_warrior_heavy_swing',
+  traits: [],
+};
+const stubIntent = { name: 'Stab', amount: { mantissa: 4, exp10: 0 }, telegraph: 'twirl', warning: null };
+const stubEnemy = {
+  id: 'enemy_grave_goblin',
+  name: 'Grave Goblin',
+  maxHp: { mantissa: 4.5, exp10: 1 },
+  intentCycle: [stubIntent],
+};
+const stubFightState = {
+  schemaVersion: 1,
+  turn: 1,
+  phase: 'player_turn',
+  outcome: 'ongoing',
+  steel: { mantissa: 4, exp10: 1 },
+  maxSteel: { mantissa: 4, exp10: 1 },
+  bladeHeat: { mantissa: 0, exp10: 0 },
+  host: stubHost,
+  hostHp: { mantissa: 1.2, exp10: 1 },
+  hostMaxHp: { mantissa: 1.2, exp10: 1 },
+  enemy: stubEnemy,
+  enemyHp: { mantissa: 4.5, exp10: 1 },
+  intent: stubIntent,
+  dice: [
+    { id: 1, faces: { mantissa: 6, exp10: 0 }, rolledValue: { mantissa: 4, exp10: 0 }, tray: 'attack' },
+    { id: 2, faces: { mantissa: 6, exp10: 0 }, rolledValue: { mantissa: 5, exp10: 0 }, tray: 'attack' },
+    { id: 3, faces: { mantissa: 6, exp10: 0 }, rolledValue: { mantissa: 3, exp10: 0 }, tray: 'attack' },
+  ],
+  bulkPool: null,
+  pendingNewDice: { mantissa: 0, exp10: 0 },
+  nextDieId: 4,
+  rerollUsed: false,
+  rerollLimit: 2,
+};
+const stubResolution = {
+  turn: 1,
+  intent: stubIntent,
+  baseAttack: { mantissa: 1.5, exp10: 1 },
+  heatUsed: { mantissa: 0, exp10: 0 },
+  attackDamage: { mantissa: 1.5, exp10: 1 },
+  enemyHpAfter: { mantissa: 3, exp10: 1 },
+  enemyDied: false,
+  parryTotal: { mantissa: 0, exp10: 0 },
+  absorbed: { mantissa: 0, exp10: 0 },
+  overflow: { mantissa: 4, exp10: 0 },
+  fullParry: false,
+  steelLost: { mantissa: 0, exp10: 0 },
+  steelAfter: { mantissa: 4, exp10: 1 },
+  hostHpAfter: { mantissa: 8, exp10: 0 },
+  bladeHeatAfter: { mantissa: 0, exp10: 0 },
+  diceAdded: { mantissa: 0, exp10: 0 },
+  outcome: 'ongoing',
+};
 const tunables = [
   { key: 'scene.speed', kind: 'number', group: 'scene', description: '', default: 180, value: 180, min: 0, max: 1200, schema: {} },
   { key: 'render.showBorder', kind: 'boolean', group: 'render', description: '', default: true, value: true, schema: {} },
@@ -112,6 +174,18 @@ function bridgeReply(op: string): unknown {
         adjustments: 0,
         lastDirection: 'none',
       };
+    case 'fight.state':
+      return { sliceState: 'fight', seed: 7, tick: 0, hosts: [stubHost], fight: stubFightState, lastResolution: stubResolution };
+    case 'fight.roll':
+    case 'fight.reroll':
+    case 'fight.setTray':
+      return { sliceState: 'fight', state: stubFightState };
+    case 'fight.confirm':
+      return { sliceState: 'fight', state: stubFightState, resolution: stubResolution };
+    case 'slice.pickHost':
+      return { sliceState: 'fight', seed: 7, state: stubFightState };
+    case 'slice.restart':
+      return { sliceState: 'host_pick', seed: 8, hosts: [stubHost] };
     default: return undefined;
   }
 }

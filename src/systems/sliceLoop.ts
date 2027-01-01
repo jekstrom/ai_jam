@@ -1,0 +1,362 @@
+/**
+ * DOM-free slice loop state machine (ENG-05) for PIP — the Sword.
+ *
+ * Drives the first playable fight loop inside SceneFlow's `game` scene:
+ *   host_pick -> fight -> win | shatter | host_fell -> restart (host_pick)
+ *
+ * Uses the pure ENG-02 run streams, ENG-04 fight resolver, and live content
+ * adapter, and optionally emits FightAudioEvent beats to the audio adapter.
+ */
+import { z } from 'zod';
+import { StateMachine } from './sceneFlow.ts';
+import type { FightAudio } from './fightAudio.ts';
+import {
+  BIG_ZERO,
+  compareBigNum,
+  toNumber,
+} from '../game/core/bigNum.ts';
+import {
+  createRunStreams,
+  type RunStreams,
+} from '../game/core/runStreams.ts';
+import {
+  FightHostConfigSchema,
+  HostClassIdSchema,
+  getFixedHostByClass,
+  getGraveGoblinConfig,
+  getStartingDieFaces,
+  listFixedHosts,
+  type ContentEntryLike,
+  type FightHostConfig,
+  type HostClassId,
+} from '../game/core/fightContentAdapter.ts';
+import {
+  DieTraySchema,
+  FightStateSchema,
+  TurnResolutionSchema,
+  confirmFightTurn,
+  createFightState,
+  getTotalPoolCount,
+  rerollFightDice,
+  rollFightTurn,
+  setDieTray,
+  type DieTray,
+  type FightState,
+  type TurnResolution,
+} from '../game/core/fightResolver.ts';
+
+export const SliceLoopStateIdSchema = z.enum([
+  'host_pick',
+  'fight',
+  'win',
+  'shatter',
+  'host_fell',
+]);
+export type SliceLoopStateId = z.infer<typeof SliceLoopStateIdSchema>;
+
+export const SLICE_LOOP_TRANSITIONS: Readonly<Record<SliceLoopStateId, readonly SliceLoopStateId[]>> = {
+  host_pick: ['fight', 'host_pick'],
+  fight: ['win', 'shatter', 'host_fell', 'host_pick'],
+  win: ['host_pick'],
+  shatter: ['host_pick'],
+  host_fell: ['host_pick'],
+};
+
+export const SliceSnapshotSchema = z.strictObject({
+  sliceState: SliceLoopStateIdSchema,
+  seed: z.number().int(),
+  tick: z.number().int().min(0),
+  hosts: z.array(FightHostConfigSchema),
+  fight: FightStateSchema.nullable(),
+  lastResolution: TurnResolutionSchema.nullable(),
+});
+export type SliceSnapshot = z.infer<typeof SliceSnapshotSchema>;
+
+export interface SliceLoopOptions {
+  seed?: number;
+  entriesById?: Readonly<Record<string, ContentEntryLike>>;
+  audio?: FightAudio;
+}
+
+export type SliceLoopListener = (snapshot: SliceSnapshot) => void;
+
+export const DEFAULT_SLICE_SEED = 7;
+
+export class SliceLoop {
+  private readonly machine: StateMachine<SliceLoopStateId>;
+  private readonly entriesById?: Readonly<Record<string, ContentEntryLike>>;
+  private readonly audio?: FightAudio;
+  private readonly listeners = new Set<SliceLoopListener>();
+
+  private currentSeed: number;
+  private streams: RunStreams;
+  private currentHosts: FightHostConfig[];
+  private currentFight: FightState | null = null;
+  private currentLastResolution: TurnResolution | null = null;
+  private currentTick = 0;
+
+  constructor(options: SliceLoopOptions = {}) {
+    this.machine = new StateMachine<SliceLoopStateId>('host_pick', SLICE_LOOP_TRANSITIONS);
+    this.entriesById = options.entriesById;
+    this.audio = options.audio;
+    this.currentSeed = Math.trunc(options.seed ?? DEFAULT_SLICE_SEED);
+    this.streams = createRunStreams(this.currentSeed);
+    this.currentHosts = listFixedHosts(this.entriesById);
+  }
+
+  get state(): SliceLoopStateId {
+    return this.machine.state;
+  }
+
+  get seed(): number {
+    return this.currentSeed;
+  }
+
+  get tick(): number {
+    return this.currentTick;
+  }
+
+  get fight(): FightState | null {
+    return this.currentFight;
+  }
+
+  get lastResolution(): TurnResolution | null {
+    return this.currentLastResolution;
+  }
+
+  /** Driven by the runtime's fixed-timestep stepper. */
+  stepTick(): void {
+    this.currentTick += 1;
+  }
+
+  snapshot(): SliceSnapshot {
+    return {
+      sliceState: this.machine.state,
+      seed: this.currentSeed,
+      tick: this.currentTick,
+      hosts: structuredClone(this.currentHosts),
+      fight: this.currentFight ? structuredClone(this.currentFight) : null,
+      lastResolution: this.currentLastResolution ? structuredClone(this.currentLastResolution) : null,
+    };
+  }
+
+  subscribe(listener: SliceLoopListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private emit(): void {
+    const snap = this.snapshot();
+    for (const listener of this.listeners) {
+      listener(snap);
+    }
+  }
+
+  pickHost(hostClass: HostClassId): { sliceState: SliceLoopStateId; seed: number; state: FightState } {
+    const validClass = HostClassIdSchema.parse(hostClass);
+    if (this.machine.state !== 'host_pick') {
+      throw new Error(`Cannot pick a host while in slice state "${this.machine.state}". Restart first.`);
+    }
+
+    const host = getFixedHostByClass(validClass, this.entriesById);
+    const enemy = getGraveGoblinConfig(this.entriesById);
+    const startingDieFaces = getStartingDieFaces(this.entriesById);
+
+    this.currentFight = createFightState({
+      host,
+      enemy,
+      startingDieFaces,
+    });
+    this.currentLastResolution = null;
+
+    const trans = this.machine.transition('fight');
+    if (!trans.ok) {
+      throw new Error(trans.reason);
+    }
+
+    this.audio?.onEvent({ t: 'host_pick' });
+    this.audio?.onEvent({ t: 'turn_start' });
+    this.emit();
+
+    return {
+      sliceState: this.machine.state,
+      seed: this.currentSeed,
+      state: structuredClone(this.currentFight),
+    };
+  }
+
+  roll(): { sliceState: SliceLoopStateId; state: FightState } {
+    if (this.machine.state !== 'fight' || this.currentFight === null) {
+      throw new Error(`Cannot roll dice while in slice state "${this.machine.state}".`);
+    }
+
+    this.currentFight = rollFightTurn(this.currentFight, this.streams.dice);
+
+    this.audio?.onEvent({
+      t: 'dice_roll',
+      count: getTotalPoolCount(this.currentFight),
+      tray: 'attack',
+    });
+    this.audio?.onEvent({ t: 'enemy_telegraph', enemy: 'goblin' });
+    this.emit();
+
+    return {
+      sliceState: this.machine.state,
+      state: structuredClone(this.currentFight),
+    };
+  }
+
+  reroll(dieIndices: readonly number[]): { sliceState: SliceLoopStateId; state: FightState } {
+    if (this.machine.state !== 'fight' || this.currentFight === null) {
+      throw new Error(`Cannot reroll dice while in slice state "${this.machine.state}".`);
+    }
+
+    this.currentFight = rerollFightDice(this.currentFight, dieIndices, this.streams.dice);
+    this.audio?.onEvent({ t: 'reroll' });
+    this.emit();
+
+    return {
+      sliceState: this.machine.state,
+      state: structuredClone(this.currentFight),
+    };
+  }
+
+  setTray(dieIndices: readonly number[], tray: DieTray): { sliceState: SliceLoopStateId; state: FightState } {
+    const validTray = DieTraySchema.parse(tray);
+    if (this.machine.state !== 'fight' || this.currentFight === null) {
+      throw new Error(`Cannot set die tray while in slice state "${this.machine.state}".`);
+    }
+    if (this.currentFight.phase !== 'player_turn') {
+      throw new Error(`Cannot set die tray while fight phase is "${this.currentFight.phase}".`);
+    }
+
+    let next = this.currentFight;
+    const seen = new Set<number>();
+    for (const index of dieIndices) {
+      if (!Number.isInteger(index) || index < 0 || index >= next.dice.length) {
+        throw new Error(`Die index ${String(index)} is out of bounds.`);
+      }
+      if (!seen.has(index)) {
+        seen.add(index);
+        next = setDieTray(next, index, validTray);
+      }
+    }
+
+    this.currentFight = next;
+    if (seen.size > 0) {
+      this.audio?.onEvent({ t: 'die_place', tray: validTray });
+    }
+    this.emit();
+
+    return {
+      sliceState: this.machine.state,
+      state: structuredClone(this.currentFight),
+    };
+  }
+
+  confirm(): { sliceState: SliceLoopStateId; state: FightState; resolution: TurnResolution } {
+    if (this.machine.state !== 'fight' || this.currentFight === null) {
+      throw new Error(`Cannot confirm turn while in slice state "${this.machine.state}".`);
+    }
+
+    const { state: nextState, resolution } = confirmFightTurn(this.currentFight);
+    this.currentFight = nextState;
+    this.currentLastResolution = resolution;
+
+    if (resolution.outcome === 'victory') {
+      this.machine.transition('win');
+    } else if (resolution.outcome === 'shattered') {
+      this.machine.transition('shatter');
+    } else if (resolution.outcome === 'host_fell') {
+      this.machine.transition('host_fell');
+    }
+
+    this.emitTurnAudio(resolution);
+    this.emit();
+
+    return {
+      sliceState: this.machine.state,
+      state: structuredClone(nextState),
+      resolution: structuredClone(resolution),
+    };
+  }
+
+  restart(explicitSeed?: number): { sliceState: SliceLoopStateId; seed: number; hosts: FightHostConfig[] } {
+    const nextSeed = explicitSeed !== undefined ? Math.trunc(explicitSeed) : this.currentSeed + 1;
+    if (!Number.isSafeInteger(nextSeed)) {
+      throw new Error('Restart seed must be a finite integer.');
+    }
+
+    this.currentSeed = nextSeed;
+    this.streams = createRunStreams(nextSeed);
+    this.currentHosts = listFixedHosts(this.entriesById);
+    this.currentFight = null;
+    this.currentLastResolution = null;
+    this.currentTick = 0;
+
+    const trans = this.machine.transition('host_pick');
+    if (!trans.ok) {
+      throw new Error(trans.reason);
+    }
+
+    this.audio?.reset();
+    this.emit();
+
+    return {
+      sliceState: this.machine.state,
+      seed: this.currentSeed,
+      hosts: structuredClone(this.currentHosts),
+    };
+  }
+
+  /** Computes the exact resolution preview for the current player_turn without mutating state. */
+  previewResolution(): TurnResolution | null {
+    if (this.machine.state !== 'fight' || !this.currentFight || this.currentFight.phase !== 'player_turn') {
+      return null;
+    }
+    return confirmFightTurn(this.currentFight).resolution;
+  }
+
+  private emitTurnAudio(resolution: TurnResolution): void {
+    if (!this.audio) return;
+    if (compareBigNum(resolution.heatUsed, BIG_ZERO) > 0) {
+      this.audio.onEvent({ t: 'blade_heat', level: Math.max(1, Math.round(toNumber(resolution.heatUsed))) });
+    }
+    if (compareBigNum(resolution.attackDamage, BIG_ZERO) > 0) {
+      this.audio.onEvent({
+        t: 'hit',
+        amount: resolution.attackDamage,
+        killed: resolution.enemyDied,
+      });
+      if (resolution.enemyDied) {
+        this.audio.onEvent({ t: 'enemy_death', enemy: 'goblin' });
+      } else {
+        this.audio.onEvent({ t: 'enemy_hurt', enemy: 'goblin' });
+      }
+    }
+    if (!resolution.enemyDied) {
+      this.audio.onEvent({ t: 'enemy_attack', enemy: 'goblin' });
+      if (compareBigNum(resolution.absorbed, BIG_ZERO) > 0) {
+        this.audio.onEvent({ t: 'parry' });
+      }
+      if (compareBigNum(resolution.steelLost, BIG_ZERO) > 0) {
+        this.audio.onEvent({ t: 'steel_damage', amount: Math.round(toNumber(resolution.steelLost)) });
+      }
+      if (compareBigNum(resolution.hostHpAfter, BIG_ZERO) <= 0) {
+        this.audio.onEvent({ t: 'host_death' });
+      }
+    }
+    if (compareBigNum(resolution.diceAdded, BIG_ZERO) > 0) {
+      this.audio.onEvent({ t: 'die_added' });
+    }
+    if (resolution.outcome === 'victory') {
+      this.audio.onEvent({ t: 'win' });
+    } else if (resolution.outcome === 'shattered') {
+      this.audio.onEvent({ t: 'shatter' });
+    } else if (resolution.outcome === 'ongoing') {
+      this.audio.onEvent({ t: 'turn_start' });
+    }
+  }
+}
