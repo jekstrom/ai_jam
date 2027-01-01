@@ -144,4 +144,122 @@ describe.each(browsers)('rig spike: $name', ({ name, launch }) => {
     expect(box!.height).toBeGreaterThanOrEqual(200);
     expect(errors).toEqual([]);
   });
+  it('plays two footstep sounds per walk loop without doubling them when the loop wraps', async () => {
+    await page.goto(`${base}/?spike=rig`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(
+      () => Boolean((window as unknown as { __rigSpike?: unknown }).__rigSpike),
+      { timeout: 20_000 },
+    );
+    await page.mouse.click(900, 500);
+    const result = await page.evaluate(async () => {
+      const spike = (window as unknown as {
+        __rigSpike: {
+          audioLoading: Promise<void>;
+          isAudioConnected(): boolean;
+          selectClip(id: string, fade?: number): boolean;
+          getPlayback(): { clipId: string | null; time: number };
+          dispose(): void;
+        };
+      }).__rigSpike;
+      await spike.audioLoading;
+      const connected = spike.isAudioConnected();
+
+      const nativeRaf = window.requestAnimationFrame.bind(window);
+      const nativeCancel = window.cancelAnimationFrame.bind(window);
+      const nativeStart = AudioBufferSourceNode.prototype.start;
+      const nativeConnect = AudioBufferSourceNode.prototype.connect;
+      const gains = new WeakMap<AudioBufferSourceNode, GainNode>();
+      const sounds: { time: number; loop: number; volume: number; duration: number }[] = [];
+      const callbacks = new Map<number, FrameRequestCallback>();
+      let nextId = 1_000_000;
+      let recording = false;
+      let loop = 0;
+
+      AudioBufferSourceNode.prototype.connect = function (
+        this: AudioBufferSourceNode,
+        destination: AudioNode | AudioParam,
+        ...rest: number[]
+      ) {
+        if (destination instanceof GainNode) gains.set(this, destination);
+        return Reflect.apply(nativeConnect, this, [destination, ...rest]);
+      } as typeof nativeConnect;
+      AudioBufferSourceNode.prototype.start = function (
+        this: AudioBufferSourceNode,
+        ...args: [when?: number, offset?: number, duration?: number]
+      ) {
+        if (recording && !this.loop) {
+          sounds.push({
+            time: spike.getPlayback().time,
+            loop,
+            volume: gains.get(this)?.gain.value ?? -1,
+            duration: this.buffer?.duration ?? 0,
+          });
+        }
+        return Reflect.apply(nativeStart, this, args);
+      };
+
+      try {
+        // Capture the scene's next frame callback. Other callbacks, such as the game runtime,
+        // are held as well and released when the original frame scheduler is restored.
+        await new Promise<void>((resolve) => {
+          window.requestAnimationFrame = (callback) => {
+            const id = nativeRaf(() => {
+              const held = nextId++;
+              callbacks.set(held, callback);
+              resolve();
+            });
+            return id;
+          };
+        });
+        // Wait one more native frame so every loop has parked its callback.
+        await new Promise<void>((resolve) => nativeRaf(() => nativeRaf(() => resolve())));
+        window.requestAnimationFrame = (callback) => {
+          const id = nextId++;
+          callbacks.set(id, callback);
+          return id;
+        };
+        window.cancelAnimationFrame = (id) => {
+          if (!callbacks.delete(id)) nativeCancel(id);
+        };
+
+        spike.selectClip('walk', 0);
+        recording = true;
+        let now = performance.now();
+        const perLoop = [0, 0, 0];
+        // Three complete 0.8 s cycles. The last step lands exactly on the third wrap.
+        for (let frame = 0; frame < 48; frame++) {
+          now += 50;
+          loop = Math.floor(frame / 16);
+          const batch = [...callbacks.values()];
+          callbacks.clear();
+          const before = sounds.length;
+          for (const callback of batch) callback(now);
+          perLoop[loop] += sounds.length - before;
+          if ((frame + 1) % 16 === 0) loop++;
+        }
+        recording = false;
+        return { connected, sounds, perLoop, playback: spike.getPlayback() };
+      } finally {
+        recording = false;
+        AudioBufferSourceNode.prototype.start = nativeStart;
+        AudioBufferSourceNode.prototype.connect = nativeConnect;
+        window.requestAnimationFrame = nativeRaf;
+        window.cancelAnimationFrame = nativeCancel;
+        for (const callback of callbacks.values()) nativeRaf(callback);
+        callbacks.clear();
+      }
+    });
+
+    expect(result.connected).toBe(true);
+    expect(result.perLoop).toEqual([2, 2, 2]);
+    expect(result.sounds).toHaveLength(6);
+    for (const [i, sound] of result.sounds.entries()) {
+      const expected = i % 2 === 0 ? 0.04 : 0.44;
+      expect(sound.time).toBeGreaterThanOrEqual(expected - 0.001);
+      expect(sound.time).toBeLessThan(expected + 0.051);
+      expect(sound.volume).toBeCloseTo(0.45, 5);
+      expect(sound.duration).toBeGreaterThan(0);
+    }
+    expect(errors).toEqual([]);
+  }, 30_000);
 });

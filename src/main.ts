@@ -171,6 +171,7 @@ if (new URLSearchParams(location.search).get('spike') === 'rig') {
     const spike = await mountRigSpikeScene({
       container: document.body,
       audio: runtime.audio,
+      connectAudio: (player, isActive) => runtime.connectRigAudio(player, isActive),
       onCanvasReady: (canvas) => {
         runtime.setCaptureCanvas(canvas);
         if (import.meta.env.DEV) {

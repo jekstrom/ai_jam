@@ -19,6 +19,7 @@ import type { SceneRenderer } from '../systems/sceneRenderer.ts';
 import { AccessibilityStore } from '../systems/accessibility.ts';
 import { applyAccessibilityToDocument, detectSystemReducedMotion } from '../ui/accessibilityDom.ts';
 import { AudioMixer } from '../ui/audioWeb.ts';
+import type { RigPlayer } from '../anim/player.ts';
 import type { AssetLoader } from '../assets/loader.ts';
 import { BootAssetLoader } from '../assets/boot.ts';
 import { Camera2D } from '../systems/camera.ts';
@@ -435,6 +436,23 @@ export class Runtime {
     this.audio.dispose();
     for (const c of this.cleanups) c();
     this.cleanups = [];
+  }
+
+  /** Load the sound catalog, then connect a skeletal animation player to this runtime's audio. */
+  async connectRigAudio(player: RigPlayer, isActive: () => boolean = () => true): Promise<boolean> {
+    await this.bootAssets.start();
+    if (this.disposed || !isActive()) return false;
+    try {
+      await this.audio.preloadSfxCatalog();
+      if (this.disposed || !isActive()) return false;
+      player.setAudioSink(this.audio);
+      return true;
+    } catch (err) {
+      if (!this.disposed && isActive()) {
+        console.warn('[anim] Could not load animation sounds', err);
+      }
+      return false;
+    }
   }
 
   addCleanup(fn: () => void): void {

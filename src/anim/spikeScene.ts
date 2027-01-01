@@ -28,11 +28,15 @@ import pickupClipJson from '../../content/anims/warrior/pickup.anim.json';
 export interface RigSpikeMountOptions {
   container: HTMLElement;
   audio?: AudioMixer;
+  connectAudio?: (player: RigPlayer, isActive: () => boolean) => Promise<boolean>;
   onCanvasReady?: (canvas: HTMLCanvasElement) => void;
 }
 
 export interface RigSpikeHandle {
   dispose(): void;
+  audioLoading: Promise<void>;
+  isAudioConnected(): boolean;
+  getPlayback(): { clipId: string | null; time: number };
   getBackend(): string;
   getStats(): RigRenderStats;
   selectClip(clipId: string, crossfadeSeconds?: number): boolean;
@@ -118,9 +122,26 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   );
 
   const player = new RigPlayer(compiledRig, compiledClips);
-  if (options.audio) {
-    player.setAudioSink(options.audio as unknown as AudioCueSink);
-  }
+  let audioClosed = false;
+  let audioReady = false;
+  const connectAudio = async (): Promise<void> => {
+    try {
+      let connected = false;
+      if (options.connectAudio) {
+        connected = await options.connectAudio(player, () => !audioClosed);
+      } else if (options.audio) {
+        await options.audio.preloadSfxCatalog();
+        if (!audioClosed) {
+          player.setAudioSink(options.audio as unknown as AudioCueSink);
+          connected = true;
+        }
+      }
+      if (!audioClosed) audioReady = connected;
+    } catch (err) {
+      if (!audioClosed) console.warn('[anim] Could not load animation sounds', err);
+    }
+  };
+  const audioLoading = connectAudio();
   player.play('idle');
 
   const atlasId = rigDef.atlasId ?? 'warrior_parts_atlas';
@@ -260,6 +281,8 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     dispose() {
       if (disposed) return;
       disposed = true;
+      audioClosed = true;
+      player.setAudioSink(null);
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
       batch.dispose();
@@ -268,6 +291,9 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
       delete (window as unknown as { __rigSpike?: RigSpikeHandle }).__rigSpike;
     },
     getBackend: () => stage.getBackend(),
+    audioLoading,
+    isAudioConnected: () => audioReady && !audioClosed,
+    getPlayback: () => ({ clipId: player.currentClipId, time: player.time }),
     getStats: () => lastStats,
     selectClip: (id, fade = 0.15) => {
       blendDemoActive = false;

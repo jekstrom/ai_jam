@@ -1391,13 +1391,13 @@
       "time": 0.04,
       "name": "footstep",
       "cueId": "footstep_stone",
-      "volume": 0.65
+      "volume": 0.45
     },
     {
       "time": 0.44,
       "name": "footstep",
       "cueId": "footstep_stone",
-      "volume": 0.65
+      "volume": 0.45
     }
   ],
   "proceduralLayers": [
