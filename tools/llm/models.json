@@ -1,8 +1,22 @@
 {
-  "_comment": "heavy = Google Gemini API (GEMINI_API_KEY). grunt is disabled: grunt work is done by the Grok Bot orchestrator. Use `npm run llm -- --list-models` to see available Gemini model IDs.",
+  "_comment": "heavy = default text provider (Google Gemini API, GEMINI_API_KEY). alternateProviders.openai = OpenAI (OPENAI_API_KEY), discovered via GET https://api.openai.com/v1/models. grunt is disabled: grunt work is done by the Grok Bot orchestrator. Use `npm run llm -- --list-models [--provider openai]` to list available model IDs.",
   "heavy": {
     "provider": "gemini",
     "model": "gemini-4-neon"
+  },
+  "alternateProviders": {
+    "openai": {
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "fallbackModels": [
+        "gpt-6.2-sol"
+      ],
+      "small": {
+        "provider": "openai",
+        "model": "gpt-6-luna",
+        "fallbackModels": []
+      }
+    }
   },
   "grunt": {
     "provider": "orchestrator",

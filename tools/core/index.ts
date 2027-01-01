@@ -6,6 +6,7 @@ import { ToolRegistry } from './registry.ts';
 import '../qa/tools.ts';
 import '../contentops/tools.ts';
 import '../contentops/drafts.ts';
+import '../contentops/llmTools.ts';
 import type { ToolContext, ToolDefinition } from './types.ts';
 import { registerLevelTools } from '../level/levelTools.ts';
 import { registerReleaseTools } from '../release/index.ts';

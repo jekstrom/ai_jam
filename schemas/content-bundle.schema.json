@@ -601,6 +601,14 @@
                       "other"
                     ]
                   },
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "gemini",
+                      "openai",
+                      "elevenlabs"
+                    ]
+                  },
                   "model": {
                     "type": "string",
                     "minLength": 1

@@ -12,6 +12,8 @@ import {
   type ProvenanceEntry,
 } from '../../src/content/schemas.ts';
 import { ToolExecutionError } from '../core/types.ts';
+import { AiProviderSchema, ProviderRouteFields, validateProviderMap } from '../llm/routing.ts';
+import { AssetClassSchema } from '../../src/assets/schemas.ts';
 
 export function sha256Buffer(buf: Uint8Array | Buffer): string {
   return createHash('sha256').update(buf).digest('hex');
@@ -106,6 +108,15 @@ export function readProvenanceSidecar(assetAbsPath: string): ProvenanceEntry | n
   const raw = JSON.parse(readFileSync(sidecar, 'utf8')) as unknown;
   const parsed = ProvenanceEntrySchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
+}
+
+/** Name the tool, provider and exact model for an AI disclosure row. */
+export function provenanceLogLabel(p: Pick<ProvenanceEntry, 'tool' | 'provider' | 'model'>): string {
+  if (p.provider) {
+    const names = { gemini: 'Gemini', openai: 'OpenAI', elevenlabs: 'ElevenLabs' } as const;
+    return `${names[p.provider]}${p.model ? ` (${p.model})` : ''} via ${p.tool}`;
+  }
+  return `${p.tool}${p.model ? ` (${p.model})` : ''}`;
 }
 
 export function formatAiLogRow(params: {
@@ -310,13 +321,43 @@ export function validatePresetFile(repoRoot: string, absPath: string): PresetVal
   };
 }
 
+export const ImageSizeSchema = z.union([
+  z.literal('auto'),
+  z.string().regex(/^[1-9][0-9]*x[1-9][0-9]*$/, 'size must be WIDTHxHEIGHT or auto'),
+]);
+export const ImageQualitySchema = z.enum(['low', 'medium', 'high', 'xhigh', 'max', 'auto']);
+export const ImageBackgroundSchema = z.enum(['transparent', 'opaque', 'auto']);
+
+const ImageCapabilitiesSchema = z.strictObject({
+  provider: AiProviderSchema,
+  transparentBackground: z.boolean(),
+  customSizes: z.boolean(),
+  extraQuality: z.boolean(),
+});
+
+const ImageProviderConfigSchema = z.strictObject({
+  ...ProviderRouteFields,
+  models: z.record(z.string(), ImageCapabilitiesSchema).optional(),
+  sizes: z
+    .strictObject({
+      square: ImageSizeSchema,
+      landscape: ImageSizeSchema,
+      portrait: ImageSizeSchema,
+    })
+    .optional(),
+  quality: z.partialRecord(AssetClassSchema, ImageQualitySchema).optional(),
+});
+export type ImageProviderConfig = z.infer<typeof ImageProviderConfigSchema>;
+
 export const AssetsModelsConfigSchema = z.strictObject({
   _comment: z.string().optional(),
-  image: z.strictObject({
-    provider: z.enum(['gemini']),
-    model: z.string().min(1),
-    fallbackModels: z.array(z.string().min(1)).default([]),
-  }),
+  image: ImageProviderConfigSchema,
+  alternateProviders: z
+    .strictObject({
+      gemini: ImageProviderConfigSchema.optional(),
+      openai: ImageProviderConfigSchema.optional(),
+    })
+    .optional(),
   audio: z.strictObject({
     provider: z.enum(['elevenlabs']),
     baseUrl: z.string().url().default('https://api.elevenlabs.io'),
@@ -324,6 +365,8 @@ export const AssetsModelsConfigSchema = z.strictObject({
     musicEndpoint: z.string().min(1).default('/v1/music'),
     defaultOutputFormat: z.string().min(1).default('mp3_44100_128'),
   }),
+}).superRefine((cfg, ctx) => {
+  validateProviderMap(cfg.image, cfg.alternateProviders, ctx, 'image');
 });
 
 export type AssetsModelsConfig = z.infer<typeof AssetsModelsConfigSchema>;

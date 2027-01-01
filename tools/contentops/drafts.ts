@@ -15,7 +15,17 @@ import { zodToJsonSchema } from '../core/registry.ts';
 import { defaultWorkerCount, simulate } from '../qa/runner.ts';
 import { PolicySpecSchema } from '../qa/policies.ts';
 import { EXAMPLE_ADAPTER_ID } from '../qa/adapters.ts';
-import { GeminiError, geminiStructuredGenerator, sha256, type StructuredGenerator } from './geminiStructured.ts';
+import { GeminiError, buildTextRequest, geminiStructuredGenerator, sha256, type StructuredGenerator } from './geminiStructured.ts';
+import {
+  AiProviderSchema,
+  RequestPreviewSchema,
+  RoutingError,
+  TargetSchema,
+  providerLabel,
+  readLlmConfig,
+  resolveTextRoute,
+  type RequestPreview,
+} from '../llm/routing.ts';
 
 export const DRAFTS_DIR = '_drafts';
 
@@ -91,6 +101,10 @@ const DraftInputSchema = z.strictObject({
       config: z.record(z.string(), z.unknown()).default({}),
     })
     .optional(),
+  /** Text provider. Defaults to tools/llm/models.json (Gemini). */
+  provider: AiProviderSchema.optional().describe('Text provider: gemini or openai. Defaults to tools/llm/models.json.'),
+  model: z.string().min(1).optional().describe('Model ID for the selected provider. Defaults to the configured model.'),
+  role: z.enum(['heavy', 'small']).optional().describe('heavy (default) or small, the cheaper model for small jobs.'),
   /** Also stage drafts that failed validation (marked status "rejected") for inspection. */
   keepRejected: z.boolean().default(false),
   dryRun: z.boolean().default(false),
@@ -110,6 +124,7 @@ const DraftResultSchema = z.strictObject({
 
 const DraftOutputSchema = z.strictObject({
   model: z.string(),
+  provider: AiProviderSchema.optional(),
   requested: z.number().int().min(1),
   received: z.number().int().min(0),
   staged: z.number().int().min(0),
@@ -118,7 +133,9 @@ const DraftOutputSchema = z.strictObject({
   drafts: z.array(DraftResultSchema),
   aiLogAppended: z.boolean(),
   dryRun: z.boolean(),
-  prompt: z.string().optional().describe('dryRun only: the prompt that would be sent to Gemini.'),
+  prompt: z.string().optional().describe('dryRun only: the prompt that would be sent to the model.'),
+  request: RequestPreviewSchema.optional().describe('dryRun only: the HTTP request that would be sent, without credentials.'),
+  fallbacks: z.array(TargetSchema).optional().describe('dryRun only: models tried if the first model fails.'),
 });
 
 function configuredHeavyModel(): string {
@@ -136,7 +153,7 @@ export function registerDraftTools(registry: ToolRegistry): void {
     defineTool({
       name: 'content.draft',
       description:
-        'Ask Gemini (structured JSON output constrained to the content entry JSON Schema and registered block kinds) for N new content entries, validate each against the schema and content rules, render rules text, optionally score each with qa.simulate, and stage passing drafts in content/_drafts/ with provenance. Appends an AI disclosure row to docs/AI_LOG.md. Supports dryRun: returns the prompt that would be sent and never calls Gemini, matching art.generate and audio.generate.',
+        'Ask Gemini or OpenAI (provider defaults to tools/llm/models.json; structured JSON output constrained to the content entry JSON Schema and registered block kinds) for N new content entries, validate each against the schema and content rules, render rules text, optionally score each with qa.simulate, and stage passing drafts in content/_drafts/ with provenance. Appends an AI disclosure row to docs/AI_LOG.md. Supports dryRun: returns the prompt that would be sent and never calls the provider, matching art.generate and audio.generate.',
       inputSchema: DraftInputSchema,
       outputSchema: DraftOutputSchema,
       errorCodes: ['INVALID_INPUT', 'MISSING_KEY', 'VALIDATION_FAILED', 'IO_ERROR', 'INTERNAL_ERROR'],
@@ -177,9 +194,30 @@ export function registerDraftTools(registry: ToolRegistry): void {
           .join('\n');
         const promptHash = sha256(`${system}\n${prompt}`);
 
+        const selection = {
+          ...(input.provider !== undefined ? { provider: input.provider } : {}),
+          ...(input.model !== undefined ? { model: input.model } : {}),
+          ...(input.role !== undefined ? { role: input.role } : {}),
+        };
+        let route: ReturnType<typeof resolveTextRoute> | undefined;
+        try {
+          route = resolveTextRoute(readLlmConfig(), selection);
+        } catch (err) {
+          const preserveDefaultDryRun = input.dryRun && Object.keys(selection).length === 0;
+          if (!preserveDefaultDryRun && (Object.keys(selection).length > 0 || generator === geminiStructuredGenerator)) {
+            throw new ToolExecutionError(
+              err instanceof RoutingError ? err.code : 'INVALID_INPUT',
+              err instanceof Error ? err.message : String(err),
+            );
+          }
+        }
         if (input.dryRun) {
+          const request: RequestPreview | undefined = route
+            ? buildTextRequest(route, 0, { prompt, system, jsonSchema: responseSchema, seed: input.seed })
+            : undefined;
           return {
-            model: configuredHeavyModel(),
+            model: route?.model ?? configuredHeavyModel(),
+            ...(route ? { provider: route.provider, request, fallbacks: route.chain.slice(1) } : {}),
             requested: input.count,
             received: 0,
             staged: 0,
@@ -194,14 +232,16 @@ export function registerDraftTools(registry: ToolRegistry): void {
 
         let response;
         try {
-          response = await generator({ prompt, system, jsonSchema: responseSchema, seed: input.seed });
+          response = await generator({ prompt, system, jsonSchema: responseSchema, seed: input.seed, ...selection });
         } catch (err) {
           if (err instanceof GeminiError) {
-            const missingKey = err.kind === 'config' && /Missing API key/i.test(err.message);
+            const missingKey = err.missingKey;
             throw new ToolExecutionError(missingKey ? 'MISSING_KEY' : err.kind === 'config' ? 'INVALID_INPUT' : 'IO_ERROR', err.message);
           }
           throw err;
         }
+
+        const usedProvider = response.provider ?? route?.provider ?? input.provider ?? 'gemini';
 
         let parsedJson: unknown;
         try {
@@ -308,6 +348,7 @@ export function registerDraftTools(registry: ToolRegistry): void {
                 timestamp,
                 tool: 'content.draft',
                 discipline: 'design',
+                provider: usedProvider,
                 model: response.model,
                 promptHash,
                 ...(input.seed !== undefined ? { seed: input.seed } : {}),
@@ -332,12 +373,13 @@ export function registerDraftTools(registry: ToolRegistry): void {
         if (drafts.some((d) => d.written)) {
           aiLogAppended = appendAiLog(
             ctx.repoRoot,
-            `| ${timestamp.slice(0, 10)} | design | Gemini (${response.model}) via content.draft | Drafted ${list.length} candidate ${input.kind} entries; ${staged} staged in content/_drafts/ (prompt sha256 ${promptHash.slice(0, 12)}) | Pending review; drafts are promoted only via content.promoteDraft |`,
+            `| ${timestamp.slice(0, 10)} | design | ${providerLabel(usedProvider)} (${response.model}) via content.draft | Drafted ${list.length} candidate ${input.kind} entries; ${staged} staged in content/_drafts/ (prompt sha256 ${promptHash.slice(0, 12)}) | Pending review; drafts are promoted only via content.promoteDraft |`,
           );
         }
 
         return {
           model: response.model,
+          provider: usedProvider,
           requested: input.count,
           received: list.length,
           staged,

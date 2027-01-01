@@ -42,17 +42,20 @@ npm run tool -- content.draftList --input '{}'
 npm run tool -- content.promoteDraft --input '{"id":"example_draft_x","dryRun":true}'
 ```
 
-`content.draft` (side effect `generate`) calls Gemini through the routing in `tools/llm` (role `heavy`,
+`content.draft` (side effect `generate`) calls Gemini by default through the routing in `tools/llm` (role `heavy`,
 `GEMINI_API_KEY`, model from `tools/llm/models.json`) with `responseMimeType: application/json` and a response schema
-derived from the content entry JSON Schema. The prompt lists the registered trigger, condition, and action block kinds
+derived from the content entry JSON Schema. Pass `"provider": "openai"` to use OpenAI (`OPENAI_API_KEY`, default
+`gpt-6.3-astra`), or pass `model` to choose a model for that call. `"role": "small"` uses the cheaper model configured
+for small jobs (currently only OpenAI's `gpt-6-luna`). OpenAI receives a JSON-mode request and returns an object with an
+`entries` array. The tool then validates each entry locally, because the content schema has optional fields and
+open-ended maps that OpenAI's strict structured outputs do not support. The prompt lists the registered trigger, condition, and action block kinds
 and existing ids. Each candidate is checked against `ContentEntrySchema`, id collisions, requested kind, and content
 validation; rules text is rendered. With `score`, each passing draft is added to the simulation pool and compared with
 the baseline (`winRateDelta`, `pickRate`, `winContribution`).
 
 Passing drafts are written to `content/_drafts/<id>.draft.json` (gitignored) with status, rules text, validation,
-score, and a `ProvenanceEntry` (model, prompt sha256, seed, timestamp). `keepRejected: true` also stages rejected
-drafts marked `rejected`. Each call that writes drafts appends a row to `docs/AI_LOG.md`. `dryRun` still calls the
-model but writes nothing.
+score, and a `ProvenanceEntry` (provider, model, prompt sha256, seed, timestamp). `keepRejected: true` also stages rejected
+drafts marked `rejected`. Each call that writes drafts appends a row to `docs/AI_LOG.md`. `dryRun` does not call the model and writes nothing. It returns the prompt and the request that would be sent, without credentials.
 
 `content.promoteDraft` re-validates one staged draft, writes it to `content/entries/<id>.json`, and removes the draft
 unless `keepDraft` is true. It refuses rejected drafts and existing ids. A human should review drafts before promotion.
@@ -60,6 +63,6 @@ unless `keepDraft` is true. It refuses rejected drafts and existing ids. A human
 ## Agent workflow
 
 1. `content.catalog` to see current content.
-2. `content.draft` with `dryRun: true` to inspect candidates; rerun without `dryRun` to stage.
+2. `content.draft` with `dryRun: true` to inspect the request; rerun without `dryRun` to generate and stage drafts.
 3. Review staged drafts with `content.draftList`; optionally balance via CSV round trip.
 4. `content.promoteDraft` (dry run first), then `content.validate` and `qa.simulate`.

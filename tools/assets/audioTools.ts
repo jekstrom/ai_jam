@@ -322,6 +322,7 @@ export function registerAudioTools(registry: ToolRegistry): void {
             timestamp: new Date().toISOString(),
             tool: 'audio.process',
             discipline: 'audio',
+            ...(priorProv?.provider ? { provider: priorProv.provider } : {}),
             ...(priorProv?.model ? { model: priorProv.model } : {}),
             ...(priorProv?.promptHash ? { promptHash: priorProv.promptHash } : {}),
             ...(priorProv?.seed !== undefined ? { seed: priorProv.seed } : {}),

@@ -78,6 +78,7 @@ export const ProvenanceEntrySchema = z.strictObject({
   timestamp: z.string().min(1),
   tool: z.string().min(1),
   discipline: z.enum(['design', 'code', 'art', 'audio', 'writing', 'video', 'other']).default('other'),
+  provider: z.enum(['gemini', 'openai', 'elevenlabs']).optional(),
   model: z.string().min(1).optional(),
   promptHash: z.string().min(1).optional(),
   seed: z.union([z.number().int(), z.string().min(1)]).optional(),

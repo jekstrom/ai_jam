@@ -35,9 +35,13 @@ import {
   appendAiLogRow,
   extractTemplateSlots,
   formatAiLogRow,
-  listPresetFiles,
+  provenanceLogLabel,  listPresetFiles,
   loadAssetsModelsConfig,
+  ImageBackgroundSchema,
+  ImageQualitySchema,
+  ImageSizeSchema,
   loadPresetById,
+  type ImageProviderConfig,
   readAssetManifest,
   readProvenanceSidecar,
   resolveInsideRepo,
@@ -52,6 +56,32 @@ import {
 } from './manifestOps.ts';
 import { decodePng, readImageFile, writePngFile } from './png.ts';
 import { getImageProvider, loadReferenceImage } from './providers.ts';
+import { buildOpenAiImageRequest, previewRequest, validateOpenAiSize, type OpenAiImagePlan } from './openaiImage.ts';
+import {
+  AiProviderSchema,
+  RequestPreviewSchema,
+  RoutingError,
+  TargetSchema,
+  isRetryableStatus,
+  resolveRoute,
+  type AiProvider,
+  type RequestPreview,
+} from '../llm/routing.ts';
+
+function mixedAtlasLabel(p: ProvenanceEntry): string {
+  if (p.provider) return '';
+  const match = /; (?:sources|providers): (.+)$/.exec(p.notes ?? '');
+  return match ? ` — ${match[1]}` : '';
+}
+
+function imageErrorRetryable(err: unknown): boolean {
+  if (err instanceof TypeError) return true; // fetch network failure
+  if (!(err instanceof ToolExecutionError) || err.code !== 'IO_ERROR') return false;
+  if (typeof err.details?.retryable === 'boolean') return err.details.retryable;
+  const status = err.details?.status;
+  if (typeof status === 'number') return isRetryableStatus(status);
+  return /returned no image data/.test(err.message);
+}
 
 function renderPrompt(
   preset: StylePreset,
@@ -158,7 +188,7 @@ export function registerArtTools(registry: ToolRegistry): void {
     defineTool({
       name: 'art.generate',
       description:
-        'Generate raw staged art assets from a style preset, asset class, prompt slots, and seed using the configured Gemini image model. Writes raw outputs and provenance records to a staging directory.',
+        'Generate raw staged art assets from a style preset, asset class, prompt slots, and seed using Gemini (default) or OpenAI. Writes raw outputs and provenance records to a staging directory.',
       inputSchema: z.strictObject({
         presetId: z.string().min(1),
         assetClass: AssetClassSchema,
@@ -170,7 +200,11 @@ export function registerArtTools(registry: ToolRegistry): void {
           .regex(/^[a-z][a-z0-9_-]*$/)
           .optional(),
         extraReferenceImages: z.array(z.string().min(1)).default([]),
-        model: z.string().min(1).optional(),
+        provider: AiProviderSchema.optional().describe('Image provider: gemini or openai. Defaults to tools/assets/models.json.'),
+        model: z.string().min(1).optional().describe('Model ID for the selected provider. Defaults to the configured model.'),
+        size: ImageSizeSchema.optional().describe('OpenAI only: WIDTHxHEIGHT or auto. Defaults to a size matching the preset aspect ratio.'),
+        quality: ImageQualitySchema.optional().describe('OpenAI only: defaults to the preset imageQuality, then the configured quality for the asset class.'),
+        background: ImageBackgroundSchema.optional().describe('OpenAI only: defaults from the preset backgroundMode.'),
         stagingDir: z.string().min(1).default('.staging/art'),
         dryRun: z.boolean().default(false),
       }),
@@ -178,6 +212,9 @@ export function registerArtTools(registry: ToolRegistry): void {
         presetId: z.string(),
         assetClass: AssetClassSchema,
         model: z.string(),
+        provider: AiProviderSchema.optional(),
+        requests: z.array(RequestPreviewSchema).optional().describe('dryRun only: the HTTP requests that would be sent, without credentials.'),
+        fallbacks: TargetSchema.array().optional(),
         promptHash: z.string(),
         resolvedPrompt: z.string(),
         stagedFiles: z.array(
@@ -202,7 +239,27 @@ export function registerArtTools(registry: ToolRegistry): void {
       handler: async (input, ctx) => {
         const { preset, path: presetAbsPath } = loadPresetById(ctx.contentDir, input.presetId);
         const modelsCfg = loadAssetsModelsConfig(ctx.repoRoot);
-        const model = input.model ?? modelsCfg.image.model;
+        let route: ReturnType<typeof resolveRoute>;
+        try {
+          route = resolveRoute(modelsCfg.image, modelsCfg.alternateProviders, {
+            provider: input.provider,
+            model: input.model,
+          }, { legacyGeminiFallbacks: true });
+        } catch (err) {
+          if (err instanceof RoutingError) throw new ToolExecutionError(err.code, err.message);
+          throw err;
+        }
+        const model = route.model;
+        const usesOpenAi = route.chain.some((t) => t.provider === 'openai');
+        if (!usesOpenAi && (input.size !== undefined || input.quality !== undefined || input.background !== undefined)) {
+          throw new ToolExecutionError('INVALID_INPUT', 'size, quality and background are supported only with provider "openai".', {
+            path: input.size !== undefined ? 'size' : input.quality !== undefined ? 'quality' : 'background',
+          });
+        }
+        if (input.size !== undefined) {
+          const problem = validateOpenAiSize(input.size);
+          if (problem) throw new ToolExecutionError('INVALID_INPUT', problem, { path: 'size' });
+        }
         const resolvedPrompt = renderPrompt(preset, input.assetClass, input.slots);
         const promptHash = sha256Text(resolvedPrompt);
 
@@ -216,6 +273,44 @@ export function registerArtTools(registry: ToolRegistry): void {
           }
           return loadReferenceImage(abs, rel);
         });
+
+        const imagePlan: OpenAiImagePlan = {
+          preset,
+          assetClass: input.assetClass,
+          options: {
+            ...(input.size !== undefined ? { size: input.size } : {}),
+            ...(input.quality !== undefined ? { quality: input.quality } : {}),
+            ...(input.background !== undefined ? { background: input.background } : {}),
+          },
+        };
+        const buildImageRequest = (chainIndex: number, itemSeed: number): RequestPreview => {
+          const target = route.chain[chainIndex];
+          if (target.provider === 'openai') {
+            return buildOpenAiImageRequest(
+              { model: target.model, prompt: resolvedPrompt, seed: itemSeed, referenceImages: refs },
+              imagePlan,
+              route.routes[chainIndex] as ImageProviderConfig,
+            );
+          }
+          const modelName = target.model.replace(/^models\//, '');
+          return {
+            provider: 'gemini',
+            model: modelName,
+            method: 'POST',
+            url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
+            headers: { 'content-type': 'application/json' },
+            body: {
+              contents: [{
+                role: 'user',
+                parts: [
+                  ...refs.map((ref) => ({ inlineData: { mimeType: ref.mimeType, data: ref.base64 } })),
+                  { text: resolvedPrompt },
+                ],
+              }],
+              generationConfig: { responseModalities: ['IMAGE', 'TEXT'], seed: itemSeed },
+            },
+          };
+        };
 
         const baseName = input.name ?? `${input.presetId}_${input.assetClass}_s${input.seed}`;
         const stagingRootAbs = resolveInsideRepo(ctx.repoRoot, input.stagingDir);
@@ -255,6 +350,7 @@ export function registerArtTools(registry: ToolRegistry): void {
             timestamp,
             tool: 'art.generate',
             discipline: 'art',
+            provider: route.provider,
             model,
             promptHash,
             seed: input.seed,
@@ -266,6 +362,9 @@ export function registerArtTools(registry: ToolRegistry): void {
             presetId: preset.id,
             assetClass: input.assetClass,
             model,
+            provider: route.provider,
+            requests: itemSeeds.map((s) => previewRequest(buildImageRequest(0, s), refs)),
+            fallbacks: route.chain.slice(1),
             promptHash,
             resolvedPrompt,
             stagedFiles,
@@ -273,18 +372,35 @@ export function registerArtTools(registry: ToolRegistry): void {
           };
         }
 
-        const provider = getImageProvider();
+        const provider = getImageProvider(route.provider);
         mkdirSync(stagingRootAbs, { recursive: true });
         const outputRelPaths: string[] = [];
+        const used: { provider: AiProvider; model: string }[] = [];
 
         for (let i = 0; i < input.count; i++) {
           const itemSeed = itemSeeds[i];
-          const gen = await provider.generate({
-            model,
-            prompt: resolvedPrompt,
-            seed: itemSeed,
-            referenceImages: refs,
-          });
+          let gen!: Awaited<ReturnType<typeof provider.generate>>;
+          let usedProvider: AiProvider = route.provider;
+          let usedProviderName = provider.providerName;
+          for (let c = 0; c < route.chain.length; c++) {
+            const target = route.chain[c];
+            const current = target.provider === route.provider ? provider : getImageProvider(target.provider);
+            try {
+              gen = await current.generate({
+                model: target.model,
+                prompt: resolvedPrompt,
+                seed: itemSeed,
+                referenceImages: refs,
+                ...(target.provider === 'openai' ? { openaiRequest: buildImageRequest(c, itemSeed) } : {}),
+              });
+              usedProvider = target.provider;
+              usedProviderName = current.providerName;
+              break;
+            } catch (err) {
+              if (c === route.chain.length - 1 || !imageErrorRetryable(err)) throw err;
+            }
+          }
+          used.push({ provider: usedProvider, model: gen.model || route.model });
           const ext = extensionFromMime(gen.mimeType);
           const fileName = input.count === 1 ? `${baseName}${ext}` : `${baseName}_${i + 1}${ext}`;
           const outAbs = join(stagingRootAbs, fileName);
@@ -297,12 +413,13 @@ export function registerArtTools(registry: ToolRegistry): void {
             timestamp,
             tool: 'art.generate',
             discipline: 'art',
+            provider: usedProvider,
             model: gen.model,
             promptHash,
             seed: itemSeed,
             inputs: [toPosixRelPath(ctx.repoRoot, presetAbsPath), ...refPaths],
             outputs: [relOut],
-            notes: `Generated ${input.assetClass} via ${provider.providerName} (${preset.id})`,
+            notes: `Generated ${input.assetClass} via ${usedProviderName} (${preset.id})`,
           };
           const provAbs = writeProvenanceSidecar(outAbs, itemProv);
           stagedFiles.push({
@@ -315,23 +432,30 @@ export function registerArtTools(registry: ToolRegistry): void {
           });
         }
 
+        const fellBack = route.chain.length > 1 && used.some((u) => u.provider !== route.provider);
+        const firstUsed = used[0];
+        const resultModel = route.provider === 'gemini' && route.chain.length === 1
+          ? model
+          : [...new Set(used.map((u) => u.model))].join(', ') || model;
         const provenance: ProvenanceEntry = {
           schemaVersion: 1,
           timestamp,
           tool: 'art.generate',
           discipline: 'art',
-          model,
+          ...(!fellBack ? { provider: firstUsed?.provider ?? route.provider } : {}),
+          model: resultModel,
           promptHash,
           seed: input.seed,
           inputs: [toPosixRelPath(ctx.repoRoot, presetAbsPath), ...refPaths],
           outputs: outputRelPaths,
-          notes: `Generated ${input.count} ${input.assetClass} asset(s) from preset ${preset.id}`,
+          notes: `Generated ${input.count} ${input.assetClass} asset(s) from preset ${preset.id}${fellBack ? `; providers: ${used.map((u) => `${u.provider} (${u.model})`).join(', ')}` : ''}`,
         };
 
         return {
           presetId: preset.id,
           assetClass: input.assetClass,
-          model,
+          model: resultModel,
+          provider: firstUsed?.provider ?? route.provider,
           promptHash,
           resolvedPrompt,
           stagedFiles,
@@ -537,6 +661,7 @@ export function registerArtTools(registry: ToolRegistry): void {
             timestamp: new Date().toISOString(),
             tool: 'art.process',
             discipline: 'art',
+            ...(priorProv?.provider ? { provider: priorProv.provider } : {}),
             ...(priorProv?.model ? { model: priorProv.model } : {}),
             ...(priorProv?.promptHash ? { promptHash: priorProv.promptHash } : {}),
             ...(priorProv?.seed !== undefined ? { seed: priorProv.seed } : {}),
@@ -651,15 +776,17 @@ export function registerArtTools(registry: ToolRegistry): void {
           const prior = sources.find((p) => p !== null);
           if (prior) {
             const models = [...new Set(sources.flatMap((p) => (p?.model ? [p.model] : [])))];
+            const providers = [...new Set(sources.flatMap((p) => (p?.provider ? [p.provider] : [])))];
             const packed: ProvenanceEntry = {
               schemaVersion: 1,
               timestamp: new Date().toISOString(),
               tool: 'art.pack',
               discipline: 'art',
+              ...(providers.length === 1 ? { provider: providers[0] } : {}),
               ...(models.length > 0 ? { model: models.join(', ') } : {}),
               inputs: input.inputs.map((it) => toPosixRelPath(ctx.repoRoot, resolveInsideRepo(ctx.repoRoot, it.path))),
               outputs: [relImgPath, toPosixRelPath(ctx.repoRoot, outAtlasAbs)],
-              notes: `Packed ${input.inputs.length} sprite(s) into atlas ${input.atlasId}`,
+              notes: `Packed ${input.inputs.length} sprite(s) into atlas ${input.atlasId}${providers.length > 1 ? `; sources: ${sources.flatMap((p) => (p?.provider ? [`${p.provider}${p.model ? ` (${p.model})` : ''}`] : [])).join(', ')}` : ''}`,
             };
             writeProvenanceSidecar(outImgAbs, packed);
             writeProvenanceSidecar(outAtlasAbs, packed);
@@ -863,7 +990,7 @@ export function registerArtTools(registry: ToolRegistry): void {
           input.recordAiLog && effectiveProv
             ? formatAiLogRow({
                 discipline: effectiveProv.discipline,
-                toolAndModel: `${effectiveProv.tool}${effectiveProv.model ? ` (${effectiveProv.model})` : ''}`,
+                toolAndModel: provenanceLogLabel(effectiveProv) + mixedAtlasLabel(effectiveProv),
                 purpose: `Promoted asset ${entry.id} -> ${entry.path}`,
                 review: input.aiLogReviewNote,
               })

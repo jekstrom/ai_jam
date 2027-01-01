@@ -47,7 +47,7 @@ Every invocation (CLI or MCP) returns JSON matching one of two shapes:
 Allowed `ToolErrorCode` values (also exported in `schemas/tool-error.schema.json`):
 `INVALID_INPUT`, `INVALID_OUTPUT`, `TOOL_NOT_FOUND`, `NOT_FOUND`, `ALREADY_EXISTS`, `VALIDATION_FAILED`, `MISSING_KEY`, `IO_ERROR`, `SCHEMA_DRIFT`, `INTERNAL_ERROR`.
 
-`MISSING_KEY` means a required provider API key is not set in the environment (`GEMINI_API_KEY` for `art.generate` and `content.draft`, `ELEVENLABS_API_KEY` for `audio.generate`).
+`MISSING_KEY` means a required provider API key is not set in the environment (`GEMINI_API_KEY` for `art.generate`, `content.draft` and `llm.generate` with Gemini, `OPENAI_API_KEY` for the same tools with OpenAI, `ELEVENLABS_API_KEY` for `audio.generate`).
 
 ### Validator results
 
@@ -89,7 +89,7 @@ Rules text is always generated from the effect data via `renderEffectText()` (`s
 
 ## 5. Provenance & AI Disclosure Log
 
-Tools with `sideEffect: "generate"` (and asset manifest entries) record a `ProvenanceEntry` (`schemas/provenance.schema.json`) containing `schemaVersion`, `timestamp`, `tool`, `discipline`, optional `model`, `promptHash`, `seed`, `inputs`, and `outputs`. This feeds directly into `docs/AI_LOG.md` for jam disclosure.
+Tools with `sideEffect: "generate"` (and asset manifest entries) record a `ProvenanceEntry` (`schemas/provenance.schema.json`) containing `schemaVersion`, `timestamp`, `tool`, `discipline`, optional `provider`, optional `model`, `promptHash`, `seed`, `inputs`, and `outputs`. This feeds directly into `docs/AI_LOG.md` for jam disclosure.
 
 ## 6. Registering Additional Tools (e.g. Phase B Dev Bridge)
 
@@ -152,7 +152,7 @@ Seeds and run counts:
 - `PROP_SEED` / `PROP_RUNS` control property tests. `FUZZ_SEED` / `FUZZ_RUNS` control the fuzzer. Either seed may be `random`; the seed actually used is printed so a failure can be reproduced.
 - On failure the seed, shrink path and shrunk counterexample are printed and written to `test-failures/<label>.json`.
 
-Property files: `engine` (RNG, save/load, stepper, viewport), `content` (schemas, migrations, effect text, tables, validator), `levels`, `assets` (PNG codec, image ops, art/audio tools with mocked providers), `devloop`, `qa` (simulation, playtime, catalog, CSV round trip, drafting), `zip`, `llm`,  `tools` (registry, CLI, MCP stdio), and `release` (release config, mocked butler publishing and refusal rules).
+Property files: `engine` (RNG, save/load, stepper, viewport), `content` (schemas, migrations, effect text, tables, validator), `levels`, `assets` (PNG codec, image ops, art/audio tools with mocked providers), `devloop`, `qa` (simulation, playtime, catalog, CSV round trip, drafting), `zip`, `llm`, `providers` (Gemini and OpenAI selection, mocked requests),  `tools` (registry, CLI, MCP stdio), and `release` (release config, mocked butler publishing and refusal rules).
 
 The registry fuzzer calls every registered tool, including dev bridge operations, with generated valid inputs and mutated invalid inputs (wrong types, extra keys, deleted keys, `__proto__` / `constructor` keys, huge strings, unicode). Write and generate tools run with `dryRun: true`. Image, audio, ffmpeg and structured-generation providers are stubbed, the dev bridge is a local stub WebSocket server, and file access is rooted in a temporary sandbox. It asserts that calls never throw past the registry, failures are structured envelopes with declared error codes (never `INTERNAL_ERROR`), successful outputs match the tool output schema, nothing is written outside the sandbox, and each call finishes within 10 seconds. It also fuzzes the CLI with malformed JSON and the MCP stdio server with malformed lines.
 
@@ -205,3 +205,39 @@ In both cases it rewrites `public/` path prefixes to site paths (`assets/art/...
 | `trailer.check` | read | no | Checks trailer lengths, like `npm run trailer -- check`: `gameplay` clips and optional `other` clips. Returns per-clip durations, `gameplaySeconds`, `totalSeconds`, `okTotal`, `okGameplay` and `passed`. |
 | `audio.list` | read | no | Lists audio assets in the manifest, optionally filtered by tag or id prefix, and optionally staged files. |
 | `audio.inspect` | read | no | Inspects an audio file by manifest `id` or `path` with ffprobe and ffmpeg: duration, container format, codec, sample rate, channels, integrated loudness (LUFS), loudness range, sha256, manifest entry and provenance. |
+
+## 12. Choosing Gemini or OpenAI
+
+Gemini is the default for text and images. `llm.generate`, `content.draft` and `art.generate` accept optional `provider` (`"gemini"` or `"openai"`) and `model` inputs through both the CLI and MCP. If both are omitted, the tool reads the defaults from `tools/llm/models.json` (text) or `tools/assets/models.json` (images). If only `model` is given and that model belongs to a known provider, the tool uses that provider. A `model` that conflicts with an explicit `provider` is rejected.
+
+```bash
+npm run tool -- llm.generate --input '{"provider":"openai","prompt":"...","dryRun":true}'
+npm run tool -- llm.generate --input '{"provider":"openai","role":"small","prompt":"..."}'
+npm run tool -- content.draft --input '{"provider":"openai","model":"gpt-6.2-sol","count":1,"dryRun":true}'
+npm run tool -- art.generate --input '{"provider":"openai","presetId":"test_style","assetClass":"icon","slots":{"subject":"gray circle"},"seed":1,"dryRun":true}'
+```
+
+| Use | Default (Gemini) | OpenAI, under `alternateProviders.openai` |
+| --- | --- | --- |
+| Heavy text (`role: "heavy"`, default) | `gemini-4-neon` | `gpt-6.3-astra`, then fallback `gpt-6.2-sol` |
+| Small text jobs (`role: "small"`) | not configured | `gpt-6-luna` |
+| Images | `gemini-3.1-flash-image` | `gpt-image-2.6-sunburst`, then fallback `gpt-image-2.6-flare` |
+
+With `role: "small"` and no provider or model, the tool uses OpenAI because only OpenAI has a small model configured. The `grunt` role of `npm run llm` remains disabled.
+
+Both `models.json` files are validated with strict Zod schemas, and each provider entry has a `provider` field. Text tools read `tools/llm/models.json` from the toolchain installation.
+
+OpenAI tries its configured `fallbackModels` when the provider returns HTTP 404, 408, 429 or 5xx, when the network request fails, or when the response contains no image. It does not fall back for invalid requests, authentication errors, refusals or a missing key. Passing an explicit `model` calls only that model. `fallbackModels` must stay within the same provider. To try another provider after those models, add `"crossProviderFallbacks": [{"provider": "gemini", "model": "gemini-4-neon"}]` to a provider entry. Gemini calls keep their previous behavior and do not try fallbacks unless the entry sets `"enableFallbacks": true` or lists cross-provider fallbacks. Set `"enableFallbacks": false` to turn off all fallbacks for an entry.
+
+Dry runs need no key and never call a provider. They return the planned HTTP request without credentials: `data.request` for `llm.generate` and `content.draft`, and `data.requests` for `art.generate`. Reference image data is replaced with the file path in these previews.
+
+Provenance records `provider` and the exact `model`, and `docs/AI_LOG.md` rows name both. `llm.generate` and `content.draft` append a row when they generate text; promoting art or audio appends a row for assets.
+
+The standalone helper also accepts these choices:
+
+```bash
+npm run llm -- --role heavy --provider openai --prompt "..." [--model ID] [--dry-run]
+npm run llm -- --list-models --provider openai
+```
+
+CI runs the property tests with mocked provider requests and does not need either API key.

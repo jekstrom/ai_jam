@@ -47,7 +47,7 @@ describe('LLM routing properties', () => {
 
   it('parses known flags into their values and rejects unknown flags with CliError', async () => {
     const val = fc.string({ maxLength: 12 }).filter((s) => !s.startsWith('--'));
-    await check('llm.parseArgs', fc.property(fc.record({ role: val, prompt: val, system: val }, { requiredKeys: [] }), fc.stringMatching(/^--[a-z]{1,6}$/).filter((s) => !['--role', '--prompt', '--file', '--system', '--config'].includes(s)), (fields, bogus) => {
+    await check('llm.parseArgs', fc.property(fc.record({ role: val, prompt: val, system: val }, { requiredKeys: [] }), fc.stringMatching(/^--[a-z]{1,6}$/).filter((s) => !['--role', '--prompt', '--file', '--system', '--config', '--provider', '--model', '--dry-run', '--list-models', '--help'].includes(s)), (fields, bogus) => {
       const argv: string[] = [];
       for (const [k, v] of Object.entries(fields)) argv.push('--' + k, v as string);
       const parsed = parseArgs(argv) as Record<string, unknown>;

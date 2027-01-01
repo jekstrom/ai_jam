@@ -1,5 +1,5 @@
 {
-  "_comment": "Model configuration for art & audio generation. Discovered via Gemini ListModels API (GEMINI_API_KEY). Never hardcode model IDs in source code.",
+  "_comment": "Model configuration for art & audio generation. Gemini models discovered via Gemini ListModels API (GEMINI_API_KEY); OpenAI models discovered via GET https://api.openai.com/v1/models (OPENAI_API_KEY). Never hardcode model IDs in source code.",
   "image": {
     "provider": "gemini",
     "model": "gemini-3.1-flash-image",
@@ -7,7 +7,57 @@
       "gemini-3-pro-image",
       "gemini-2.5-flash-image",
       "gemini-3.1-flash-lite-image"
-    ]
+    ],
+    "enableFallbacks": false
+  },
+  "alternateProviders": {
+    "openai": {
+      "provider": "openai",
+      "model": "gpt-image-2.6-sunburst",
+      "fallbackModels": [
+        "gpt-image-2.6-flare"
+      ],
+      "enableFallbacks": true,
+      "models": {
+        "gpt-image-2.6-sunburst": {
+          "provider": "openai",
+          "transparentBackground": true,
+          "customSizes": true,
+          "extraQuality": true
+        },
+        "gpt-image-2.6-flare": {
+          "provider": "openai",
+          "transparentBackground": true,
+          "customSizes": true,
+          "extraQuality": true
+        },
+        "gpt-image-2.5-sunburst": {
+          "provider": "openai",
+          "transparentBackground": true,
+          "customSizes": true,
+          "extraQuality": true
+        },
+        "gpt-image-2.5-flare": {
+          "provider": "openai",
+          "transparentBackground": true,
+          "customSizes": true,
+          "extraQuality": true
+        }
+      },
+      "sizes": {
+        "square": "1024x1024",
+        "landscape": "1536x1024",
+        "portrait": "1024x1536"
+      },
+      "quality": {
+        "sprite": "medium",
+        "part": "medium",
+        "tile": "medium",
+        "icon": "medium",
+        "portrait": "high",
+        "background": "high"
+      }
+    }
   },
   "audio": {
     "provider": "elevenlabs",

@@ -40,7 +40,7 @@ npm run dev        # http://localhost:5173
 | `npm run trailer -- duration <file...>` | Print clip durations |
 | `npm run trailer -- check --gameplay <clip...> [--other <clip...>]` | Check >= 60 s total and >= 30 s unedited gameplay |
 | `npm run evidence -- "what changed"` | Screenshot into `evidence/YYYY-MM-DD/` and append to `docs/DEVLOG.md` |
-| `npm run llm -- --role heavy --prompt "..."` | Send a heavy-job prompt to Gemini |
+| `npm run llm -- --role heavy --prompt "..."` | Send a heavy-job prompt to Gemini (default) or OpenAI with `--provider openai` |
 | `npm run llm -- --list-models` | List Gemini model IDs that support generateContent |
 | `npm run bridge -- list` / `call <op> [json]` | Dev bridge CLI: drive the running dev game (see `docs/DEVLOOP.md`) |
 | `npm run preview:serve` | Build and serve the release build on all interfaces (phone/tailnet preview) |
@@ -128,7 +128,7 @@ npm run tool -- table.sample --input '{"tableId":"example_table_a","seed":42,"bu
 
 ## Model keys
 
-The LLM helper is Gemini-only for now: it reads `GEMINI_API_KEY` from the environment and fails with a clear message if it is missing. Grunt work is done by the Grok Bot orchestrator; only heavy jobs go to Gemini. `--role grunt` is kept as a disabled stub that says so. Put the model IDs in `tools/llm/models.json` (they are placeholders). Never commit keys; `.env` is ignored.
+The LLM helper uses Gemini by default and reads `GEMINI_API_KEY` from the environment. Pass `--provider openai` to use OpenAI with `OPENAI_API_KEY`. The same choice is available through the `llm.generate` tool (CLI and MCP), `content.draft` and `art.generate`. A missing key produces an error. Grunt work is done by the Grok Bot orchestrator. `--role grunt` is kept as a disabled stub that says so; `--role small --provider openai` uses the cheaper OpenAI model. Model IDs are in `tools/llm/models.json` and `tools/assets/models.json`; see `docs/TOOLING.md`, section 12. Never commit keys; `.env` is ignored.
 
 ## Continuous integration
 

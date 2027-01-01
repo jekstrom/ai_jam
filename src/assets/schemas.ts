@@ -108,6 +108,8 @@ export const StylePresetSchema = z.strictObject({
   seedPolicy: SeedPolicySchema,
   defaultOutline: OutlinePresetSchema.optional(),
   defaultDither: DitherModeSchema.default('none'),
+  /** Image quality for providers that support it (OpenAI). */
+  imageQuality: z.enum(['low', 'medium', 'high', 'xhigh', 'max', 'auto']).optional(),
 });
 
 export type StylePreset = z.infer<typeof StylePresetSchema>;

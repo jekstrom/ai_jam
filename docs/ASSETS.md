@@ -14,7 +14,7 @@ Headless-first, schema-validated art and audio tooling for AI agents and humans.
 | --- | --- |
 | `src/assets/schemas.ts` | Zod schemas for `StylePreset` and `SpriteAtlas` (exported to `schemas/style-preset.schema.json` and `schemas/sprite-atlas.schema.json`). |
 | `src/assets/loader.ts` | Runtime `AssetLoader` with cache-busting texture/atlas reload and dev-only Vite HMR listener. |
-| `tools/assets/models.json` | Model configuration for Gemini image generation and ElevenLabs audio endpoints (never hardcoded in TS). |
+| `tools/assets/models.json` | Model configuration for Gemini and OpenAI image generation and ElevenLabs audio endpoints (never hardcoded in TS). |
 | `tools/assets/viteAssetHmr.ts` | Dev-only Vite plugin (`apply: 'serve'`) watching `content/assets/manifest.json` and `public/assets/`. Stripped from release builds and ZIPs. |
 | `content/assets/presets/*.json` | Typed `StylePreset` definitions (neutral `test_style.json` included as fixture). |
 | `content/assets/manifest.json` | Canonical `AssetManifest` checked by `npm run content:validate`. |
@@ -26,6 +26,7 @@ Headless-first, schema-validated art and audio tooling for AI agents and humans.
 ## Dependencies & Environment Variables
 
 - **Gemini Image Generation (`art.generate`)**: requires `GEMINI_API_KEY` in the environment. Model ID is configured in `tools/assets/models.json` (default `gemini-3.1-flash-image`). Missing key fails cleanly with structured error code `MISSING_KEY`.
+- **OpenAI Image Generation (`art.generate`)**: selected with `"provider": "openai"`; requires `OPENAI_API_KEY` in the environment. Missing key fails with `MISSING_KEY`.
 - **ElevenLabs Audio Generation (`audio.generate`)**: requires `ELEVENLABS_API_KEY` in the environment. Missing key fails cleanly with `MISSING_KEY`. API keys are never printed or written to disk.
 - **Audio Processing (`audio.process`) & Non-PNG Conversion**: requires `ffmpeg` installed as a local dev dependency (not bundled into the game). Pure-TS PNG encode/decode (`tools/assets/png.ts`) handles all standard 8-bit PNGs with zero external dependencies.
 
@@ -40,7 +41,7 @@ All tools follow `docs/TOOLING.md`: strict Zod input/output schemas, structured 
 | Tool | Side Effect | Dry Run | Seed Field | Purpose |
 | --- | --- | --- | --- | --- |
 | `art.validatePreset` | `read` | no | — | Validate one preset (`presetId` or `path`) or all presets in `content/assets/presets/`. Checks schema, palette duplicates, grid alignment, template slots, and reference image existence. |
-| `art.generate` | `generate` | yes | `seed` | Render prompt from preset + `assetClass` + `slots`, attach preset `referenceImages` as conditioning, call Gemini image API, write raw outputs + `.provenance.json` sidecars to `.staging/art`. |
+| `art.generate` | `generate` | yes | `seed` | Render prompt from preset + `assetClass` + `slots`, attach preset `referenceImages` as conditioning, call the Gemini image API (default) or the OpenAI image API, write raw outputs + `.provenance.json` sidecars to `.staging/art`. |
 | `art.process` | `write` | yes | — | Deterministic pixel pipeline: background removal (`chroma` or `edge_flood`), trim/pad/nearest-neighbour resize to grid, palette quantization (`none`, `bayer2x2`, `bayer4x4`, `floyd_steinberg`), pixel outline, and optional `splitLayers` into named rig part PNGs. |
 | `art.check` | `read` | no | — | Consistency gate: checks palette compliance %, grid alignment, target resolution match, and transparent background against a `StylePreset`. Returns `passed: boolean` and detailed per-file issues. |
 | `art.pack` | `write` | yes | — | Deterministic shelf packer (sorted by height desc, name asc) producing a packed PNG and a typed `SpriteAtlas` JSON with frame rects, pivots, and optional `part` tags. |
@@ -108,3 +109,15 @@ Use `--root <dir>` (or `AI_JAM_ROOT`) to stage and promote assets in a folder ou
 ## Asset Hot Reload in Development
 
 During `npm run dev`, `assetHotReloadPlugin()` in `vite.config.ts` watches `content/assets/manifest.json` and `public/assets/**`. Whenever a tool promotes or overwrites an asset, Vite emits the custom HMR event `ai-jam:asset-changed`. Calling `loader.enableDevHotReload()` on `AssetLoader` (`src/assets/loader.ts`) reloads modified manifests, textures, and atlases in place with cache-busting query params without restarting the game state. Both the plugin (`apply: 'serve'`) and client listener (`import.meta.env.DEV`) are omitted from production builds and the release ZIP.
+
+## OpenAI image generation
+
+Pass `"provider": "openai"` to `art.generate`. The default OpenAI model is `gpt-image-2.6-sunburst`, configured in `tools/assets/models.json` under `alternateProviders.openai`. The tool maps the preset and inputs to the OpenAI request as follows:
+
+- **Size**: uses the aspect ratio of the preset's `targetResolutions` for the asset class. Square targets get `1024x1024`; other targets get custom dimensions with about one megapixel. Override with `size`, for example `"1024x1536"`.
+- **Background**: a preset with `backgroundMode: "transparent"` requests a transparent PNG when the model supports it. Chroma presets stay opaque so `art.process` can remove the chroma color; other presets are also opaque. Override with `background`: `transparent`, `opaque` or `auto`.
+- **Quality**: uses the input `quality`, then the preset's optional `imageQuality`, then `quality` for the asset class in `tools/assets/models.json`. Values are `low`, `medium`, `high`, `xhigh`, `max` and `auto`. Icons, sprites, parts and tiles default to `medium`; portraits and backgrounds default to `high`.
+- **Reference images**: preset `referenceImages` and `extraReferenceImages` are sent to `/v1/images/edits`. Without reference images, the tool calls `/v1/images/generations`.
+- **Seed**: OpenAI's image API has no seed parameter. The tool still records the seed in provenance and derives seeds for additional images from it, but OpenAI images cannot be reproduced from the seed.
+
+Each image's provenance records the provider and model, and `art.process` and `art.pack` carry them forward. See `docs/TOOLING.md`, section 12, for fallback rules.

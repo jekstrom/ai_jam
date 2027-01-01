@@ -263,6 +263,17 @@
         "bayer4x4",
         "floyd_steinberg"
       ]
+    },
+    "imageQuality": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "auto"
+      ]
     }
   },
   "required": [
