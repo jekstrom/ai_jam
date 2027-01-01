@@ -1,4 +1,4 @@
-import { DicePhysicsEngine, type PhysicsEngineStats, type SpawnDieSpec } from './physicsCore.ts';
+import { DicePhysicsEngine, type PhysicsEngineStats, type PhysicsOptimizationOptions, type SpawnDieSpec } from './physicsCore.ts';
 import type { DicePhysicsFrame } from './handoff.ts';
 import type { WorkerRequest, WorkerResponse } from './physicsWorker.ts';
 import { setHeroDieCap } from '../game/core/diceFlow.ts';
@@ -78,6 +78,14 @@ export class DicePhysicsClient {
     this.lastFrame = null;
   }
 
+  async setOptions(options: Partial<PhysicsOptimizationOptions>): Promise<void> {
+    if (this.worker) {
+      await this.send({ kind: 'setOptions', options });
+    } else {
+      this.mainEngine?.setOptions(options);
+    }
+  }
+
   async setAutoTune(enabled: boolean): Promise<void> {
     if (this.worker) {
       await this.send({ kind: 'setAutoTune', enabled });
@@ -91,7 +99,7 @@ export class DicePhysicsClient {
     if (this.worker) {
       await this.send({ kind: 'setHeroDieCap', cap: clamped });
     } else {
-      this.mainEngine?.setCap(clamped);
+      this.mainEngine?.setHeroDieCap(clamped);
     }
     return clamped;
   }
@@ -118,9 +126,16 @@ export class DicePhysicsClient {
     return frame;
   }
 
-  async stepBatch(steps: number): Promise<StepBatchResult> {
+  async stepBatch(
+    steps: number,
+    bursts?: { burstSpecs: SpawnDieSpec[][]; burstIntervalSteps: number; seed: number; capOverride?: number },
+  ): Promise<StepBatchResult> {
     if (this.worker) {
-      const res = await this.send({ kind: 'stepBatch', steps });
+      const res = await this.send({
+        kind: 'stepBatch',
+        steps,
+        ...(bursts ?? {}),
+      });
       if (res.ok && res.kind === 'batch') {
         this.lastFrame = res.frame;
         return {
@@ -137,7 +152,14 @@ export class DicePhysicsClient {
     const sleepRatios: number[] = new Array(n);
     const settledCounts: number[] = new Array(n);
     let lastFrame!: DicePhysicsFrame;
+    let nextBurst = 0;
+    const bSpecs = bursts?.burstSpecs ?? [];
+    const bInt = Math.max(1, Math.trunc(bursts?.burstIntervalSteps ?? 20));
     for (let i = 0; i < n; i++) {
+      if (nextBurst < bSpecs.length && i === nextBurst * bInt) {
+        this.mainEngine!.spawnDice(bSpecs[nextBurst], (bursts?.seed ?? 2027) + nextBurst * 97, bursts?.capOverride);
+        nextBurst += 1;
+      }
       lastFrame = this.mainEngine!.step();
       stepTimesMs[i] = lastFrame.stepMs;
       sleepRatios[i] = lastFrame.count > 0 ? lastFrame.sleepingCount / lastFrame.count : 1;

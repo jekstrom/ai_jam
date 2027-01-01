@@ -1,22 +1,18 @@
 import { DicePhysicsClient, type PhysicsMode } from './physicsClient.ts';
-import { DicePhysicsEngine, type PhysicsEngineStats, type SpawnDieSpec } from './physicsCore.ts';
-import { GranularDiceTier } from './granularTier.ts';
+import {
+  BASELINE_PHYSICS_OPTIONS,
+  DicePhysicsEngine,
+  OPTIMIZED_PHYSICS_OPTIONS,
+  type PhysicsEngineStats,
+  type PhysicsOptimizationOptions,
+  type SpawnDieSpec,
+} from './physicsCore.ts';
 import { readTopFace } from './polyhedra.ts';
-import { TRANSFORM_STRIDE, type DicePhysicsFrame } from './handoff.ts';
+import { FLOATS_PER_DIE, type DicePhysicsFrame } from './handoff.ts';
 import { getHeroDieCap } from '../game/core/diceFlow.ts';
 
-export interface Tier2BenchResult {
-  diceCount: number;
-  stepsRun: number;
-  meanStepMs: number;
-  p95StepMs: number;
-  maxStepMs: number;
-  impliedMaxFps: number;
-  bakedAtEnd: number;
-  activeAtEnd: number;
-}
-
 export interface BenchCountResult {
+  label: string;
   bodyCount: number;
   mode: PhysicsMode;
   stepsRun: number;
@@ -31,12 +27,41 @@ export interface BenchCountResult {
   settledCountAtEnd: number;
 }
 
+export interface MainThreadReceiveResult {
+  bodyCount: number;
+  frames: number;
+  meanReceiveUnpackMs: number;
+  p95ReceiveUnpackMs: number;
+  maxReceiveUnpackMs: number;
+  bytesTransferredPerFrame: number;
+}
+
+export interface Tier2BenchResult {
+  diceCount: number;
+  stepsRun: number;
+  meanStepMs: number;
+  p95StepMs: number;
+  maxStepMs: number;
+  impliedMaxFps: number;
+  bakedAtEnd: number;
+  activeAtEnd: number;
+}
+
 export interface DiceBenchApi {
   readonly ready: boolean;
   init(mode?: PhysicsMode): Promise<void>;
   spawnSeeded(count: number, seed?: number, capOverride?: number): Promise<SpawnDieSpec[]>;
   stepBatch(steps: number): Promise<{ count: number; sleepingCount: number; settledCount: number; meanStepMs: number }>;
-  runBenchmark(counts: number[], mode: PhysicsMode, maxSteps?: number, seed?: number): Promise<BenchCountResult[]>;
+  runBenchmark(
+    counts: number[],
+    mode: PhysicsMode,
+    maxSteps?: number,
+    seed?: number,
+    options?: Partial<PhysicsOptimizationOptions>,
+    burstCount?: number,
+  ): Promise<BenchCountResult[]>;
+  runOptimizationAblation(bodyCount?: number, maxSteps?: number, seed?: number): Promise<BenchCountResult[]>;
+  measureMainThreadReceive(bodyCount?: number, frames?: number, seed?: number): Promise<MainThreadReceiveResult>;
   runTier2Benchmark(counts: number[], steps?: number, seed?: number): Promise<Tier2BenchResult[]>;
   verifyFaceAlignment(): { total: number; settled: number; matched: number; mismatches: Array<{ id: number; expected: number; actual: number }> };
   getStats(): Promise<PhysicsEngineStats>;
@@ -73,8 +98,19 @@ function summarizeTimes(times: readonly number[]): { mean: number; p95: number; 
   };
 }
 
+function splitIntoBursts(specs: SpawnDieSpec[], burstCount: number): SpawnDieSpec[][] {
+  const b = Math.max(1, Math.trunc(burstCount));
+  if (b === 1) return [specs];
+  const out: SpawnDieSpec[][] = [];
+  const per = Math.ceil(specs.length / b);
+  for (let i = 0; i < specs.length; i += per) {
+    out.push(specs.slice(i, i + per));
+  }
+  return out;
+}
+
 /**
- * Mounts the headless benchmark & e2e harness for ?spike=dicebench.
+ * Mounts the headless & interactive benchmark harness for ?spike=dicebench.
  * Lazy-loaded only on that query param so starter builds and headless sims never bundle Rapier.
  */
 export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
@@ -82,11 +118,85 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
   let lastSpecs: SpawnDieSpec[] = [];
   let isReady = false;
 
+  const panel = document.createElement('div');
+  panel.id = 'dice-bench-panel';
+  panel.style.cssText = 'position:fixed;top:8px;left:8px;z-index:9999;background:#0e1116;color:#e6edf3;padding:12px 14px;font:12px/1.4 monospace;border:1px solid #30363d;border-radius:6px;max-width:760px;max-height:90vh;overflow:auto;';
+
+  const btn = document.createElement('button');
+  btn.textContent = 'Run Full Dice Benchmark (2k Ablation + Scaling + Tier 2)';
+  btn.style.cssText = 'margin-bottom:8px;padding:6px 10px;background:#238636;color:#fff;border:0;border-radius:4px;cursor:pointer;font:12px monospace;';
+
   const statusEl = document.createElement('pre');
   statusEl.id = 'dice-bench-status';
-  statusEl.style.cssText = 'position:fixed;top:8px;left:8px;z-index:9999;background:#111;color:#0f0;padding:8px 12px;font:12px monospace;border-radius:4px;';
-  statusEl.textContent = 'dicebench: initializing...';
-  document.body.appendChild(statusEl);
+  statusEl.style.cssText = 'margin:0;white-space:pre-wrap;';
+  statusEl.textContent = 'dicebench: initializing Rapier worker...';
+
+  panel.appendChild(btn);
+  panel.appendChild(statusEl);
+  document.body.appendChild(panel);
+
+  async function runOneConfig(
+    label: string,
+    n: number,
+    mode: PhysicsMode,
+    maxSteps: number,
+    seed: number,
+    options: Partial<PhysicsOptimizationOptions>,
+    burstCount: number,
+    burstIntervalSteps = 18,
+  ): Promise<BenchCountResult> {
+    if (!client || client.mode !== mode) {
+      await api.init(mode);
+    }
+    await client!.setAutoTune(false);
+    await client!.setHeroDieCap(3000);
+    await client!.setOptions(options);
+    await client!.reset();
+
+    const specs = DicePhysicsEngine.makeSeededSpecs(n, seed);
+    lastSpecs = specs;
+
+    let batch;
+    if (burstCount > 1) {
+      const burstSpecs = splitIntoBursts(specs, burstCount);
+      batch = await client!.stepBatch(maxSteps, {
+        burstSpecs,
+        burstIntervalSteps,
+        seed,
+        capOverride: 3000,
+      });
+    } else {
+      await client!.spawn(specs, seed, 3000);
+      batch = await client!.stepBatch(maxSteps);
+    }
+
+    const stats = summarizeTimes(batch.stepTimesMs);
+    let settleStep: number | null = null;
+    for (let i = 0; i < batch.settledCounts.length; i++) {
+      if (batch.settledCounts[i] >= Math.ceil(n * 0.95)) {
+        settleStep = i + 1;
+        break;
+      }
+    }
+    const ratioAt = (stepIdx: number) =>
+      batch.sleepRatios[Math.min(batch.sleepRatios.length - 1, stepIdx)] ?? 0;
+
+    return {
+      label,
+      bodyCount: n,
+      mode,
+      stepsRun: maxSteps,
+      meanStepMs: Number(stats.mean.toFixed(3)),
+      p95StepMs: Number(stats.p95.toFixed(3)),
+      maxStepMs: Number(stats.max.toFixed(3)),
+      sleepRatioAt1s: Number(ratioAt(59).toFixed(3)),
+      sleepRatioAt2s: Number(ratioAt(119).toFixed(3)),
+      sleepRatioAt3s: Number(ratioAt(179).toFixed(3)),
+      sleepRatioAtEnd: Number(ratioAt(batch.sleepRatios.length - 1).toFixed(3)),
+      settleTimeSeconds: settleStep !== null ? Number((settleStep / 60).toFixed(2)) : null,
+      settledCountAtEnd: batch.settledCounts[batch.settledCounts.length - 1] ?? 0,
+    };
+  }
 
   const api: DiceBenchApi = {
     get ready() {
@@ -97,7 +207,7 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
       client = new DicePhysicsClient(mode);
       await client.init();
       isReady = true;
-      statusEl.textContent = `dicebench: ready (mode=${mode})`;
+      statusEl.textContent = `dicebench: ready (mode=${mode}). Click button or drive via window.__diceBench.`;
     },
     async spawnSeeded(count: number, seed = 42, capOverride?: number) {
       if (!client) await api.init('worker');
@@ -123,52 +233,89 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
         meanStepMs: summary.mean,
       };
     },
-    async runBenchmark(counts: number[], mode: PhysicsMode, maxSteps = 240, seed = 2027) {
+    async runBenchmark(
+      counts: number[],
+      mode: PhysicsMode,
+      maxSteps = 240,
+      seed = 2027,
+      options: Partial<PhysicsOptimizationOptions> = OPTIMIZED_PHYSICS_OPTIONS,
+      burstCount = 5,
+    ) {
       const results: BenchCountResult[] = [];
-      await api.init(mode);
-      await client!.setAutoTune(false);
-      await client!.setHeroDieCap(3000);
-
       for (const n of counts) {
-        await client!.reset();
-        const specs = DicePhysicsEngine.makeSeededSpecs(n, seed);
-        lastSpecs = specs;
-        await client!.spawn(specs, seed, 3000);
-        const batch = await client!.stepBatch(maxSteps);
-        const stats = summarizeTimes(batch.stepTimesMs);
-
-        // Settle time: first step where >= 95% of bodies are settled (or null if not reached).
-        let settleStep: number | null = null;
-        for (let i = 0; i < batch.settledCounts.length; i++) {
-          if (batch.settledCounts[i] >= Math.ceil(n * 0.95)) {
-            settleStep = i + 1;
-            break;
-          }
-        }
-
-        const ratioAt = (stepIdx: number) =>
-          batch.sleepRatios[Math.min(batch.sleepRatios.length - 1, stepIdx)] ?? 0;
-
-        results.push({
-          bodyCount: n,
-          mode,
-          stepsRun: maxSteps,
-          meanStepMs: Number(stats.mean.toFixed(3)),
-          p95StepMs: Number(stats.p95.toFixed(3)),
-          maxStepMs: Number(stats.max.toFixed(3)),
-          sleepRatioAt1s: Number(ratioAt(59).toFixed(3)),
-          sleepRatioAt2s: Number(ratioAt(119).toFixed(3)),
-          sleepRatioAt3s: Number(ratioAt(179).toFixed(3)),
-          sleepRatioAtEnd: Number(ratioAt(batch.sleepRatios.length - 1).toFixed(3)),
-          settleTimeSeconds: settleStep !== null ? Number((settleStep / 60).toFixed(2)) : null,
-          settledCountAtEnd: batch.settledCounts[batch.settledCounts.length - 1] ?? 0,
-        });
+        const useBursts = n >= 1000 ? burstCount : 1;
+        const r = await runOneConfig(`${mode}-${n}`, n, mode, maxSteps, seed, options, useBursts);
+        results.push(r);
       }
       await client!.getStats();
-      statusEl.textContent = `dicebench: benchmark done (${mode}, ${counts.join(',')})`;
       return results;
     },
+    async runOptimizationAblation(bodyCount = 2000, maxSteps = 240, seed = 2027) {
+      const configs: Array<{ label: string; options: Partial<PhysicsOptimizationOptions>; bursts: number }> = [
+        { label: '0-baseline', options: BASELINE_PHYSICS_OPTIONS, bursts: 1 },
+        { label: '1-+simpleHulls', options: { ...BASELINE_PHYSICS_OPTIONS, simpleHulls: true }, bursts: 1 },
+        { label: '2-+tunedSolver', options: { ...BASELINE_PHYSICS_OPTIONS, simpleHulls: true, solverIterations: 2, frictionIterations: 1 }, bursts: 1 },
+        { label: '3-+fastSleep', options: OPTIMIZED_PHYSICS_OPTIONS, bursts: 1 },
+        { label: '4-+burstSpawn(5x400)', options: OPTIMIZED_PHYSICS_OPTIONS, bursts: 5 },
+      ];
+      const out: BenchCountResult[] = [];
+      for (const cfg of configs) {
+        out.push(await runOneConfig(cfg.label, bodyCount, 'worker', maxSteps, seed, cfg.options, cfg.bursts));
+      }
+      return out;
+    },
+    async measureMainThreadReceive(bodyCount = 2000, frames = 30, seed = 2027) {
+      await api.init('worker');
+      await client!.setAutoTune(false);
+      await client!.setHeroDieCap(3000);
+      await client!.setOptions(OPTIMIZED_PHYSICS_OPTIONS);
+      await client!.reset();
+      const specs = DicePhysicsEngine.makeSeededSpecs(bodyCount, seed);
+      await client!.spawn(specs, seed, 3000);
+      // Warm up 10 steps
+      await client!.stepBatch(10);
+
+      const unpackTimes: number[] = [];
+      let bytesPerFrame = 0;
+      const dummyOut = new Float32Array(bodyCount * FLOATS_PER_DIE);
+
+      for (let f = 0; f < frames; f++) {
+        const frame = await client!.step();
+        const t0 = performance.now();
+        // Simulate main-thread receive + linear interpolation unpack into GPU instance buffer
+        const prev = frame.prevTransforms;
+        const curr = frame.transforms;
+        const alpha = frame.alpha;
+        const invAlpha = 1 - alpha;
+        const len = frame.count * FLOATS_PER_DIE;
+        for (let i = 0; i < len; i++) {
+          dummyOut[i] = prev[i] * invAlpha + curr[i] * alpha;
+        }
+        unpackTimes.push(performance.now() - t0);
+        bytesPerFrame =
+          frame.prevTransforms.byteLength +
+          frame.transforms.byteLength +
+          frame.faceBucket.byteLength +
+          frame.ids.byteLength +
+          frame.settled.byteLength +
+          frame.resultMantissa.byteLength +
+          frame.resultExp10.byteLength;
+      }
+      // Prevent dead-code elimination of dummyOut
+      if (dummyOut[0] === 999999) console.log(dummyOut[0]);
+
+      const stats = summarizeTimes(unpackTimes);
+      return {
+        bodyCount,
+        frames,
+        meanReceiveUnpackMs: Number(stats.mean.toFixed(4)),
+        p95ReceiveUnpackMs: Number(stats.p95.toFixed(4)),
+        maxReceiveUnpackMs: Number(stats.max.toFixed(4)),
+        bytesTransferredPerFrame: bytesPerFrame,
+      };
+    },
     async runTier2Benchmark(counts: number[], steps = 60, seed = 2027) {
+      const { GranularDiceTier } = await import('./granularTier.ts');
       const results: Tier2BenchResult[] = [];
       for (const n of counts) {
         const tier2 = new GranularDiceTier({ maxDice: Math.max(n, 150_000) });
@@ -190,7 +337,6 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
           activeAtEnd: tier2.activeCount,
         });
       }
-      statusEl.textContent = `dicebench: tier2 benchmark done (${counts.join(',')})`;
       return results;
     },
     verifyFaceAlignment() {
@@ -211,7 +357,7 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
         const id = frame.ids[i];
         const spec = specById.get(id);
         if (!spec) continue;
-        const base = i * TRANSFORM_STRIDE;
+        const base = i * FLOATS_PER_DIE;
         const q: [number, number, number, number] = [
           frame.transforms[base + 3],
           frame.transforms[base + 4],
@@ -242,6 +388,36 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
       return client!.setHeroDieCap(cap);
     },
   };
+
+  btn.addEventListener('click', () => {
+    btn.disabled = true;
+    statusEl.textContent = 'Running 2k optimization ablation, scaling (300..3000), main-thread unpack, and Tier 2 (10k..150k)...';
+    void (async () => {
+      try {
+        const ablation = await api.runOptimizationAblation(2000, 240, 2027);
+        const scaling = await api.runBenchmark([300, 500, 1000, 2000, 3000], 'worker', 240, 2027);
+        const unpack = await api.measureMainThreadReceive(2000, 30, 2027);
+        const tier2 = await api.runTier2Benchmark([10000, 50000, 150000], 60, 2027);
+        const lines: string[] = [
+          '=== 2,000-Body Optimization Ablation (Worker) ===',
+          ...ablation.map((r) => `${r.label.padEnd(22)} mean=${r.meanStepMs}ms  p95=${r.p95StepMs}ms  max=${r.maxStepMs}ms  sleep@4s=${(r.sleepRatioAtEnd * 100).toFixed(0)}%  settle=${r.settleTimeSeconds ?? '>4'}s`),
+          '',
+          '=== Tier 1 Scaling (Optimized Worker) ===',
+          ...scaling.map((r) => `${String(r.bodyCount).padStart(4)} bodies  mean=${r.meanStepMs}ms  p95=${r.p95StepMs}ms  max=${r.maxStepMs}ms  sleep@4s=${(r.sleepRatioAtEnd * 100).toFixed(0)}%  settle=${r.settleTimeSeconds ?? '>4'}s`),
+          '',
+          `=== Main-Thread Receive + Unpack (2k) ===\nmean=${unpack.meanReceiveUnpackMs}ms  p95=${unpack.p95ReceiveUnpackMs}ms  bytes/frame=${unpack.bytesTransferredPerFrame}`,
+          '',
+          '=== Tier 2 Granular Heightfield ===',
+          ...tier2.map((r) => `${String(r.diceCount).padStart(6)} dice  mean=${r.meanStepMs}ms  p95=${r.p95StepMs}ms  implied=${r.impliedMaxFps} FPS`),
+        ];
+        statusEl.textContent = lines.join('\n');
+      } catch (err) {
+        statusEl.textContent = `Error: ${String(err)}`;
+      } finally {
+        btn.disabled = false;
+      }
+    })();
+  });
 
   (globalThis as unknown as { __diceBench?: DiceBenchApi }).__diceBench = api;
   await api.init('worker');

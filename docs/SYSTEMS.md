@@ -77,8 +77,11 @@ Genre-neutral, schema-first game systems built for the starter engine. Every sys
 
 ## 11. Three-Tier Dice Physics & Fluid Handoff (`src/dice/handoff.ts`)
 
-- The physics worker sends one flat transferable `DicePhysicsFrame` per step (no `SharedArrayBuffer`, so itch.io works without COOP/COEP headers):
-  - `transforms: Float32Array` (7 floats/die: `px, py, pz, qx, qy, qz, qw`), `types: Uint8Array` (0–5 for d4–d20), `ids: Uint32Array`, `settled: Uint8Array` (1 once face snapped up), `count`, `tier1Count`, `tier2Count`, `tier3BakedCount`.
-  - Per-frame Zod-validated `events`: `spawn`, `merge` (into `'fluid'`), `crystallize`, `bake`, and `carve` (`{ center: [x, z], radius }`), plus cumulative `fluidTotals: { mass, value: BigNum }`.
+- The physics worker sends pooled transferable typed arrays per step (no `SharedArrayBuffer`, so itch.io works without COOP/COEP headers):
+  - Interpolation: `prevTransforms: Float32Array` + `transforms: Float32Array` (7 floats/die: `px, py, pz, qx, qy, qz, qw`) + `alpha` from the fixed 60 Hz `FixedStepAccumulator` (`src/game/core/fixedStep.ts`).
+  - Per-die metadata: `faceBucket: Uint16Array` (`4, 6, 8, 10, 12, 20` for polyhedra; `0xFFFF` reserved for spheres past the geometry cutoff), `ids: Uint32Array`, `settled: Uint8Array`, `resultMantissa: Float64Array`, `resultExp10: Float64Array`.
+  - Settled-dice handoff (replaces the `bake` event in the hot path): `newlySettledCount`, `settledTransforms: Float32Array`, `settledFaces: Uint16Array`, reset after each frame's stamp.
+  - Fixed-capacity typed-array `eventRings` (`spawn`, `merge`, `crystallize`, `carve`, `reshape`), plus cumulative `fluidTotals: { mass, value: BigNum }`.
+  - `getDieShape(N)` returns unit-scale typed-array geometry for d4–d20 with deterministic numbering (opposite faces sum to `N + 1`).
   - `setHeroDieCap(n)` and `getHeroDieCap()` clamp the physical Tier 1 cap to `100..3000` (default `2000`); excess dice merge into fluid on the next frame.
 - **Bridge op:** `dice.spikeStats` returns live body counts, step times, sleeping/settled counts, hero-die cap, and fluid mass when `?spike=dicebench` is open.

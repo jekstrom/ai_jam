@@ -1,4 +1,5 @@
 import { DIE_TYPES, DIE_TYPE_INDEX, type DieType } from '../game/core/diceRoll.ts';
+import type { DieShapeGeometry } from './handoff.ts';
 
 export type Vec3 = readonly [number, number, number];
 export type Quat = readonly [number, number, number, number]; // [qx, qy, qz, qw]
@@ -154,9 +155,9 @@ function icosahedronDirs(): Vec3[] {
   const pts: Vec3[] = [];
   for (const s1 of [-1, 1]) {
     for (const s2 of [-1, 1]) {
-      pts.push(normalizeVec3(0, s1 * 1, s2 * PHI));
-      pts.push(normalizeVec3(s1 * 1, s2 * PHI, 0));
-      pts.push(normalizeVec3(s1 * PHI, 0, s2 * 1));
+      pts.push(normalizeVec3(0, s1 * PHI, s2 * 1));
+      pts.push(normalizeVec3(s1 * PHI, s2 * 1, 0));
+      pts.push(normalizeVec3(s1 * 1, 0, s2 * PHI));
     }
   }
   return pts;
@@ -324,4 +325,178 @@ export function readTopFace(type: DieType | number, quat: Quat): number {
     }
   }
   return bestFace;
+}
+
+/**
+ * Orders face normals so opposite faces sum to N + 1:
+ * faceNormals[k] and faceNormals[N - 1 - k] are antipodal pairs for symmetric polyhedra (d6, d8, d10, d12, d20).
+ */
+function orderOppositePairs(normals: readonly Vec3[]): Vec3[] {
+  const n = normals.length;
+  if (n <= 4 || n % 2 !== 0) {
+    return [...normals];
+  }
+  const used = new Uint8Array(n);
+  const firstHalf: Vec3[] = [];
+  const secondHalf: Vec3[] = [];
+
+  for (let i = 0; i < n; i++) {
+    if (used[i]) continue;
+    used[i] = 1;
+    const a = normals[i];
+    let bestJ = -1;
+    let bestDot = Infinity;
+    for (let j = i + 1; j < n; j++) {
+      if (used[j]) continue;
+      const b = normals[j];
+      const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      if (d < bestDot) {
+        bestDot = d;
+        bestJ = j;
+      }
+    }
+    firstHalf.push(a);
+    if (bestJ >= 0) {
+      used[bestJ] = 1;
+      secondHalf.push(normals[bestJ]);
+    }
+  }
+  // Place pair k at index k (face k+1) and index N-1-k (face N-k), so (k+1) + (N-k) = N+1.
+  const ordered: Vec3[] = new Array(n);
+  for (let k = 0; k < firstHalf.length; k++) {
+    ordered[k] = firstHalf[k];
+    if (k < secondHalf.length) {
+      ordered[n - 1 - k] = secondHalf[k];
+    }
+  }
+  return ordered;
+}
+
+const DIE_SHAPE_CACHE = new Map<number, DieShapeGeometry>();
+
+function buildUnitDieShape(spec: PolyhedronSpec): DieShapeGeometry {
+  const orderedNormals = orderOppositePairs(spec.faceNormals);
+  const nFaces = orderedNormals.length;
+  const vCount = spec.vertices.length / 3;
+
+  // Build unit-scale convex faces by collecting vertices that maximize dot(v, faceNormal) for each face.
+  const positionsList: number[] = [];
+  const normalsList: number[] = [];
+  const faceIdxList: number[] = [];
+  const indicesList: number[] = [];
+  const faceCenters = new Float32Array(nFaces * 3);
+  const faceNormalsOut = new Float32Array(nFaces * 3);
+  const faceValues = new Uint16Array(nFaces);
+
+  for (let f = 0; f < nFaces; f++) {
+    const [nx, ny, nz] = orderedNormals[f];
+    faceNormalsOut[f * 3] = nx;
+    faceNormalsOut[f * 3 + 1] = ny;
+    faceNormalsOut[f * 3 + 2] = nz;
+    faceValues[f] = f + 1;
+
+    // For d4, face f corresponds to the face opposite vertex f (whose outward normal is -vertexDir).
+    const queryNx = nFaces === 4 ? -nx : nx;
+    const queryNy = nFaces === 4 ? -ny : ny;
+    const queryNz = nFaces === 4 ? -nz : nz;
+
+    let maxDot = -Infinity;
+    for (let i = 0; i < vCount; i++) {
+      const d =
+        spec.vertices[i * 3] * queryNx +
+        spec.vertices[i * 3 + 1] * queryNy +
+        spec.vertices[i * 3 + 2] * queryNz;
+      if (d > maxDot) maxDot = d;
+    }
+
+    const faceVerts: Vec3[] = [];
+    const eps = 0.035;
+    for (let i = 0; i < vCount; i++) {
+      const vx = spec.vertices[i * 3];
+      const vy = spec.vertices[i * 3 + 1];
+      const vz = spec.vertices[i * 3 + 2];
+      const d = vx * queryNx + vy * queryNy + vz * queryNz;
+      if (d >= maxDot - eps) {
+        faceVerts.push([vx, vy, vz]);
+      }
+    }
+
+    let cx = 0;
+    let cy = 0;
+    let cz = 0;
+    for (const [vx, vy, vz] of faceVerts) {
+      cx += vx;
+      cy += vy;
+      cz += vz;
+    }
+    const invLen = faceVerts.length > 0 ? 1 / faceVerts.length : 1;
+    cx *= invLen;
+    cy *= invLen;
+    cz *= invLen;
+    faceCenters[f * 3] = cx;
+    faceCenters[f * 3 + 1] = cy;
+    faceCenters[f * 3 + 2] = cz;
+
+    // Order polygon vertices CCW around the face normal.
+    const ref: Vec3 = Math.abs(queryNy) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const ux = queryNy * ref[2] - queryNz * ref[1];
+    const uy = queryNz * ref[0] - queryNx * ref[2];
+    const uz = queryNx * ref[1] - queryNy * ref[0];
+    const uLen = Math.hypot(ux, uy, uz) || 1;
+    const tx = ux / uLen;
+    const ty = uy / uLen;
+    const tz = uz / uLen;
+    const bx = queryNy * tz - queryNz * ty;
+    const by = queryNz * tx - queryNx * tz;
+    const bz = queryNx * ty - queryNy * tx;
+
+    faceVerts.sort((a, b) => {
+      const da = Math.atan2(
+        (a[0] - cx) * bx + (a[1] - cy) * by + (a[2] - cz) * bz,
+        (a[0] - cx) * tx + (a[1] - cy) * ty + (a[2] - cz) * tz,
+      );
+      const db = Math.atan2(
+        (b[0] - cx) * bx + (b[1] - cy) * by + (b[2] - cz) * bz,
+        (b[0] - cx) * tx + (b[1] - cy) * ty + (b[2] - cz) * tz,
+      );
+      return da - db;
+    });
+
+    const baseVertex = positionsList.length / 3;
+    for (const [vx, vy, vz] of faceVerts) {
+      positionsList.push(vx, vy, vz);
+      normalsList.push(queryNx, queryNy, queryNz);
+      faceIdxList.push(f);
+    }
+    for (let k = 1; k + 1 < faceVerts.length; k++) {
+      indicesList.push(baseVertex, baseVertex + k, baseVertex + k + 1);
+    }
+  }
+
+  return {
+    faces: nFaces,
+    positions: new Float32Array(positionsList),
+    normals: new Float32Array(normalsList),
+    faceIndex: new Uint16Array(faceIdxList),
+    faceCenters,
+    faceNormals: faceNormalsOut,
+    faceValues,
+    indices: new Uint32Array(indicesList),
+  };
+}
+
+/**
+ * Returns unit-scale typed-array geometry for a die with N faces (d4, d6, d8, d10, d12, d20).
+ * Opposite faces on symmetric dice sum to N + 1 and match the face normals snapped up on settle.
+ */
+export function getDieShape(N: number): DieShapeGeometry {
+  const cached = DIE_SHAPE_CACHE.get(N);
+  if (cached) return cached;
+  const spec = POLYHEDRA.find((p) => p.sides === N);
+  if (!spec) {
+    throw new Error(`getDieShape(${N}) is only implemented for d4, d6, d8, d10, d12, d20 in this spike.`);
+  }
+  const shape = buildUnitDieShape(spec);
+  DIE_SHAPE_CACHE.set(N, shape);
+  return shape;
 }

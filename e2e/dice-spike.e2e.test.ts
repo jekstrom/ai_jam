@@ -53,7 +53,7 @@ beforeAll(async () => {
     configFile: resolve(root, 'vite.config.ts'),
     mode: 'development',
     logLevel: 'error',
-    server: { host: '127.0.0.1', port: 0, strictPort: true },
+    server: { host: '127.0.0.1', port: 0, strictPort: false },
   });
   await server.listen();
   const addr = server.httpServer?.address() as AddressInfo;

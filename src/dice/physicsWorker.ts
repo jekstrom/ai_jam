@@ -1,14 +1,20 @@
-import { DicePhysicsEngine, type PhysicsEngineStats, type SpawnDieSpec } from './physicsCore.ts';
+import {
+  DicePhysicsEngine,
+  type PhysicsEngineStats,
+  type PhysicsOptimizationOptions,
+  type SpawnDieSpec,
+} from './physicsCore.ts';
 import type { DicePhysicsFrame } from './handoff.ts';
 
 export type WorkerRequest =
   | { id: number; kind: 'init' }
   | { id: number; kind: 'reset' }
+  | { id: number; kind: 'setOptions'; options: Partial<PhysicsOptimizationOptions> }
   | { id: number; kind: 'setAutoTune'; enabled: boolean }
   | { id: number; kind: 'setHeroDieCap'; cap: number }
   | { id: number; kind: 'spawn'; specs: SpawnDieSpec[]; seed: number; capOverride?: number }
   | { id: number; kind: 'step' }
-  | { id: number; kind: 'stepBatch'; steps: number }
+  | { id: number; kind: 'stepBatch'; steps: number; burstSpecs?: SpawnDieSpec[][]; burstIntervalSteps?: number; seed?: number; capOverride?: number }
   | { id: number; kind: 'getStats' };
 
 export type WorkerResponse =
@@ -20,16 +26,50 @@ export type WorkerResponse =
 
 const engine = new DicePhysicsEngine('worker');
 
-function postFrame(id: number, frame: DicePhysicsFrame): void {
-  const msg: WorkerResponse = { id, ok: true, kind: 'frame', frame };
-  self.postMessage(msg, {
+/**
+ * Clones only the active slices into tightly-sized transferable buffers so the engine's
+ * internal pools stay intact across steps (zero SharedArrayBuffer, works without COOP/COEP).
+ */
+function cloneForTransfer(frame: DicePhysicsFrame): { cloned: DicePhysicsFrame; transfer: ArrayBuffer[] } {
+  const prevTransforms = new Float32Array(frame.prevTransforms);
+  const transforms = new Float32Array(frame.transforms);
+  const faceBucket = new Uint16Array(frame.faceBucket);
+  const types = new Uint8Array(frame.types);
+  const ids = new Uint32Array(frame.ids);
+  const settled = new Uint8Array(frame.settled);
+  const resultMantissa = new Float64Array(frame.resultMantissa);
+  const resultExp10 = new Float64Array(frame.resultExp10);
+  const settledTransforms = new Float32Array(frame.settledTransforms);
+  const settledFaces = new Uint16Array(frame.settledFaces);
+
+  const cloned: DicePhysicsFrame = {
+    ...frame,
+    prevTransforms,
+    transforms,
+    faceBucket,
+    types,
+    ids,
+    settled,
+    resultMantissa,
+    resultExp10,
+    settledTransforms,
+    settledFaces,
+  };
+  return {
+    cloned,
     transfer: [
-      frame.transforms.buffer,
-      frame.types.buffer,
-      frame.ids.buffer,
-      frame.settled.buffer,
+      prevTransforms.buffer,
+      transforms.buffer,
+      faceBucket.buffer,
+      types.buffer,
+      ids.buffer,
+      settled.buffer,
+      resultMantissa.buffer,
+      resultExp10.buffer,
+      settledTransforms.buffer,
+      settledFaces.buffer,
     ],
-  });
+  };
 }
 
 self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
@@ -38,37 +78,38 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
     switch (req.kind) {
       case 'init': {
         await engine.init();
-        const msg: WorkerResponse = { id: req.id, ok: true, kind: 'ack' };
-        self.postMessage(msg);
+        self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
         break;
       }
       case 'reset': {
         engine.reset();
-        const msg: WorkerResponse = { id: req.id, ok: true, kind: 'ack' };
-        self.postMessage(msg);
+        self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
+        break;
+      }
+      case 'setOptions': {
+        engine.setOptions(req.options);
+        self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
         break;
       }
       case 'setAutoTune': {
         engine.setAutoTune(req.enabled);
-        const msg: WorkerResponse = { id: req.id, ok: true, kind: 'ack' };
-        self.postMessage(msg);
+        self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
         break;
       }
       case 'setHeroDieCap': {
-        const cap = engine.setCap(req.cap);
-        const msg: WorkerResponse = { id: req.id, ok: true, kind: 'ack', value: cap };
-        self.postMessage(msg);
+        const cap = engine.setHeroDieCap(req.cap);
+        self.postMessage({ id: req.id, ok: true, kind: 'ack', value: cap } satisfies WorkerResponse);
         break;
       }
       case 'spawn': {
         engine.spawnDice(req.specs, req.seed, req.capOverride);
-        const msg: WorkerResponse = { id: req.id, ok: true, kind: 'ack' };
-        self.postMessage(msg);
+        self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
         break;
       }
       case 'step': {
         const frame = engine.step();
-        postFrame(req.id, frame);
+        const { cloned, transfer } = cloneForTransfer(frame);
+        self.postMessage({ id: req.id, ok: true, kind: 'frame', frame: cloned } satisfies WorkerResponse, { transfer });
         break;
       }
       case 'stepBatch': {
@@ -76,8 +117,16 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
         const stepTimesMs: number[] = new Array(steps);
         const sleepRatios: number[] = new Array(steps);
         const settledCounts: number[] = new Array(steps);
+        const bursts = req.burstSpecs ?? [];
+        const interval = Math.max(1, Math.trunc(req.burstIntervalSteps ?? 20));
+        let nextBurstIdx = 0;
         let lastFrame!: DicePhysicsFrame;
+
         for (let i = 0; i < steps; i++) {
+          if (nextBurstIdx < bursts.length && i === nextBurstIdx * interval) {
+            engine.spawnDice(bursts[nextBurstIdx], (req.seed ?? 2027) + nextBurstIdx * 97, req.capOverride);
+            nextBurstIdx += 1;
+          }
           lastFrame = engine.step();
           stepTimesMs[i] = lastFrame.stepMs;
           sleepRatios[i] = lastFrame.count > 0 ? lastFrame.sleepingCount / lastFrame.count : 1;
@@ -87,38 +136,32 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
           }
           settledCounts[i] = sCount;
         }
-        const msg: WorkerResponse = {
-          id: req.id,
-          ok: true,
-          kind: 'batch',
-          frame: lastFrame,
-          stepTimesMs,
-          sleepRatios,
-          settledCounts,
-        };
-        self.postMessage(msg, {
-          transfer: [
-            lastFrame.transforms.buffer,
-            lastFrame.types.buffer,
-            lastFrame.ids.buffer,
-            lastFrame.settled.buffer,
-          ],
-        });
+        const { cloned, transfer } = cloneForTransfer(lastFrame);
+        self.postMessage(
+          {
+            id: req.id,
+            ok: true,
+            kind: 'batch',
+            frame: cloned,
+            stepTimesMs,
+            sleepRatios,
+            settledCounts,
+          } satisfies WorkerResponse,
+          { transfer },
+        );
         break;
       }
       case 'getStats': {
         const stats = engine.getStats();
-        const msg: WorkerResponse = { id: req.id, ok: true, kind: 'stats', stats };
-        self.postMessage(msg);
+        self.postMessage({ id: req.id, ok: true, kind: 'stats', stats } satisfies WorkerResponse);
         break;
       }
     }
   } catch (err) {
-    const msg: WorkerResponse = {
+    self.postMessage({
       id: req.id,
       ok: false,
       error: err instanceof Error ? err.message : String(err),
-    };
-    self.postMessage(msg);
+    } satisfies WorkerResponse);
   }
 });

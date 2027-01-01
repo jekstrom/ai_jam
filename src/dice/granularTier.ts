@@ -1,6 +1,6 @@
 import { SeededRng } from '../engine/rng.ts';
 import { DIE_TYPE_INDEX, INDEX_TO_DIE_TYPE, type DieType } from '../game/core/diceRoll.ts';
-import { GranularTierConfigSchema, TRANSFORM_STRIDE, type BakeEvent, type CarveEvent, type GranularTierConfig } from './handoff.ts';
+import { GranularTierConfigSchema, TRANSFORM_STRIDE, type CarveEvent, type GranularTierConfig } from './handoff.ts';
 
 const TWO_PI = Math.PI * 2;
 const DIE_HALF_EXTENT = 0.42;
@@ -23,11 +23,17 @@ function nowMs(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
+export interface GranularBakeEvent {
+  kind: 'bake';
+  type: DieType;
+  ids: number[];
+}
+
 export interface GranularStepResult {
   activeCount: number;
   newlyBakedCount: number;
   stepMs: number;
-  bakeEvents: BakeEvent[];
+  bakeEvents: GranularBakeEvent[];
 }
 
 export class GranularDiceTier {
@@ -57,6 +63,7 @@ export class GranularDiceTier {
   private readonly newlyBakedIds: Uint32Array;
 
   private readonly bakeTypeEventIndex: Int32Array;
+  private readonly stepResult: GranularStepResult = { activeCount: 0, newlyBakedCount: 0, stepMs: 0, bakeEvents: [] };
 
   private _activeCount = 0;
   private _totalBakedCount = 0;
@@ -589,7 +596,8 @@ export class GranularDiceTier {
     this._newlyBakedCount = bakedThisStep;
     this._totalBakedCount += bakedThisStep;
 
-    const bakeEvents: BakeEvent[] = [];
+    const bakeEvents = this.stepResult.bakeEvents;
+    bakeEvents.length = 0;
     if (bakedThisStep > 0) {
       const typeCount = INDEX_TO_DIE_TYPE.length;
       const typeEventIdx = this.bakeTypeEventIndex;
@@ -621,12 +629,10 @@ export class GranularDiceTier {
       }
     }
 
-    return {
-      activeCount: active,
-      newlyBakedCount: bakedThisStep,
-      stepMs: nowMs() - t0,
-      bakeEvents,
-    };
+    this.stepResult.activeCount = active;
+    this.stepResult.newlyBakedCount = bakedThisStep;
+    this.stepResult.stepMs = nowMs() - t0;
+    return this.stepResult;
   }
 
   packInto(

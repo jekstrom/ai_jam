@@ -45,6 +45,8 @@ import {
   type TrackedPhysicalDie,
 } from '../src/game/core/diceFlow.ts';
 import { GranularDiceTier } from '../src/dice/granularTier.ts';
+import { FIXED_SIM_DT, FixedStepAccumulator } from '../src/game/core/fixedStep.ts';
+import { getDieShape } from '../src/dice/polyhedra.ts';
 
 const arbDieType: fc.Arbitrary<DieType> = fc.constantFrom(...DIE_TYPES);
 
@@ -467,6 +469,121 @@ describe('Hero-die budget, fluid handoff & Tier 2 granular properties', () => {
         },
       ),
       { numRuns: 20 },
+    );
+  });
+});
+
+describe('Fixed 60 Hz accumulator & polyhedra shape properties', () => {
+  it('produces identical sim state hash across 60, 120, 144 and 240 Hz refresh rates with jitter', async () => {
+    await check(
+      'fixed-step-refresh-rate-invariance',
+      fc.property(
+        fc.integer({ min: 1, max: 0x7fffffff }),
+        fc.integer({ min: 30, max: 180 }),
+        (seed, targetTicks) => {
+          const runAtHz = (hz: number, jitterSeed: number): number => {
+            const acc = new FixedStepAccumulator(FIXED_SIM_DT);
+            const simRng = new SeededRng(seed);
+            const jitterRng = new SeededRng(jitterSeed);
+            let x = 0;
+            let y = 5;
+            let vy = 0;
+            let hash = 2166136261;
+
+            const stepOne = (dt: number) => {
+              vy += -28 * dt;
+              y += vy * dt;
+              x += (simRng.nextFloat() - 0.5) * 0.1;
+              if (y < 0) {
+                y = 0;
+                vy = -vy * 0.45;
+              }
+              const qx = Math.round(x * 1e5);
+              const qy = Math.round(y * 1e5);
+              hash ^= qx;
+              hash = Math.imul(hash, 16777619);
+              hash ^= qy;
+              hash = Math.imul(hash, 16777619);
+            };
+
+            const baseDt = 1 / hz;
+            while (acc.totalTicks < targetTicks) {
+              const jitter = 1 + (jitterRng.nextFloat() - 0.5) * 0.35;
+              acc.advance(baseDt * jitter, (dt) => {
+                if (acc.totalTicks <= targetTicks) {
+                  stepOne(dt);
+                }
+              });
+              expect(acc.alpha).toBeGreaterThanOrEqual(0);
+              expect(acc.alpha).toBeLessThan(1);
+            }
+            return hash >>> 0;
+          };
+
+          const ref60 = runAtHz(60, seed + 1);
+          expect(runAtHz(120, seed + 2)).toBe(ref60);
+          expect(runAtHz(144, seed + 3)).toBe(ref60);
+          expect(runAtHz(240, seed + 4)).toBe(ref60);
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+
+  it('getDieShape(N) returns unit-scale typed arrays with opposite faces summing to N + 1', async () => {
+    await check(
+      'die-shape-opposite-faces',
+      fc.property(fc.constantFrom(4, 6, 8, 10, 12, 20), (n) => {
+        const shape = getDieShape(n);
+        expect(shape.faces).toBe(n);
+        expect(shape.faceValues.length).toBe(n);
+        expect(shape.faceNormals.length).toBe(n * 3);
+        expect(shape.faceCenters.length).toBe(n * 3);
+        expect(shape.positions.length).toBeGreaterThan(0);
+        expect(shape.indices.length).toBeGreaterThan(0);
+
+        for (let i = 0; i < n; i++) {
+          expect(shape.faceValues[i]).toBe(i + 1);
+          const nx = shape.faceNormals[i * 3];
+          const ny = shape.faceNormals[i * 3 + 1];
+          const nz = shape.faceNormals[i * 3 + 2];
+          expect(Math.hypot(nx, ny, nz)).toBeCloseTo(1, 4);
+        }
+
+        // For symmetric polyhedra (d6, d8, d10, d12, d20), face i and face (N - 1 - i) are opposite
+        // so faceValues[i] + faceValues[N - 1 - i] === N + 1 and their normals are antipodal.
+        if (n >= 6) {
+          for (let i = 0; i < n / 2; i++) {
+            const j = n - 1 - i;
+            expect(shape.faceValues[i] + shape.faceValues[j]).toBe(n + 1);
+            const dot =
+              shape.faceNormals[i * 3] * shape.faceNormals[j * 3] +
+              shape.faceNormals[i * 3 + 1] * shape.faceNormals[j * 3 + 1] +
+              shape.faceNormals[i * 3 + 2] * shape.faceNormals[j * 3 + 2];
+            expect(dot).toBeLessThan(-0.95);
+          }
+        }
+      }),
+      { numRuns: 12 },
+    );
+  });
+
+  it('GranularDiceTier step() reuses preallocated result buffers with zero per-step wrapper allocations', async () => {
+    await check(
+      'granular-zero-alloc-step',
+      fc.property(fc.integer({ min: 100, max: 1000 }), fc.integer({ min: 1, max: 0x7fffffff }), (count, seed) => {
+        const tier2 = new GranularDiceTier({ maxDice: 2000 });
+        tier2.spawnBurst(count, 'd6', 0, 0, seed);
+        const first = tier2.step(FIXED_SIM_DT);
+        const firstEventsRef = first.bakeEvents;
+        for (let i = 0; i < 30; i++) {
+          const next = tier2.step(FIXED_SIM_DT);
+          expect(next).toBe(first);
+          expect(next.bakeEvents).toBe(firstEventsRef);
+          expect(Number.isFinite(next.stepMs)).toBe(true);
+        }
+      }),
+      { numRuns: 10 },
     );
   });
 });
