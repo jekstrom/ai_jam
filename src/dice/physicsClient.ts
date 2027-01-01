@@ -7,6 +7,7 @@ import {
   type TransferBufferSlot,
   type WorkerRequest,
   type WorkerResponse,
+  type HullBudgetStatus,
 } from './physicsWorker.ts';
 import { setHeroDieCap } from '../game/core/diceFlow.ts';
 import { HERO_DIE_CAP_DEFAULT, HERO_DIE_CAP_MAX, HERO_DIE_CAP_MIN } from './handoff.ts';
@@ -287,6 +288,20 @@ export class DicePhysicsClient {
     } else {
       this.mainEngine?.carveCrater(x, z, radius, 0, 'd6', seed);
     }
+  }
+
+  /** Reads the hull budget, and optionally forces it (null resumes auto-tuning) or moves the focus point. */
+  async hullBudget(budget?: number | null, focus?: [number, number, number]): Promise<HullBudgetStatus> {
+    if (this.worker) {
+      const res = await this.send({ kind: 'hullBudget', budget, focus });
+      if (res.ok && res.kind === 'hullBudget') return res.status;
+      throw new Error('Unexpected worker response for hullBudget');
+    }
+    if (!this.mainEngine) throw new Error('Main engine not initialized');
+    if (budget !== undefined) this.mainEngine.forceHullBudget(budget);
+    if (focus) this.mainEngine.setHullFocusPoint(focus[0], focus[1], focus[2]);
+    const st = this.mainEngine.getStats();
+    return { hullBudget: st.hullBudget, hullBodiesActive: st.hullBodiesActive, hullBudgetForced: st.hullBudgetForced };
   }
 
   async reshapeDice(requests: readonly ReshapeRequest[], seed?: number): Promise<ReshapeResult> {

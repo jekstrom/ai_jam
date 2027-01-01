@@ -181,3 +181,47 @@ Selected policy (`src/dice/colliderPolicy.ts`):
 
 - Event rings (`createEventRings`), settled pools (`DicePhysicsEngine`, `DiceFrameDriver`), and frame buffers (`createFrameBuffers`) now initialize at `HERO_DIE_CAP_MAX = 3000` so no settled or reshape entries drop at 2,000+ bodies.
 - `ContentEntrySchema` accepts an optional `faces` field (`DieFacesSchema`: integer `>= 2` or canonical `BigNum >= 2`), and `DieContentSchema` defaults `faces` to `6`.
+
+## 10. Budgeted Hull Colliders for d12, d20 and Other Ball Dice
+
+Collider policy option (b): dice whose default collider is a ball only because a hull is too expensive get a real hull for a budgeted number of dice. The rest of that type keep the ball.
+
+**Range.** Face buckets 12 through 100 (`HULL_BUDGET_FACE_MIN = COLLIDER_BALL_CUTOFF` to `HULL_BUDGET_FACE_MAX = RENDER_MESH_FACE_CUTOFF`). Buckets 9, 10 and 11 already use a 6-vertex stand-in hull on every die, so they are outside the budget. Buckets above 100 render as spheres, so a ball matches the visual and stays a ball.
+
+**Shape.** Every budgeted hull uses the same 12-vertex icosahedron stand-in (`BUDGETED_HULL_STANDIN_FACES = 20`, `getBudgetedHullSpec()`). At a budget of 1,000, step p95 over three repeats was:
+
+| Die | Collider | Vertices | p95 (ms), three repeats |
+|---|---|---:|---|
+| d12 | exact hull | 20 | 14.52, 14.51, 14.64 |
+| d12 | 12-vertex stand-in | 12 | 12.25, 13.63, 13.13 |
+| d20 | exact hull | 12 | 13.77, 16.56, 14.71 |
+| d20 | 12-vertex stand-in | 12 | 13.88, 13.96, 13.33 |
+| d30 | exact hull | 56 | 17.31, 19.01, 18.95 |
+| d30 | 12-vertex stand-in | 12 | 17.25, 15.19, 13.24 |
+
+The d20 exact hull is already the 12-vertex solid. The d12 exact hull (20 vertices) and especially the d30 exact hull (56 vertices) cost more, so one 12-vertex stand-in is used for the whole range.
+
+**Budget sweep.** All-d20 pool of 2,000, five bursts of 400, spawn throttle 80, engine step wall time, three repeats. p95 in ms:
+
+| Hull budget | Repeat 1 | Repeat 2 | Repeat 3 |
+|---:|---:|---:|---:|
+| 0 | 9.03 | 10.20 | 8.00 |
+| 400 | 8.58 | 8.53 | 8.86 |
+| 600 | 11.06 | 11.71 | 9.37 |
+| 800 | 11.79 | 11.83 | 10.59 |
+| 900 | 14.00 | 12.56 | 11.19 |
+| 1000 | 14.47 | 15.63 | 13.08 |
+| 1200 | 17.12 | 14.24 | 13.73 |
+| 1400 | 23.96 | 15.79 | 17.26 |
+| 1600 | 22.43 | 15.57 | 16.88 |
+| 2000 | 19.82 | 20.92 | 19.93 |
+
+A later repeat of the same sweep with the stand-in agreed up to 1,000 (p95 14.09, 12.59, 14.99) and crossed 16.7 ms from 1,600 upward. 1,200 stayed under 16.7 in that later sweep but exceeded it once in the first sweep (17.12). **Default `DEFAULT_HULL_BUDGET = 1000`**: the largest budget whose p95 stayed at or below 16.7 ms in every repeat of the first sweep.
+
+Settle time (95% of 2,000 dice settled): about 2.57 s with no hulls, 2.62 s at a budget of 1,000, 2.53 s at 1,200, and 2.22 s when all 2,000 use hulls. All 2,000 dice settled in every run.
+
+**Assignment.** `HullSlotSelector` (`src/dice/hullBudget.ts`) runs every 6 ticks. Only unsettled dice in buckets 12..100 compete. Priority is squared distance to a focus point (default the origin; `setHullFocusPoint`), with throw order as the tie-breaker, so the dice nearest the camera or tray focus win, then the earliest dice in the throw. A settled die releases its slot. A current holder keeps its slot unless a challenger is closer than 0.85 times the holder's distance, which limits swapping. The swap reuses the collider-swap path and does not write a `reshape` event, because the visual bucket, result and value do not change.
+
+**Auto-tune.** `HullBudgetTuner` lives in `src/dice/hullBudget.ts` and is owned by `DicePhysicsEngine`, next to the hero-die auto-tune. It is not owned by `HeroDieBudget`, because `src/game/core` cannot import `src/dice`. When rolling step p95 is above 14 ms, and at most once per 30 ticks, the budget drops to 75% of itself. It rises by 25 only after 120 consecutive ticks below 10 ms, and only back up to the default. The budget stays between 0 and 2,000. A forced budget disables auto-tuning until the force is cleared with null.
+
+**Stats and control.** Stats and frames expose `hullBudget` and `hullBodiesActive`; stats also expose `hullBudgetForced`. The dev bridge op `dice.hullBudget` reads those values and optionally forces `budget` (null resumes auto-tuning) or sets `focus` to `[x, y, z]`. The same call exists on the physics client and on `window.__diceBench.hullBudget`.

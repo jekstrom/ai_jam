@@ -44,6 +44,7 @@ export type WorkerRequest =
   | { id: number; kind: 'spawnTier2'; count: number; type: DieType; x: number; z: number; seed: number }
   | { id: number; kind: 'carve'; x: number; z: number; radius: number; seed: number }
   | { id: number; kind: 'reshape'; requests: ReshapeRequest[]; seed?: number }
+  | { id: number; kind: 'hullBudget'; budget?: number | null; focus?: [number, number, number] }
   | { id: number; kind: 'step' }
   | { id: number; kind: 'advance'; frameDtSeconds: number }
   | { id: number; kind: 'stepBatch'; steps: number; burstSpecs?: SpawnDieSpec[][]; burstIntervalSteps?: number; seed?: number; capOverride?: number; trace?: boolean }
@@ -55,8 +56,15 @@ export type WorkerResponse =
   | { id: number; ok: true; kind: 'snapshot'; frame: DicePhysicsFrame; slot: TransferBufferSlot; sentAtMs: number }
   | { id: number; ok: true; kind: 'batch'; frame: DicePhysicsFrame; slot?: TransferBufferSlot; stepTimesMs: number[]; sleepRatios: number[]; settledCounts: number[]; trace?: StepTrace }
   | { id: number; ok: true; kind: 'reshape'; result: ReshapeResult }
+  | { id: number; ok: true; kind: 'hullBudget'; status: HullBudgetStatus }
   | { id: number; ok: true; kind: 'stats'; stats: PhysicsEngineStats }
   | { id: number; ok: false; error: string };
+
+export interface HullBudgetStatus {
+  hullBudget: number;
+  hullBodiesActive: number;
+  hullBudgetForced: boolean;
+}
 
 export interface StepTrace {
   spawnMs: number[];
@@ -340,6 +348,13 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
       case 'carve': {
         engine.carveCrater(req.x, req.z, req.radius, 0, 'd6', req.seed);
         self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
+        break;
+      }
+      case 'hullBudget': {
+        if (req.budget !== undefined) engine.forceHullBudget(req.budget);
+        if (req.focus) engine.setHullFocusPoint(req.focus[0], req.focus[1], req.focus[2]);
+        const st = engine.getStats();
+        self.postMessage({ id: req.id, ok: true, kind: 'hullBudget', status: { hullBudget: st.hullBudget, hullBodiesActive: st.hullBodiesActive, hullBudgetForced: st.hullBudgetForced } } satisfies WorkerResponse);
         break;
       }
       case 'reshape': {

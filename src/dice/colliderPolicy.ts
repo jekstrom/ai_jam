@@ -148,3 +148,27 @@ export function selectDieColliderSpec(faces: BigNum | number, simpleHulls = true
 
   return BALL_SPEC;
 }
+
+/**
+ * Real hull used by budgeted dice whose face bucket would otherwise get a ball for cost reasons
+ * (face buckets 12..100). Measured choice: the 12-vertex icosahedron (d20 hull) stand-in.
+ * The exact d20 hull is the same 12-vertex solid; the exact d12 hull has 20 vertices and the
+ * exact d30 hull has 56, and both cost clearly more per step.
+ */
+export const BUDGETED_HULL_STANDIN_FACES = 20;
+
+const BUDGETED_HULL_SPEC: DieColliderSpec = Object.freeze<DieColliderSpec>({
+  kind: 'standinHull',
+  hullFaces: BUDGETED_HULL_STANDIN_FACES,
+  radius: 0.52,
+  halfHeight: 0.52,
+  linearDamping: HULL_LINEAR_DAMPING,
+  angularDamping: HULL_ANGULAR_DAMPING,
+  restitution: 0.28,
+  friction: 0.6,
+});
+
+/** Returns the shared collider spec for a budgeted hull slot. */
+export function getBudgetedHullSpec(): DieColliderSpec {
+  return BUDGETED_HULL_SPEC;
+}

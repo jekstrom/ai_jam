@@ -455,6 +455,22 @@ export const diceReshape = op({
   }),
 });
 
+export const diceHullBudget = op({
+  name: 'dice.hullBudget',
+  description: 'Reads the budgeted-hull slot count and active hull bodies, and optionally forces the budget (null resumes auto-tuning) or moves the camera/tray focus point.',
+  target: 'game',
+  input: z.strictObject({
+    budget: z.number().int().min(0).max(3000).nullable().optional(),
+    focus: z.tuple([z.number().finite(), z.number().finite(), z.number().finite()]).optional(),
+  }),
+  output: z.strictObject({
+    active: z.boolean(),
+    hullBudget: z.number().int().min(0),
+    hullBodiesActive: z.number().int().min(0),
+    hullBudgetForced: z.boolean(),
+  }),
+});
+
 export const diceSpikeStats = op({
   name: 'dice.spikeStats',
   description: 'Returns live Rapier dice physics spike stats (body count, step ms, sleeping count, hero-die cap).',
@@ -538,6 +554,7 @@ export const DEVLOOP_OPERATIONS = [
   telemetrySetEnabled,
   diceReshape,
   diceSpikeStats,
+  diceHullBudget,
   perfGuardStatus,
   perfGuardSet,
 ] as const;
