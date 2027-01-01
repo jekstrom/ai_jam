@@ -308,7 +308,11 @@ export class Runtime {
       root: this.overlay,
       flow: this.flow,
       slice: this.slice,
+      accessibility: this.accessibility,
       isSettingsOpen: () => this.screens?.isSettingsOpen ?? false,
+      onOpenSettings: () => {
+        this.screens?.openSettings();
+      },
       onPause: () => {
         this.flow.transition('pause', { instant: true });
       },

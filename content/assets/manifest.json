@@ -5478,6 +5478,246 @@
       }
     },
     {
+      "id": "ui_bone_die_1",
+      "kind": "image",
+      "path": "public/assets/ui/bone_die_1.png",
+      "sha256": "45cbda648f9c25c0846e04aaf1db67759c4e3c2cad950359cdfdbcf34220bff7",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:21.125Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/bone_die_1.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_bone_die_2",
+      "kind": "image",
+      "path": "public/assets/ui/bone_die_2.png",
+      "sha256": "2aac25215c0bf938aac6152d4b2ee01c73dd346ca934d35c90bc831415d1e732",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:21.676Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/bone_die_2.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_bone_die_3",
+      "kind": "image",
+      "path": "public/assets/ui/bone_die_3.png",
+      "sha256": "e39bee0b739a5dcb1bd388a716a77e8b6b551a94ac80a122e72222814378444b",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:22.242Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/bone_die_3.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_bone_die_4",
+      "kind": "image",
+      "path": "public/assets/ui/bone_die_4.png",
+      "sha256": "c5e3097f2f0f682c87541fe4b55bc7f76cd6780017e8bf2ec34f80e49c206902",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:22.837Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/bone_die_4.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_bone_die_5",
+      "kind": "image",
+      "path": "public/assets/ui/bone_die_5.png",
+      "sha256": "c04e968d9fd3d6ae368e7d5dee0cea3efced5b1d0303ea05f6bd14ebdf06dbcf",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:23.463Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/bone_die_5.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_bone_die_6",
+      "kind": "image",
+      "path": "public/assets/ui/bone_die_6.png",
+      "sha256": "dd20a3f069d7658a35882227e10356546a0831606515075a4aeefdab7c039007",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:24.027Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/bone_die_6.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_crypt_bg",
+      "kind": "image",
+      "path": "public/assets/ui/crypt_bg.png",
+      "sha256": "5ed446780bf47bdc465df2821a471f64822c23704a3857becbdbecf6cb505d8e",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:24.585Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/crypt_bg.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_intent_host",
+      "kind": "image",
+      "path": "public/assets/ui/intent_host.png",
+      "sha256": "871d4aeed969d9b96cc96bddea9bbb073b1d53f0994e4ac73a99a24212c55a5b",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:25.204Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/intent_host.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_intent_special",
+      "kind": "image",
+      "path": "public/assets/ui/intent_special.png",
+      "sha256": "845bcd7f93f26c0669a22d393ddeec3fc3416ada357fa69027c189223ff814d1",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:25.822Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/intent_special.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_intent_steel",
+      "kind": "image",
+      "path": "public/assets/ui/intent_steel.png",
+      "sha256": "0075f691066a67d6d448f6aecceee6859cb0c60e972b3bfa29af6637b9e3140f",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:26.365Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/intent_steel.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
       "id": "ui_parts_sidecar",
       "kind": "data",
       "path": "public/assets/ui/ui.parts.json",
@@ -5511,6 +5751,184 @@
           "public/assets/ui/ui.parts.json"
         ],
         "notes": "Packed 12 sprite(s) into atlas ui_atlas"
+      }
+    },
+    {
+      "id": "ui_pip_portrait",
+      "kind": "image",
+      "path": "public/assets/ui/pip_portrait.png",
+      "sha256": "04c8a1fbaaafdbcd286c1301495e9e309d0891ad175e99e428154f99130bddec",
+      "tags": [
+        "ui",
+        "diegetic"
+      ]
+    },
+    {
+      "id": "ui_portrait_ranger",
+      "kind": "image",
+      "path": "public/assets/ui/portrait_ranger.png",
+      "sha256": "e21b29a36a5ea99cd398a85e52d7a9619f9c624866b053e3fd4d67eee9c5f842",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:27.548Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/portrait_ranger.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_portrait_sorceress",
+      "kind": "image",
+      "path": "public/assets/ui/portrait_sorceress.png",
+      "sha256": "726c64876b52790e16b6bd147b8c22bc40d9ea301a3423dc0277a81367ede155",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:28.101Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/portrait_sorceress.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_portrait_thief",
+      "kind": "image",
+      "path": "public/assets/ui/portrait_thief.png",
+      "sha256": "c66cf91a679e1ca8b017f25d536d9911109885618ed15b50a0da85f5b112776a",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:28.658Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/portrait_thief.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_portrait_warrior",
+      "kind": "image",
+      "path": "public/assets/ui/portrait_warrior.png",
+      "sha256": "12efa5f859697453a55458c535374617899e9f838ac8f948a046cbd73f728bd4",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:29.269Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/portrait_warrior.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_reroll_cup",
+      "kind": "image",
+      "path": "public/assets/ui/reroll_cup.png",
+      "sha256": "6a94cb905b7bbc8e3cb31295486ad6b7c9f6c369532f753f4eb85fecf6306cde",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:29.784Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/reroll_cup.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_tray_attack_altar",
+      "kind": "image",
+      "path": "public/assets/ui/tray_attack_altar.png",
+      "sha256": "89556410292793827a75618b81a1a1dfe2f57fb1e9c7b760358fc707354cab8b",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:30.315Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/tray_attack_altar.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
+      }
+    },
+    {
+      "id": "ui_tray_parry_shield",
+      "kind": "image",
+      "path": "public/assets/ui/tray_parry_shield.png",
+      "sha256": "7b0ed01ebcda61b151f94df1ca5c2add956c3df133a39868067222d2f39b900b",
+      "tags": [
+        "ui",
+        "diegetic"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T19:30:30.929Z",
+        "tool": "art.promote",
+        "discipline": "art",
+        "inputs": [
+          "docs/ui/mockups/pieces",
+          "docs/concepts/picks"
+        ],
+        "outputs": [
+          "public/assets/ui/tray_parry_shield.png"
+        ],
+        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
       }
     },
     {

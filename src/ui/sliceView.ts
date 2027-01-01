@@ -1,12 +1,21 @@
 /**
- * Playable DOM view for the first fight slice (ENG-05) of PIP — the Sword.
+ * Minimal Diegetic Combat UI & Crypt Room View for PIP — the Sword.
  *
- * Mounts inside #ui-overlay and displays only when SceneFlow is in `game` and
- * Settings is closed. Supports both mouse and keyboard play for:
- *   host_pick -> fight (roll / reroll / attack & parry trays / commit) -> win | shatter | host_fell -> restart
+ * Layout principles:
+ * - Majority of screen (~70%+) shows the painted stone crypt room with animated
+ *   skeletal Host + Enemy rigs and wide-open floor space for piles of millions of dice.
+ * - Top-Left: Host 4:5 portrait plaque + vertical crimson HP vial, paired with
+ *   Pip (the Sword) portrait plaque + vertical cobalt Steel/Durability blade bar + Blade Heat.
+ * - Top-Right: Diegetic bronze Gear icon button opening the Settings menu directly.
+ * - In-Room (over Enemy): Enemy HP bar + painted fire-ring Telegraphed Attack emblem & warning.
+ * - Bottom Actions Area: Attack Altar tray (left), Hand of Dice + Reroll Cup + primary action
+ *   (center), and Defense/Parry Shield tray (right) supporting click, drag-and-drop, and keyboard.
  */
 import type { SceneFlow } from '../systems/sceneFlow.ts';
+import type { AccessibilityStore } from '../systems/accessibility.ts';
 import type { SliceLoop, SliceSnapshot } from '../systems/sliceLoop.ts';
+import { registerWoff2Fonts } from './uiKitHelpers.ts';
+import { CombatStage } from './combatStage.ts';
 import {
   formatBigNum,
   toNumber,
@@ -26,10 +35,14 @@ export interface SliceViewDeps {
   root: HTMLElement;
   flow: SceneFlow;
   slice: SliceLoop;
+  accessibility?: AccessibilityStore;
   isSettingsOpen: () => boolean;
+  onOpenSettings: () => void;
   onPause: () => void;
   onReturnTitle: () => void;
 }
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const PARRY_LABELS: Readonly<Record<ParryStyleId, string>> = {
   parry_brace: 'Brace: steel takes full absorbed damage',
@@ -59,50 +72,311 @@ function assetUrl(relPath: string): string {
 }
 
 function portraitForClass(classId: AllHostClassId): string {
-  return assetUrl(`assets/art/${classId}/head.png`);
+  return assetUrl(`assets/ui/portrait_${classId}.png`);
+}
+
+function intentGlyphFor(fight: FightState): string {
+  if (fight.enemy.target === 'steel') return assetUrl('assets/ui/intent_steel.png');
+  if (fight.intent.warning || fight.intent.telegraph === 'crouch') {
+    return assetUrl('assets/ui/intent_special.png');
+  }
+  return assetUrl('assets/ui/intent_host.png');
+}
+
+function boneDieArtFor(val: number): string {
+  const clamped = Math.max(1, Math.min(6, Math.round(val)));
+  return assetUrl(`assets/ui/bone_die_${clamped}.png`);
 }
 
 function formatLastResolution(res: TurnResolution): string {
   const dmg = formatBigNum(res.attackDamage, 0);
   const heatUsed = Math.round(toNumber(res.heatUsed));
-  const heatPart = heatUsed > 0 ? ` (Heat ${heatUsed} -> +${heatUsed * 10}%)` : '';
+  const heatPart = heatUsed > 0 ? ` (Heat +${heatUsed * 10}%)` : '';
   if (res.enemyDied) {
-    return `Turn ${res.turn}: Dealt ${dmg} damage${heatPart} — Grave Goblin slain! +1 Memory Die.`;
+    return `Turn ${res.turn}: Dealt ${dmg}${heatPart} — foe slain (+1 Memory Die).`;
   }
   const absorbed = formatBigNum(res.absorbed, 0);
   const overflow = formatBigNum(res.overflow, 0);
   const steelLost = formatBigNum(res.steelLost, 0);
-  const heatAfter = formatBigNum(res.bladeHeatAfter, 0);
-  const bonus = res.fullParry ? ' · Full Parry (+1 Memory Die)!' : '';
-  return `Turn ${res.turn}: Dealt ${dmg} dmg${heatPart} · ${res.intent.name} ${formatBigNum(res.intent.amount, 0)} (Parried ${absorbed} -> Steel -${steelLost}, Host -${overflow}) · Next Heat ${heatAfter}${bonus}`;
+  const bonus = res.fullParry ? ' · Full Parry (+1 Die)' : '';
+  return `Turn ${res.turn}: Dealt ${dmg}${heatPart} · ${res.intent.name} ${formatBigNum(res.intent.amount, 0)} (Blocked ${absorbed}, Steel -${steelLost}, Host -${overflow})${bonus}`;
+}
+
+function createSvgEl<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, String(v));
+  }
+  return el;
+}
+
+/**
+ * Renders a pixel-exact bronze or iron portrait plaque from `public/assets/ui/ui_atlas.png`
+ * framing a 4:5 character or Pip portrait inside its window.
+ */
+function createPortraitPlaque(options: {
+  kind: 'host' | 'pip';
+  portraitUrl: string;
+  alt: string;
+}): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = `diegetic-plaque diegetic-plaque--${options.kind}`;
+
+  // Atlas coords from public/assets/ui/ui_atlas.json & ui.parts.json:
+  // plaque_host: x=450, y=4, w=230, h=339; window inset l=46, t=109, r=48, b=60 -> 136x170
+  // plaque_pip:  x=684, y=4, w=231, h=339; window inset l=47, t=109, r=48, b=60 -> 136x170
+  const isHost = options.kind === 'host';
+  const fw = isHost ? 230 : 231;
+  const fh = 339;
+  const fx = isHost ? 450 : 684;
+  const winX = isHost ? 46 : 47;
+  const winY = 109;
+  const winW = 136;
+  const winH = 170;
+
+  const img = document.createElement('img');
+  img.className = 'diegetic-plaque-art';
+  img.src = options.portraitUrl;
+  img.alt = options.alt;
+  img.style.left = `${(winX / fw) * 100}%`;
+  img.style.top = `${(winY / fh) * 100}%`;
+  img.style.width = `${(winW / fw) * 100}%`;
+  img.style.height = `${(winH / fh) * 100}%`;
+
+  const svg = createSvgEl('svg', {
+    class: 'diegetic-plaque-frame',
+    viewBox: `0 0 ${fw} ${fh}`,
+    'aria-hidden': 'true',
+  });
+  const frameImg = createSvgEl('image', {
+    href: assetUrl('assets/ui/ui_atlas.png'),
+    x: -fx,
+    y: -4,
+    width: 1493,
+    height: 478,
+    preserveAspectRatio: 'none',
+  });
+  svg.appendChild(frameImg);
+
+  wrap.append(img, svg);
+  return wrap;
+}
+
+let gaugeUidCounter = 0;
+
+/**
+ * Renders the vertical painted blood-vial (Host HP) or hammered-iron blade bar (Pip Steel)
+ * clipped pixel-accurately from `public/assets/ui/ui_atlas.png`.
+ */
+function createVerticalGauge(options: {
+  kind: 'hp' | 'steel';
+  current: number;
+  max: number;
+  prevRatio: number;
+  valueText: string;
+  label: string;
+  testId: string;
+}): HTMLElement {
+  const ratio = Math.max(0, Math.min(1, options.max > 0 ? options.current / options.max : 0));
+  const ghostRatio = Math.max(ratio, Math.min(1, options.prevRatio));
+
+  const wrap = document.createElement('div');
+  wrap.className = `diegetic-gauge diegetic-gauge--${options.kind}`;
+  wrap.dataset.testid = options.testId;
+  wrap.setAttribute('role', 'progressbar');
+  wrap.setAttribute('aria-label', options.label);
+  wrap.setAttribute('aria-valuemin', '0');
+  wrap.setAttribute('aria-valuemax', String(Math.round(options.max)));
+  wrap.setAttribute('aria-valuenow', String(Math.round(options.current)));
+
+  // Exact atlas rects from ui_atlas.json & ui.parts.json:
+  // HP:    back (4, 4, 111, 470), chamber (28, 107, 57, 261), fill (977, 4), ghost (1038, 4)
+  // Steel: back (234, 4, 104, 470), chamber (40, 89, 25, 305), fill (919, 4), ghost (948, 4)
+  const isHp = options.kind === 'hp';
+  const gw = isHp ? 111 : 104;
+  const gh = 470;
+  const backX = isHp ? 4 : 234;
+  const chamX = isHp ? 28 : 40;
+  const chamY = isHp ? 107 : 89;
+  const chamW = isHp ? 57 : 25;
+  const chamH = isHp ? 261 : 305;
+  const fillAtlasX = isHp ? 977 : 919;
+  const ghostAtlasX = isHp ? 1038 : 948;
+
+  gaugeUidCounter += 1;
+  const fillClipId = `gauge-fill-clip-${gaugeUidCounter}`;
+  const ghostClipId = `gauge-ghost-clip-${gaugeUidCounter}`;
+
+  const svg = createSvgEl('svg', {
+    class: 'diegetic-gauge-svg',
+    viewBox: `0 0 ${gw} ${gh}`,
+    'aria-hidden': 'true',
+  });
+  const defs = createSvgEl('defs', {});
+
+  const fillH = Math.round(chamH * ratio);
+  const fillClip = createSvgEl('clipPath', { id: fillClipId });
+  fillClip.appendChild(createSvgEl('rect', {
+    x: chamX,
+    y: chamY + (chamH - fillH),
+    width: chamW,
+    height: fillH,
+  }));
+
+  const ghostH = Math.round(chamH * ghostRatio);
+  const ghostClip = createSvgEl('clipPath', { id: ghostClipId });
+  ghostClip.appendChild(createSvgEl('rect', {
+    x: chamX,
+    y: chamY + (chamH - ghostH),
+    width: chamW,
+    height: ghostH,
+  }));
+
+  defs.append(ghostClip, fillClip);
+  svg.appendChild(defs);
+
+  // Dark inner glass backing behind the liquid/steel column
+  svg.appendChild(createSvgEl('rect', {
+    x: chamX,
+    y: chamY,
+    width: chamW,
+    height: chamH,
+    fill: '#0c0a10',
+  }));
+
+  const atlasHref = assetUrl('assets/ui/ui_atlas.png');
+
+  // Ghost bar (delayed damage feedback)
+  if (ghostH > fillH) {
+    const ghostG = createSvgEl('g', { 'clip-path': `url(#${ghostClipId})`, opacity: '0.78' });
+    ghostG.appendChild(createSvgEl('image', {
+      href: atlasHref,
+      x: chamX - ghostAtlasX,
+      y: chamY - 4,
+      width: 1493,
+      height: 478,
+      preserveAspectRatio: 'none',
+    }));
+    svg.appendChild(ghostG);
+  }
+
+  // Live fill column
+  if (fillH > 0) {
+    const fillG = createSvgEl('g', { 'clip-path': `url(#${fillClipId})` });
+    fillG.appendChild(createSvgEl('image', {
+      href: atlasHref,
+      x: chamX - fillAtlasX,
+      y: chamY - 4,
+      width: 1493,
+      height: 478,
+      preserveAspectRatio: 'none',
+    }));
+    svg.appendChild(fillG);
+  }
+
+  // Painted brass/iron frame overlay
+  svg.appendChild(createSvgEl('image', {
+    href: atlasHref,
+    x: -backX,
+    y: -4,
+    width: 1493,
+    height: 478,
+    preserveAspectRatio: 'none',
+  }));
+
+  const readout = document.createElement('div');
+  readout.className = 'diegetic-gauge-readout';
+  readout.textContent = options.valueText;
+
+  const capLabel = document.createElement('div');
+  capLabel.className = 'diegetic-gauge-label';
+  capLabel.textContent = options.label;
+
+  wrap.append(svg, readout, capLabel);
+  return wrap;
+}
+
+function createGearButton(onClick: () => void): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'diegetic-gear-btn';
+  btn.dataset.testid = 'btn-settings-gear';
+  btn.dataset.tooltip = 'Settings (Audio, Keybinds, Accessibility)';
+  btn.setAttribute('aria-label', 'Settings');
+
+  const svg = createSvgEl('svg', {
+    viewBox: '0 0 24 24',
+    width: 24,
+    height: 24,
+    'aria-hidden': 'true',
+    class: 'diegetic-gear-icon',
+  });
+  svg.appendChild(createSvgEl('path', {
+    fill: 'currentColor',
+    d: 'M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.51.4 1.05.72 1.63.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .44-.18.49-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z',
+  }));
+  btn.appendChild(svg);
+  btn.addEventListener('click', onClick);
+  return btn;
 }
 
 export class SliceView {
   private readonly deps: SliceViewDeps;
   private readonly layer: HTMLDivElement;
+  private readonly stage: CombatStage;
+  private readonly uiRoot: HTMLDivElement;
   private readonly selectedForReroll = new Set<number>();
   private unsubSlice: (() => void) | null = null;
   private unsubFlow: (() => void) | null = null;
+  private unsubAcc: (() => void) | null = null;
   private lastTurnKey = '';
   private lastRenderedStateKey = '';
+  private lastResolutionTurn = -1;
+  private lastSeed = -1;
+  private lastHpRatio = 1;
+  private lastSteelRatio = 1;
   private visible = false;
 
   constructor(deps: SliceViewDeps) {
     this.deps = deps;
+
+    registerWoff2Fonts([
+      { family: 'Bebas Neue', file: 'BebasNeue-Regular.woff2', weight: '400' },
+      { family: 'Barlow', file: 'Barlow-Medium.woff2', weight: '500' },
+      { family: 'Barlow', file: 'Barlow-SemiBold.woff2', weight: '600' },
+    ]);
+
     this.layer = document.createElement('div');
     this.layer.className = 'slice-layer';
     this.layer.dataset.testid = 'slice-layer';
     this.layer.hidden = true;
+
+    this.stage = new CombatStage();
+    this.uiRoot = document.createElement('div');
+    this.uiRoot.className = 'slice-ui-overlay';
+
+    this.layer.append(this.stage.root, this.uiRoot);
     deps.root.appendChild(this.layer);
 
     this.layer.addEventListener('keydown', this.onKeyDown);
     this.unsubSlice = deps.slice.subscribe((snap) => this.render(snap));
     this.unsubFlow = deps.flow.subscribe(() => this.syncVisibility());
+    if (deps.accessibility) {
+      this.stage.setReducedMotion(deps.accessibility.get().reducedMotion);
+      this.unsubAcc = deps.accessibility.subscribe((s) => this.stage.setReducedMotion(s.reducedMotion));
+    }
     this.syncVisibility();
   }
 
   get isVisible(): boolean {
     return this.visible;
+  }
+
+  getDiceArenaElement(): HTMLElement {
+    return this.stage.diceArena;
   }
 
   syncVisibility(): void {
@@ -112,6 +386,8 @@ export class SliceView {
     document.body.classList.toggle('slice-active', shouldShow);
     if (shouldShow) {
       this.render(this.deps.slice.snapshot());
+    } else {
+      this.stage.setActive(false);
     }
   }
 
@@ -119,7 +395,7 @@ export class SliceView {
     if (!this.visible) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       const buttons = Array.from(
-        this.layer.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+        this.uiRoot.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
       ).filter((el) => el.offsetParent !== null);
       if (buttons.length === 0) return;
       const active = document.activeElement as HTMLButtonElement | null;
@@ -146,11 +422,16 @@ export class SliceView {
     const stateChanged = stateKey !== this.lastRenderedStateKey;
     this.lastRenderedStateKey = stateKey;
 
-    this.layer.replaceChildren();
+    // Sync live crypt room characters & turn combat beats
+    this.syncStage(snap);
+
+    this.uiRoot.replaceChildren();
     this.layer.dataset.sliceState = snap.sliceState;
 
     switch (snap.sliceState) {
       case 'host_pick':
+        this.lastHpRatio = 1;
+        this.lastSteelRatio = 1;
         this.renderHostPick(snap);
         break;
       case 'fight':
@@ -167,88 +448,138 @@ export class SliceView {
         break;
     }
 
-    // Preserve or advance keyboard focus only while this layer is active.
     if (stateChanged) {
       const autoFocusTarget =
-        this.layer.querySelector<HTMLElement>('[data-autofocus="true"]:not(:disabled)') ??
-        this.layer.querySelector<HTMLElement>('button:not(:disabled)');
+        this.uiRoot.querySelector<HTMLElement>('[data-autofocus="true"]:not(:disabled)') ??
+        this.uiRoot.querySelector<HTMLElement>('button:not(:disabled)');
       autoFocusTarget?.focus();
     } else if (activeTestId) {
-      const same = this.layer.querySelector<HTMLElement>(`[data-testid="${activeTestId}"]:not(:disabled)`);
+      const same = this.uiRoot.querySelector<HTMLElement>(`[data-testid="${activeTestId}"]:not(:disabled)`);
       if (same) same.focus();
     }
   }
 
+  private syncStage(snap: SliceSnapshot): void {
+    const showStage = snap.sliceState === 'fight' || snap.sliceState === 'win' || snap.sliceState === 'shatter' || snap.sliceState === 'host_fell';
+    this.stage.root.classList.toggle('crypt-room-stage--dim', snap.sliceState !== 'fight');
+
+    if (snap.fight) {
+      const seedReset = snap.seed !== this.lastSeed || snap.fight.turn === 1 && snap.lastResolution === null && this.lastResolutionTurn > 0;
+      if (seedReset) {
+        this.lastSeed = snap.seed;
+        this.lastResolutionTurn = -1;
+      }
+      this.stage.setCombatants(snap.fight.host.classId, {
+        enemyId: snap.fight.enemy.id,
+        resetFloorDice: seedReset,
+        playPickup: seedReset && snap.sliceState === 'fight',
+      });
+
+      // Scatter dice onto the stone floor when the player rolls!
+      if (snap.fight.phase === 'player_turn' && snap.lastResolution === null && snap.fight.turn === 1 && this.lastResolutionTurn === -1) {
+        const faces = snap.fight.dice.map((d) => (d.rolledValue ? toNumber(d.rolledValue) : 6));
+        this.stage.scatterFloorDice(faces, 'bone');
+        this.lastResolutionTurn = 0;
+      }
+
+      if (snap.lastResolution && snap.lastResolution.turn !== this.lastResolutionTurn) {
+        const res = snap.lastResolution;
+        this.lastResolutionTurn = res.turn;
+        const atkDmg = toNumber(res.attackDamage);
+        const overflow = toNumber(res.overflow);
+        const absorbed = toNumber(res.absorbed);
+        const heat = Math.round(toNumber(res.heatUsed));
+        const faces = snap.fight.dice.map((d) => (d.rolledValue ? toNumber(d.rolledValue) : 6));
+
+        this.stage.playTurnBeat({
+          hostAttacked: atkDmg > 0,
+          hostHurt: overflow > 0,
+          hostDied: snap.sliceState === 'host_fell',
+          enemyAttacked: !res.enemyDied,
+          enemyHurt: atkDmg > 0,
+          enemyDied: res.enemyDied,
+          attackDamageLabel: atkDmg > 0 ? `-${formatBigNum(res.attackDamage, 0)}` : undefined,
+          parryLabel: absorbed > 0 ? `PARRY ${formatBigNum(res.absorbed, 0)}` : undefined,
+          rolledFaces: faces,
+          bladeHeat: heat,
+        });
+      }
+    } else {
+      this.stage.setCombatants('warrior', { resetFloorDice: true });
+    }
+
+    this.stage.setActive(this.visible && (showStage || snap.sliceState === 'host_pick'));
+  }
+
   private renderHostPick(snap: SliceSnapshot): void {
     const shell = document.createElement('div');
-    shell.className = 'slice-shell slice-host-pick';
+    shell.className = 'diegetic-screen diegetic-host-pick';
     shell.dataset.testid = 'slice-host-pick';
 
-    const header = document.createElement('header');
-    header.className = 'slice-header';
-
-    const titleWrap = document.createElement('div');
-    const title = document.createElement('h1');
-    title.className = 'slice-title';
-    title.textContent = 'PIP — Choose Your Host';
-    const sub = document.createElement('p');
-    sub.className = 'slice-subtitle';
-    sub.textContent = 'Pip waits on the crypt floor. Pick who lifts the blade against the Grave Goblin.';
-    titleWrap.append(title, sub);
-
-    const meta = document.createElement('div');
-    meta.className = 'slice-header-actions';
+    const topRight = document.createElement('div');
+    topRight.className = 'hud-corner-tr';
     const seedBadge = document.createElement('span');
-    seedBadge.className = 'slice-pill';
+    seedBadge.className = 'diegetic-seed-pill';
     seedBadge.dataset.testid = 'slice-seed';
     seedBadge.textContent = `Seed ${snap.seed}`;
-    const pauseBtn = this.makeButton('Pause', 'btn-slice-pause', () => this.deps.onPause());
-    meta.append(seedBadge, pauseBtn);
-    header.append(titleWrap, meta);
+    const gearBtn = createGearButton(() => this.deps.onOpenSettings());
+    topRight.append(seedBadge, gearBtn);
+
+    const header = document.createElement('header');
+    header.className = 'diegetic-pick-header';
+    const title = document.createElement('h1');
+    title.className = 'diegetic-title';
+    title.textContent = 'PIP — CHOOSE YOUR HOST';
+    const sub = document.createElement('p');
+    sub.className = 'diegetic-subtitle';
+    sub.textContent = 'Pip waits on the crypt stone. Pick who lifts the blade against the Grave Goblin.';
+    header.append(title, sub);
 
     const grid = document.createElement('div');
-    grid.className = 'slice-host-grid';
-
+    grid.className = 'diegetic-host-grid';
     snap.hosts.forEach((host, idx) => {
       grid.appendChild(this.renderHostCard(host, idx === 0));
     });
 
-    shell.append(header, grid);
-    this.layer.appendChild(shell);
+    shell.append(topRight, header, grid);
+    this.uiRoot.appendChild(shell);
   }
 
   private renderHostCard(host: FightHostConfig, isFirst: boolean): HTMLElement {
     const card = document.createElement('article');
-    card.className = `slice-host-card slice-host-card--${host.classId}`;
+    card.className = `diegetic-host-card diegetic-host-card--${host.classId}`;
     card.dataset.testid = `host-card-${host.classId}`;
 
     const top = document.createElement('div');
-    top.className = 'slice-host-card-top';
+    top.className = 'diegetic-host-card-top';
 
-    const img = document.createElement('img');
-    img.className = 'slice-portrait';
-    img.src = portraitForClass(host.classId);
-    img.alt = host.name;
+    const plaque = createPortraitPlaque({
+      kind: 'host',
+      portraitUrl: portraitForClass(host.classId),
+      alt: host.name,
+    });
 
     const idBlock = document.createElement('div');
+    idBlock.className = 'diegetic-host-id';
     const nameEl = document.createElement('h2');
-    nameEl.className = 'slice-host-name';
+    nameEl.className = 'diegetic-host-name';
     nameEl.textContent = host.name;
     const clsEl = document.createElement('div');
-    clsEl.className = 'slice-host-class';
+    clsEl.className = 'diegetic-host-class';
     clsEl.textContent = CLASS_LABELS[host.classId];
-    idBlock.append(nameEl, clsEl);
-    top.append(img, idBlock);
 
     const stats = document.createElement('div');
-    stats.className = 'slice-stat-row';
+    stats.className = 'diegetic-stat-pills';
     stats.innerHTML =
-      `<span class="slice-stat slice-stat--hp">HP ${formatBigNum(host.maxHp, 0)}</span>` +
-      `<span class="slice-stat">Ego ${host.ego}</span>` +
-      `<span class="slice-stat">Drive ${host.mapDrive}</span>`;
+      `<span class="diegetic-stat diegetic-stat--hp">HP ${formatBigNum(host.maxHp, 0)}</span>` +
+      `<span class="diegetic-stat">EGO ${host.ego}</span>` +
+      `<span class="diegetic-stat">DRIVE ${host.mapDrive}</span>`;
+
+    idBlock.append(nameEl, clsEl, stats);
+    top.append(plaque, idBlock);
 
     const details = document.createElement('ul');
-    details.className = 'slice-host-details';
+    details.className = 'diegetic-host-details';
     const parryLi = document.createElement('li');
     parryLi.textContent = PARRY_LABELS[host.parryStyle];
     const trayLi = document.createElement('li');
@@ -261,13 +592,13 @@ export class SliceView {
     }, 'primary');
     if (isFirst) pickBtn.dataset.autofocus = 'true';
 
-    card.append(top, stats, details, pickBtn);
+    card.append(top, details, pickBtn);
     return card;
   }
 
   private renderFight(snap: SliceSnapshot, fight: FightState): void {
     const shell = document.createElement('div');
-    shell.className = 'slice-shell slice-fight';
+    shell.className = 'diegetic-fight';
     shell.dataset.testid = 'slice-fight';
 
     const preview = this.deps.slice.previewResolution();
@@ -281,167 +612,280 @@ export class SliceView {
     const poolCount = formatBigNum(getTotalPoolCount(fight), 0);
     const pendingDice = Math.round(toNumber(fight.pendingNewDice));
 
-    // ---------- Top status bar: Host | Pip | Enemy ----------
-    const topBar = document.createElement('div');
-    topBar.className = 'slice-fight-top';
+    const prevHpRatio = this.lastHpRatio;
+    const prevSteelRatio = this.lastSteelRatio;
+    this.lastHpRatio = hostHpNum / hostMaxNum;
+    this.lastSteelRatio = steelNum / maxSteelNum;
 
-    // Host card
-    const hostPanel = document.createElement('section');
-    hostPanel.className = 'slice-status-card slice-status-card--host';
-    hostPanel.dataset.testid = 'hud-host';
+    // =========================================================================
+    // 1. TOP-LEFT CORNER: Host Portrait + Red HP Vial & Pip Sword + Blue Steel Vial
+    // =========================================================================
+    const topLeft = document.createElement('aside');
+    topLeft.className = 'hud-corner-tl';
+    topLeft.dataset.testid = 'hud-top-left';
+
+    // Host unit
+    const hostUnit = document.createElement('section');
+    hostUnit.className = 'diegetic-unit diegetic-unit--host';
+    hostUnit.dataset.testid = 'hud-host';
 
     const hostRow = document.createElement('div');
-    hostRow.className = 'slice-status-head';
-    const hostImg = document.createElement('img');
-    hostImg.className = 'slice-portrait slice-portrait--sm';
-    hostImg.src = portraitForClass(fight.host.classId);
-    hostImg.alt = fight.host.name;
-    const hostMeta = document.createElement('div');
-    hostMeta.className = 'slice-status-meta';
-    const hostName = document.createElement('div');
-    hostName.className = 'slice-status-name';
-    hostName.textContent = fight.host.name;
-    const hostNote = document.createElement('div');
-    hostNote.className = 'slice-status-note';
-    hostNote.textContent = `${CLASS_LABELS[fight.host.classId]} · ${fight.host.parryStyle.replace('parry_', '')}`;
-    hostMeta.append(hostName, hostNote);
-    hostRow.append(hostImg, hostMeta);
+    hostRow.className = 'diegetic-unit-row';
+    const hostPlaque = createPortraitPlaque({
+      kind: 'host',
+      portraitUrl: portraitForClass(fight.host.classId),
+      alt: fight.host.name,
+    });
+    const hostGauge = createVerticalGauge({
+      kind: 'hp',
+      current: hostHpNum,
+      max: hostMaxNum,
+      prevRatio: prevHpRatio,
+      valueText: `${formatBigNum(fight.hostHp, 0)} / ${formatBigNum(fight.hostMaxHp, 0)}`,
+      label: 'HP',
+      testId: 'hud-host-hp',
+    });
+    hostRow.append(hostPlaque, hostGauge);
 
-    const hostBar = this.makeBar('Host HP', `${formatBigNum(fight.hostHp, 0)} / ${formatBigNum(fight.hostMaxHp, 0)}`, hostHpNum / hostMaxNum, 'host-hp', 'hud-host-hp');
-    hostPanel.append(hostRow, hostBar);
+    const hostCaption = document.createElement('div');
+    hostCaption.className = 'diegetic-unit-caption';
+    hostCaption.textContent = fight.host.name;
+    const hostSub = document.createElement('div');
+    hostSub.className = 'diegetic-unit-sub';
+    hostSub.textContent = `${CLASS_LABELS[fight.host.classId]} · ${fight.host.parryStyle.replace('parry_', '')}`;
+    hostUnit.append(hostRow, hostCaption, hostSub);
 
-    // Pip sword card
-    const pipPanel = document.createElement('section');
-    pipPanel.className = 'slice-status-card slice-status-card--pip';
-    pipPanel.dataset.testid = 'hud-pip';
+    // Pip (You — the Sword) unit
+    const pipUnit = document.createElement('section');
+    pipUnit.className = 'diegetic-unit diegetic-unit--pip';
+    pipUnit.dataset.testid = 'hud-pip';
 
     const pipRow = document.createElement('div');
-    pipRow.className = 'slice-status-head';
-    const pipImg = document.createElement('img');
-    pipImg.className = 'slice-portrait slice-portrait--sm slice-portrait--sword';
-    pipImg.src = assetUrl('assets/art/warrior/oath.png');
-    pipImg.alt = 'Pip the Sword';
-    const pipMeta = document.createElement('div');
-    pipMeta.className = 'slice-status-meta';
-    const pipName = document.createElement('div');
-    pipName.className = 'slice-status-name';
-    pipName.textContent = 'Pip (the Sword)';
-    const pipPool = document.createElement('div');
-    pipPool.className = 'slice-status-note';
-    pipPool.dataset.testid = 'hud-dice-pool';
-    pipPool.textContent = `${poolCount} Memory Dice${pendingDice > 0 ? ` (+${pendingDice} next turn)` : ''}`;
-    pipMeta.append(pipName, pipPool);
-    pipRow.append(pipImg, pipMeta);
+    pipRow.className = 'diegetic-unit-row';
+    const pipPlaque = createPortraitPlaque({
+      kind: 'pip',
+      portraitUrl: assetUrl('assets/ui/pip_portrait.png'),
+      alt: 'Pip the Sword',
+    });
+    const steelGauge = createVerticalGauge({
+      kind: 'steel',
+      current: steelNum,
+      max: maxSteelNum,
+      prevRatio: prevSteelRatio,
+      valueText: `${formatBigNum(fight.steel, 0)} / ${formatBigNum(fight.maxSteel, 0)}`,
+      label: 'STEEL',
+      testId: 'hud-steel',
+    });
+    pipRow.append(pipPlaque, steelGauge);
 
-    const steelBar = this.makeBar('Pip Steel', `${formatBigNum(fight.steel, 0)} / ${formatBigNum(fight.maxSteel, 0)}`, steelNum / maxSteelNum, 'steel', 'hud-steel');
+    const pipCaption = document.createElement('div');
+    pipCaption.className = 'diegetic-unit-caption';
+    pipCaption.textContent = 'PIP';
 
-    const heatRow = document.createElement('div');
-    heatRow.className = `slice-heat-badge${heatNum > 0 ? ' slice-heat-badge--hot' : ''}`;
-    heatRow.dataset.testid = 'hud-blade-heat';
-    heatRow.textContent = `Blade Heat: ${heatNum} (+${heatNum * 10}% next Attack)`;
-    pipPanel.append(pipRow, steelBar, heatRow);
+    const heatBadge = document.createElement('div');
+    heatBadge.className = `diegetic-heat-pill${heatNum > 0 ? ' diegetic-heat-pill--hot' : ''}`;
+    heatBadge.dataset.testid = 'hud-blade-heat';
+    heatBadge.textContent = heatNum > 0 ? `Blade Heat: ${heatNum} (+${heatNum * 10}%)` : 'Blade Heat: 0';
 
-    // Enemy card
-    const enemyPanel = document.createElement('section');
-    enemyPanel.className = 'slice-status-card slice-status-card--enemy';
-    enemyPanel.dataset.testid = 'hud-enemy';
+    const poolNote = document.createElement('div');
+    poolNote.className = 'diegetic-unit-sub';
+    poolNote.dataset.testid = 'hud-dice-pool';
+    poolNote.textContent = `${poolCount} Dice${pendingDice > 0 ? ` (+${pendingDice})` : ''}`;
 
-    const enemyRow = document.createElement('div');
-    enemyRow.className = 'slice-status-head';
-    const enemyImg = document.createElement('img');
-    enemyImg.className = 'slice-portrait slice-portrait--sm';
-    enemyImg.src = assetUrl('assets/art/goblin/head.png');
-    enemyImg.alt = fight.enemy.name;
-    const enemyMeta = document.createElement('div');
-    enemyMeta.className = 'slice-status-meta';
-    const enemyName = document.createElement('div');
-    enemyName.className = 'slice-status-name';
-    enemyName.textContent = `${fight.enemy.name} · Turn ${fight.turn}`;
-    const intentRow = document.createElement('div');
-    intentRow.className = 'slice-intent-line';
-    intentRow.dataset.testid = 'hud-enemy-intent';
-    intentRow.textContent = `Intent: ${fight.intent.name} ${formatBigNum(fight.intent.amount, 0)} (${fight.intent.telegraph})`;
-    enemyMeta.append(enemyName, intentRow);
-    enemyRow.append(enemyImg, enemyMeta);
+    pipUnit.append(pipRow, pipCaption, heatBadge, poolNote);
+    topLeft.append(hostUnit, pipUnit);
 
-    const enemyBar = this.makeBar('Enemy HP', `${formatBigNum(fight.enemyHp, 0)} / ${formatBigNum(fight.enemy.maxHp, 0)}`, enemyHpNum / enemyMaxNum, 'enemy-hp', 'hud-enemy-hp');
-    enemyPanel.append(enemyRow, enemyBar);
+    // =========================================================================
+    // 2. TOP-RIGHT CORNER: Minimal Bronze Gear Icon for Settings Menu
+    // =========================================================================
+    const topRight = document.createElement('div');
+    topRight.className = 'hud-corner-tr';
+    topRight.dataset.testid = 'hud-top-right';
+    const gearBtn = createGearButton(() => this.deps.onOpenSettings());
+    topRight.appendChild(gearBtn);
+
+    // =========================================================================
+    // 3. IN-ROOM ENEMY TELEGRAPH (Floating right above the Grave Goblin)
+    // =========================================================================
+    const enemyAnchor = document.createElement('section');
+    enemyAnchor.className = 'diegetic-enemy-anchor';
+    enemyAnchor.dataset.testid = 'hud-enemy';
+
+    const enemyTitle = document.createElement('div');
+    enemyTitle.className = 'diegetic-enemy-name';
+    enemyTitle.textContent = `${fight.enemy.name} · T${fight.turn}`;
+
+    const enemyBar = document.createElement('div');
+    enemyBar.className = 'diegetic-enemy-hp';
+    enemyBar.dataset.testid = 'hud-enemy-hp';
+    const enemyFill = document.createElement('div');
+    enemyFill.className = 'diegetic-enemy-hp-fill';
+    enemyFill.style.width = `${Math.max(0, Math.min(100, Math.round((enemyHpNum / enemyMaxNum) * 100)))}%`;
+    const enemyVal = document.createElement('span');
+    enemyVal.className = 'diegetic-enemy-hp-val';
+    enemyVal.textContent = `${formatBigNum(fight.enemyHp, 0)} / ${formatBigNum(fight.enemy.maxHp, 0)}`;
+    enemyBar.append(enemyFill, enemyVal);
+
+    const intentBox = document.createElement('div');
+    intentBox.className = 'diegetic-intent-badge';
+    intentBox.dataset.testid = 'hud-enemy-intent';
+
+    const intentImg = document.createElement('img');
+    intentImg.className = 'diegetic-intent-glyph';
+    intentImg.src = intentGlyphFor(fight);
+    intentImg.alt = `${fight.intent.name} telegraph`;
+
+    const intentAmt = document.createElement('span');
+    intentAmt.className = 'diegetic-intent-amount';
+    intentAmt.textContent = formatBigNum(fight.intent.amount, 0);
+
+    const intentText = document.createElement('div');
+    intentText.className = 'diegetic-intent-label';
+    intentText.textContent = `${fight.intent.name} ${formatBigNum(fight.intent.amount, 0)}`;
+
+    const intentTarget = document.createElement('div');
+    intentTarget.className = 'diegetic-intent-target';
+    intentTarget.textContent = fight.enemy.target === 'steel' ? 'HITS PIP STEEL' : 'TARGETS HOST';
+
+    const glyphWrap = document.createElement('div');
+    glyphWrap.className = 'diegetic-intent-glyph-wrap';
+    glyphWrap.append(intentImg, intentAmt);
+
+    intentBox.append(glyphWrap, intentText, intentTarget);
+    enemyAnchor.append(enemyTitle, enemyBar, intentBox);
 
     if (fight.intent.warning) {
       const warn = document.createElement('div');
-      warn.className = 'slice-warning-pill';
+      warn.className = 'diegetic-warning-pill';
       warn.dataset.testid = 'hud-enemy-warning';
       warn.textContent = fight.intent.warning;
-      enemyPanel.appendChild(warn);
+      enemyAnchor.appendChild(warn);
     }
 
-    topBar.append(hostPanel, pipPanel, enemyPanel);
+    // =========================================================================
+    // 4. BOTTOM ACTIONS AREA: Attack Altar | Hand of Dice + Actions | Defense Shield
+    // =========================================================================
+    const dock = document.createElement('footer');
+    dock.className = 'diegetic-actions-dock';
+    dock.dataset.testid = 'actions-dock';
 
-    // ---------- Middle trays: Attack & Parry ----------
-    const trays = document.createElement('div');
-    trays.className = 'slice-trays';
+    // Compact 1-line combat beat ticker gently above the center dock (pointer-events none).
+    const logTicker = document.createElement('div');
+    logTicker.className = 'diegetic-log-ticker';
+    logTicker.dataset.testid = 'fight-log';
+    logTicker.setAttribute('role', 'status');
+    if (snap.lastResolution) {
+      logTicker.textContent = formatLastResolution(snap.lastResolution);
+    } else if (fight.phase === 'awaiting_roll') {
+      logTicker.textContent = `Turn ${fight.turn} · Roll Pip’s Memory Dice`;
+    } else {
+      logTicker.textContent = `Drag or click dice between Attack & Defense · ${TRAY_BONUS_LABELS[fight.host.trayBonus]}`;
+    }
+
+    const dockGrid = document.createElement('div');
+    dockGrid.className = 'diegetic-dock-grid';
 
     const attackTray = this.renderTray('attack', fight, preview);
+    const handCenter = this.renderHandAndControls(fight, poolCount, pendingDice);
     const parryTray = this.renderTray('parry', fight, preview);
-    trays.append(attackTray, parryTray);
 
-    // ---------- Action controls ----------
-    const footer = document.createElement('div');
-    footer.className = 'slice-fight-footer';
+    dockGrid.append(attackTray, handCenter, parryTray);
+    dock.append(logTicker, dockGrid);
 
-    const logBox = document.createElement('div');
-    logBox.className = 'slice-log';
-    logBox.dataset.testid = 'fight-log';
-    logBox.setAttribute('role', 'status');
-    if (snap.lastResolution) {
-      logBox.textContent = formatLastResolution(snap.lastResolution);
-    } else if (fight.phase === 'awaiting_roll') {
-      logBox.textContent = `Seed ${snap.seed} · Roll Pip's Memory Dice to start Turn ${fight.turn}.`;
+    shell.append(topLeft, topRight, enemyAnchor, dock);
+    this.uiRoot.appendChild(shell);
+  }
+
+  private renderHandAndControls(
+    fight: FightState,
+    poolCount: string,
+    pendingDice: number,
+  ): HTMLElement {
+    const center = document.createElement('section');
+    center.className = 'diegetic-hand-hub';
+    center.dataset.testid = 'dice-hand';
+
+    const handHeader = document.createElement('div');
+    handHeader.className = 'diegetic-hand-head';
+    handHeader.innerHTML =
+      `<span class="diegetic-hand-title">HAND OF DICE</span>` +
+      `<span class="diegetic-hand-count">${poolCount}${pendingDice > 0 ? ` (+${pendingDice})` : ''}</span>`;
+
+    // Visual hand strip: shows unrolled bone dice before roll, or compact hand summary / pending dice during player turn.
+    const handStrip = document.createElement('div');
+    handStrip.className = 'diegetic-hand-strip';
+    if (fight.phase === 'awaiting_roll') {
+      fight.dice.slice(0, 8).forEach((die, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'diegetic-hand-die';
+        chip.dataset.testid = `hand-die-${idx}`;
+        const img = document.createElement('img');
+        img.className = 'diegetic-hand-die-img';
+        img.src = boneDieArtFor(((idx + fight.turn) % 6) + 1);
+        img.alt = `Unrolled d${formatBigNum(die.faces, 0)}`;
+        const lbl = document.createElement('span');
+        lbl.className = 'diegetic-hand-die-face';
+        lbl.textContent = `d${formatBigNum(die.faces, 0)}`;
+        chip.append(img, lbl);
+        handStrip.appendChild(chip);
+      });
     } else {
-      logBox.textContent = `Click any die to move it between Attack and Parry. ${TRAY_BONUS_LABELS[fight.host.trayBonus]}.`;
+      const atkCount = fight.dice.filter((d) => d.tray === 'attack').length;
+      const parryCount = fight.dice.filter((d) => d.tray === 'parry').length;
+      const statusChip = document.createElement('div');
+      statusChip.className = 'diegetic-hand-split';
+      statusChip.textContent = `Attack: ${atkCount} · Defense: ${parryCount}`;
+      handStrip.appendChild(statusChip);
     }
 
-    const actions = document.createElement('div');
-    actions.className = 'slice-actions';
+    const controls = document.createElement('div');
+    controls.className = 'diegetic-action-controls';
 
     if (fight.phase === 'awaiting_roll') {
       const rollBtn = this.makeButton('Roll Dice', 'btn-roll', () => {
         this.deps.slice.roll();
       }, 'primary');
+      rollBtn.classList.add('diegetic-btn--hero');
       rollBtn.dataset.autofocus = 'true';
-      actions.appendChild(rollBtn);
+      controls.appendChild(rollBtn);
     } else if (fight.phase === 'player_turn') {
       const selected = Array.from(this.selectedForReroll).sort((a, b) => a - b);
-      const rerollBtn = this.makeButton(
-        fight.rerollUsed ? 'Reroll Used' : `Reroll Selected (${selected.length}/${fight.rerollLimit})`,
-        'btn-reroll',
-        () => {
-          if (selected.length === 0 || fight.rerollUsed) return;
-          this.deps.slice.reroll(selected);
-          this.selectedForReroll.clear();
-        },
-      );
+
+      // Painted Bone Reroll Cup button
+      const rerollBtn = document.createElement('button');
+      rerollBtn.type = 'button';
+      rerollBtn.className = `diegetic-cup-btn${selected.length > 0 && !fight.rerollUsed ? ' diegetic-cup-btn--ready' : ''}`;
+      rerollBtn.dataset.testid = 'btn-reroll';
       rerollBtn.disabled = fight.rerollUsed || selected.length === 0;
+      rerollBtn.setAttribute(
+        'aria-label',
+        fight.rerollUsed ? 'Reroll Used' : `Reroll Selected (${selected.length}/${fight.rerollLimit})`,
+      );
+      const cupImg = document.createElement('img');
+      cupImg.className = 'diegetic-cup-img';
+      cupImg.src = assetUrl('assets/ui/reroll_cup.png');
+      cupImg.alt = '';
+      const cupLabel = document.createElement('span');
+      cupLabel.className = 'diegetic-cup-label';
+      cupLabel.textContent = fight.rerollUsed ? 'USED' : `REROLL ${selected.length}/${fight.rerollLimit}`;
+      rerollBtn.append(cupImg, cupLabel);
+      rerollBtn.addEventListener('click', () => {
+        if (selected.length === 0 || fight.rerollUsed) return;
+        this.deps.slice.reroll(selected);
+        this.selectedForReroll.clear();
+      });
 
       const commitBtn = this.makeButton('Commit Turn', 'btn-commit', () => {
         this.deps.slice.confirm();
       }, 'primary');
+      commitBtn.classList.add('diegetic-btn--hero');
       commitBtn.dataset.autofocus = 'true';
 
-      actions.append(rerollBtn, commitBtn);
+      controls.append(rerollBtn, commitBtn);
     }
 
-    const restartBtn = this.makeButton('Restart', 'btn-fight-restart', () => {
-      this.deps.slice.restart();
-    });
-    const pauseBtn = this.makeButton('Pause', 'btn-fight-pause', () => {
-      this.deps.onPause();
-    });
-    actions.append(restartBtn, pauseBtn);
-
-    footer.append(logBox, actions);
-    shell.append(topBar, trays, footer);
-    this.layer.appendChild(shell);
+    center.append(handHeader, handStrip, controls);
+    return center;
   }
 
   private renderTray(
@@ -450,69 +894,126 @@ export class SliceView {
     preview: TurnResolution | null,
   ): HTMLElement {
     const panel = document.createElement('section');
-    panel.className = `slice-tray slice-tray--${tray}`;
+    panel.className = `diegetic-tray diegetic-tray--${tray}`;
     panel.dataset.testid = `tray-${tray}`;
 
-    const head = document.createElement('div');
-    head.className = 'slice-tray-head';
+    // Drag-and-drop dropzone wiring so players can drag dice freely between Attack & Defense trays!
+    panel.addEventListener('dragover', (e) => {
+      if (fight.phase !== 'player_turn') return;
+      e.preventDefault();
+      panel.classList.add('diegetic-tray--dragover');
+    });
+    panel.addEventListener('dragleave', () => {
+      panel.classList.remove('diegetic-tray--dragover');
+    });
+    panel.addEventListener('drop', (e) => {
+      e.preventDefault();
+      panel.classList.remove('diegetic-tray--dragover');
+      if (fight.phase !== 'player_turn') return;
+      const raw = e.dataTransfer?.getData('text/plain');
+      const dieIdx = raw !== undefined ? Number.parseInt(raw, 10) : Number.NaN;
+      if (Number.isInteger(dieIdx) && dieIdx >= 0 && dieIdx < fight.dice.length) {
+        this.deps.slice.setTray([dieIdx], tray);
+      }
+    });
 
-    const title = document.createElement('h2');
-    title.className = 'slice-tray-title';
-    title.textContent = tray === 'attack' ? 'Attack Tray' : 'Parry Tray';
+    const backdrop = document.createElement('img');
+    backdrop.className = `diegetic-tray-art diegetic-tray-art--${tray}`;
+    backdrop.src = tray === 'attack'
+      ? assetUrl('assets/ui/tray_attack_altar.png')
+      : assetUrl('assets/ui/tray_parry_shield.png');
+    backdrop.alt = '';
+    backdrop.setAttribute('aria-hidden', 'true');
+
+    const head = document.createElement('div');
+    head.className = 'diegetic-tray-head';
+
+    const title = document.createElement('span');
+    title.className = 'diegetic-tray-title';
+    title.textContent = tray === 'attack' ? 'ATTACK' : 'DEFENSE';
 
     const summary = document.createElement('span');
-    summary.className = 'slice-tray-summary';
+    summary.className = 'diegetic-tray-preview';
     summary.dataset.testid = `tray-${tray}-preview`;
 
     if (preview) {
       if (tray === 'attack') {
         const heatUsed = Math.round(toNumber(preview.heatUsed));
         summary.textContent = heatUsed > 0
-          ? `Damage: ${formatBigNum(preview.attackDamage, 0)} (Base ${formatBigNum(preview.baseAttack, 0)} × ${(1 + 0.1 * heatUsed).toFixed(1)})`
-          : `Damage: ${formatBigNum(preview.attackDamage, 0)}`;
+          ? `${formatBigNum(preview.attackDamage, 0)} DMG (×${(1 + 0.1 * heatUsed).toFixed(1)})`
+          : `${formatBigNum(preview.attackDamage, 0)} DMG`;
       } else if (preview.enemyDied) {
-        summary.textContent = `Parry: ${formatBigNum(preview.parryTotal, 0)} · Enemy slain before strike`;
+        summary.textContent = `${formatBigNum(preview.parryTotal, 0)} · LETHAL`;
       } else {
-        const fullTag = preview.fullParry ? ' · FULL PARRY (+1 Die)' : '';
-        summary.textContent = `Parry: ${formatBigNum(preview.parryTotal, 0)} · Steel -${formatBigNum(preview.steelLost, 0)} · Host -${formatBigNum(preview.overflow, 0)}${fullTag}`;
+        const fullTag = preview.fullParry ? ' · FULL (+1)' : '';
+        summary.textContent = `${formatBigNum(preview.parryTotal, 0)} BLK · -${formatBigNum(preview.steelLost, 0)} ST${fullTag}`;
       }
     } else {
-      summary.textContent = fight.phase === 'awaiting_roll' ? 'Awaiting roll...' : '';
+      summary.textContent = tray === 'attack' ? 'READY' : 'GUARD';
     }
 
     head.append(title, summary);
 
     const diceWrap = document.createElement('div');
-    diceWrap.className = 'slice-dice-list';
+    diceWrap.className = 'diegetic-tray-dice';
 
     const matching = fight.dice
       .map((die, index) => ({ die, index }))
       .filter((item) => item.die.tray === tray);
 
-    if (matching.length === 0) {
+    if (fight.phase === 'awaiting_roll' || matching.length === 0) {
       const empty = document.createElement('div');
-      empty.className = 'slice-tray-empty';
-      empty.textContent = tray === 'attack'
-        ? 'No Attack dice — Heat still resets to 0 on commit.'
-        : 'Click any Attack die to move it here and guard the host.';
+      empty.className = 'diegetic-tray-empty';
+      empty.textContent = fight.phase === 'awaiting_roll'
+        ? (tray === 'attack' ? 'Roll to strike' : 'Drop dice to parry')
+        : (tray === 'attack' ? 'Drop dice to attack' : 'Click or drop dice to guard');
       diceWrap.appendChild(empty);
     } else {
       for (const { die, index } of matching) {
         const slot = document.createElement('div');
-        slot.className = 'slice-die-slot';
+        slot.className = 'diegetic-die-slot';
 
         const otherTray = tray === 'attack' ? 'parry' : 'attack';
+        const rolledNum = die.rolledValue ? toNumber(die.rolledValue) : 1;
         const valText = die.rolledValue ? formatBigNum(die.rolledValue, 0) : '?';
         const facesText = `d${formatBigNum(die.faces, 0)}`;
 
         const dieBtn = document.createElement('button');
         dieBtn.type = 'button';
-        dieBtn.className = `slice-die-btn slice-die-btn--${tray}`;
+        dieBtn.className = `diegetic-die-btn diegetic-die-btn--${tray}`;
         dieBtn.dataset.testid = `die-${index}`;
         dieBtn.dataset.tray = tray;
         dieBtn.disabled = fight.phase !== 'player_turn';
-        dieBtn.setAttribute('aria-label', `Die ${index + 1}, rolled ${valText} on ${facesText}, in ${tray} tray. Activate to move to ${otherTray} tray.`);
-        dieBtn.innerHTML = `<span class="slice-die-val">${valText}</span><span class="slice-die-faces">${facesText}</span><span class="slice-die-hint">-> ${otherTray}</span>`;
+        dieBtn.draggable = fight.phase === 'player_turn';
+        dieBtn.setAttribute(
+          'aria-label',
+          `Die ${index + 1}, rolled ${valText} on ${facesText}, in ${tray} tray. Activate or drag to move to ${otherTray} tray.`,
+        );
+
+        const dieImg = document.createElement('img');
+        dieImg.className = 'diegetic-die-art';
+        dieImg.src = boneDieArtFor(rolledNum);
+        dieImg.alt = '';
+        dieImg.draggable = false;
+
+        const valBadge = document.createElement('span');
+        valBadge.className = 'diegetic-die-val';
+        valBadge.textContent = valText;
+
+        const faceBadge = document.createElement('span');
+        faceBadge.className = 'diegetic-die-face';
+        faceBadge.textContent = facesText;
+
+        dieBtn.append(dieImg, valBadge, faceBadge);
+
+        dieBtn.addEventListener('dragstart', (e) => {
+          e.dataTransfer?.setData('text/plain', String(index));
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+          dieBtn.classList.add('diegetic-die-btn--dragging');
+        });
+        dieBtn.addEventListener('dragend', () => {
+          dieBtn.classList.remove('diegetic-die-btn--dragging');
+        });
         dieBtn.addEventListener('click', () => {
           this.deps.slice.setTray([index], otherTray);
         });
@@ -523,11 +1024,12 @@ export class SliceView {
           const atLimit = !isSelected && this.selectedForReroll.size >= fight.rerollLimit;
           const rrBtn = document.createElement('button');
           rrBtn.type = 'button';
-          rrBtn.className = `slice-reroll-chip${isSelected ? ' slice-reroll-chip--selected' : ''}`;
+          rrBtn.className = `diegetic-reroll-chip${isSelected ? ' diegetic-reroll-chip--selected' : ''}`;
           rrBtn.dataset.testid = `die-reroll-${index}`;
           rrBtn.disabled = atLimit;
           rrBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-          rrBtn.textContent = isSelected ? 'Reroll ✓' : 'Reroll';
+          rrBtn.textContent = isSelected ? '✓' : '↻';
+          rrBtn.title = isSelected ? 'Marked for reroll' : 'Mark die for reroll';
           rrBtn.addEventListener('click', () => {
             if (this.selectedForReroll.has(index)) {
               this.selectedForReroll.delete(index);
@@ -543,25 +1045,36 @@ export class SliceView {
       }
     }
 
-    panel.append(head, diceWrap);
+    const body = document.createElement('div');
+    body.className = 'diegetic-tray-body';
+    body.append(backdrop, diceWrap);
+
+    panel.append(head, body);
     return panel;
   }
 
   private renderOutcome(snap: SliceSnapshot, kind: 'win' | 'shatter' | 'host_fell'): void {
+    const shell = document.createElement('div');
+    shell.className = 'diegetic-screen diegetic-screen--center';
+
+    const topRight = document.createElement('div');
+    topRight.className = 'hud-corner-tr';
+    topRight.appendChild(createGearButton(() => this.deps.onOpenSettings()));
+
     const panel = document.createElement('div');
-    panel.className = `slice-outcome slice-outcome--${kind}`;
+    panel.className = `diegetic-outcome diegetic-outcome--${kind}`;
     panel.dataset.testid = kind === 'host_fell' ? 'slice-host-fell' : `slice-${kind}`;
 
     const heading = document.createElement('h1');
-    heading.className = 'slice-outcome-title';
+    heading.className = 'diegetic-outcome-title';
     const body = document.createElement('p');
-    body.className = 'slice-outcome-body';
+    body.className = 'diegetic-outcome-body';
 
     if (kind === 'win') {
-      heading.textContent = 'Victory — Pip Endures';
+      heading.textContent = 'VICTORY — PIP ENDURES';
       body.textContent = 'The Grave Goblin falls. The barrow goes deeper.';
     } else if (kind === 'shatter') {
-      heading.textContent = 'Pip Shattered';
+      heading.textContent = 'PIP SHATTERED';
       body.textContent = "Pip's steel reached 0. The blade is broken and the run ends.";
     } else {
       heading.textContent = 'the host fell, Pip remains';
@@ -569,7 +1082,7 @@ export class SliceView {
     }
 
     const stats = document.createElement('div');
-    stats.className = 'slice-outcome-stats';
+    stats.className = 'diegetic-outcome-stats';
     if (snap.fight) {
       const totalDice = formatBigNum(getTotalPoolCount(snap.fight), 0);
       stats.textContent =
@@ -579,7 +1092,7 @@ export class SliceView {
     }
 
     const actions = document.createElement('div');
-    actions.className = 'slice-actions slice-actions--center';
+    actions.className = 'diegetic-outcome-actions';
     const restartBtn = this.makeButton('Restart (Next Seed)', 'btn-slice-restart', () => {
       this.deps.slice.restart();
     }, 'primary');
@@ -592,42 +1105,14 @@ export class SliceView {
     panel.append(heading, body, stats);
     if (snap.lastResolution) {
       const lastLine = document.createElement('p');
-      lastLine.className = 'slice-outcome-log';
+      lastLine.className = 'diegetic-outcome-log';
       lastLine.textContent = formatLastResolution(snap.lastResolution);
       panel.appendChild(lastLine);
     }
     panel.appendChild(actions);
 
-    const shell = document.createElement('div');
-    shell.className = 'slice-shell slice-shell--center';
-    shell.appendChild(panel);
-    this.layer.appendChild(shell);
-  }
-
-  private makeBar(label: string, valueText: string, ratio: number, kind: string, testId: string): HTMLElement {
-    const wrap = document.createElement('div');
-    wrap.className = `slice-bar slice-bar--${kind}`;
-    wrap.dataset.testid = testId;
-
-    const row = document.createElement('div');
-    row.className = 'slice-bar-label';
-    const lbl = document.createElement('span');
-    lbl.textContent = label;
-    const val = document.createElement('span');
-    val.className = 'slice-bar-val';
-    val.textContent = valueText;
-    row.append(lbl, val);
-
-    const track = document.createElement('div');
-    track.className = 'slice-bar-track';
-    const fill = document.createElement('div');
-    fill.className = 'slice-bar-fill';
-    const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
-    fill.style.width = `${pct}%`;
-    track.appendChild(fill);
-
-    wrap.append(row, track);
-    return wrap;
+    shell.append(topRight, panel);
+    this.uiRoot.appendChild(shell);
   }
 
   private makeButton(
@@ -638,7 +1123,7 @@ export class SliceView {
   ): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `ui-btn${variant === 'primary' ? ' ui-btn--primary' : ''}`;
+    btn.className = `diegetic-btn${variant === 'primary' ? ' diegetic-btn--primary' : ''}`;
     btn.dataset.testid = testId;
     btn.textContent = label;
     btn.addEventListener('click', onClick);
@@ -648,6 +1133,8 @@ export class SliceView {
   dispose(): void {
     this.unsubSlice?.();
     this.unsubFlow?.();
+    this.unsubAcc?.();
+    this.stage.dispose();
     this.layer.removeEventListener('keydown', this.onKeyDown);
     document.body.classList.remove('slice-active');
     this.layer.remove();

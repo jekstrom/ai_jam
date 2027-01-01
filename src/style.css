@@ -371,9 +371,10 @@ body.clean-shot #ui-overlay { display: none; }
   color: var(--ui-muted);
 }
 
-/* ---------- First Playable Slice UI (ENG-05: PIP — the Sword) ---------- */
+/* ---------- Diegetic Combat UI & Crypt Room Stage (PIP — the Sword) ---------- */
 body.slice-active .hud-panel,
-body.slice-active .hud-top-right {
+body.slice-active .hud-top-right,
+body.slice-active .lil-gui {
   display: none;
 }
 
@@ -382,502 +383,973 @@ body.slice-active .hud-top-right {
   inset: 0;
   z-index: 20;
   pointer-events: auto;
-  background: radial-gradient(circle at 50% 18%, rgba(34, 44, 52, 0.92), rgba(14, 15, 20, 0.96) 72%);
-  color: var(--ui-text);
+  overflow: hidden;
+  background: #0b0a0f;
+  color: #f4ebd8;
+  font-family: "Barlow", system-ui, -apple-system, sans-serif;
 }
 
 .slice-layer[hidden] {
   display: none;
 }
 
-.slice-shell {
+/* Full-bleed live crypt room & wide open floor for millions of dice */
+.crypt-room-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.crypt-room-stage--dim .crypt-room-canvas {
+  filter: brightness(0.42) saturate(0.85);
+}
+
+.crypt-room-canvas {
   width: 100%;
   height: 100%;
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: block;
 }
 
-.slice-shell--center {
-  align-items: center;
-  justify-content: center;
+.dice-floor-arena {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
 }
 
-.slice-header {
+.slice-ui-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.diegetic-fight {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- Top-Left Minimal Portrait & Vertical Vial Cluster ---------- */
+.hud-corner-tl {
+  position: absolute;
+  top: 10px;
+  left: 12px;
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 12px;
+  pointer-events: auto;
+  z-index: 10;
 }
 
-.slice-title {
-  margin: 0;
-  font-size: 1.5em;
-  letter-spacing: 0.02em;
-  color: #f3e4c2;
-}
-
-.slice-subtitle {
-  margin: 2px 0 0;
-  color: var(--ui-muted);
-  font-size: 0.92em;
-}
-
-.slice-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.slice-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--ui-border);
-  background: rgba(17, 19, 24, 0.8);
-  color: var(--ui-muted);
-  font-family: var(--ui-mono);
-  font-size: 0.85em;
-}
-
-.slice-host-grid {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  align-items: stretch;
-}
-
-.slice-host-card {
-  background: linear-gradient(180deg, rgba(31, 35, 45, 0.95), rgba(20, 22, 29, 0.98));
-  border: 1px solid #424a5e;
-  border-radius: 10px;
-  padding: 12px;
+.diegetic-unit {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  justify-content: space-between;
+  align-items: center;
+  gap: 2px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
 }
 
-.slice-host-card-top {
+.diegetic-unit-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 5px;
+  margin-bottom: 10px;
 }
 
-.slice-portrait {
-  width: 58px;
-  height: 58px;
-  object-fit: contain;
-  background: rgba(10, 12, 16, 0.75);
-  border: 1px solid #4a5268;
-  border-radius: 8px;
-  padding: 3px;
+.diegetic-plaque {
+  position: relative;
+  width: 66px;
+  height: 97px;
   flex: 0 0 auto;
 }
 
-.slice-portrait--sm {
-  width: 42px;
-  height: 42px;
+.diegetic-plaque-art {
+  position: absolute;
+  object-fit: cover;
+  border-radius: 2px;
+  background: #0d0c12;
 }
 
-.slice-portrait--sword {
-  border-color: #6ab0f3;
+.diegetic-plaque-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
-.slice-host-name {
-  margin: 0;
-  font-size: 1.08em;
-  color: #f6ead2;
-}
-
-.slice-host-class {
-  color: var(--ui-muted);
-  font-size: 0.85em;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.slice-stat-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.slice-stat {
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(11, 13, 18, 0.85);
-  border: 1px solid var(--ui-border);
-  font-family: var(--ui-mono);
-  font-size: 0.85em;
-}
-
-.slice-stat--hp {
-  border-color: #a93b3b;
-  color: #ff9c97;
-}
-
-.slice-host-details {
-  margin: 0;
-  padding-left: 16px;
-  color: #d0d6e4;
-  font-size: 0.88em;
-  line-height: 1.45;
-  flex: 1 1 auto;
-}
-
-.slice-fight-top {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.slice-status-card {
-  background: rgba(24, 27, 36, 0.94);
-  border: 1px solid var(--ui-border);
-  border-radius: 9px;
-  padding: 8px 10px;
+.diegetic-gauge {
+  position: relative;
+  width: 31px;
+  height: 106px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.slice-status-card--pip {
-  border-color: #3f75b5;
-}
-
-.slice-status-card--enemy {
-  border-color: #7d4a36;
-}
-
-.slice-status-head {
-  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  flex: 0 0 auto;
 }
 
-.slice-status-meta {
-  min-width: 0;
-  flex: 1 1 auto;
+.diegetic-gauge-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-.slice-status-name {
-  font-weight: 700;
-  color: #f4ebd8;
+.diegetic-gauge-readout {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(11, 9, 15, 0.88);
+  border: 1px solid rgba(168, 132, 78, 0.55);
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 13px;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: #fff8ea;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.diegetic-gauge-label {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #d6c5a3;
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+}
+
+.diegetic-unit-caption {
+  margin-top: 2px;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.07em;
+  color: #f6e7c6;
+  text-shadow: 0 2px 4px #000;
+  line-height: 1.05;
+  max-width: 120px;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.slice-status-note {
-  font-size: 0.82em;
-  color: var(--ui-muted);
-}
-
-.slice-intent-line {
-  font-size: 0.84em;
-  color: #ffd089;
+.diegetic-unit-sub {
+  font-size: 11px;
   font-weight: 600;
+  color: #c2b7a3;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 3px #000;
 }
 
-.slice-bar {
+.diegetic-heat-pill {
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.07em;
+  background: rgba(16, 15, 22, 0.82);
+  border: 1px solid #494254;
+  color: #b7b1c4;
+}
+
+.diegetic-heat-pill--hot {
+  background: linear-gradient(180deg, rgba(164, 52, 12, 0.94), rgba(102, 24, 8, 0.94));
+  border-color: #ff9d3b;
+  color: #fff0c8;
+  box-shadow: 0 0 12px rgba(255, 118, 36, 0.5);
+}
+
+/* ---------- Top-Right Bronze Settings Gear Icon ---------- */
+.hud-corner-tr {
+  position: absolute;
+  top: 12px;
+  right: 14px;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  z-index: 12;
 }
 
-.slice-bar-label {
+.diegetic-gear-btn {
+  appearance: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid #9e7844;
+  background: radial-gradient(circle at 32% 28%, #3c3026, #181312 78%);
+  color: #e8cfa0;
   display: flex;
-  justify-content: space-between;
-  font-size: 0.82em;
-  color: #d6dce8;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.78), inset 0 1px 2px rgba(255, 228, 174, 0.25);
+  transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-.slice-bar-val {
-  font-family: var(--ui-mono);
-  font-weight: 700;
+.diegetic-gear-btn:hover {
+  border-color: #f0c97e;
+  color: #fff3d2;
+  transform: rotate(22deg) scale(1.04);
 }
 
-.slice-bar-track {
-  height: 10px;
-  background: rgba(9, 11, 16, 0.9);
-  border: 1px solid #394052;
+.diegetic-gear-btn:focus-visible {
+  outline: 2px solid #f4c974;
+  outline-offset: 2px;
+}
+
+.diegetic-seed-pill {
+  padding: 4px 10px;
   border-radius: 999px;
-  overflow: hidden;
-}
-
-.slice-bar-fill {
-  height: 100%;
-  transition: width 0.16s ease;
-}
-
-.slice-bar--host-hp .slice-bar-fill {
-  background: linear-gradient(90deg, #b8292f, #e85151);
-}
-
-.slice-bar--steel .slice-bar-fill {
-  background: linear-gradient(90deg, #2d6ec4, #7cc5ff);
-}
-
-.slice-bar--enemy-hp .slice-bar-fill {
-  background: linear-gradient(90deg, #5d7e32, #98c753);
-}
-
-.slice-heat-badge {
-  padding: 3px 8px;
-  border-radius: 6px;
-  font-size: 0.82em;
-  font-weight: 600;
-  background: rgba(28, 31, 42, 0.9);
-  border: 1px solid #3a4256;
-  color: var(--ui-muted);
-}
-
-.slice-heat-badge--hot {
-  background: rgba(122, 42, 12, 0.88);
-  border-color: #ff9238;
-  color: #ffe0b2;
-}
-
-.slice-warning-pill {
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(168, 92, 14, 0.92);
-  border: 1px solid #ffbe4f;
-  color: #fff3d1;
-  font-weight: 800;
-  font-size: 0.8em;
+  border: 1px solid #6b583d;
+  background: rgba(15, 13, 18, 0.84);
+  color: #d7c7a8;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 14px;
   letter-spacing: 0.08em;
-  text-align: center;
 }
 
-.slice-trays {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  min-height: 0;
-}
-
-.slice-tray {
-  background: rgba(20, 23, 31, 0.92);
-  border: 2px solid var(--ui-border);
-  border-radius: 10px;
-  padding: 10px 12px;
+/* ---------- In-Room Enemy HP & Telegraphed Attack Emblem ---------- */
+.diegetic-enemy-anchor {
+  position: absolute;
+  top: 6.5%;
+  right: 11%;
+  width: 184px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 3px;
+  pointer-events: auto;
+  z-index: 8;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9));
 }
 
-.slice-tray--attack {
-  border-color: #9e3535;
+.diegetic-enemy-name {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: #f7e6c4;
+  text-shadow: 0 2px 4px #000;
+  line-height: 1;
 }
 
-.slice-tray--parry {
-  border-color: #356fa8;
+.diegetic-enemy-hp {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  background: rgba(13, 10, 14, 0.92);
+  border: 2px solid #8c6a3e;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
-.slice-tray-head {
+.diegetic-enemy-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b1c1f, #d63638);
+  transition: width 0.2s ease;
+}
+
+.diegetic-enemy-hp-val {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: #fff6e5;
+  text-shadow: 0 1px 3px #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.diegetic-intent-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  margin-top: 2px;
+}
+
+.diegetic-intent-glyph-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diegetic-intent-glyph {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.diegetic-intent-amount {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  min-width: 26px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(16, 11, 14, 0.94);
+  border: 2px solid #e09c44;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 20px;
+  line-height: 1;
+  color: #fff5dc;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+}
+
+.diegetic-intent-label {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 17px;
+  letter-spacing: 0.07em;
+  color: #ffd591;
+  text-shadow: 0 2px 4px #000;
+  line-height: 1.05;
+}
+
+.diegetic-intent-target {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #d7c7aa;
+  text-shadow: 0 1px 3px #000;
+}
+
+.diegetic-warning-pill {
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(186, 86, 14, 0.96), rgba(124, 40, 8, 0.96));
+  border: 1px solid #ffd06b;
+  color: #fff6db;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.11em;
+  box-shadow: 0 0 12px rgba(255, 148, 42, 0.55);
+}
+
+/* ---------- Bottom Compact Actions Dock (Attack Altar | Hand | Defense Shield) ---------- */
+.diegetic-actions-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.diegetic-log-ticker {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgba(12, 11, 16, 0.74);
+  border: 1px solid rgba(154, 122, 74, 0.42);
+  color: #dfd3bd;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px #000;
+  max-width: min(740px, 90vw);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diegetic-dock-grid {
+  width: min(1160px, 100%);
+  display: grid;
+  grid-template-columns: minmax(220px, 1.15fr) minmax(215px, 0.9fr) minmax(220px, 1.15fr);
+  align-items: end;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.diegetic-tray {
+  position: relative;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  border-radius: 10px;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.diegetic-tray--dragover {
+  transform: translateY(-3px) scale(1.015);
+  filter: drop-shadow(0 0 14px rgba(246, 200, 112, 0.72));
+}
+
+.diegetic-tray-body {
+  position: relative;
+  height: 98px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px 6px;
+}
+
+.diegetic-tray-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.85));
+}
+
+.diegetic-tray-art--attack {
+  transform: scale(1.04);
+}
+
+.diegetic-tray-head {
+  position: relative;
+  z-index: 2;
+  width: 216px;
+  max-width: 100%;
+  align-self: center;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  padding: 1px 9px;
+  border-radius: 5px;
+  background: rgba(12, 10, 15, 0.88);
+  border: 1px solid rgba(176, 134, 74, 0.55);
 }
 
-.slice-tray-title {
-  margin: 0;
-  font-size: 1.02em;
-  text-transform: uppercase;
+.diegetic-tray-title {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+}
+
+.diegetic-tray--attack .diegetic-tray-title {
+  color: #ff9c8a;
+}
+
+.diegetic-tray--parry .diegetic-tray-title {
+  color: #93ccff;
+}
+
+.diegetic-tray-preview {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 15px;
   letter-spacing: 0.06em;
+  color: #fff2d6;
+  font-variant-numeric: tabular-nums;
 }
 
-.slice-tray--attack .slice-tray-title {
-  color: #ff9f9b;
-}
-
-.slice-tray--parry .slice-tray-title {
-  color: #98ccff;
-}
-
-.slice-tray-summary {
-  font-size: 0.85em;
-  font-family: var(--ui-mono);
-  color: #dce3f0;
-}
-
-.slice-dice-list {
-  flex: 1 1 auto;
+.diegetic-tray-dice {
+  position: relative;
+  z-index: 2;
+  min-height: 64px;
   display: flex;
+  align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
-  align-content: flex-start;
-  overflow-y: auto;
+  gap: 6px;
+  padding: 2px 6px;
 }
 
-.slice-tray-empty {
-  color: var(--ui-muted);
-  font-size: 0.88em;
-  padding: 8px 4px;
+.diegetic-tray-empty {
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: rgba(12, 10, 16, 0.72);
+  color: #d7cab4;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 2px #000;
 }
 
-.slice-die-slot {
+.diegetic-die-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.diegetic-die-btn {
+  position: relative;
+  appearance: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 9px;
+  border: 2px solid transparent;
+  background: transparent;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.85));
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.diegetic-die-btn:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.06);
+  border-color: #f4d38c;
+}
+
+.diegetic-die-btn--dragging {
+  opacity: 0.55;
+  cursor: grabbing;
+}
+
+.diegetic-die-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.diegetic-die-art {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.diegetic-die-val {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: rgba(14, 11, 16, 0.94);
+  border: 1.5px solid #e6b86a;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 14px;
+  line-height: 1.15;
+  color: #fff6df;
+  text-align: center;
+}
+
+.diegetic-die-btn--attack .diegetic-die-val {
+  border-color: #ea6958;
+}
+
+.diegetic-die-btn--parry .diegetic-die-val {
+  border-color: #6ab5ff;
+}
+
+.diegetic-die-face {
+  position: absolute;
+  bottom: -4px;
+  left: -4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(14, 12, 18, 0.88);
+  border: 1px solid #675842;
+  font-size: 10px;
+  font-weight: 600;
+  color: #d7c7aa;
+}
+
+.diegetic-reroll-chip {
+  appearance: none;
+  width: 24px;
+  height: 18px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #796447;
+  background: rgba(16, 13, 20, 0.9);
+  color: #d8caa8;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.diegetic-reroll-chip--selected {
+  background: #c46e18;
+  border-color: #ffd57a;
+  color: #fff8e2;
+}
+
+.diegetic-reroll-chip:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Center Hand of Dice + Action Buttons + Reroll Cup */
+.diegetic-hand-hub {
+  padding: 6px 10px 7px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(22, 18, 26, 0.88), rgba(11, 10, 15, 0.95));
+  border: 2px solid #7e613b;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 226, 168, 0.16);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
 }
 
-.slice-die-btn {
+.diegetic-hand-head {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.09em;
+}
+
+.diegetic-hand-title {
+  font-size: 14px;
+  color: #d8c29a;
+}
+
+.diegetic-hand-count {
+  font-size: 15px;
+  color: #fff0cd;
+}
+
+.diegetic-hand-strip {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.diegetic-hand-die {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diegetic-hand-die-img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+}
+
+.diegetic-hand-die-face {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(14, 11, 17, 0.9);
+  border: 1px solid #7b6340;
+  font-size: 9px;
+  font-weight: 600;
+  color: #e6d5b4;
+}
+
+.diegetic-hand-split {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #cbbda3;
+  text-transform: uppercase;
+}
+
+.diegetic-action-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.diegetic-btn {
   appearance: none;
-  width: 74px;
-  min-height: 74px;
-  padding: 6px 4px;
-  border-radius: 10px;
-  border: 2px solid #606a82;
-  background: linear-gradient(180deg, #2b2931, #191a22);
-  color: #f7f1e1;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 2px solid #8a6a3d;
+  background: linear-gradient(180deg, #342921, #1c1513);
+  color: #f4e4c1;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 19px;
+  letter-spacing: 0.09em;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 224, 168, 0.2);
+  transition: transform 0.1s ease, border-color 0.12s ease, filter 0.12s ease;
+}
+
+.diegetic-btn--primary {
+  border-color: #d69841;
+  background: linear-gradient(180deg, #8b2b1e, #4f1410);
+  color: #fff3d6;
+}
+
+.diegetic-btn--hero {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 5px 12px;
+  font-size: 20px;
+}
+
+.diegetic-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #ffd685;
+  filter: brightness(1.1);
+}
+
+.diegetic-btn:focus-visible {
+  outline: 2px solid #ffd685;
+  outline-offset: 2px;
+}
+
+.diegetic-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.diegetic-cup-btn {
+  appearance: none;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1.5px solid #6b563c;
+  background: rgba(18, 14, 20, 0.9);
+  color: #c8b89b;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
+  gap: 1px;
   cursor: pointer;
+  min-width: 68px;
 }
 
-.slice-die-btn--attack {
-  border-color: #d0544e;
+.diegetic-cup-btn--ready {
+  border-color: #f0b254;
+  color: #fff1cf;
+  box-shadow: 0 0 10px rgba(240, 178, 84, 0.35);
 }
 
-.slice-die-btn--parry {
-  border-color: #4f9be8;
-}
-
-.slice-die-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: #f3e4c2;
-}
-
-.slice-die-btn:disabled {
-  opacity: 0.55;
+.diegetic-cup-btn:disabled {
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
-.slice-die-val {
-  font-size: 1.75em;
-  font-weight: 800;
+.diegetic-cup-img {
+  width: 28px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.diegetic-cup-label {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   line-height: 1;
 }
 
-.slice-die-faces {
-  font-size: 0.78em;
-  font-family: var(--ui-mono);
-  color: var(--ui-muted);
-}
-
-.slice-die-hint {
-  font-size: 0.7em;
-  color: #b7c2d6;
-}
-
-.slice-reroll-chip {
-  appearance: none;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid #4c566d;
-  background: #141720;
-  color: #c2cadb;
-  font: inherit;
-  font-size: 0.75em;
-  cursor: pointer;
-}
-
-.slice-reroll-chip--selected {
-  background: #b56c1a;
-  border-color: #f5b95b;
-  color: #fff6e0;
-  font-weight: 700;
-}
-
-.slice-reroll-chip:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.slice-fight-footer {
+/* ---------- Host Pick & Outcome Screens (Diegetic Dark Fantasy) ---------- */
+.diegetic-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 18px 24px;
   display: flex;
+  flex-direction: column;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.diegetic-screen--center {
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 4px;
-  border-top: 1px solid #2b3140;
-}
-
-.slice-log {
-  flex: 1 1 auto;
-  font-size: 0.86em;
-  color: #d6deed;
-  min-width: 0;
-}
-
-.slice-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-}
-
-.slice-actions--center {
   justify-content: center;
 }
 
-.slice-outcome {
+.diegetic-pick-header {
+  text-align: center;
+  padding-top: 4px;
+}
+
+.diegetic-title {
+  margin: 0;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 38px;
+  letter-spacing: 0.1em;
+  color: #f7e3ba;
+  text-shadow: 0 3px 10px #000;
+}
+
+.diegetic-subtitle {
+  margin: 2px 0 0;
+  color: #d3c4aa;
+  font-size: 14px;
+  text-shadow: 0 2px 6px #000;
+}
+
+.diegetic-host-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  align-items: center;
+}
+
+.diegetic-host-card {
+  background: linear-gradient(180deg, rgba(28, 22, 29, 0.92), rgba(14, 12, 18, 0.96));
+  border: 2px solid #80633d;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85);
+}
+
+.diegetic-host-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.diegetic-host-id {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.diegetic-host-name {
+  margin: 0;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  color: #f8e9ca;
+  line-height: 1.05;
+}
+
+.diegetic-host-class {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #c8b698;
+}
+
+.diegetic-stat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.diegetic-stat {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(10, 9, 14, 0.88);
+  border: 1px solid #594b3a;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: #dfd2bc;
+}
+
+.diegetic-stat--hp {
+  border-color: #a93b3b;
+  color: #ff9c97;
+}
+
+.diegetic-host-details {
+  margin: 0;
+  padding-left: 16px;
+  color: #d7ccb8;
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 62px;
+}
+
+.diegetic-outcome {
   width: min(520px, 92%);
-  background: rgba(24, 27, 36, 0.96);
-  border: 2px solid var(--ui-border);
+  background: linear-gradient(180deg, rgba(26, 20, 28, 0.96), rgba(12, 10, 16, 0.98));
+  border: 2px solid #8a6c40;
   border-radius: 12px;
-  padding: 22px 24px;
+  padding: 24px 26px;
   text-align: center;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.92);
 }
 
-.slice-outcome--win {
-  border-color: #4caf50;
+.diegetic-outcome--win {
+  border-color: #6bb55d;
 }
 
-.slice-outcome--shatter {
-  border-color: #f85149;
+.diegetic-outcome--shatter {
+  border-color: #d94c4c;
 }
 
-.slice-outcome--host_fell {
-  border-color: #d29922;
+.diegetic-outcome--host_fell {
+  border-color: #d99f32;
 }
 
-.slice-outcome-title {
+.diegetic-outcome-title {
   margin: 0;
-  font-size: 1.75em;
-  color: #f6ead2;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 38px;
+  letter-spacing: 0.08em;
+  color: #f9ebd0;
 }
 
-.slice-outcome-body {
+.diegetic-outcome-body {
   margin: 0;
-  color: #cfd7e6;
+  color: #d7cab4;
+  font-size: 15px;
 }
 
-.slice-outcome-stats {
+.diegetic-outcome-stats {
   font-family: var(--ui-mono);
-  font-size: 0.88em;
-  color: #aeb8cc;
+  font-size: 12px;
+  color: #c2b69e;
   padding: 8px 10px;
-  border-radius: 8px;
-  background: rgba(11, 13, 18, 0.85);
+  border-radius: 6px;
+  background: rgba(10, 9, 14, 0.85);
+  border: 1px solid #493c2e;
 }
 
-.slice-outcome-log {
+.diegetic-outcome-log {
   margin: 0;
-  font-size: 0.84em;
-  color: var(--ui-muted);
+  font-size: 13px;
+  color: #b7aa92;
+}
+
+.diegetic-outcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
 }
