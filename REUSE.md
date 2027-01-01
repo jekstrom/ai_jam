@@ -37,3 +37,5 @@ James allowed ideas from his unfinished PIP — the Sword project, including his
 
 Runtime browser bundle: only this repo's code (and `zod` if content validation is imported at runtime; `@modelcontextprotocol/sdk` and `tools/` are Node-only and excluded from the browser ZIP).
 External tools: ffmpeg/ffprobe (LGPL/GPL depending on build) are called as separate command-line programs and are not bundled.
+
+- The sword's name **Pip** comes from James's pre-jam sword concept, reused as a name and idea only; no text, code or art from that project was copied.

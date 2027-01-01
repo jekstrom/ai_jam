@@ -1,6 +1,6 @@
-# First playable slice: Oath
+# First playable slice: Pip
 
-This spec tells the Engine Programmer and Frontend Programmer what to build for the first playable slice of Oath, due Jan 4, 2027. It follows the signed-off concept in [CONCEPT.md](CONCEPT.md) and James's later changes: adventurers called **hosts** carry Oath, the host and the sword have separate health bars, parrying builds Blade Heat, and Oath keeps its dice and runes when a host dies. The Jan 4 build is a subset of the first storyboard path for the game. Placeholder art is fine. All numbers below are starting values for tuning, and the content files hold them so we can change them without code edits.
+This spec tells the Engine Programmer and Frontend Programmer what to build for the first playable slice of Pip, due Jan 4, 2027. It follows the signed-off concept in [CONCEPT.md](CONCEPT.md) and James's later changes: adventurers called **hosts** carry Pip, the host and the sword have separate health bars, parrying builds Blade Heat, and Pip keeps its dice and runes when a host dies. The Jan 4 build is a subset of the first storyboard path for the game. Placeholder art is fine. All numbers below are starting values for tuning, and the content files hold them so we can change them without code edits.
 
 ## 1. Goal, scope and exit criteria
 
@@ -8,12 +8,12 @@ This spec tells the Engine Programmer and Frontend Programmer what to build for 
 
 The first storyboard path runs through these beats:
 
-1. **The fall.** Oath drops onto the crypt floor, and adventurers come to pick it up.
-2. **The host pick.** The player chooses who carries Oath.
+1. **The fall.** Pip drops onto the crypt floor, and adventurers come to pick it up.
+2. **The host pick.** The player chooses who carries Pip.
 3. **A parry that builds Blade Heat.** The player blocks a blow, the blocked damage moves onto the steel, and the next attack hits harder.
-4. **A map whisper that raises Suspicion.** On the floor map, Oath whispers to its host to change the route, and the host grows suspicious.
+4. **A map whisper that raises Suspicion.** On the floor map, Pip whispers to its host to change the route, and the host grows suspicious.
 5. **A crossroads.** One enemy threatens the host, and an acid enemy damages the sword's steel directly.
-6. **Host death into Floor Mode.** The host falls, Oath gains a Death Notch and a Ghost Trait, and a new host picks it up.
+6. **Host death into Floor Mode.** The host falls, Pip gains a Death Notch and a Ghost Trait, and a new host picks it up.
 
 ### 1.2 What the Jan 4 build must have
 
@@ -55,13 +55,13 @@ The scene flow in `src/systems/sceneFlow.ts` keeps its scenes (`boot`, `title`, 
 
 | State | Must or stretch | What the player sees | Leaves to |
 | --- | --- | --- | --- |
-| `title` (flow scene) | Must | Title "OATH", Start, Settings | `fall` on Start |
-| `fall` | Must | Oath drops onto the crypt floor. Three adventurers step into the light. Skippable with confirm. | `host_pick` |
-| `host_pick` | Must | 3 generated host cards. The player picks one, who lifts Oath. | `fight` |
+| `title` (flow scene) | Must | Title "PIP", Start, Settings | `fall` on Start |
+| `fall` | Must | Pip drops onto the crypt floor. Three adventurers step into the light. Skippable with confirm. | `host_pick` |
+| `host_pick` | Must | 3 generated host cards. The player picks one, who lifts Pip. | `fight` |
 | `fight` | Must | The enemy with its intent, dice, attack and parry trays, host HP bar, steel bar, Blade Heat | `clear`, `shatter`, `floor_mode` (stretch), `level_up` (stretch) or `shrine` (stretch) |
 | `clear` | Must | Clear stub: dice count, steel left, host HP left, Retry and Title | `title` or a new run |
 | `shatter` | Must | Shatter stub: the steel reached 0. Retry and Title | `title` or a new run |
-| `floor_mode` | Stretch 2 | The host falls, Oath lies on the floor, a Death Notch and a Ghost Trait appear, then 3 candidate cards | `fight` (next room) or `clear` |
+| `floor_mode` | Stretch 2 | The host falls, Pip lies on the floor, a Death Notch and a Ghost Trait appear, then 3 candidate cards | `fight` (next room) or `clear` |
 | `floor_map` | Stretch 3 and next milestone | Rooms on a map; the whisper and Suspicion meter | next room |
 | `level_up` | Stretch 5 | After a won fight, XP gained, and a level-up beat if the host levels up | `clear` |
 | `shrine` | Stretch 6 | Shrine of Mercy with two choices | `clear` |
@@ -75,8 +75,8 @@ Pause works in every `game` state. Retry starts a new run with the same seed plu
 
 ### 3.1 Starting state
 
-- Oath starts with **3 Memory Dice** (`die_memory_d6`). Each die has a face count, 6 by default, and rolls a value from 1 to its face count. Dice can gain faces, with no cap (section 3.7).
-- Oath starts with **40 steel** out of 40.
+- Pip starts with **3 Memory Dice** (`die_memory_d6`). Each die has a face count, 6 by default, and rolls a value from 1 to its face count. Dice can gain faces, with no cap (section 3.7).
+- Pip starts with **40 steel** out of 40.
 - The host is the one the player picked in `host_pick`. See section 5.
 - Blade Heat starts at 0. The edge socket is empty in the Jan 4 build.
 
@@ -98,7 +98,7 @@ The base attack is the sum of the attack dice after modifiers, in this order:
 
 1. Each die's rolled face.
 2. The edge-socket rune, if one is set (stretch and next milestone).
-3. The host's tray bonus, while that host holds Oath.
+3. The host's tray bonus, while that host holds Pip.
 4. Trait bonuses.
 
 Then Blade Heat applies: `attack damage = floor(base attack × (1 + 0.10 × heat))`. Heat is spent on this attack and set to 0.
@@ -108,7 +108,7 @@ If the attack brings the enemy to 0 HP, the enemy dies, it does not strike, and 
 ### 3.4 Parry, host HP and steel
 
 - **Parry total** = sum of the parry dice, after the parry style, tray bonus and trait modifiers.
-- **Absorbed** = min(parry total, intent). This damage moves from the host onto Oath's steel: steel drops by the absorbed amount.
+- **Absorbed** = min(parry total, intent). This damage moves from the host onto Pip's steel: steel drops by the absorbed amount.
 - **Overflow** = intent − absorbed. This damage hits the host's HP.
 - A **full parry** happens when the parry total is at least the intent and the intent is above 0. A full parry adds **1 Memory Die**.
 - After the strike, **Blade Heat = steel lost this turn**. Heat carries into the next turn's attack, even across fights.
@@ -116,11 +116,11 @@ If the attack brings the enemy to 0 HP, the enemy dies, it does not strike, and 
 Two bars:
 
 - **Host HP** is cheap. In the Jan 4 build it does not heal.
-- **Steel** is precious. If steel reaches 0, Oath shatters and the run ends.
+- **Steel** is precious. If steel reaches 0, Pip shatters and the run ends.
 
 If steel and host HP both reach 0 on the same strike, the shatter happens first.
 
-In the Jan 4 build, if host HP reaches 0 before stretch task 2 lands, the fight ends and the clear stub says the host fell but Oath remains. Once stretch task 2 lands, host death starts Floor Mode instead (section 5.3).
+In the Jan 4 build, if host HP reaches 0 before stretch task 2 lands, the fight ends and the clear stub says the host fell but Pip remains. Once stretch task 2 lands, host death starts Floor Mode instead (section 5.3).
 
 ### 3.5 Blade Heat
 
@@ -148,7 +148,7 @@ James added a core rule: a die can gain faces, with no cap. A die with more face
 - Whetstone has a per-fight limit of **6 face gains per fight**. Gains go to attack dice left to right, and once the limit is used, later hits in that fight add no faces. The limit resets at the start of each fight.
 - Face counts stay with the die for the rest of the run.
 
-Whetstone is a stretch item for Jan 4 (stretch 4), because the must-have build is the fall, the host pick and one fight. If it lands, Oath starts the fight with Whetstone already in the edge socket, so no rune pick screen is needed. The old Whetstone Memory effect (+1 to each attack die) is replaced by this rule.
+Whetstone is a stretch item for Jan 4 (stretch 4), because the must-have build is the fall, the host pick and one fight. If it lands, Pip starts the fight with Whetstone already in the edge socket, so no rune pick screen is needed. The old Whetstone Memory effect (+1 to each attack die) is replaced by this rule.
 
 ### 3.8 Carry-over and rewards
 
@@ -159,7 +159,7 @@ Whetstone is a stretch item for Jan 4 (stretch 4), because the must-have build i
 
 ### 3.9 Worked example (seed 7, warrior host)
 
-The player picked a warrior with no attack bonus from traits. The Grave Goblin has 45 HP. Oath has 3 Memory Dice, 40 steel, the host has 12 HP, and heat is 0. The warrior's Heavy Swing adds 1 to each attack die; parry dice get no tray bonus. The warrior's passive, Tempered, does not apply while he is the host, so winning does not restore 2 steel. The rolls use `SeededRng(7).intRange(1, 6)`; live play uses the run's dice stream.
+The player picked a warrior with no attack bonus from traits. The Grave Goblin has 45 HP. Pip has 3 Memory Dice, 40 steel, the host has 12 HP, and heat is 0. The warrior's Heavy Swing adds 1 to each attack die; parry dice get no tray bonus. The warrior's passive, Tempered, does not apply while he is the host, so winning does not restore 2 steel. The rolls use `SeededRng(7).intRange(1, 6)`; live play uses the run's dice stream.
 
 | Turn | Intent | Rolls | Rerolls | Attack tray | Parry tray | Attack damage | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -167,7 +167,7 @@ The player picked a warrior with no attack bonus from traits. The Grave Goblin h
 | 2 | Feint 3 ("LUNGE NEXT") | 3, 3, 2 | 2→4 | 3, 4 → +1 each = 4, 5 | 3 | 9 (heat 0) | Goblin 27→18. Parry 3 blocks the whole blow: steel 40→37, host HP 8. The full parry adds 1 Memory Die for the next turn. Heat 3. |
 | 3 | Lunge 8 | 5, 2, 1, 5 | 1→4, 2→2 | 5, 2, 4, 5 → +1 each = 6, 3, 5, 6 | none | floor(20 × 1.3) = 26 (heat 3) | Goblin 18→0 and dies. The kill adds 1 Memory Die. The goblin doesn't strike, so steel stays at 37 and host HP at 8. Heat 0. |
 
-After the fight, Oath has 5 dice and 37 steel, the host has 8 HP, and Blade Heat is 0. Turn 2 shows a full parry moving 3 damage onto the steel. Turn 3 shows Blade Heat turning 20 damage into 26, which kills the goblin before its Lunge.
+After the fight, Pip has 5 dice and 37 steel, the host has 8 HP, and Blade Heat is 0. Turn 2 shows a full parry moving 3 damage onto the steel. Turn 3 shows Blade Heat turning 20 damage into 26, which kills the goblin before its Lunge.
 
 With Whetstone in the edge socket (stretch 4), the same moves also grow faces:
 
@@ -220,11 +220,11 @@ Values: 30 HP, Acid 3 every turn. Tune after playtests. The content entry is not
 
 ## 5. Hosts
 
-A **host** is the adventurer who carries Oath. Oath keeps its dice pool and runes through every host.
+A **host** is the adventurer who carries Pip. Pip keeps its dice pool and runes through every host.
 
 ### 5.1 The fall and the host pick (must)
 
-After Start, the fall plays: Oath drops onto the crypt floor. Then 3 generated candidates appear, and the player picks one. The candidates come from the seeded generator in section 5.4, so the same seed shows the same three. This replaces the fixed warrior starter from the earlier draft, because the storyboard path opens with a host pick and the pick shows the player that hosts differ.
+After Start, the fall plays: Pip drops onto the crypt floor. Then 3 generated candidates appear, and the player picks one. The candidates come from the seeded generator in section 5.4, so the same seed shows the same three. This replaces the fixed warrior starter from the earlier draft, because the storyboard path opens with a host pick and the pick shows the player that hosts differ.
 
 ### 5.2 What a host has
 
@@ -238,8 +238,8 @@ After Start, the fall plays: Oath drops onto the crypt floor. Then 3 generated c
 | Ego | shown on the card; used later by Will Clash |
 | Map drive | shown on the card; used later by Willpower |
 | Parry style | changes how the parry resolves |
-| Tray bonus | applies while this host holds Oath |
-| Class passive | the trait Oath inherits as a Ghost Trait when this host dies |
+| Tray bonus | applies while this host holds Pip |
+| Class passive | the trait Pip inherits as a Ghost Trait when this host dies |
 
 | Class | Host HP | Ego | Map drive | Parry style | Tray bonus (while held) | Class passive |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -260,9 +260,9 @@ After Start, the fall plays: Oath drops onto the crypt floor. Then 3 generated c
 ### 5.3 Host death and Floor Mode (stretch 2)
 
 1. When host HP reaches 0, combat ends at once. The room gives no kill die and no reward.
-2. Oath falls to the floor. It loses the dead host's tray bonus, parry style and class passive.
-3. Oath gains a **Death Notch** (+1) and inherits the dead host's class passive as a **Ghost Trait** for the rest of the run. Ghost Traits stack.
-4. Three generated candidates appear. Each card shows name, look, class, 2 traits, host HP, Ego, map drive, parry style, tray bonus, and the class passive Oath would inherit if this host dies.
+2. Pip falls to the floor. It loses the dead host's tray bonus, parry style and class passive.
+3. Pip gains a **Death Notch** (+1) and inherits the dead host's class passive as a **Ghost Trait** for the rest of the run. Ghost Traits stack.
+4. Three generated candidates appear. Each card shows name, look, class, 2 traits, host HP, Ego, map drive, parry style, tray bonus, and the class passive Pip would inherit if this host dies.
 5. The player picks one. The new host starts at full host HP.
 6. Play continues in the next room. If the host died in the last room, the floor is clear.
 
@@ -283,7 +283,7 @@ The three candidates in one pick have different names. The generator uses its ow
 
 ### 5.5 Map whisper and Suspicion (stretch 3)
 
-On the floor map, the player can have Oath whisper to the host once per floor. The whisper raises **Suspicion** by 1, shown as a meter from 0 to 3. In the stretch, Suspicion has no other effect; it only shows. Willpower, map drive and mutiny stay out.
+On the floor map, the player can have Pip whisper to the host once per floor. The whisper raises **Suspicion** by 1, shown as a meter from 0 to 3. In the stretch, Suspicion has no other effect; it only shows. Willpower, map drive and mutiny stay out.
 
 ## 5.6 Host levels (stretch 5)
 
@@ -307,14 +307,14 @@ The host card and the Floor Mode candidate previews show the level. Candidates s
 
 ## 5.7 Shrine of Mercy and alignment (stretch 6)
 
-Alignment runs from −10 (Devour) to +10 (Vow). Oath starts a run at 0. The blade tint shows which way alignment leans, and the exact number stays hidden.
+Alignment runs from −10 (Devour) to +10 (Vow). Pip starts a run at 0. The blade tint shows which way alignment leans, and the exact number stays hidden.
 
 The slice has one **Shrine of Mercy** event (`shrine_mercy`), shown after the fight if the host survived:
 
 | Choice | Cost | Effect | Alignment |
 | --- | --- | --- | --- |
 | Mercy (good) | Spend dice equal to 25% of the pool, rounded down, at least 1, the most recently added first | The host heals to full HP | +1 |
-| Bleed (evil) | The host's HP drops to half its current HP, rounded down, minimum 1 | Oath's dice pool grows to ×1.5, rounded down; the new dice are Memory Dice with 6 faces | −1 |
+| Bleed (evil) | The host's HP drops to half its current HP, rounded down, minimum 1 | Pip's dice pool grows to ×1.5, rounded down; the new dice are Memory Dice with 6 faces | −1 |
 
 Mercy always leaves at least 1 die, because 25% of the pool rounded down is less than the pool. Alignment stays between −10 and +10.
 
@@ -400,7 +400,7 @@ Sizes: S is under half a day, M is about a day, L is two days or more.
 | ID | Task | Acceptance criteria | Depends on | Size |
 | --- | --- | --- | --- | --- |
 | FE-01 | Title screen with Start and Settings, using `ScreenManager` in `src/ui/screens.ts`. | Start plays the fall; Settings works as today. | none | S |
-| FE-02 | The fall: Oath drops onto the crypt floor, three adventurers appear. Skippable. Respect reduced motion. | Plays after Start and leads to the host pick. | FE-01 | S |
+| FE-02 | The fall: Pip drops onto the crypt floor, three adventurers appear. Skippable. Respect reduced motion. | Plays after Start and leads to the host pick. | FE-01 | S |
 | FE-03 | Host pick cards: 3 candidates, each with name, look, class, level, 2 traits, host HP, Ego, map drive, parry style, tray bonus and inheritable trait. Mouse and keyboard selection. | Picking a card starts the fight with that host. | ENG-03, FE-02 | M |
 | FE-04 | Fight screen: enemy and intent, dice, attack and parry trays, commit and reroll. Drag with mouse; select and move with keyboard or gamepad through existing input actions. | Every action works with mouse alone and keyboard alone; intent is readable before commit. | ENG-04 | L |
 | FE-05 | Host HP bar and steel bar, with Blade Heat shown near the attack tray. | Both bars update on each strike; steel looks precious (distinct colour and label); heat shows the next attack multiplier. | FE-04 | M |
@@ -430,7 +430,7 @@ Sizes: S is under half a day, M is about a day, L is two days or more.
 
 | ID | Task | Acceptance criteria | Size |
 | --- | --- | --- | --- |
-| ART-01 | Placeholder painted shapes for Oath, the hosts (rigged parts: head, body, cloak, palette), the Grave Goblin, the Barrow Thrall, and dice. No pixel art. | Each part can be swapped for final art by asset id. | M |
+| ART-01 | Placeholder painted shapes for Pip, the hosts (rigged parts: head, body, cloak, palette), the Grave Goblin, the Barrow Thrall, and dice. No pixel art. | Each part can be swapped for final art by asset id. | M |
 | AUD-01 | Placeholder sounds: fall, dice roll, commit, hit, parry, steel chip, dice gained, through `runtime.audio`. | Sounds play on the right events and are in trailer captures. | S |
 
 ### 8.5 QA
@@ -458,7 +458,7 @@ Later, not in these milestones: Willpower and map drive, mutiny, Body-Hopper, ho
 | ID | Task | Owner | Size |
 | --- | --- | --- | --- |
 | ENG-G1 | Add `guard` (plain, cross, serpents or wings) to the run state; add the deterministic forge events at the start of floors 4 and 7 and each guard's effect hook. Author `guard_plain`, `guard_chapel_cross`, `guard_coiled_serpents` and `guard_nightbird_wings` through the content tools, adding a schema field if needed. Acceptance: the same seed and choices always give the same guard, and the guard matches its alignment band at each forge event. | Engine | M |
-| FE-G1 | Build a skippable guard change of about 2–3 seconds: Oath glows hot, the old guard cracks off and the new guard grows in place. Swap the rigged guard part, and show the current guard on the pause screen and run summary. Depends on ENG-G1 and the Art Director's three guard parts. | Frontend | M |
+| FE-G1 | Build a skippable guard change of about 2–3 seconds: Pip glows hot, the old guard cracks off and the new guard grows in place. Swap the rigged guard part, and show the current guard on the pause screen and run summary. Depends on ENG-G1 and the Art Director's three guard parts. | Frontend | M |
 | QA-G1 | Fuzz that the guard always matches the alignment band at each forge event, that 100% of runs reaching floor 4 have changed guard by then, and that the coiled serpents' double Blade Heat stays within the runaway-math limits. | QA | S |
 | AV-G1 | Placeholder art and audio for the guard change: the old guard cracking off and the new guard growing, with a sound for each, replaceable by final assets. Depends on FE-G1 to hook into the sequence. | Art, Sound | S |
 
@@ -471,7 +471,7 @@ The full run's shrines, guards, forges, rewards and endings use the storage conv
 | Shrines | `shrine_mercy`, `shrine_release`, `shrine_altar`, `shrine_forge_saint`, `shrine_whisper_well` | Each shrine stores costs, effects and alignment under `good_*` and `evil_*` stats, matching CONCEPT.md. It references a `_good` and a `_evil` option entry. Each option's `name` holds its one line of grim text, and `alignment_delta` repeats the shrine's alignment change. |
 | Shrine placement | `shrine_placement_rule`; tables `shrine_act_1`, `shrine_act_2`, `shrine_act_3` | The generator places at least one shrine on a reachable path on each of floors 1–9. Act 1 uses floors 1–3, Act 2 uses 4–6 and Act 3 uses 7–9. The forge-saint shrine starts in Act 2 because its evil option multiplies faces. On floor 9, the altar's good option adds its extra shrine to the current floor, on a reachable path after the altar. |
 | Sorceress drive | `shrine_placement_rule` | `sorceress_shrine_drive_weight` is 3 and `default_shrine_drive_weight` is 1. This entry stores the sorceress's preference separately from the host class entries. |
-| Guards | `guard_plain`, `guard_chapel_cross`, `guard_coiled_serpents`, `guard_nightbird_wings` | Oath starts with `guard_plain`. The chapel cross reduces parry damage to steel by 1, never below 0, using both `parry_steel_reduction` and the existing `steel_relief` name for the same single reduction. The coiled serpents multiply Blade Heat by 2. The night-bird wings offer 4 Floor Mode candidates. |
+| Guards | `guard_plain`, `guard_chapel_cross`, `guard_coiled_serpents`, `guard_nightbird_wings` | Pip starts with `guard_plain`. The chapel cross reduces parry damage to steel by 1, never below 0, using both `parry_steel_reduction` and the existing `steel_relief` name for the same single reduction. The coiled serpents multiply Blade Heat by 2. The night-bird wings offer 4 Floor Mode candidates. |
 | Guard forges | `forge_floor_4`, `forge_floor_7` | The engine runs these deterministic events at the start of the named floor. Each lists its guards in `refs` in this order: chapel cross, night-bird wings, coiled serpents. The first takes alignment at or above `vow_alignment_min`, the last takes alignment at or below `devour_alignment_max`, and the wings take everything between. Neither forge can choose `guard_plain`, and neither repairs steel. |
 | Steel repairs | `forge_saint_repair`, `forge_rare_act_1`, `forge_rare_act_2`, `forge_rare_act_3`, `reward_hone_steel` | `shrine_forge_saint` refers to `forge_saint_repair`, which describes the same repair as the shrine's good option; apply that repair once. The rare forge tables `forge_act_1` through `forge_act_3` supply each act's rare repair event. `reward_hone_steel` appears there and remains in `slice_rewards`, with its original repair of 3 steel. |
 | Rewards and campfires | `reward_act_1`, `reward_act_2`, `reward_act_3`, `reward_campfire`, `reward_campfires` | Act 1 keeps `reward_bind_wound` at 4 host HP. Later acts use `reward_stitch_flesh` (25% of host max HP) and `reward_grave_salve` (40%). The other rewards are `reward_gather_dice`, `reward_still_breath` and `reward_calm_host`. None of the act reward tables repairs steel. A campfire fully heals the host and never repairs steel. |
@@ -514,7 +514,7 @@ Suggested engine tasks, after `ENG-S6` and `ENG-G1`:
 
 James locked these decisions on Jan 1, 2027.
 
-1. Hosts have no gift die, and a host's death costs Oath no steel.
+1. Hosts have no gift die, and a host's death costs Pip no steel.
 2. After a host dies, the player picks the next host from 3 candidates.
 3. Blade Heat is +10% per steel point lost, spent on the next attack.
 4. The Jan 4 build opens with a pick of 3 generated hosts, instead of a fixed warrior.
