@@ -12,6 +12,10 @@ The jam rules require disclosing substantial reuse of earlier work. The followin
 
 Everything else (test scene, HUD, capture, packaging, validation, trailer, evidence, LLM helper, schema core, generic content/effect engine, CLI/MCP tool registry, docs) was written for this repo.
 
+## Design ideas from PIP — the Sword
+
+James allowed ideas from his unfinished PIP — the Sword project to carry over as design ideas for this entry, rebuilt from scratch. `docs/CONCEPT.md` names the ideas it reuses: dice-driven combat with attack and parry trays, parried damage landing on the sword, sword sockets and runes, positional rune order, Hydra-style die copying, the sword persisting when its carrier dies, and big-number handling. No PIP code, art, prompts or docs were copied.
+
 ## Third-party libraries
 
 | Package | Use | License |
