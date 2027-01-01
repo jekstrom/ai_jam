@@ -136,6 +136,10 @@ export class AudioMixer {
    */
   getActiveMediaStream(): MediaStream | null {
     if (!this.ctx || this.ctx.state !== 'running') return null;
+    // Headless Chrome can report "running" while the audio clock stays at baseLatency.
+    // A clock that has not moved past that point makes MediaRecorder write an empty WebM.
+    const floor = this.ctx.baseLatency || 0;
+    if (this.ctx.currentTime <= floor + 1e-6) return null;
     return this.mediaDest?.stream ?? null;
   }
 

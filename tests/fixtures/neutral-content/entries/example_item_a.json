@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "example_item_a",
+  "kind": "item",
+  "name": "Example Item A",
+  "tags": [
+    "example",
+    "neutral"
+  ],
+  "cost": 1,
+  "difficulty": 1,
+  "assetId": "example_placeholder_icon",
+  "stats": {
+    "power": 2
+  },
+  "effects": [
+    {
+      "id": "example_effect_hit",
+      "trigger": {
+        "kind": "on_hit"
+      },
+      "conditions": [
+        {
+          "kind": "stat_at_least",
+          "subject": "self",
+          "stat": "power",
+          "value": 1
+        }
+      ],
+      "actions": [
+        {
+          "kind": "deal_damage",
+          "amount": 3,
+          "target": "target"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

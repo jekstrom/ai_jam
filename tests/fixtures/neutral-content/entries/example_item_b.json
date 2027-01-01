@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "example_item_b",
+  "kind": "modifier",
+  "name": "Example Item B",
+  "tags": [
+    "example",
+    "neutral"
+  ],
+  "cost": 2,
+  "difficulty": 2,
+  "assetId": "example_placeholder_icon",
+  "stats": {
+    "power": 1
+  },
+  "effects": [
+    {
+      "id": "example_effect_turn_start",
+      "trigger": {
+        "kind": "on_turn_start"
+      },
+      "conditions": [
+        {
+          "kind": "chance",
+          "probability": 0.5
+        }
+      ],
+      "actions": [
+        {
+          "kind": "roll_bonus",
+          "stat": "power",
+          "min": 1,
+          "max": 4,
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "example_item_a"
+  ]
+}

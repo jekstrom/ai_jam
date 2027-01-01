@@ -38,6 +38,18 @@ async function call<T = Record<string, unknown>>(name: string, input: unknown): 
   return r.data as T;
 }
 
+/**
+ * These checks describe the neutral example content. Real game content can change
+ * win rates, catalog ids and spreadsheet rows, so the three tests that depend on
+ * that content run against a copy of the example entries and tables.
+ */
+function useNeutralContent(): void {
+  rmSync(join(tmp, 'content', 'entries'), { recursive: true, force: true });
+  rmSync(join(tmp, 'content', 'tables'), { recursive: true, force: true });
+  cpSync(join(repoRoot, 'tests/fixtures/neutral-content/entries'), join(tmp, 'content', 'entries'), { recursive: true });
+  cpSync(join(repoRoot, 'tests/fixtures/neutral-content/tables'), join(tmp, 'content', 'tables'), { recursive: true });
+}
+
 function quote(c: string): string {
   return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c;
 }
@@ -53,6 +65,7 @@ describe('qa.simulate properties', () => {
   });
 
   it('supports greedy and scripted policies and reports content stats', async () => {
+    useNeutralContent();
     await checkAsync('qa.policies', fc.asyncProperty(fc.integer({ min: 1, max: 15 }), fc.integer({ min: 0, max: 1000 }), async (count, seed) => {
       const greedy = await call<{ report: { winRate: number; content: Array<{ id: string }> } }>('qa.simulate', { seeds: { count }, policy: { kind: 'greedy' } });
       if (greedy.report.winRate !== 1) return false;
@@ -107,6 +120,7 @@ describe('qa.playtime properties', () => {
 
 describe('content catalog properties', () => {
   it('returns entries with generated rules text, supports filters, and matches the catalog model', async () => {
+    useNeutralContent();
     await checkAsync('catalog.filters', fc.asyncProperty(fc.constantFrom(undefined, 'item', 'modifier', 'nothing'), async (kind) => {
       const all = await call<{ entries: Array<{ id: string; kind: string; rulesText: string[] }>; totalEntries: number }>('content.catalog', {});
       if (all.totalEntries !== all.entries.length || !all.entries.every((e) => e.rulesText.length > 0)) return false;
@@ -139,6 +153,7 @@ describe('spreadsheet round trip properties', () => {
   });
 
   it('shows a diff, honours dryRun, and a single bad row aborts the whole import', async () => {
+    useNeutralContent();
     await checkAsync('csv.editAndBadRow', fc.asyncProperty(fc.stringMatching(/^[A-Za-z][A-Za-z ,]{0,12}$/), async (newName) => {
       const ex = await call<{ csv: string }>('content.exportTable', { kind: 'item' });
       const { header } = parseCsv(ex.csv);

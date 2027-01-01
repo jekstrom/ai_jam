@@ -22,9 +22,15 @@ export interface BootAssetLoaderOptions {
   log?: (message: string) => void;
 }
 
-/** Images, audio and promoted JSON data are preloaded. The starter placeholder and 3D models are not. */
+/**
+ * Images, audio and promoted JSON data are preloaded. The starter placeholder and 3D models are not.
+ * Files under docs/ are reference material, such as concept art. They stay in the manifest,
+ * but the release ZIP does not ship them, so boot does not load them.
+ */
 export function shouldPreload(entry: Pick<AssetManifestEntry, 'kind' | 'path'>): boolean {
   const path = entry.path.replace(/\\/g, '/');
+  // The loader rewrites manifest paths against the page base, so docs/ can appear after ./ or a sub-path.
+  if (/(?:^|\/)docs\//.test(path)) return false;
   if (path === 'content/assets/manifest.json' || path.endsWith('/content/assets/manifest.json')) return false;
   if (entry.kind === 'image' || entry.kind === 'audio') return true;
   return /\.json(?:[?#].*)?$/i.test(path);

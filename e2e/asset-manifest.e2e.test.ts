@@ -192,7 +192,9 @@ async function checkAutomaticBoot(page: Page, url: string, destination: 'title' 
       await manifestGate.wait;
       await route.continue();
     });
-    await page.route('**/*.wav', async (route) => {
+    // Hold every audio file, not only WAV. Promoted sound effects are OGG,
+    // and they would otherwise finish while the WAV fixture is still held.
+    await page.route((url) => /\.(wav|ogg|mp3|m4a)$/i.test(url.pathname), async (route) => {
       await audioGate.wait;
       await route.continue();
     });
