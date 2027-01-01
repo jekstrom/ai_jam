@@ -15,6 +15,7 @@ import {
 import type { FightAudio, FightAudioEvent } from '../src/systems/fightAudio.ts';
 import { SliceLoop } from '../src/systems/sliceLoop.ts';
 import { getSliceContentEntries } from '../src/game/contentBundle.ts';
+import { AudioMixer } from '../src/ui/audioWeb.ts';
 
 function recorder(): { audio: FightAudio; events: FightAudioEvent[]; resets: () => number } {
   const events: FightAudioEvent[] = [];
@@ -211,5 +212,21 @@ describe('fight audio bridge properties', () => {
         expect(fightEnemyRig(rig)).toBe(rig);
       }),
     );
+  });
+
+  it('works end-to-end with a real AudioMixer sink (playDamageTick volume option does not throw)', () => {
+    const clock = manualScheduler();
+    const loop = new SliceLoop({ seed: 7, entriesById: getSliceContentEntries() });
+    const mixer = new AudioMixer();
+    const bridge = attachFightAudioBridge(loop, { sink: mixer, scheduler: clock.schedule });
+    try {
+      loop.pickHost('warrior');
+      loop.roll();
+      expect(() => loop.confirm()).not.toThrow();
+      expect(() => clock.runAll()).not.toThrow();
+      expect(() => mixer.playDamageTick(0, { volume: 0.8 })).not.toThrow();
+    } finally {
+      bridge.detach();
+    }
   });
 });

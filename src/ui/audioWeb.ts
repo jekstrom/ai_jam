@@ -287,13 +287,14 @@ export class AudioMixer {
     options?: Partial<DamageTickPitchOptions> & { volume?: number },
     rand: () => number = Math.random,
   ): boolean {
-    const pitch = computeDamageTickPitch(chainIndex, options);
+    const { volume, ...pitchOptions } = options ?? {};
+    const pitch = computeDamageTickPitch(chainIndex, pitchOptions);
     return this.playCue(
       'damage_tick',
       {
         pitchMin: pitch,
         pitchMax: pitch,
-        volume: options?.volume ?? OATH_SFX_CATALOG.damage_tick.volume,
+        volume: volume ?? OATH_SFX_CATALOG.damage_tick.volume,
       },
       rand,
     );
