@@ -1,4 +1,4 @@
-import type { EnemyFight, HostModifier } from './sliceSchemas.ts';
+import type { EnemyFight, HostModifier, ShrineCost, ShrineEffect } from './sliceSchemas.ts';
 import { formatBigNum } from '../game/core/bigNum.ts';
 import { createDefaultBlockRegistry, type BlockRegistry } from './blocks.ts';
 import type { ContentEntry, EffectDefinition } from './schemas.ts';
@@ -84,6 +84,26 @@ function fightText(f: EnemyFight, target: 'host' | 'steel'): string {
   return f.hp + ' HP; repeating intents: ' + intents + '; attacks ' + (target === 'host' ? 'the host' : 'steel directly') + '.';
 }
 
+function shrineCostText(c: ShrineCost): string {
+  switch (c.kind) {
+    case 'dice_percent':
+      return 'spend ' + c.percent + '% of dice (min ' + c.minDice + ', keep at least ' + c.keepMinDice + ')';
+    case 'host_hp_percent':
+      return 'host HP drops to ' + c.percent + '% (min ' + c.minHp + ')';
+    case 'steel_flat':
+      return 'spend ' + c.amount + ' steel (keep at least ' + c.minSteelLeft + ')';
+  }
+}
+
+function shrineEffectText(e: ShrineEffect): string {
+  switch (e.kind) {
+    case 'heal_host_full':
+      return 'heal host to full HP';
+    case 'multiply_dice_pool':
+      return 'grow dice pool to ' + e.percent + '% with ' + e.newDieFaces + '-face Memory Dice';
+  }
+}
+
 export function renderSliceRulesText(entry: ContentEntry): string[] {
   const lines: string[] = [];
   if (entry.faces) {
@@ -104,6 +124,15 @@ export function renderSliceRulesText(entry: ContentEntry): string[] {
     const p = entry.hostPart;
     const label = p.kind === 'trait' ? p.trait + ' trait' : p.kind === 'parry' ? p.style + ' parry' : p.kind === 'tray_bonus' ? 'tray bonus' : 'class passive';
     lines.push(label + ': ' + modifierText(p.modifier) + '.');
+  }
+  if (entry.shrine) {
+    for (const opt of entry.shrine.options) {
+      const sign = opt.alignmentDelta > 0 ? '+' : '';
+      lines.push(
+        opt.label + ' (' + opt.alignment + ', alignment ' + sign + opt.alignmentDelta + '): '
+        + shrineCostText(opt.cost) + ' -> ' + shrineEffectText(opt.effect) + '.',
+      );
+    }
   }
   return lines;
 }

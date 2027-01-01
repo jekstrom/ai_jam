@@ -12,7 +12,7 @@ import {
   TableIdSchema,
   TagSchema,
 } from './ids.ts';
-import { EnemySchema, HostClassSchema, HostPartSchema } from './sliceSchemas.ts';
+import { EnemySchema, HostClassSchema, HostPartSchema, ShrineSchema } from './sliceSchemas.ts';
 import { CURRENT_SCHEMA_VERSION } from './migrations.ts';
 import {
   FloorSpecSchema,
@@ -79,6 +79,7 @@ const BaseContentEntrySchema = z.strictObject({
   enemy: EnemySchema.optional(),
   hostClass: HostClassSchema.optional(),
   hostPart: HostPartSchema.optional(),
+  shrine: ShrineSchema.optional(),
   stats: z.record(z.string().min(1).max(48), z.number().finite()).default({}),
   effects: z.array(EffectSchema).default([]),
   refs: z.array(ContentIdSchema).default([]),
@@ -256,6 +257,7 @@ export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   enemy: EnemySchema,
   'host-class': HostClassSchema,
   'host-part': HostPartSchema,
+  shrine: ShrineSchema,
   'effect-block': EffectSchema,
   'weighted-table': WeightedTableSchema,
   'asset-manifest': AssetManifestSchema,

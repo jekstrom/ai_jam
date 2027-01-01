@@ -251,6 +251,11 @@ export function validateContent(input: ValidationInput): ValidationReport {
     for (const [i, variant] of (entry.enemy?.roomVariants ?? []).entries()) {
       sliceRefs.push(['enemy.roomVariants[' + i + '].room', variant.room]);
     }
+    for (const [i, option] of (entry.shrine?.options ?? []).entries()) {
+      if (option.optionEntryId) {
+        sliceRefs.push(['shrine.options[' + i + '].optionEntryId', option.optionEntryId]);
+      }
+    }
     for (const [path, refId] of sliceRefs) {
       if (!entryIds.has(refId)) {
         issues.push({

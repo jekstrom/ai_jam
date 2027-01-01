@@ -6,3 +6,4 @@ export * from './runStreams.ts';
 export * from './fightContentAdapter.ts';
 export * from './fightResolver.ts';
 export * from './hostGenerator.ts';
+export * from './runProgression.ts';

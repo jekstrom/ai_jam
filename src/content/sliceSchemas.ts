@@ -163,3 +163,66 @@ export const HostPartSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 export type HostPart = z.output<typeof HostPartSchema>;
+
+export const ShrineCostSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('dice_percent'),
+    percent: z.int().min(1).max(99),
+    minDice: z.int().min(1).default(1),
+    keepMinDice: z.int().min(1).default(1),
+  }),
+  z.strictObject({
+    kind: z.literal('host_hp_percent'),
+    percent: z.int().min(1).max(99),
+    minHp: z.int().min(1).default(1),
+  }),
+  z.strictObject({
+    kind: z.literal('steel_flat'),
+    amount: PositiveSafeIntSchema,
+    minSteelLeft: z.int().min(1).default(1),
+  }),
+]);
+export type ShrineCost = z.output<typeof ShrineCostSchema>;
+
+export const ShrineEffectSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('heal_host_full'),
+  }),
+  z.strictObject({
+    kind: z.literal('multiply_dice_pool'),
+    percent: z.int().min(101).max(1000),
+    newDieFaces: PositiveSafeIntSchema.default(6),
+  }),
+]);
+export type ShrineEffect = z.output<typeof ShrineEffectSchema>;
+
+export const ShrineOptionSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  label: z.string().min(1).max(80),
+  alignment: z.enum(['good', 'evil']),
+  alignmentDelta: z.int().min(-10).max(10),
+  optionEntryId: ContentIdSchema.optional(),
+  cost: ShrineCostSchema,
+  effect: ShrineEffectSchema,
+});
+export type ShrineOption = z.output<typeof ShrineOptionSchema>;
+
+export const ShrineSchema = z
+  .strictObject({
+    choicesPerVisit: PositiveSafeIntSchema.default(1),
+    options: z.array(ShrineOptionSchema).min(2).max(4),
+  })
+  .superRefine((shrine, ctx) => {
+    const seen = new Set<string>();
+    for (const [index, option] of shrine.options.entries()) {
+      if (seen.has(option.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['options', index, 'id'],
+          message: 'Duplicate shrine option id: ' + option.id,
+        });
+      }
+      seen.add(option.id);
+    }
+  });
+export type Shrine = z.output<typeof ShrineSchema>;
