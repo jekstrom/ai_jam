@@ -4342,6 +4342,20 @@
       "tags": []
     },
     {
+      "id": "sorceress_layer_idle_empty_shin_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_shin_back.png",
+      "sha256": "e0596c696d1332ddffc028e41edd6c2c99c2acc6a063eb750500aa9c19765fe3",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_empty_shin_front",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_shin_front.png",
+      "sha256": "4ecce41064c32a6effa8be1f94dc53eb89839cdcb64a6f113441e2ac1f774ebb",
+      "tags": []
+    },
+    {
       "id": "sorceress_layer_idle_empty_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/sorceress/idle_layers/idle_empty_skirt_cloak.png",
@@ -4349,10 +4363,24 @@
       "tags": []
     },
     {
+      "id": "sorceress_layer_idle_empty_thigh_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_thigh_back.png",
+      "sha256": "35b8bece805ccfac60eb564b47e5b4d2bb23150a7c871a56a399765c853404a1",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_empty_thigh_front",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_empty_thigh_front.png",
+      "sha256": "65f816b435d282f393dcd87dc27b4370ee5ac48aa63a2af0782a5050824c8fd1",
+      "tags": []
+    },
+    {
       "id": "sorceress_layer_idle_empty_torso_head",
       "kind": "image",
       "path": "public/assets/art/sorceress/idle_layers/idle_empty_torso_head.png",
-      "sha256": "57fcb8498ad52f0e4ba50ac0e024a3fc636619abafa75fdc16e4a37a5a2cd960",
+      "sha256": "3db303a16c75c645c8d2940918f8e3dc6f22116259c857554b87fcb1609e539e",
       "tags": []
     },
     {
@@ -4384,6 +4412,20 @@
       "tags": []
     },
     {
+      "id": "sorceress_layer_idle_one_hand_shin_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_shin_back.png",
+      "sha256": "0befe78544f17625f76c589198fbf7b72ab98e95176210aeaf0b2ab17afd726f",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_one_hand_shin_front",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_shin_front.png",
+      "sha256": "e2f7ee374432a18de00e6691e23121012c202693a0918c97076f47ac41ef2d81",
+      "tags": []
+    },
+    {
       "id": "sorceress_layer_idle_one_hand_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_skirt_cloak.png",
@@ -4391,10 +4433,24 @@
       "tags": []
     },
     {
+      "id": "sorceress_layer_idle_one_hand_thigh_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_thigh_back.png",
+      "sha256": "1f5d073bb9cd2ecedc5f545b7d9c17ca1337a3a9bcbe335ee713ea92c1016d85",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_one_hand_thigh_front",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_thigh_front.png",
+      "sha256": "5d5a7455bb98b924fd0175cce1d48b88b929b7d8c96aaae35c47e94beba9664a",
+      "tags": []
+    },
+    {
       "id": "sorceress_layer_idle_one_hand_torso_head",
       "kind": "image",
       "path": "public/assets/art/sorceress/idle_layers/idle_one_hand_torso_head.png",
-      "sha256": "d6381dc888cfbce888c919482583f9edea6861d05aa92bcbbb3f1d3473597bf7",
+      "sha256": "87054043265a1a9efba9d24efb2616ad5cb7372755a8573363cc2519435e5605",
       "tags": []
     },
     {
@@ -4419,6 +4475,20 @@
       "tags": []
     },
     {
+      "id": "sorceress_layer_idle_two_hand_shin_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_shin_back.png",
+      "sha256": "1c65502dd7d76640ddd0c4d4dff45beb9122b3eca01d73b886d2cdae71a875fd",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_two_hand_shin_front",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_shin_front.png",
+      "sha256": "2eb1c9bc4247be7591a321c00f133881ecfbae6d4600869644cea44ae796b4d7",
+      "tags": []
+    },
+    {
       "id": "sorceress_layer_idle_two_hand_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_skirt_cloak.png",
@@ -4426,10 +4496,24 @@
       "tags": []
     },
     {
+      "id": "sorceress_layer_idle_two_hand_thigh_back",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_thigh_back.png",
+      "sha256": "407a68a3401cba7eeae3b280fcea0a56326bfcd22160d90d8c634132428492e6",
+      "tags": []
+    },
+    {
+      "id": "sorceress_layer_idle_two_hand_thigh_front",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_thigh_front.png",
+      "sha256": "2f1790ee1dafaf18fe175292b7b584b7f059d04c69f09d469cb8a338bd914e1e",
+      "tags": []
+    },
+    {
       "id": "sorceress_layer_idle_two_hand_torso_head",
       "kind": "image",
       "path": "public/assets/art/sorceress/idle_layers/idle_two_hand_torso_head.png",
-      "sha256": "0f30d3e1a8f21e95cee62f6f8a77ae639b81ee7128fe1645d3f4a5776ac27bcc",
+      "sha256": "60d420aa1af512cda11ae3dea553ac029d6c4ce0e7bc1fb2c7481d774f2dfe4c",
       "tags": []
     },
     {
@@ -6265,6 +6349,20 @@
       "tags": []
     },
     {
+      "id": "warrior_layer_idle_empty_shin_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_empty_shin_back.png",
+      "sha256": "64d3592f0af7c81f1547a902d75daa2d8310f15f1f43dc037607778f08266594",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_empty_shin_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_empty_shin_front.png",
+      "sha256": "6663e467066ff9031c3f94d11908db9e0ca2fb1e5846c08513bf8f3d5a09322f",
+      "tags": []
+    },
+    {
       "id": "warrior_layer_idle_empty_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_empty_skirt_cloak.png",
@@ -6272,10 +6370,24 @@
       "tags": []
     },
     {
+      "id": "warrior_layer_idle_empty_thigh_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_empty_thigh_back.png",
+      "sha256": "ef0660a7ec707b38aab6c28c5c4813c2d419ea6083e5fa1f59431d18801ebabf",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_empty_thigh_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_empty_thigh_front.png",
+      "sha256": "aac3b959266e53d0382ac2e5bec1d70b2a4f128c8ef3fe0e2480ed23ba45bf2a",
+      "tags": []
+    },
+    {
       "id": "warrior_layer_idle_empty_torso_head",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_empty_torso_head.png",
-      "sha256": "9c1ae669d76ee449ef373d11d47c79818032caf22ad56f8f3151fadbfae023f5",
+      "sha256": "cb5938894d0af43c238835cee923634a60b765b27d937c38e7f33fb0ec2e54e4",
       "tags": []
     },
     {
@@ -6321,6 +6433,20 @@
       "tags": []
     },
     {
+      "id": "warrior_layer_idle_one_hand_shin_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_one_hand_shin_back.png",
+      "sha256": "fcab21f422bd123996948c52af350e3313ee096d96d84abb0cdff6de576b9cb3",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_one_hand_shin_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_one_hand_shin_front.png",
+      "sha256": "50ab1e0e51fdff0198507d474fcd7fc48268dcec6ecd1c52732bfe1b19740aeb",
+      "tags": []
+    },
+    {
       "id": "warrior_layer_idle_one_hand_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_one_hand_skirt_cloak.png",
@@ -6328,10 +6454,24 @@
       "tags": []
     },
     {
+      "id": "warrior_layer_idle_one_hand_thigh_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_one_hand_thigh_back.png",
+      "sha256": "61f45ed5437461be52bb6e08d1f70bb049b07b884849066eaf21ce9f93fa1d9d",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_one_hand_thigh_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_one_hand_thigh_front.png",
+      "sha256": "c9b5d7226c58501d4d564cf93f470a69bd683073a399a513489d9808e86ee6bb",
+      "tags": []
+    },
+    {
       "id": "warrior_layer_idle_one_hand_torso_head",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_one_hand_torso_head.png",
-      "sha256": "5e50e218b77598671107cde20c90a27db29929e18bacddcff4dcfeeaa7628693",
+      "sha256": "e3012484aa36510adc6d1f1202febe19fa1e15ba7e6cc892ded44f92659ee3a8",
       "tags": []
     },
     {
@@ -6370,6 +6510,20 @@
       "tags": []
     },
     {
+      "id": "warrior_layer_idle_two_hand_shin_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_two_hand_shin_back.png",
+      "sha256": "cd4d575f4171a2afe15959fb97e8d8d2cc557da5537160ae5cb489e5490843c7",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_two_hand_shin_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_two_hand_shin_front.png",
+      "sha256": "63d13b1908405cea13d4d2e4a210e8001a41e13cd335a816cccbbb323de27ec0",
+      "tags": []
+    },
+    {
       "id": "warrior_layer_idle_two_hand_skirt_cloak",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_two_hand_skirt_cloak.png",
@@ -6377,10 +6531,24 @@
       "tags": []
     },
     {
+      "id": "warrior_layer_idle_two_hand_thigh_back",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_two_hand_thigh_back.png",
+      "sha256": "72ad039eb2c034ced082455c964e9c153f79fdc8c71c5de8a23da2a4bfeeb1b8",
+      "tags": []
+    },
+    {
+      "id": "warrior_layer_idle_two_hand_thigh_front",
+      "kind": "image",
+      "path": "public/assets/art/warrior/idle_layers/idle_two_hand_thigh_front.png",
+      "sha256": "d8c5970f1a20ec07dcede4ce0511171353eec54cd529643f941fcd3d8fde9ae3",
+      "tags": []
+    },
+    {
       "id": "warrior_layer_idle_two_hand_torso_head",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_two_hand_torso_head.png",
-      "sha256": "553cf8f6f9682c7f8b6dec687967616132f71445f0fc12f2c24f00a472f7c603",
+      "sha256": "37d9a26853a12621f1ddb336406b453e0b98090dcc36b139505f62a0381a370f",
       "tags": []
     },
     {

@@ -251,5 +251,15 @@ describe('sorceress Slay-the-Spire animations & equipment stances', () => {
     expect(maxHairVsTorso).toBeGreaterThan(0.05);
     expect(maxCloakVsLegs).toBeGreaterThan(0.07);
     expect(maxArmsDiff).toBeGreaterThan(0.02);
+
+    // Darkest-Dungeon 2-bone articulated walk: opposite thigh swings + backward knee bend (never hyperextended forward)
+    for (const charId of ['sorceress', 'warrior'] as const) {
+      const walkPassing = evaluateIdleLayerTransforms(0, false, true, charId);
+      expect(walkPassing.shin_front.rotationRad).toBeGreaterThan(0.4); // knee bends backward on forward swing
+      expect(walkPassing.shin_back.rotationRad).toBeGreaterThanOrEqual(0);
+      const walkContact = evaluateIdleLayerTransforms(Math.PI * 0.5, false, true, charId);
+      expect(walkContact.thigh_front.rotationRad).toBeLessThan(-0.2); // front thigh swings forward
+      expect(walkContact.thigh_back.rotationRad).toBeGreaterThan(0.2); // back thigh pushes backward
+    }
   });
 });

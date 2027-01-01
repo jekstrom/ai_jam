@@ -115,6 +115,10 @@ export type SorceressIdleLayerId =
   | 'legs'
   | 'leg_back'
   | 'leg_front'
+  | 'thigh_back'
+  | 'shin_back'
+  | 'thigh_front'
+  | 'shin_front'
   | 'torso_head'
   | 'arm_offhand'
   | 'arm_lead';
@@ -129,6 +133,7 @@ export interface IdleLayerMeta {
   readonly h: number;
   readonly pivotX: number;
   readonly pivotY: number;
+  readonly parent?: 'thigh_back' | 'thigh_front';
 }
 
 export interface IdleLayerTransform {
@@ -148,23 +153,32 @@ export const SORCERESS_IDLE_LAYERS: Readonly<Record<SorceressIdlePoseId, readonl
     { id: 'skirt_cloak', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_skirt_cloak.png', z: 1, x: 1, y: 182, w: 181, h: 248, pivotX: 162, pivotY: 202 },
     { id: 'arm_offhand', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_arm_offhand.png', z: 2, x: 66, y: 47, w: 115, h: 130, pivotX: 158, pivotY: 112 },
     { id: 'arm_lead', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_arm_lead.png', z: 3, x: 216, y: 56, w: 232, h: 182, pivotX: 236, pivotY: 112 },
-    { id: 'legs', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_legs.png', z: 4, x: 141, y: 183, w: 114, h: 297, pivotX: 204, pivotY: 473 },
-    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_torso_head.png', z: 5, x: 144, y: 0, w: 104, h: 234, pivotX: 202, pivotY: 202 },
+    { id: 'thigh_back', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_thigh_back.png', z: 4, x: 188, y: 206, w: 61, h: 157, pivotX: 218, pivotY: 240 },
+    { id: 'shin_back', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_shin_back.png', z: 5, x: 188, y: 316, w: 67, h: 161, pivotX: 212, pivotY: 334, parent: 'thigh_back' },
+    { id: 'thigh_front', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_thigh_front.png', z: 6, x: 146, y: 206, w: 67, h: 157, pivotX: 182, pivotY: 240 },
+    { id: 'shin_front', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_shin_front.png', z: 7, x: 152, y: 316, w: 65, h: 164, pivotX: 184, pivotY: 334, parent: 'thigh_front' },
+    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_one_hand_torso_head.png', z: 8, x: 144, y: 0, w: 104, h: 322, pivotX: 202, pivotY: 202 },
   ],
   idle_two_hand: [
     { id: 'hair_back', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_hair_back.png', z: 0, x: 52, y: 10, w: 147, h: 173, pivotX: 176, pivotY: 72 },
     { id: 'skirt_cloak', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_skirt_cloak.png', z: 1, x: 0, y: 181, w: 182, h: 249, pivotX: 162, pivotY: 202 },
-    { id: 'legs', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_legs.png', z: 2, x: 141, y: 183, w: 114, h: 297, pivotX: 204, pivotY: 473 },
-    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_torso_head.png', z: 3, x: 140, y: 0, w: 112, h: 234, pivotX: 202, pivotY: 202 },
-    { id: 'arm_lead', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_arm_lead.png', z: 4, x: 122, y: 25, w: 242, h: 180, pivotX: 185, pivotY: 130 },
+    { id: 'thigh_back', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_thigh_back.png', z: 2, x: 188, y: 206, w: 61, h: 157, pivotX: 218, pivotY: 240 },
+    { id: 'shin_back', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_shin_back.png', z: 3, x: 188, y: 316, w: 67, h: 161, pivotX: 212, pivotY: 334, parent: 'thigh_back' },
+    { id: 'thigh_front', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_thigh_front.png', z: 4, x: 146, y: 206, w: 67, h: 157, pivotX: 182, pivotY: 240 },
+    { id: 'shin_front', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_shin_front.png', z: 5, x: 152, y: 316, w: 65, h: 164, pivotX: 184, pivotY: 334, parent: 'thigh_front' },
+    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_torso_head.png', z: 6, x: 140, y: 0, w: 112, h: 322, pivotX: 202, pivotY: 202 },
+    { id: 'arm_lead', relPath: 'assets/art/sorceress/idle_layers/idle_two_hand_arm_lead.png', z: 7, x: 122, y: 25, w: 242, h: 180, pivotX: 185, pivotY: 130 },
   ],
   idle_empty: [
     { id: 'hair_back', relPath: 'assets/art/sorceress/idle_layers/idle_empty_hair_back.png', z: 0, x: 48, y: 10, w: 151, h: 156, pivotX: 176, pivotY: 72 },
     { id: 'skirt_cloak', relPath: 'assets/art/sorceress/idle_layers/idle_empty_skirt_cloak.png', z: 1, x: 0, y: 181, w: 182, h: 249, pivotX: 162, pivotY: 202 },
     { id: 'arm_offhand', relPath: 'assets/art/sorceress/idle_layers/idle_empty_arm_offhand.png', z: 2, x: 66, y: 48, w: 115, h: 130, pivotX: 158, pivotY: 112 },
     { id: 'arm_lead', relPath: 'assets/art/sorceress/idle_layers/idle_empty_arm_lead.png', z: 3, x: 216, y: 88, w: 127, h: 115, pivotX: 236, pivotY: 112 },
-    { id: 'legs', relPath: 'assets/art/sorceress/idle_layers/idle_empty_legs.png', z: 4, x: 141, y: 183, w: 114, h: 297, pivotX: 204, pivotY: 473 },
-    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_empty_torso_head.png', z: 5, x: 143, y: 0, w: 106, h: 234, pivotX: 202, pivotY: 202 },
+    { id: 'thigh_back', relPath: 'assets/art/sorceress/idle_layers/idle_empty_thigh_back.png', z: 4, x: 188, y: 206, w: 61, h: 157, pivotX: 218, pivotY: 240 },
+    { id: 'shin_back', relPath: 'assets/art/sorceress/idle_layers/idle_empty_shin_back.png', z: 5, x: 188, y: 316, w: 67, h: 161, pivotX: 212, pivotY: 334, parent: 'thigh_back' },
+    { id: 'thigh_front', relPath: 'assets/art/sorceress/idle_layers/idle_empty_thigh_front.png', z: 6, x: 146, y: 206, w: 67, h: 157, pivotX: 182, pivotY: 240 },
+    { id: 'shin_front', relPath: 'assets/art/sorceress/idle_layers/idle_empty_shin_front.png', z: 7, x: 152, y: 316, w: 65, h: 164, pivotX: 184, pivotY: 334, parent: 'thigh_front' },
+    { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_empty_torso_head.png', z: 8, x: 143, y: 0, w: 106, h: 322, pivotX: 202, pivotY: 202 },
   ],
 };
 
@@ -249,26 +263,32 @@ export const WARRIOR_IDLE_LAYERS: Readonly<Record<SorceressIdlePoseId, readonly 
     { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_skirt_cloak.png', z: 1, x: 0, y: 89, w: 269, h: 287, pivotX: 246, pivotY: 118 },
     { id: 'arm_offhand', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_arm_offhand.png', z: 2, x: 134, y: 98, w: 127, h: 117, pivotX: 238, pivotY: 134 },
     { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_arm_lead.png', z: 3, x: 350, y: 0, w: 315, h: 199, pivotX: 376, pivotY: 128 },
-    { id: 'leg_back', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_leg_back.png', z: 4, x: 163, y: 241, w: 149, h: 239, pivotX: 254, pivotY: 272 },
-    { id: 'leg_front', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_leg_front.png', z: 5, x: 303, y: 241, w: 140, h: 231, pivotX: 352, pivotY: 272 },
-    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_torso_head.png', z: 6, x: 219, y: 20, w: 189, h: 341, pivotX: 306, pivotY: 224 },
+    { id: 'thigh_back', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_thigh_back.png', z: 4, x: 163, y: 231, w: 147, h: 145, pivotX: 260, pivotY: 268 },
+    { id: 'shin_back', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_shin_back.png', z: 5, x: 157, y: 321, w: 135, h: 159, pivotX: 236, pivotY: 338, parent: 'thigh_back' },
+    { id: 'thigh_front', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_thigh_front.png', z: 6, x: 299, y: 231, w: 115, h: 145, pivotX: 348, pivotY: 268 },
+    { id: 'shin_front', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_shin_front.png', z: 7, x: 311, y: 321, w: 132, h: 151, pivotX: 368, pivotY: 338, parent: 'thigh_front' },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_torso_head.png', z: 8, x: 223, y: 20, w: 183, h: 341, pivotX: 306, pivotY: 224 },
   ],
   idle_two_hand: [
     { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_hair_back.png', z: 0, x: 219, y: 4, w: 86, h: 100, pivotX: 292, pivotY: 48 },
     { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_skirt_cloak.png', z: 1, x: 0, y: 88, w: 269, h: 288, pivotX: 248, pivotY: 112 },
-    { id: 'leg_back', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_leg_back.png', z: 2, x: 166, y: 241, w: 160, h: 238, pivotX: 266, pivotY: 272 },
-    { id: 'leg_front', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_leg_front.png', z: 3, x: 313, y: 241, w: 148, h: 231, pivotX: 370, pivotY: 272 },
-    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_torso_head.png', z: 4, x: 226, y: 0, w: 192, h: 356, pivotX: 320, pivotY: 224 },
-    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_arm_lead.png', z: 5, x: 217, y: 9, w: 407, h: 237, pivotX: 305, pivotY: 168 },
+    { id: 'thigh_back', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_thigh_back.png', z: 2, x: 163, y: 231, w: 161, h: 145, pivotX: 272, pivotY: 268 },
+    { id: 'shin_back', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_shin_back.png', z: 3, x: 165, y: 321, w: 141, h: 158, pivotX: 246, pivotY: 338, parent: 'thigh_back' },
+    { id: 'thigh_front', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_thigh_front.png', z: 4, x: 311, y: 231, w: 121, h: 145, pivotX: 362, pivotY: 268 },
+    { id: 'shin_front', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_shin_front.png', z: 5, x: 323, y: 321, w: 138, h: 151, pivotX: 384, pivotY: 338, parent: 'thigh_front' },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_torso_head.png', z: 6, x: 237, y: 0, w: 174, h: 356, pivotX: 320, pivotY: 224 },
+    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_arm_lead.png', z: 7, x: 217, y: 9, w: 407, h: 237, pivotX: 305, pivotY: 168 },
   ],
   idle_empty: [
     { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_empty_hair_back.png', z: 0, x: 219, y: 5, w: 86, h: 99, pivotX: 292, pivotY: 48 },
     { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_empty_skirt_cloak.png', z: 1, x: 0, y: 89, w: 269, h: 286, pivotX: 248, pivotY: 112 },
     { id: 'arm_offhand', relPath: 'assets/art/warrior/idle_layers/idle_empty_arm_offhand.png', z: 2, x: 134, y: 86, w: 129, h: 123, pivotX: 240, pivotY: 128 },
     { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_empty_arm_lead.png', z: 3, x: 352, y: 84, w: 191, h: 107, pivotX: 380, pivotY: 122 },
-    { id: 'leg_back', relPath: 'assets/art/warrior/idle_layers/idle_empty_leg_back.png', z: 4, x: 163, y: 241, w: 155, h: 239, pivotX: 260, pivotY: 272 },
-    { id: 'leg_front', relPath: 'assets/art/warrior/idle_layers/idle_empty_leg_front.png', z: 5, x: 309, y: 241, w: 153, h: 231, pivotX: 366, pivotY: 272 },
-    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_empty_torso_head.png', z: 6, x: 223, y: 0, w: 199, h: 356, pivotX: 316, pivotY: 224 },
+    { id: 'thigh_back', relPath: 'assets/art/warrior/idle_layers/idle_empty_thigh_back.png', z: 4, x: 163, y: 231, w: 153, h: 145, pivotX: 266, pivotY: 268 },
+    { id: 'shin_back', relPath: 'assets/art/warrior/idle_layers/idle_empty_shin_back.png', z: 5, x: 166, y: 321, w: 132, h: 159, pivotX: 242, pivotY: 338, parent: 'thigh_back' },
+    { id: 'thigh_front', relPath: 'assets/art/warrior/idle_layers/idle_empty_thigh_front.png', z: 6, x: 305, y: 231, w: 128, h: 145, pivotX: 356, pivotY: 268 },
+    { id: 'shin_front', relPath: 'assets/art/warrior/idle_layers/idle_empty_shin_front.png', z: 7, x: 317, y: 321, w: 145, h: 151, pivotX: 378, pivotY: 338, parent: 'thigh_front' },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_empty_torso_head.png', z: 8, x: 231, y: 0, w: 183, h: 356, pivotX: 314, pivotY: 224 },
   ],
 };
 
@@ -297,10 +317,22 @@ const DEG2RAD = Math.PI / 180;
  * Evaluates independent staggered Darkest-Dungeon idle transforms (in sprite-local 480px space)
  * so hair, crimson skirt/cloak, grounded legs, torso/head, and each arm breathe on separate phases.
  */
+function legWalkAngles(p: number, strideDeg: number, kneeDeg: number): { thighRad: number; kneeRelRad: number } {
+  const s = Math.sin(p);
+  const c = Math.cos(p);
+  // Facing right on Y-down canvas: negative rotation swings thigh forward-right,
+  // positive rotation bends knee backward (lifting the boot naturally off the flagstones).
+  const thighRad = -s * strideDeg * DEG2RAD;
+  const swingBend = Math.max(0, c) * kneeDeg;
+  const toeOffBend = Math.max(0, -s - 0.25) * (kneeDeg * 0.45);
+  return { thighRad, kneeRelRad: (swingBend + toeOffBend) * DEG2RAD };
+}
+
 export function evaluateIdleLayerTransforms(
   phaseRad: number,
   reducedMotion = false,
   isWalk = false,
+  character: HybridCharacterId = 'sorceress',
 ): Readonly<Record<SorceressIdleLayerId, IdleLayerTransform>> {
   const zero: IdleLayerTransform = { dx: 0, dy: 0, rotationRad: 0 };
   if (reducedMotion) {
@@ -310,6 +342,10 @@ export function evaluateIdleLayerTransforms(
       legs: zero,
       leg_back: zero,
       leg_front: zero,
+      thigh_back: zero,
+      shin_back: zero,
+      thigh_front: zero,
+      shin_front: zero,
       torso_head: zero,
       arm_offhand: zero,
       arm_lead: zero,
@@ -317,37 +353,51 @@ export function evaluateIdleLayerTransforms(
   }
   if (isWalk) {
     const stride = Math.sin(phaseRad);
-    const bob = Math.abs(stride) * 5.0;
+    const bob = Math.abs(Math.cos(phaseRad)) * 6.0;
+    const isWarrior = character === 'warrior';
+    const hipPull = isWarrior ? 28.0 : 8.0;
+    const strideDeg = isWarrior ? 24.0 : 21.0;
+    const kneeDeg = isWarrior ? 38.0 : 36.0;
+    const frontLeg = legWalkAngles(phaseRad, strideDeg, kneeDeg);
+    const backLeg = legWalkAngles(phaseRad + Math.PI, strideDeg, kneeDeg);
     return {
       hair_back: {
         dx: 0,
         dy: -bob,
-        rotationRad: (-4.0 + Math.sin(phaseRad - 0.7) * 5.5) * DEG2RAD,
+        rotationRad: (-4.0 + Math.sin(phaseRad - 0.6) * 5.0) * DEG2RAD,
       },
       skirt_cloak: {
         dx: 0,
         dy: -bob * 0.6,
-        rotationRad: (-6.0 + Math.sin(phaseRad - 1.0) * 6.0) * DEG2RAD,
+        rotationRad: (-6.0 + Math.sin(phaseRad - 0.9) * 6.0) * DEG2RAD,
       },
-      legs: {
+      legs: zero,
+      leg_back: zero,
+      leg_front: zero,
+      thigh_back: {
+        dx: isWarrior ? hipPull : -hipPull,
+        dy: -bob * 0.6,
+        rotationRad: backLeg.thighRad,
+      },
+      shin_back: {
         dx: 0,
         dy: 0,
-        rotationRad: stride * 2.5 * DEG2RAD,
+        rotationRad: backLeg.kneeRelRad,
       },
-      leg_back: {
-        dx: -stride * 6.0,
-        dy: -Math.max(0, -Math.cos(phaseRad)) * 5.0,
-        rotationRad: -stride * 13.0 * DEG2RAD,
+      thigh_front: {
+        dx: isWarrior ? -hipPull : hipPull,
+        dy: -bob * 0.6,
+        rotationRad: frontLeg.thighRad,
       },
-      leg_front: {
-        dx: stride * 6.0,
-        dy: -Math.max(0, Math.cos(phaseRad)) * 5.0,
-        rotationRad: stride * 13.0 * DEG2RAD,
+      shin_front: {
+        dx: 0,
+        dy: 0,
+        rotationRad: frontLeg.kneeRelRad,
       },
       torso_head: {
         dx: 0,
         dy: -bob,
-        rotationRad: (2.5 + Math.sin(phaseRad * 2.0) * 1.4) * DEG2RAD,
+        rotationRad: (3.0 + Math.sin(phaseRad * 2.0) * 1.4) * DEG2RAD,
       },
       arm_offhand: {
         dx: 0,
@@ -380,6 +430,10 @@ export function evaluateIdleLayerTransforms(
     },
     leg_back: zero,
     leg_front: zero,
+    thigh_back: zero,
+    shin_back: zero,
+    thigh_front: zero,
+    shin_front: zero,
     torso_head: {
       dx: 0,
       dy: -breath * 3.4,
@@ -710,16 +764,43 @@ function drawLayeredIdleTo2D(
     if (!img.complete || img.naturalWidth === 0) return false;
     images.push(img);
   }
-  const transforms = evaluateIdleLayerTransforms(phaseRad, false, isWalk);
+  const transforms = evaluateIdleLayerTransforms(phaseRad, false, isWalk, character);
+  const byId = new Map<SorceressIdleLayerId, IdleLayerMeta>();
+  for (const layer of layers) byId.set(layer.id, layer);
+
   for (let i = 0; i < layers.length; i++) {
     const layer = layers[i]!;
     const img = images[i]!;
     const tr = transforms[layer.id];
-    const px = dx + (layer.pivotX + tr.dx) * scale;
-    const py = dy + (layer.pivotY + tr.dy) * scale;
+    let px: number;
+    let py: number;
+    let rot: number;
+    if (layer.parent) {
+      const pLayer = byId.get(layer.parent);
+      const pTr = transforms[layer.parent];
+      if (pLayer) {
+        const cos = Math.cos(pTr.rotationRad);
+        const sin = Math.sin(pTr.rotationRad);
+        const kx = layer.pivotX - pLayer.pivotX;
+        const ky = layer.pivotY - pLayer.pivotY;
+        const worldKneeX = pLayer.pivotX + pTr.dx + kx * cos - ky * sin;
+        const worldKneeY = pLayer.pivotY + pTr.dy + kx * sin + ky * cos;
+        px = dx + worldKneeX * scale;
+        py = dy + worldKneeY * scale;
+        rot = pTr.rotationRad + tr.rotationRad;
+      } else {
+        px = dx + (layer.pivotX + tr.dx) * scale;
+        py = dy + (layer.pivotY + tr.dy) * scale;
+        rot = tr.rotationRad;
+      }
+    } else {
+      px = dx + (layer.pivotX + tr.dx) * scale;
+      py = dy + (layer.pivotY + tr.dy) * scale;
+      rot = tr.rotationRad;
+    }
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(tr.rotationRad);
+    ctx.rotate(rot);
     ctx.drawImage(
       img,
       (layer.x - layer.pivotX) * scale,
