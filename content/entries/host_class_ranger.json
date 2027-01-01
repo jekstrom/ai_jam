@@ -9,30 +9,19 @@
     "class",
     "ranger"
   ],
-  "stats": {
-    "body_hp": 10,
+  "hostClass": {
+    "class": "ranger",
+    "hp": 10,
     "ego": 2,
-    "map_drive": 5,
-    "start_level": 1,
-    "start_xp": 0
+    "mapDrive": 5,
+    "startLevel": 1,
+    "startXp": 0,
+    "parryStyle": "parry_deflect",
+    "trayBonus": "tray_ranger_steady_guard",
+    "passive": "passive_ranger_watchful"
   },
-  "effects": [
-    {
-      "id": "host_class_ranger_rule",
-      "trigger": {
-        "kind": "on_event",
-        "event": "slice_rule"
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "kind": "add_tag",
-          "tag": "slice",
-          "target": "self"
-        }
-      ]
-    }
-  ],
+  "stats": {},
+  "effects": [],
   "refs": [
     "parry_deflect",
     "tray_ranger_steady_guard",

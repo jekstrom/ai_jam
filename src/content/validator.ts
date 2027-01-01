@@ -239,6 +239,31 @@ export function validateContent(input: ValidationInput): ValidationReport {
         referencedByEntry.add(refId);
       }
     }
+
+    const sliceRefs: Array<[string, string]> = [];
+    if (entry.hostClass) {
+      sliceRefs.push(
+        ['hostClass.parryStyle', entry.hostClass.parryStyle],
+        ['hostClass.trayBonus', entry.hostClass.trayBonus],
+        ['hostClass.passive', entry.hostClass.passive],
+      );
+    }
+    for (const [i, variant] of (entry.enemy?.roomVariants ?? []).entries()) {
+      sliceRefs.push(['enemy.roomVariants[' + i + '].room', variant.room]);
+    }
+    for (const [path, refId] of sliceRefs) {
+      if (!entryIds.has(refId)) {
+        issues.push({
+          code: 'DANGLING_REF',
+          severity: 'error',
+          message: 'Entry "' + entry.id + '" references missing content entry "' + refId + '"',
+          path,
+          source,
+        });
+      } else {
+        referencedByEntry.add(refId);
+      }
+    }
   }
 
   for (const { source, table } of parsedTables) {

@@ -10,7 +10,7 @@ import {
 } from '../../src/content/schemas.ts';
 import { ContentIdSchema, TableIdSchema, TagSchema } from '../../src/content/ids.ts';
 import { sampleWeightedTable } from '../../src/content/tables.ts';
-import { renderEffectText } from '../../src/content/text.ts';
+import { renderEffectText, renderEntryRulesText, renderSliceRulesText } from '../../src/content/text.ts';
 import { validateContent } from '../../src/content/validator.ts';
 import { countsFromIssues, enforceFailOnInvalid, failOnInvalidField, validationResultFields } from './validation.ts';
 import { loadLevelSources } from '../level/store.ts';
@@ -245,7 +245,7 @@ export function registerBuiltinTools(registry: ToolRegistry): void {
                 recordType: 'entry' as const,
                 source: raw.source,
                 record: parsed.data as unknown as Record<string, unknown>,
-                rulesText: parsed.data.effects.map((eff) => renderEffectText(eff)),
+                rulesText: renderEntryRulesText(parsed.data),
               };
             }
           }
@@ -542,10 +542,12 @@ async function upsertReferenceIssues(
           const parsed = ContentEntrySchema.safeParse(raw.data);
           if (parsed.success && parsed.data.id === input.entryId) {
             return {
-              lines: parsed.data.effects.map((eff) => ({
+              lines: renderSliceRulesText(parsed.data)
+                .map((text, i) => ({ effectId: 'content_' + (i + 1), text }))
+                .concat(parsed.data.effects.map((eff) => ({
                 effectId: eff.id,
                 text: renderEffectText(eff),
-              })),
+              }))),
             };
           }
         }

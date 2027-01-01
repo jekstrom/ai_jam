@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BigNumSchema, MAX_EXP10, fromNumber, toNumber, type BigNum } from '../game/core/bigNum.ts';
 import {
   ActionBlockSchema,
   ConditionBlockSchema,
@@ -11,6 +12,7 @@ import {
   TableIdSchema,
   TagSchema,
 } from './ids.ts';
+import { EnemySchema, HostClassSchema, HostPartSchema } from './sliceSchemas.ts';
 import { CURRENT_SCHEMA_VERSION } from './migrations.ts';
 import {
   FloorSpecSchema,
@@ -36,28 +38,28 @@ export type EffectDefinition = z.infer<typeof EffectSchema>;
 
 export const DEFAULT_DIE_FACES = 6;
 
-export const DieFacesBigNumSchema = z
-  .strictObject({
-    mantissa: z.number().finite().min(1).lt(10),
-    exp10: z.number().int().min(0).max(1_000_000_000_000),
-  })
-  .refine((v) => v.exp10 > 0 || v.mantissa >= 2, {
-    message: 'Die face count must be at least 2',
-    path: ['mantissa'],
-  });
+export const DieFacesBigNumSchema = BigNumSchema.refine(
+  (v) => v.mantissa >= 1 && v.mantissa < 10 && v.exp10 >= 0 && v.exp10 <= MAX_EXP10,
+  { message: 'Die face count must be a canonical big number of at least 1' },
+);
 
-/** Uncapped die face count: either a positive integer >= 2 or a canonical BigNum >= 2. */
+/** Uncapped die face count input: an integer >= 1 or a canonical BigNum >= 1. */
 export const DieFacesSchema = z.union([
-  z.number().int().min(2).finite(),
+  z.number().int().min(1).finite(),
   DieFacesBigNumSchema,
 ]);
 
 export type DieFaces = z.infer<typeof DieFacesSchema>;
 
+/** Die face count as stored in content: always a big number. */
+export const StoredDieFacesSchema = DieFacesSchema.transform(
+  (v): BigNum => (typeof v === 'number' ? fromNumber(v) : { mantissa: v.mantissa, exp10: v.exp10 }),
+).pipe(DieFacesBigNumSchema);
+
 export const ContentKindSchema = z.enum(['item', 'entity', 'ability', 'modifier', 'room']);
 export type ContentKind = z.infer<typeof ContentKindSchema>;
 
-export const ContentEntrySchema = z.strictObject({
+const BaseContentEntrySchema = z.strictObject({
   schemaVersion: SchemaVersionSchema,
   id: ContentIdSchema,
   kind: ContentKindSchema,
@@ -66,20 +68,85 @@ export const ContentEntrySchema = z.strictObject({
   cost: z.number().min(0).finite().optional(),
   difficulty: z.number().min(0).finite().optional(),
   assetId: AssetIdSchema.optional(),
-  faces: DieFacesSchema.optional().describe('Optional die face count (integer >= 2 or BigNum >= 2). Defaults to 6 for die entries.'),
+  faces: StoredDieFacesSchema.optional().describe('Die face count as a big number, at least 1. Entries tagged die default to 6.'),
+  enemy: EnemySchema.optional(),
+  hostClass: HostClassSchema.optional(),
+  hostPart: HostPartSchema.optional(),
   stats: z.record(z.string().min(1).max(48), z.number().finite()).default({}),
   effects: z.array(EffectSchema).default([]),
   refs: z.array(ContentIdSchema).default([]),
 });
 
-export type ContentEntry = z.infer<typeof ContentEntrySchema>;
+interface MigratableDie {
+  tags: readonly string[];
+  faces?: BigNum;
+  stats: Record<string, number>;
+}
 
-/** Content entry schema for dice, where faces defaults to 6. */
-export const DieContentSchema = ContentEntrySchema.extend({
-  faces: DieFacesSchema.default(DEFAULT_DIE_FACES),
+function migrateDie<T extends MigratableDie>(
+  entry: T,
+  forceDie: boolean,
+  ctx: { addIssue: (issue: { code: 'custom'; message: string; path: PropertyKey[] }) => void },
+): void {
+  if (!forceDie && !entry.tags.some((tag) => tag === 'die')) return;
+  const hasLegacy = Object.prototype.hasOwnProperty.call(entry.stats, 'faces');
+  let faces = entry.faces;
+  if (hasLegacy) {
+    const legacy = StoredDieFacesSchema.safeParse(entry.stats.faces);
+    if (!legacy.success) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Legacy stats.faces must be a whole number of at least 1',
+        path: ['stats', 'faces'],
+      });
+      return;
+    }
+    if (faces && (faces.mantissa !== legacy.data.mantissa || faces.exp10 !== legacy.data.exp10)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'faces and legacy stats.faces specify different face counts',
+        path: ['stats', 'faces'],
+      });
+      return;
+    }
+    faces = legacy.data;
+  }
+  faces ??= { mantissa: DEFAULT_DIE_FACES, exp10: 0 };
+  entry.faces = faces;
+  if (hasLegacy) {
+    const stats = { ...entry.stats };
+    delete stats.faces;
+    // Old Memory Dice listed every face. A die rolls 1 through its face count,
+    // so remove that list only when it contains exactly those values.
+    const count = toNumber(faces);
+    if (Number.isSafeInteger(count) && count <= 1000) {
+      const keys = Object.keys(stats).filter((key) => /^face_[0-9]+$/.test(key));
+      let standard = keys.length === count;
+      for (let i = 1; standard && i <= count; i++) standard = stats['face_' + i] === i;
+      if (standard) for (const key of keys) delete stats[key];
+    }
+    entry.stats = stats;
+  }
+}
+
+export const ContentEntrySchema = BaseContentEntrySchema.superRefine((entry, ctx) => {
+  migrateDie(entry, false, ctx);
 });
 
-export type DieContentEntry = z.infer<typeof DieContentSchema>;
+export type ContentEntry = z.infer<typeof ContentEntrySchema>;
+
+/** Content entry schema for dice, where faces defaults to 6 even without the die tag. */
+export const DieContentSchema = BaseContentEntrySchema.superRefine((entry, ctx) => {
+  migrateDie(entry, true, ctx);
+});
+
+/** Parsed die entry. DieContentSchema always fills in faces. */
+export type DieContentEntry = Omit<ContentEntry, 'faces'> & { faces: BigNum };
+
+/** Loads an old or current die entry and returns it in the current content format. */
+export function migrateDieContent(raw: unknown): DieContentEntry {
+  return DieContentSchema.parse(raw) as DieContentEntry;
+}
 
 export const WeightedTableEntrySchema = z.strictObject({
   refId: ContentIdSchema,
@@ -178,6 +245,10 @@ export type ToolError = z.infer<typeof ToolErrorSchema>;
 
 export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'content-entry': ContentEntrySchema,
+  'die-content': DieContentSchema,
+  enemy: EnemySchema,
+  'host-class': HostClassSchema,
+  'host-part': HostPartSchema,
   'effect-block': EffectSchema,
   'weighted-table': WeightedTableSchema,
   'asset-manifest': AssetManifestSchema,

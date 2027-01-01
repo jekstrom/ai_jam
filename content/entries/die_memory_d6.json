@@ -8,31 +8,11 @@
     "die",
     "memory"
   ],
-  "stats": {
-    "faces": 6,
-    "face_1": 1,
-    "face_2": 2,
-    "face_3": 3,
-    "face_4": 4,
-    "face_5": 5,
-    "face_6": 6
+  "faces": {
+    "mantissa": 6,
+    "exp10": 0
   },
-  "effects": [
-    {
-      "id": "die_memory_d6_rule",
-      "trigger": {
-        "kind": "on_event",
-        "event": "slice_rule"
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "kind": "add_tag",
-          "tag": "slice",
-          "target": "self"
-        }
-      ]
-    }
-  ],
+  "stats": {},
+  "effects": [],
   "refs": []
 }

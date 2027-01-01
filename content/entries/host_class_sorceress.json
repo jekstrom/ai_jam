@@ -9,30 +9,19 @@
     "class",
     "sorceress"
   ],
-  "stats": {
-    "body_hp": 8,
+  "hostClass": {
+    "class": "sorceress",
+    "hp": 8,
     "ego": 4,
-    "map_drive": 3,
-    "start_level": 1,
-    "start_xp": 0
+    "mapDrive": 3,
+    "startLevel": 1,
+    "startXp": 0,
+    "parryStyle": "parry_ward",
+    "trayBonus": "tray_sorceress_spell_edge",
+    "passive": "passive_sorceress_wards"
   },
-  "effects": [
-    {
-      "id": "host_class_sorceress_rule",
-      "trigger": {
-        "kind": "on_event",
-        "event": "slice_rule"
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "kind": "add_tag",
-          "tag": "slice",
-          "target": "self"
-        }
-      ]
-    }
-  ],
+  "stats": {},
+  "effects": [],
   "refs": [
     "parry_ward",
     "tray_sorceress_spell_edge",

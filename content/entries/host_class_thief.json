@@ -9,30 +9,19 @@
     "class",
     "thief"
   ],
-  "stats": {
-    "body_hp": 9,
+  "hostClass": {
+    "class": "thief",
+    "hp": 9,
     "ego": 5,
-    "map_drive": 4,
-    "start_level": 1,
-    "start_xp": 0
+    "mapDrive": 4,
+    "startLevel": 1,
+    "startXp": 0,
+    "parryStyle": "parry_slip",
+    "trayBonus": "tray_thief_quick_hands",
+    "passive": "passive_thief_opportunist"
   },
-  "effects": [
-    {
-      "id": "host_class_thief_rule",
-      "trigger": {
-        "kind": "on_event",
-        "event": "slice_rule"
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "kind": "add_tag",
-          "tag": "slice",
-          "target": "self"
-        }
-      ]
-    }
-  ],
+  "stats": {},
+  "effects": [],
   "refs": [
     "parry_slip",
     "tray_thief_quick_hands",

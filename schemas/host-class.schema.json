@@ -1,0 +1,73 @@
+{
+  "$id": "https://ai-jam.local/schemas/host-class.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "class": {
+      "type": "string",
+      "enum": [
+        "warrior",
+        "thief",
+        "ranger",
+        "sorceress"
+      ]
+    },
+    "hp": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "ego": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "mapDrive": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "startLevel": {
+      "default": 1,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "startXp": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "parryStyle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "trayBonus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "passive": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    }
+  },
+  "required": [
+    "class",
+    "hp",
+    "ego",
+    "mapDrive",
+    "startLevel",
+    "startXp",
+    "parryStyle",
+    "trayBonus",
+    "passive"
+  ],
+  "additionalProperties": false
+}

@@ -209,7 +209,7 @@ export function registerContentOpsTools(registry: ToolRegistry): void {
         const existing = await loadEntriesWithSource(ctx.contentDir);
         const existingById = new Map(existing.map((e) => [e.entry.id as string, e]));
         const kindEntries = existing.map((e) => e.entry).filter((e) => e.kind === input.kind);
-        const columns = deriveColumns(kindEntries, input.limits);
+        const columns = deriveColumns(kindEntries, input.limits, header);
 
         type Err = { line: number; id: string | null; column: string | null; message: string };
         const errors: Err[] = [];

@@ -8,25 +8,15 @@
     "trait",
     "flaw"
   ],
-  "stats": {
-    "overflow_bonus": 1
-  },
-  "effects": [
-    {
-      "id": "trait_reckless_rule",
-      "trigger": {
-        "kind": "on_event",
-        "event": "slice_rule"
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "kind": "add_tag",
-          "tag": "slice",
-          "target": "self"
-        }
-      ]
+  "hostPart": {
+    "kind": "trait",
+    "trait": "flaw",
+    "modifier": {
+      "kind": "overflow_bonus",
+      "amount": 1
     }
-  ],
+  },
+  "stats": {},
+  "effects": [],
   "refs": []
 }

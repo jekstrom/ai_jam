@@ -66,3 +66,16 @@ unless `keepDraft` is true. It refuses rejected drafts and existing ids. A human
 2. `content.draft` with `dryRun: true` to inspect the request; rerun without `dryRun` to generate and stage drafts.
 3. Review staged drafts with `content.draftList`; optionally balance via CSV round trip.
 4. `content.promoteDraft` (dry run first), then `content.validate` and `qa.simulate`.
+
+## Slice fight content
+
+Content entries can carry these optional fields, defined in `src/content/sliceSchemas.ts` and `src/content/schemas.ts`:
+
+- `enemy`: `hp` (positive whole number), `target` (`host` or `steel`) and `intents`. The enemy repeats `intents` in order, starting with the first intent on turn 1. Each intent has `name`, `amount`, an optional `telegraph` id and an optional `warning` text. Blows aimed at `host` can be parried; blows aimed at `steel` cannot. Optional `roomVariants` holds overrides with `room`, `hp` and `intents`; `getEnemyFight(enemy, roomId)` returns the override for that room or the base fight.
+- `hostClass`: `class`, `hp`, `ego`, `mapDrive`, `startLevel` (default 1), `startXp` (default 0), and the content ids `parryStyle`, `trayBonus` and `passive`. Both classes and fixed hosts use this field.
+- `hostPart`: a parry style, tray bonus, class passive or trait, with a typed `modifier` that describes what it changes.
+- `faces`: the die's face count as a big number, `{ mantissa, exp10 }`. The minimum is 1 and there is no gameplay cap. Input may be a whole number or a big number; parsed content always contains a big number.
+
+An entry tagged `die` that has no `faces` loads with 6 faces. If an older die entry stores its face count in `stats.faces`, loading moves that value to `faces` and removes the old stat. It also removes the old `face_1`, `face_2`, ... stats when they list exactly 1 through that face count. `DieContentSchema` and `migrateDieContent` do the same for any die entry, even one without the `die` tag. Other entries do not get a default `faces` field. This migration keeps `schemaVersion` 1.
+
+The catalog generates rules text from these fields with `renderEntryRulesText`. Change entries with `content.upsert` or `content.importTable`.

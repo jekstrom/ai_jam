@@ -83,6 +83,8 @@ function flattenObjectSchema(
   limits: TableLimits,
   out: ColumnSpec[],
   depth = 0,
+  entries: ReadonlyArray<ContentEntry> = [],
+  header: ReadonlyArray<string> = [],
 ): void {
   for (const [key, prop] of unionProperties(s)) {
     const path = [...prefix, key];
@@ -90,8 +92,20 @@ function flattenObjectSchema(
     if (prop.type === 'array') {
       const items = prop.items ?? {};
       if (isObjectUnion(items) && depth < 4) {
-        const count = key === 'effects' ? limits.maxEffects : key === 'conditions' ? limits.maxConditions : key === 'actions' ? limits.maxActions : 3;
-        for (let i = 0; i < count; i++) flattenObjectSchema(items, [...path, i], limits, out, depth + 1);
+        let count = key === 'effects' ? limits.maxEffects : key === 'conditions' ? limits.maxConditions : key === 'actions' ? limits.maxActions : 3;
+        if (path[0] === 'enemy') {
+          for (const entry of entries) {
+            const value = getPath(entry, path);
+            if (Array.isArray(value)) count = Math.max(count, value.length);
+          }
+          const max = key === 'intents' ? 20 : 100;
+          for (const column of header) {
+            if (!column.startsWith(name + '.')) continue;
+            const index = column.slice(name.length + 1).split('.')[0];
+            if (/^(0|[1-9][0-9]?)$/.test(index) && Number(index) < max) count = Math.max(count, Number(index) + 1);
+          }
+        }
+        for (let i = 0; i < count; i++) flattenObjectSchema(items, [...path, i], limits, out, depth + 1, entries, header);
       } else {
         out.push({ name, type: 'list', path });
       }
@@ -102,17 +116,17 @@ function flattenObjectSchema(
       continue;
     }
     if (isObjectUnion(prop) && unionProperties(prop).length > 0) {
-      flattenObjectSchema(prop, path, limits, out, depth + 1);
+      flattenObjectSchema(prop, path, limits, out, depth + 1, entries, header);
       continue;
     }
     out.push({ name, type: scalarType(prop), path });
   }
 }
 
-export function deriveColumns(entries: ReadonlyArray<ContentEntry>, limits: TableLimits = DEFAULT_LIMITS): ColumnSpec[] {
+export function deriveColumns(entries: ReadonlyArray<ContentEntry>, limits: TableLimits = DEFAULT_LIMITS, header: ReadonlyArray<string> = []): ColumnSpec[] {
   const schema = zodToJsonSchema(ContentEntrySchema) as JsonSchema;
   const cols: ColumnSpec[] = [];
-  flattenObjectSchema(schema, [], limits, cols);
+  flattenObjectSchema(schema, [], limits, cols, 0, entries, header);
   // Insert dynamic record columns (e.g. stats.<key>) right after the preceding fixed column group.
   const recordKeys = Object.entries(schema.properties ?? {}).filter(
     ([, p]) => p.type === 'object' && p.additionalProperties && typeof p.additionalProperties === 'object',

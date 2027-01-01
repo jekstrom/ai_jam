@@ -8,25 +8,14 @@
     "tray_bonus",
     "thief"
   ],
-  "stats": {
-    "reroll_dice": 3
-  },
-  "effects": [
-    {
-      "id": "tray_thief_quick_hands_rule",
-      "trigger": {
-        "kind": "on_event",
-        "event": "slice_rule"
-      },
-      "conditions": [],
-      "actions": [
-        {
-          "kind": "add_tag",
-          "tag": "slice",
-          "target": "self"
-        }
-      ]
+  "hostPart": {
+    "kind": "tray_bonus",
+    "modifier": {
+      "kind": "reroll_dice",
+      "amount": 3
     }
-  ],
+  },
+  "stats": {},
+  "effects": [],
   "refs": []
 }
