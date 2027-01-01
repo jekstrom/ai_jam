@@ -32,6 +32,8 @@
     "upper_arm_r",
     "pauldron_r",
     "oath",
+    "oath_guard",
+    "oath_eye",
     "hand_r",
     "forearm_r"
   ],
@@ -506,15 +508,45 @@
     "oath": {
       "partTag": "goblin/oath",
       "imagePath": "public/assets/art/goblin/oath.png",
-      "width": 128,
-      "height": 410,
+      "width": 182,
+      "height": 279,
       "pivotPx": {
-        "x": 64,
-        "y": 77.9
+        "x": 91.0,
+        "y": 52.12
       },
       "pivotNormalized": {
         "pivotX": 0.5,
-        "pivotY": 0.19
+        "pivotY": 0.1868
+      },
+      "childJoints": {}
+    },
+    "oath_guard": {
+      "partTag": "goblin/oath_guard",
+      "imagePath": "public/assets/art/goblin/oath_guard.png",
+      "width": 182,
+      "height": 279,
+      "pivotPx": {
+        "x": 91.0,
+        "y": 52.12
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1868
+      },
+      "childJoints": {}
+    },
+    "oath_eye": {
+      "partTag": "goblin/oath_eye",
+      "imagePath": "public/assets/art/goblin/oath_eye.png",
+      "width": 182,
+      "height": 279,
+      "pivotPx": {
+        "x": 91.0,
+        "y": 52.12
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1868
       },
       "childJoints": {}
     }

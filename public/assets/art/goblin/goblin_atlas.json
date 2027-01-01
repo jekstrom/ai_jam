@@ -2,21 +2,39 @@
   "schemaVersion": 1,
   "id": "goblin_parts_atlas",
   "image": "goblin_atlas.png",
-  "width": 1706,
-  "height": 414,
+  "width": 1992,
+  "height": 333,
   "padding": 2,
   "frames": {
     "oath": {
       "x": 2,
       "y": 2,
-      "w": 128,
-      "h": 410,
+      "w": 182,
+      "h": 279,
       "pivotX": 0.5,
-      "pivotY": 0.19,
+      "pivotY": 0.1868,
       "part": "goblin/oath"
     },
+    "oath_eye": {
+      "x": 186,
+      "y": 2,
+      "w": 182,
+      "h": 279,
+      "pivotX": 0.5,
+      "pivotY": 0.1868,
+      "part": "goblin/oath_eye"
+    },
+    "oath_guard": {
+      "x": 370,
+      "y": 2,
+      "w": 182,
+      "h": 279,
+      "pivotX": 0.5,
+      "pivotY": 0.1868,
+      "part": "goblin/oath_guard"
+    },
     "cape": {
-      "x": 132,
+      "x": 554,
       "y": 2,
       "w": 198,
       "h": 170,
@@ -25,7 +43,7 @@
       "part": "goblin/cape"
     },
     "cleaver": {
-      "x": 332,
+      "x": 754,
       "y": 2,
       "w": 52,
       "h": 150,
@@ -34,7 +52,7 @@
       "part": "goblin/cleaver"
     },
     "torso": {
-      "x": 386,
+      "x": 808,
       "y": 2,
       "w": 107,
       "h": 115,
@@ -43,7 +61,7 @@
       "part": "goblin/torso"
     },
     "shin_r": {
-      "x": 495,
+      "x": 917,
       "y": 2,
       "w": 53,
       "h": 113,
@@ -52,7 +70,7 @@
       "part": "goblin/shin_r"
     },
     "shin_l": {
-      "x": 550,
+      "x": 972,
       "y": 2,
       "w": 43,
       "h": 110,
@@ -61,7 +79,7 @@
       "part": "goblin/shin_l"
     },
     "pelvis": {
-      "x": 595,
+      "x": 1017,
       "y": 2,
       "w": 107,
       "h": 109,
@@ -70,7 +88,7 @@
       "part": "goblin/pelvis"
     },
     "thigh_r": {
-      "x": 704,
+      "x": 1126,
       "y": 2,
       "w": 62,
       "h": 109,
@@ -79,7 +97,7 @@
       "part": "goblin/thigh_r"
     },
     "thigh_l": {
-      "x": 768,
+      "x": 1190,
       "y": 2,
       "w": 63,
       "h": 107,
@@ -88,7 +106,7 @@
       "part": "goblin/thigh_l"
     },
     "upper_arm_r": {
-      "x": 833,
+      "x": 1255,
       "y": 2,
       "w": 49,
       "h": 104,
@@ -97,7 +115,7 @@
       "part": "goblin/upper_arm_r"
     },
     "pauldron_r": {
-      "x": 884,
+      "x": 1306,
       "y": 2,
       "w": 96,
       "h": 102,
@@ -106,7 +124,7 @@
       "part": "goblin/pauldron_r"
     },
     "upper_arm_l": {
-      "x": 982,
+      "x": 1404,
       "y": 2,
       "w": 41,
       "h": 97,
@@ -115,7 +133,7 @@
       "part": "goblin/upper_arm_l"
     },
     "forearm_r": {
-      "x": 1025,
+      "x": 1447,
       "y": 2,
       "w": 27,
       "h": 94,
@@ -124,7 +142,7 @@
       "part": "goblin/forearm_r"
     },
     "forearm_l": {
-      "x": 1054,
+      "x": 1476,
       "y": 2,
       "w": 25,
       "h": 89,
@@ -133,7 +151,7 @@
       "part": "goblin/forearm_l"
     },
     "pauldron_l": {
-      "x": 1081,
+      "x": 1503,
       "y": 2,
       "w": 80,
       "h": 87,
@@ -142,7 +160,7 @@
       "part": "goblin/pauldron_l"
     },
     "head": {
-      "x": 1163,
+      "x": 1585,
       "y": 2,
       "w": 124,
       "h": 82,
@@ -151,7 +169,7 @@
       "part": "goblin/head"
     },
     "hand_l": {
-      "x": 1289,
+      "x": 1711,
       "y": 2,
       "w": 39,
       "h": 57,
@@ -160,7 +178,7 @@
       "part": "goblin/hand_l"
     },
     "hand_r": {
-      "x": 1330,
+      "x": 1752,
       "y": 2,
       "w": 38,
       "h": 57,
@@ -169,7 +187,7 @@
       "part": "goblin/hand_r"
     },
     "belt": {
-      "x": 1370,
+      "x": 1792,
       "y": 2,
       "w": 98,
       "h": 48,
@@ -178,7 +196,7 @@
       "part": "goblin/belt"
     },
     "belt_back": {
-      "x": 1470,
+      "x": 1892,
       "y": 2,
       "w": 98,
       "h": 48,
@@ -187,8 +205,8 @@
       "part": "goblin/belt_back"
     },
     "foot_r": {
-      "x": 1570,
-      "y": 2,
+      "x": 2,
+      "y": 283,
       "w": 68,
       "h": 48,
       "pivotX": 0.2941,
@@ -196,8 +214,8 @@
       "part": "goblin/foot_r"
     },
     "foot_l": {
-      "x": 1640,
-      "y": 2,
+      "x": 72,
+      "y": 283,
       "w": 64,
       "h": 47,
       "pivotX": 0.2969,

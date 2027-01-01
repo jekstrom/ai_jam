@@ -31,6 +31,8 @@
     "upper_arm_r",
     "pauldron_r",
     "oath",
+    "oath_guard",
+    "oath_eye",
     "hand_r",
     "forearm_r"
   ],
@@ -490,15 +492,45 @@
     "oath": {
       "partTag": "warrior/oath",
       "imagePath": "public/assets/art/warrior/oath.png",
-      "width": 128,
-      "height": 410,
+      "width": 272,
+      "height": 416,
       "pivotPx": {
-        "x": 64,
+        "x": 136.0,
         "y": 77.9
       },
       "pivotNormalized": {
         "pivotX": 0.5,
-        "pivotY": 0.19
+        "pivotY": 0.1873
+      },
+      "childJoints": {}
+    },
+    "oath_guard": {
+      "partTag": "warrior/oath_guard",
+      "imagePath": "public/assets/art/warrior/oath_guard.png",
+      "width": 272,
+      "height": 416,
+      "pivotPx": {
+        "x": 136.0,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1873
+      },
+      "childJoints": {}
+    },
+    "oath_eye": {
+      "partTag": "warrior/oath_eye",
+      "imagePath": "public/assets/art/warrior/oath_eye.png",
+      "width": 272,
+      "height": 416,
+      "pivotPx": {
+        "x": 136.0,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1873
       },
       "childJoints": {}
     }

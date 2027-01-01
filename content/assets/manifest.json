@@ -197,10 +197,138 @@
       }
     },
     {
+      "id": "concept_oath_plain_alt_9101",
+      "kind": "image",
+      "path": "docs/concepts/alts/oath_plain_alt_9101.png",
+      "sha256": "8ae2c5d961cfb3259862de007c6e02b9b8e621beb4684fdbf2c4cd38f7b2551f",
+      "tags": [
+        "concept",
+        "oath",
+        "alt"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:03:18.088Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "42d8e521759f11085142a87b9ae3fca7c21c177b49f77b71eb89f3edf780bbb0",
+        "seed": 9101,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/oath_variants/oath_variant_a_nightwing.png"
+        ],
+        "outputs": [
+          "docs/concepts/alts/oath_plain_alt_9101.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "concept_oath_plain_alt_9102",
+      "kind": "image",
+      "path": "docs/concepts/alts/oath_plain_alt_9102.png",
+      "sha256": "89e39d58f4e9ca4aec847c311167e6cf14ade29e6129107a56c0757245c7a2a2",
+      "tags": [
+        "concept",
+        "oath",
+        "alt"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:04:17.385Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "42d8e521759f11085142a87b9ae3fca7c21c177b49f77b71eb89f3edf780bbb0",
+        "seed": 9102,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/oath_variants/oath_variant_a_nightwing.png"
+        ],
+        "outputs": [
+          "docs/concepts/alts/oath_plain_alt_9102.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "concept_oath_plain_alt_9103",
+      "kind": "image",
+      "path": "docs/concepts/alts/oath_plain_alt_9103.png",
+      "sha256": "3ce426a96b12d863f22a872511961d9a623e3ec5990dbbdddf097017bf704e88",
+      "tags": [
+        "concept",
+        "oath",
+        "alt"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:02:17.321Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "42d8e521759f11085142a87b9ae3fca7c21c177b49f77b71eb89f3edf780bbb0",
+        "seed": 9103,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/oath_variants/oath_variant_a_nightwing.png"
+        ],
+        "outputs": [
+          "docs/concepts/alts/oath_plain_alt_9103.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "concept_oath_plain_alt_9104",
+      "kind": "image",
+      "path": "docs/concepts/alts/oath_plain_alt_9104.png",
+      "sha256": "5a70d976572e7fea9d07ed9742a58a118da2568ff0f9b7cae69cb3aa3865ec70",
+      "tags": [
+        "concept",
+        "oath",
+        "alt"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:05:27.007Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "139f4afe1038959491b94e83aafd4d900d8c470d3379782a015cff9e54dae393",
+        "seed": 9104,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/oath_variants/oath_variant_a_nightwing.png"
+        ],
+        "outputs": [
+          "docs/concepts/alts/oath_plain_alt_9104.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
       "id": "concept_oath_sword",
       "kind": "image",
       "path": "docs/concepts/picks/oath_sword.png",
-      "sha256": "a294a72bc495f1f2008dff66f4f94a0fe11758b8884a0c98e8873916eb203687",
+      "sha256": "4d52a53958c09928abe5f737f6ab674716f8c305574835b3f6818d3ddfadd51f",
       "tags": [
         "concept",
         "weapon",
@@ -210,20 +338,23 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T06:27:32.210Z",
+        "timestamp": "2027-01-01T15:06:24.059Z",
         "tool": "art.generate",
         "discipline": "art",
         "provider": "openai",
-        "model": "gpt-image-2.6-sunburst",
-        "promptHash": "71445fa64424578ddccaffeae6fd5cb747d95dc75b332f50540a3320ae63f4c5",
-        "seed": 1102,
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "139f4afe1038959491b94e83aafd4d900d8c470d3379782a015cff9e54dae393",
+        "seed": 9105,
         "inputs": [
-          "content/assets/presets/dark_pulp_concept.json"
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/oath_variants/oath_variant_a_nightwing.png"
         ],
         "outputs": [
           "docs/concepts/picks/oath_sword.png"
         ],
-        "notes": "Generated sprite via openai (dark_pulp_concept)"
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
       }
     },
     {
@@ -740,7 +871,7 @@
       "id": "dark_knight_part_oath",
       "kind": "image",
       "path": "public/assets/art/dark_knight/oath.png",
-      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "sha256": "d0f118374ca70f9c7c71a0e7552dfa7be0795ad4afb067df704789c0b23be819",
       "tags": [
         "dark_knight",
         "rig_part"
@@ -748,20 +879,78 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:11:44.845Z",
+        "timestamp": "2027-01-01T15:25:27.962Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
-        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
-        "seed": 7204,
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+          ".staging/art/oath_blade_part_9201.png"
         ],
         "outputs": [
-          "public/assets/art/dark_knight/oath.png"
+          ".staging/art/oath_final/final_oath_blade_canvas.png"
         ],
-        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "oath part for dark_knight, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "dark_knight_part_oath_eye",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/oath_eye.png",
+      "sha256": "829d61eac2113a8a4665085027bfb32a61e30dfee61ebb1722655c5ed84424f9",
+      "tags": [
+        "dark_knight",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_eye_canvas.png"
+        ],
+        "notes": "oath_eye part for dark_knight, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "dark_knight_part_oath_guard",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/oath_guard.png",
+      "sha256": "1a351fdd5c815fa1378ae382eb2a3accd28294ad2153949bee2996d4d3e9ee3b",
+      "tags": [
+        "dark_knight",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_guard_canvas.png"
+        ],
+        "notes": "oath_guard part for dark_knight, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
       }
     },
     {
@@ -1048,91 +1237,21 @@
       "id": "dark_knight_parts_atlas",
       "kind": "data",
       "path": "public/assets/art/dark_knight/dark_knight_atlas.json",
-      "sha256": "8ddd60bf50d572329d8d40a3abf88559b7c20062bf38bd3d375ed78ae29cc340",
+      "sha256": "520f83b376e3f181fcba68b70abc019901b4fec268717ff0f34ab98aed6591c7",
       "tags": [
         "dark_knight",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:23.246Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/dark_knight/cape.png",
-          ".staging/art/belt_split/dark_knight/oath.png",
-          ".staging/art/belt_split/dark_knight/torso.png",
-          ".staging/art/belt_split/dark_knight/shin_r.png",
-          ".staging/art/belt_split/dark_knight/shin_l.png",
-          ".staging/art/belt_split/dark_knight/pelvis.png",
-          ".staging/art/belt_split/dark_knight/thigh_r.png",
-          ".staging/art/belt_split/dark_knight/thigh_l.png",
-          ".staging/art/belt_split/dark_knight/upper_arm_r.png",
-          ".staging/art/belt_split/dark_knight/pauldron_r.png",
-          ".staging/art/belt_split/dark_knight/upper_arm_l.png",
-          ".staging/art/belt_split/dark_knight/forearm_r.png",
-          ".staging/art/belt_split/dark_knight/forearm_l.png",
-          ".staging/art/belt_split/dark_knight/pauldron_l.png",
-          ".staging/art/belt_split/dark_knight/head.png",
-          ".staging/art/belt_split/dark_knight/hand_l.png",
-          ".staging/art/belt_split/dark_knight/hand_r.png",
-          ".staging/art/belt_split/dark_knight/belt.png",
-          ".staging/art/belt_split/dark_knight/foot_r.png",
-          ".staging/art/belt_split/dark_knight/foot_l.png",
-          ".staging/art/belt_split/dark_knight/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/dark_knight/dark_knight_atlas.json"
-        ],
-        "notes": "Packed 21 sprite(s) into atlas dark_knight_parts_atlas"
-      }
+      ]
     },
     {
       "id": "dark_knight_parts_atlas_image",
       "kind": "image",
       "path": "public/assets/art/dark_knight/dark_knight_atlas.png",
-      "sha256": "a20811651405f646f4b226c5fbf692d136136a2f4cb6fbe0c6689a1438d0a7c4",
+      "sha256": "9187fbfe317d1726fb17abc0048518dbfd48328baadb4eab6642df1f88c9347f",
       "tags": [
         "dark_knight",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:23.246Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/dark_knight/cape.png",
-          ".staging/art/belt_split/dark_knight/oath.png",
-          ".staging/art/belt_split/dark_knight/torso.png",
-          ".staging/art/belt_split/dark_knight/shin_r.png",
-          ".staging/art/belt_split/dark_knight/shin_l.png",
-          ".staging/art/belt_split/dark_knight/pelvis.png",
-          ".staging/art/belt_split/dark_knight/thigh_r.png",
-          ".staging/art/belt_split/dark_knight/thigh_l.png",
-          ".staging/art/belt_split/dark_knight/upper_arm_r.png",
-          ".staging/art/belt_split/dark_knight/pauldron_r.png",
-          ".staging/art/belt_split/dark_knight/upper_arm_l.png",
-          ".staging/art/belt_split/dark_knight/forearm_r.png",
-          ".staging/art/belt_split/dark_knight/forearm_l.png",
-          ".staging/art/belt_split/dark_knight/pauldron_l.png",
-          ".staging/art/belt_split/dark_knight/head.png",
-          ".staging/art/belt_split/dark_knight/hand_l.png",
-          ".staging/art/belt_split/dark_knight/hand_r.png",
-          ".staging/art/belt_split/dark_knight/belt.png",
-          ".staging/art/belt_split/dark_knight/foot_r.png",
-          ".staging/art/belt_split/dark_knight/foot_l.png",
-          ".staging/art/belt_split/dark_knight/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/dark_knight/dark_knight_atlas.png"
-        ],
-        "notes": "Packed 21 sprite(s) into atlas dark_knight_parts_atlas"
-      }
+      ]
     },
     {
       "id": "dark_knight_parts_sidecar",
@@ -1501,7 +1620,7 @@
       "id": "goblin_part_oath",
       "kind": "image",
       "path": "public/assets/art/goblin/oath.png",
-      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "sha256": "9954c6424cbddcb0aacf0686ffa185ec62cc36634fe05232da95dba5ef2d4357",
       "tags": [
         "goblin",
         "rig_part"
@@ -1509,20 +1628,78 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:11:44.845Z",
+        "timestamp": "2027-01-01T15:25:27.962Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
-        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
-        "seed": 7204,
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+          ".staging/art/oath_blade_part_9201.png"
         ],
         "outputs": [
-          "public/assets/art/goblin/oath.png"
+          ".staging/art/oath_final/small_oath_blade_canvas.png"
         ],
-        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "oath part for goblin, small version scaled to 66.9% with art.process lanczos, on a shared  182x279 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "goblin_part_oath_eye",
+      "kind": "image",
+      "path": "public/assets/art/goblin/oath_eye.png",
+      "sha256": "2dc50d8ba0442949cf426097ca789c64119e85cd61e100a0a1b6f98475d63b1d",
+      "tags": [
+        "goblin",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/small_oath_eye_canvas.png"
+        ],
+        "notes": "oath_eye part for goblin, small version scaled to 66.9% with art.process lanczos, on a shared  182x279 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "goblin_part_oath_guard",
+      "kind": "image",
+      "path": "public/assets/art/goblin/oath_guard.png",
+      "sha256": "bcabc336ea0dae2c2a42c946bb589226c315fb81921d1ccddeb4cd66b913f329",
+      "tags": [
+        "goblin",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/small_oath_guard_canvas.png"
+        ],
+        "notes": "oath_guard part for goblin, small version scaled to 66.9% with art.process lanczos, on a shared  182x279 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
       }
     },
     {
@@ -1809,93 +1986,21 @@
       "id": "goblin_parts_atlas",
       "kind": "data",
       "path": "public/assets/art/goblin/goblin_atlas.json",
-      "sha256": "073f13bfa4627b0bcbcf1cec77183263720f09d39b219e69a92eb477aef73871",
+      "sha256": "2456e4b04e7c2ca3e904d5879a03122b3e9a559430175835f216738786d7ebf7",
       "tags": [
         "goblin",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:23.368Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/goblin/oath.png",
-          ".staging/art/belt_split/goblin/cape.png",
-          ".staging/art/belt_split/goblin/cleaver.png",
-          ".staging/art/belt_split/goblin/torso.png",
-          ".staging/art/belt_split/goblin/shin_r.png",
-          ".staging/art/belt_split/goblin/shin_l.png",
-          ".staging/art/belt_split/goblin/pelvis.png",
-          ".staging/art/belt_split/goblin/thigh_r.png",
-          ".staging/art/belt_split/goblin/thigh_l.png",
-          ".staging/art/belt_split/goblin/upper_arm_r.png",
-          ".staging/art/belt_split/goblin/pauldron_r.png",
-          ".staging/art/belt_split/goblin/upper_arm_l.png",
-          ".staging/art/belt_split/goblin/forearm_r.png",
-          ".staging/art/belt_split/goblin/forearm_l.png",
-          ".staging/art/belt_split/goblin/pauldron_l.png",
-          ".staging/art/belt_split/goblin/head.png",
-          ".staging/art/belt_split/goblin/hand_l.png",
-          ".staging/art/belt_split/goblin/hand_r.png",
-          ".staging/art/belt_split/goblin/belt.png",
-          ".staging/art/belt_split/goblin/foot_r.png",
-          ".staging/art/belt_split/goblin/foot_l.png",
-          ".staging/art/belt_split/goblin/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/goblin/goblin_atlas.json"
-        ],
-        "notes": "Packed 22 sprite(s) into atlas goblin_parts_atlas"
-      }
+      ]
     },
     {
       "id": "goblin_parts_atlas_image",
       "kind": "image",
       "path": "public/assets/art/goblin/goblin_atlas.png",
-      "sha256": "54c64544012581daba043b6d126d2aa8f9a207c38d0cb53c8fad1c08089dec5d",
+      "sha256": "64f835476b7c675fac81c1de37485091d9bdd1ad952edb94033ecf1c0be8db3c",
       "tags": [
         "goblin",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:23.368Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/goblin/oath.png",
-          ".staging/art/belt_split/goblin/cape.png",
-          ".staging/art/belt_split/goblin/cleaver.png",
-          ".staging/art/belt_split/goblin/torso.png",
-          ".staging/art/belt_split/goblin/shin_r.png",
-          ".staging/art/belt_split/goblin/shin_l.png",
-          ".staging/art/belt_split/goblin/pelvis.png",
-          ".staging/art/belt_split/goblin/thigh_r.png",
-          ".staging/art/belt_split/goblin/thigh_l.png",
-          ".staging/art/belt_split/goblin/upper_arm_r.png",
-          ".staging/art/belt_split/goblin/pauldron_r.png",
-          ".staging/art/belt_split/goblin/upper_arm_l.png",
-          ".staging/art/belt_split/goblin/forearm_r.png",
-          ".staging/art/belt_split/goblin/forearm_l.png",
-          ".staging/art/belt_split/goblin/pauldron_l.png",
-          ".staging/art/belt_split/goblin/head.png",
-          ".staging/art/belt_split/goblin/hand_l.png",
-          ".staging/art/belt_split/goblin/hand_r.png",
-          ".staging/art/belt_split/goblin/belt.png",
-          ".staging/art/belt_split/goblin/foot_r.png",
-          ".staging/art/belt_split/goblin/foot_l.png",
-          ".staging/art/belt_split/goblin/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/goblin/goblin_atlas.png"
-        ],
-        "notes": "Packed 22 sprite(s) into atlas goblin_parts_atlas"
-      }
+      ]
     },
     {
       "id": "goblin_parts_sidecar",
@@ -2188,7 +2293,7 @@
       "id": "ranger_part_oath",
       "kind": "image",
       "path": "public/assets/art/ranger/oath.png",
-      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "sha256": "d0f118374ca70f9c7c71a0e7552dfa7be0795ad4afb067df704789c0b23be819",
       "tags": [
         "ranger",
         "rig_part",
@@ -2196,20 +2301,78 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:11:44.845Z",
+        "timestamp": "2027-01-01T15:25:27.962Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
-        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
-        "seed": 7204,
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+          ".staging/art/oath_blade_part_9201.png"
         ],
         "outputs": [
-          "public/assets/art/ranger/oath.png"
+          ".staging/art/oath_final/final_oath_blade_canvas.png"
         ],
-        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "oath part for ranger, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "ranger_part_oath_eye",
+      "kind": "image",
+      "path": "public/assets/art/ranger/oath_eye.png",
+      "sha256": "829d61eac2113a8a4665085027bfb32a61e30dfee61ebb1722655c5ed84424f9",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_eye_canvas.png"
+        ],
+        "notes": "oath_eye part for ranger, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "ranger_part_oath_guard",
+      "kind": "image",
+      "path": "public/assets/art/ranger/oath_guard.png",
+      "sha256": "1a351fdd5c815fa1378ae382eb2a3accd28294ad2153949bee2996d4d3e9ee3b",
+      "tags": [
+        "ranger",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_guard_canvas.png"
+        ],
+        "notes": "oath_guard part for ranger, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
       }
     },
     {
@@ -2432,89 +2595,21 @@
       "id": "ranger_parts_atlas",
       "kind": "data",
       "path": "public/assets/art/ranger/ranger_atlas.json",
-      "sha256": "43422dad93f4d98b535d2051946a294bbfbb652d3fb6523ed888ee5ec9bb7fc2",
+      "sha256": "aa07d5562a84b08d10c4754cb4904d34a75c979ecb9f216e11769213085a9720",
       "tags": [
         "ranger",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:22.536Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/ranger/cape.png",
-          ".staging/art/belt_split/ranger/oath.png",
-          ".staging/art/belt_split/ranger/thigh_r.png",
-          ".staging/art/belt_split/ranger/torso.png",
-          ".staging/art/belt_split/ranger/shin_r.png",
-          ".staging/art/belt_split/ranger/thigh_l.png",
-          ".staging/art/belt_split/ranger/shin_l.png",
-          ".staging/art/belt_split/ranger/forearm_r.png",
-          ".staging/art/belt_split/ranger/pelvis.png",
-          ".staging/art/belt_split/ranger/upper_arm_r.png",
-          ".staging/art/belt_split/ranger/forearm_l.png",
-          ".staging/art/belt_split/ranger/upper_arm_l.png",
-          ".staging/art/belt_split/ranger/head.png",
-          ".staging/art/belt_split/ranger/pauldron_l.png",
-          ".staging/art/belt_split/ranger/hand_l.png",
-          ".staging/art/belt_split/ranger/belt.png",
-          ".staging/art/belt_split/ranger/hand_r.png",
-          ".staging/art/belt_split/ranger/foot_r.png",
-          ".staging/art/belt_split/ranger/foot_l.png",
-          ".staging/art/belt_split/ranger/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/ranger/ranger_atlas.json"
-        ],
-        "notes": "Packed 20 sprite(s) into atlas ranger_parts_atlas"
-      }
+      ]
     },
     {
       "id": "ranger_parts_atlas_image",
       "kind": "image",
       "path": "public/assets/art/ranger/ranger_atlas.png",
-      "sha256": "78694610717f4ad677931caa63b9c92797307af2add1c473d0a2b134dee9e23b",
+      "sha256": "1dc8f541575051e9e863bf380fd0dbd46f6862053dafe263b53ad8c85e80ba69",
       "tags": [
         "ranger",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:22.536Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/ranger/cape.png",
-          ".staging/art/belt_split/ranger/oath.png",
-          ".staging/art/belt_split/ranger/thigh_r.png",
-          ".staging/art/belt_split/ranger/torso.png",
-          ".staging/art/belt_split/ranger/shin_r.png",
-          ".staging/art/belt_split/ranger/thigh_l.png",
-          ".staging/art/belt_split/ranger/shin_l.png",
-          ".staging/art/belt_split/ranger/forearm_r.png",
-          ".staging/art/belt_split/ranger/pelvis.png",
-          ".staging/art/belt_split/ranger/upper_arm_r.png",
-          ".staging/art/belt_split/ranger/forearm_l.png",
-          ".staging/art/belt_split/ranger/upper_arm_l.png",
-          ".staging/art/belt_split/ranger/head.png",
-          ".staging/art/belt_split/ranger/pauldron_l.png",
-          ".staging/art/belt_split/ranger/hand_l.png",
-          ".staging/art/belt_split/ranger/belt.png",
-          ".staging/art/belt_split/ranger/hand_r.png",
-          ".staging/art/belt_split/ranger/foot_r.png",
-          ".staging/art/belt_split/ranger/foot_l.png",
-          ".staging/art/belt_split/ranger/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/ranger/ranger_atlas.png"
-        ],
-        "notes": "Packed 20 sprite(s) into atlas ranger_parts_atlas"
-      }
+      ]
     },
     {
       "id": "ranger_parts_sidecar",
@@ -4116,7 +4211,7 @@
       "id": "sorceress_part_oath",
       "kind": "image",
       "path": "public/assets/art/sorceress/oath.png",
-      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "sha256": "d0f118374ca70f9c7c71a0e7552dfa7be0795ad4afb067df704789c0b23be819",
       "tags": [
         "sorceress",
         "rig_part",
@@ -4124,20 +4219,78 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:11:44.845Z",
+        "timestamp": "2027-01-01T15:25:27.962Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
-        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
-        "seed": 7204,
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+          ".staging/art/oath_blade_part_9201.png"
         ],
         "outputs": [
-          "public/assets/art/sorceress/oath.png"
+          ".staging/art/oath_final/final_oath_blade_canvas.png"
         ],
-        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "oath part for sorceress, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "sorceress_part_oath_eye",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/oath_eye.png",
+      "sha256": "829d61eac2113a8a4665085027bfb32a61e30dfee61ebb1722655c5ed84424f9",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_eye_canvas.png"
+        ],
+        "notes": "oath_eye part for sorceress, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "sorceress_part_oath_guard",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/oath_guard.png",
+      "sha256": "1a351fdd5c815fa1378ae382eb2a3accd28294ad2153949bee2996d4d3e9ee3b",
+      "tags": [
+        "sorceress",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_guard_canvas.png"
+        ],
+        "notes": "oath_guard part for sorceress, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
       }
     },
     {
@@ -4360,89 +4513,21 @@
       "id": "sorceress_parts_atlas",
       "kind": "data",
       "path": "public/assets/art/sorceress/sorceress_atlas.json",
-      "sha256": "691d2b682dbb2fad1d4546e7cdc87d4056e409b1273832700c47728f30624a4e",
+      "sha256": "f164eefd3168f9e3193690d868e64fe4d639894a17a4bf313b2fddf78de48327",
       "tags": [
         "sorceress",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:22.905Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/sorceress/cape.png",
-          ".staging/art/belt_split/sorceress/oath.png",
-          ".staging/art/belt_split/sorceress/pelvis.png",
-          ".staging/art/belt_split/sorceress/torso.png",
-          ".staging/art/belt_split/sorceress/shin_r.png",
-          ".staging/art/belt_split/sorceress/thigh_r.png",
-          ".staging/art/belt_split/sorceress/shin_l.png",
-          ".staging/art/belt_split/sorceress/thigh_l.png",
-          ".staging/art/belt_split/sorceress/forearm_r.png",
-          ".staging/art/belt_split/sorceress/head.png",
-          ".staging/art/belt_split/sorceress/upper_arm_r.png",
-          ".staging/art/belt_split/sorceress/forearm_l.png",
-          ".staging/art/belt_split/sorceress/upper_arm_l.png",
-          ".staging/art/belt_split/sorceress/hand_l.png",
-          ".staging/art/belt_split/sorceress/pauldron_l.png",
-          ".staging/art/belt_split/sorceress/belt.png",
-          ".staging/art/belt_split/sorceress/foot_r.png",
-          ".staging/art/belt_split/sorceress/foot_l.png",
-          ".staging/art/belt_split/sorceress/hand_r.png",
-          ".staging/art/belt_split/sorceress/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/sorceress/sorceress_atlas.json"
-        ],
-        "notes": "Packed 20 sprite(s) into atlas sorceress_parts_atlas"
-      }
+      ]
     },
     {
       "id": "sorceress_parts_atlas_image",
       "kind": "image",
       "path": "public/assets/art/sorceress/sorceress_atlas.png",
-      "sha256": "16491c51f77979ead994ee2e924aefc3bf89892b085f5035166fd2f0cc0720c9",
+      "sha256": "1707c7fa284e762cbb2aee70add116ec8cfaaeecb0a521b6def1103748b75254",
       "tags": [
         "sorceress",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:22.905Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/sorceress/cape.png",
-          ".staging/art/belt_split/sorceress/oath.png",
-          ".staging/art/belt_split/sorceress/pelvis.png",
-          ".staging/art/belt_split/sorceress/torso.png",
-          ".staging/art/belt_split/sorceress/shin_r.png",
-          ".staging/art/belt_split/sorceress/thigh_r.png",
-          ".staging/art/belt_split/sorceress/shin_l.png",
-          ".staging/art/belt_split/sorceress/thigh_l.png",
-          ".staging/art/belt_split/sorceress/forearm_r.png",
-          ".staging/art/belt_split/sorceress/head.png",
-          ".staging/art/belt_split/sorceress/upper_arm_r.png",
-          ".staging/art/belt_split/sorceress/forearm_l.png",
-          ".staging/art/belt_split/sorceress/upper_arm_l.png",
-          ".staging/art/belt_split/sorceress/hand_l.png",
-          ".staging/art/belt_split/sorceress/pauldron_l.png",
-          ".staging/art/belt_split/sorceress/belt.png",
-          ".staging/art/belt_split/sorceress/foot_r.png",
-          ".staging/art/belt_split/sorceress/foot_l.png",
-          ".staging/art/belt_split/sorceress/hand_r.png",
-          ".staging/art/belt_split/sorceress/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/sorceress/sorceress_atlas.png"
-        ],
-        "notes": "Packed 20 sprite(s) into atlas sorceress_parts_atlas"
-      }
+      ]
     },
     {
       "id": "sorceress_parts_sidecar",
@@ -4732,7 +4817,7 @@
       "id": "thief_part_oath",
       "kind": "image",
       "path": "public/assets/art/thief/oath.png",
-      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "sha256": "d0f118374ca70f9c7c71a0e7552dfa7be0795ad4afb067df704789c0b23be819",
       "tags": [
         "thief",
         "rig_part",
@@ -4740,20 +4825,78 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:11:44.845Z",
+        "timestamp": "2027-01-01T15:25:27.962Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
-        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
-        "seed": 7204,
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+          ".staging/art/oath_blade_part_9201.png"
         ],
         "outputs": [
-          "public/assets/art/thief/oath.png"
+          ".staging/art/oath_final/final_oath_blade_canvas.png"
         ],
-        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "oath part for thief, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "thief_part_oath_eye",
+      "kind": "image",
+      "path": "public/assets/art/thief/oath_eye.png",
+      "sha256": "829d61eac2113a8a4665085027bfb32a61e30dfee61ebb1722655c5ed84424f9",
+      "tags": [
+        "thief",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_eye_canvas.png"
+        ],
+        "notes": "oath_eye part for thief, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "thief_part_oath_guard",
+      "kind": "image",
+      "path": "public/assets/art/thief/oath_guard.png",
+      "sha256": "1a351fdd5c815fa1378ae382eb2a3accd28294ad2153949bee2996d4d3e9ee3b",
+      "tags": [
+        "thief",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_guard_canvas.png"
+        ],
+        "notes": "oath_guard part for thief, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
       }
     },
     {
@@ -4976,89 +5119,21 @@
       "id": "thief_parts_atlas",
       "kind": "data",
       "path": "public/assets/art/thief/thief_atlas.json",
-      "sha256": "719e3681062d934faef1890824871ed3562318706c05a73af251dcfed6cad7bd",
+      "sha256": "265fbff917c2c1969dbed4d2e8e064dbfe108c50f765a941b656ecdf985574ae",
       "tags": [
         "thief",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:22.704Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/thief/cape.png",
-          ".staging/art/belt_split/thief/oath.png",
-          ".staging/art/belt_split/thief/torso.png",
-          ".staging/art/belt_split/thief/shin_r.png",
-          ".staging/art/belt_split/thief/thigh_r.png",
-          ".staging/art/belt_split/thief/shin_l.png",
-          ".staging/art/belt_split/thief/thigh_l.png",
-          ".staging/art/belt_split/thief/forearm_r.png",
-          ".staging/art/belt_split/thief/upper_arm_r.png",
-          ".staging/art/belt_split/thief/forearm_l.png",
-          ".staging/art/belt_split/thief/upper_arm_l.png",
-          ".staging/art/belt_split/thief/head.png",
-          ".staging/art/belt_split/thief/pelvis.png",
-          ".staging/art/belt_split/thief/belt.png",
-          ".staging/art/belt_split/thief/hand_l.png",
-          ".staging/art/belt_split/thief/foot_r.png",
-          ".staging/art/belt_split/thief/foot_l.png",
-          ".staging/art/belt_split/thief/pauldron_l.png",
-          ".staging/art/belt_split/thief/hand_r.png",
-          ".staging/art/belt_split/thief/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/thief/thief_atlas.json"
-        ],
-        "notes": "Packed 20 sprite(s) into atlas thief_parts_atlas"
-      }
+      ]
     },
     {
       "id": "thief_parts_atlas_image",
       "kind": "image",
       "path": "public/assets/art/thief/thief_atlas.png",
-      "sha256": "8bdfa097bc6a7c0fe04e85c05701ce3a6c5952a92da77737725b254929cf9521",
+      "sha256": "742d7b5113230c915647882072b45cb683dc8cc3cbdff8905cfcd6c75b63cc62",
       "tags": [
         "thief",
         "atlas"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:22.704Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/thief/cape.png",
-          ".staging/art/belt_split/thief/oath.png",
-          ".staging/art/belt_split/thief/torso.png",
-          ".staging/art/belt_split/thief/shin_r.png",
-          ".staging/art/belt_split/thief/thigh_r.png",
-          ".staging/art/belt_split/thief/shin_l.png",
-          ".staging/art/belt_split/thief/thigh_l.png",
-          ".staging/art/belt_split/thief/forearm_r.png",
-          ".staging/art/belt_split/thief/upper_arm_r.png",
-          ".staging/art/belt_split/thief/forearm_l.png",
-          ".staging/art/belt_split/thief/upper_arm_l.png",
-          ".staging/art/belt_split/thief/head.png",
-          ".staging/art/belt_split/thief/pelvis.png",
-          ".staging/art/belt_split/thief/belt.png",
-          ".staging/art/belt_split/thief/hand_l.png",
-          ".staging/art/belt_split/thief/foot_r.png",
-          ".staging/art/belt_split/thief/foot_l.png",
-          ".staging/art/belt_split/thief/pauldron_l.png",
-          ".staging/art/belt_split/thief/hand_r.png",
-          ".staging/art/belt_split/thief/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/thief/thief_atlas.png"
-        ],
-        "notes": "Packed 20 sprite(s) into atlas thief_parts_atlas"
-      }
+      ]
     },
     {
       "id": "thief_parts_sidecar",
@@ -5496,7 +5571,7 @@
       "id": "warrior_part_oath",
       "kind": "image",
       "path": "public/assets/art/warrior/oath.png",
-      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "sha256": "d0f118374ca70f9c7c71a0e7552dfa7be0795ad4afb067df704789c0b23be819",
       "tags": [
         "warrior",
         "rig_part"
@@ -5504,20 +5579,78 @@
       "preload": false,
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T08:11:44.845Z",
+        "timestamp": "2027-01-01T15:25:27.962Z",
         "tool": "art.process",
         "discipline": "art",
         "provider": "openai",
         "model": "gpt-6.3-astra",
-        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
-        "seed": 7204,
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
         "inputs": [
-          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+          ".staging/art/oath_blade_part_9201.png"
         ],
         "outputs": [
-          "public/assets/art/warrior/oath.png"
+          ".staging/art/oath_final/final_oath_blade_canvas.png"
         ],
-        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+        "notes": "oath part for warrior, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "warrior_part_oath_eye",
+      "kind": "image",
+      "path": "public/assets/art/warrior/oath_eye.png",
+      "sha256": "829d61eac2113a8a4665085027bfb32a61e30dfee61ebb1722655c5ed84424f9",
+      "tags": [
+        "warrior",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_eye_canvas.png"
+        ],
+        "notes": "oath_eye part for warrior, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+      }
+    },
+    {
+      "id": "warrior_part_oath_guard",
+      "kind": "image",
+      "path": "public/assets/art/warrior/oath_guard.png",
+      "sha256": "1a351fdd5c815fa1378ae382eb2a3accd28294ad2153949bee2996d4d3e9ee3b",
+      "tags": [
+        "warrior",
+        "rig_part",
+        "oath"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T15:25:27.962Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "inputs": [
+          ".staging/art/oath_full_plain_9211.png",
+          ".staging/art/oath_blade_part_9201.png"
+        ],
+        "outputs": [
+          ".staging/art/oath_final/final_oath_guard_canvas.png"
+        ],
+        "notes": "oath_guard part for warrior, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
       }
     },
     {
@@ -5804,93 +5937,23 @@
       "id": "warrior_parts_atlas",
       "kind": "data",
       "path": "public/assets/art/warrior/warrior_atlas.json",
-      "sha256": "fef7eccd9a9985c372bf1b074e937d125f4a4911e03451f1cdae76e627977732",
+      "sha256": "4f436b7ab23ec2fa17cd2104b7223412b2c3dafb62bbf9a99691b3a71c261eb0",
       "tags": [
         "warrior",
         "atlas"
       ],
-      "preload": true,
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:23.076Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/warrior/cape.png",
-          ".staging/art/belt_split/warrior/oath.png",
-          ".staging/art/belt_split/warrior/torso.png",
-          ".staging/art/belt_split/warrior/shin_r.png",
-          ".staging/art/belt_split/warrior/shin_l.png",
-          ".staging/art/belt_split/warrior/pelvis.png",
-          ".staging/art/belt_split/warrior/thigh_r.png",
-          ".staging/art/belt_split/warrior/thigh_l.png",
-          ".staging/art/belt_split/warrior/upper_arm_r.png",
-          ".staging/art/belt_split/warrior/pauldron_r.png",
-          ".staging/art/belt_split/warrior/upper_arm_l.png",
-          ".staging/art/belt_split/warrior/forearm_r.png",
-          ".staging/art/belt_split/warrior/forearm_l.png",
-          ".staging/art/belt_split/warrior/pauldron_l.png",
-          ".staging/art/belt_split/warrior/head.png",
-          ".staging/art/belt_split/warrior/hand_l.png",
-          ".staging/art/belt_split/warrior/hand_r.png",
-          ".staging/art/belt_split/warrior/belt.png",
-          ".staging/art/belt_split/warrior/foot_r.png",
-          ".staging/art/belt_split/warrior/foot_l.png",
-          ".staging/art/belt_split/warrior/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/warrior/warrior_atlas.json"
-        ],
-        "notes": "Packed 21 sprite(s) into atlas warrior_parts_atlas"
-      }
+      "preload": true
     },
     {
       "id": "warrior_parts_atlas_image",
       "kind": "image",
       "path": "public/assets/art/warrior/warrior_atlas.png",
-      "sha256": "47606d7f26d65c075f5f178de9186ef750df3ec2b1c432801d14b3ab69ea912f",
+      "sha256": "1c61ed4a5e9cc2e5bb588ac6bcee5aa1c0a1445fa79685dbeebfb20881dde2e6",
       "tags": [
         "warrior",
         "atlas"
       ],
-      "preload": true,
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:23.076Z",
-        "tool": "art.pack",
-        "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "inputs": [
-          ".staging/art/belt_split/warrior/cape.png",
-          ".staging/art/belt_split/warrior/oath.png",
-          ".staging/art/belt_split/warrior/torso.png",
-          ".staging/art/belt_split/warrior/shin_r.png",
-          ".staging/art/belt_split/warrior/shin_l.png",
-          ".staging/art/belt_split/warrior/pelvis.png",
-          ".staging/art/belt_split/warrior/thigh_r.png",
-          ".staging/art/belt_split/warrior/thigh_l.png",
-          ".staging/art/belt_split/warrior/upper_arm_r.png",
-          ".staging/art/belt_split/warrior/pauldron_r.png",
-          ".staging/art/belt_split/warrior/upper_arm_l.png",
-          ".staging/art/belt_split/warrior/forearm_r.png",
-          ".staging/art/belt_split/warrior/forearm_l.png",
-          ".staging/art/belt_split/warrior/pauldron_l.png",
-          ".staging/art/belt_split/warrior/head.png",
-          ".staging/art/belt_split/warrior/hand_l.png",
-          ".staging/art/belt_split/warrior/hand_r.png",
-          ".staging/art/belt_split/warrior/belt.png",
-          ".staging/art/belt_split/warrior/foot_r.png",
-          ".staging/art/belt_split/warrior/foot_l.png",
-          ".staging/art/belt_split/warrior/belt_back.png"
-        ],
-        "outputs": [
-          "public/assets/art/warrior/warrior_atlas.png"
-        ],
-        "notes": "Packed 21 sprite(s) into atlas warrior_parts_atlas"
-      }
+      "preload": true
     },
     {
       "id": "warrior_parts_sidecar",

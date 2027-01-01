@@ -31,6 +31,8 @@
     "upper_arm_r",
     "pauldron_r",
     "oath",
+    "oath_guard",
+    "oath_eye",
     "hand_r",
     "forearm_r"
   ],
@@ -475,15 +477,45 @@
     "oath": {
       "partTag": "sorceress/oath",
       "imagePath": "public/assets/art/sorceress/oath.png",
-      "width": 128,
-      "height": 410,
+      "width": 272,
+      "height": 416,
       "pivotPx": {
-        "x": 64.0,
+        "x": 136.0,
         "y": 77.9
       },
       "pivotNormalized": {
         "pivotX": 0.5,
-        "pivotY": 0.19
+        "pivotY": 0.1873
+      },
+      "childJoints": {}
+    },
+    "oath_guard": {
+      "partTag": "sorceress/oath_guard",
+      "imagePath": "public/assets/art/sorceress/oath_guard.png",
+      "width": 272,
+      "height": 416,
+      "pivotPx": {
+        "x": 136.0,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1873
+      },
+      "childJoints": {}
+    },
+    "oath_eye": {
+      "partTag": "sorceress/oath_eye",
+      "imagePath": "public/assets/art/sorceress/oath_eye.png",
+      "width": 272,
+      "height": 416,
+      "pivotPx": {
+        "x": 136.0,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1873
       },
       "childJoints": {}
     }

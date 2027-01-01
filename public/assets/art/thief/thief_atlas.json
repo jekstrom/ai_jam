@@ -2,12 +2,39 @@
   "schemaVersion": 1,
   "id": "thief_parts_atlas",
   "image": "thief_atlas.png",
-  "width": 1833,
-  "height": 414,
+  "width": 2006,
+  "height": 514,
   "padding": 2,
   "frames": {
-    "cape": {
+    "oath": {
       "x": 2,
+      "y": 2,
+      "w": 272,
+      "h": 416,
+      "pivotX": 0.5,
+      "pivotY": 0.1873,
+      "part": "thief/oath"
+    },
+    "oath_eye": {
+      "x": 276,
+      "y": 2,
+      "w": 272,
+      "h": 416,
+      "pivotX": 0.5,
+      "pivotY": 0.1873,
+      "part": "thief/oath_eye"
+    },
+    "oath_guard": {
+      "x": 550,
+      "y": 2,
+      "w": 272,
+      "h": 416,
+      "pivotX": 0.5,
+      "pivotY": 0.1873,
+      "part": "thief/oath_guard"
+    },
+    "cape": {
+      "x": 824,
       "y": 2,
       "w": 208,
       "h": 410,
@@ -15,17 +42,8 @@
       "pivotY": 0.26,
       "part": "thief/cape"
     },
-    "oath": {
-      "x": 212,
-      "y": 2,
-      "w": 128,
-      "h": 410,
-      "pivotX": 0.5,
-      "pivotY": 0.19,
-      "part": "thief/oath"
-    },
     "torso": {
-      "x": 342,
+      "x": 1034,
       "y": 2,
       "w": 114,
       "h": 164,
@@ -34,7 +52,7 @@
       "part": "thief/torso"
     },
     "shin_r": {
-      "x": 458,
+      "x": 1150,
       "y": 2,
       "w": 56,
       "h": 158,
@@ -43,7 +61,7 @@
       "part": "thief/shin_r"
     },
     "thigh_r": {
-      "x": 516,
+      "x": 1208,
       "y": 2,
       "w": 71,
       "h": 158,
@@ -52,7 +70,7 @@
       "part": "thief/thigh_r"
     },
     "shin_l": {
-      "x": 589,
+      "x": 1281,
       "y": 2,
       "w": 43,
       "h": 152,
@@ -61,7 +79,7 @@
       "part": "thief/shin_l"
     },
     "thigh_l": {
-      "x": 634,
+      "x": 1326,
       "y": 2,
       "w": 56,
       "h": 152,
@@ -70,7 +88,7 @@
       "part": "thief/thigh_l"
     },
     "forearm_r": {
-      "x": 692,
+      "x": 1384,
       "y": 2,
       "w": 43,
       "h": 134,
@@ -79,7 +97,7 @@
       "part": "thief/forearm_r"
     },
     "upper_arm_r": {
-      "x": 737,
+      "x": 1429,
       "y": 2,
       "w": 64,
       "h": 132,
@@ -88,7 +106,7 @@
       "part": "thief/upper_arm_r"
     },
     "forearm_l": {
-      "x": 803,
+      "x": 1495,
       "y": 2,
       "w": 37,
       "h": 128,
@@ -97,7 +115,7 @@
       "part": "thief/forearm_l"
     },
     "upper_arm_l": {
-      "x": 842,
+      "x": 1534,
       "y": 2,
       "w": 54,
       "h": 126,
@@ -106,7 +124,7 @@
       "part": "thief/upper_arm_l"
     },
     "head": {
-      "x": 898,
+      "x": 1590,
       "y": 2,
       "w": 136,
       "h": 124,
@@ -115,7 +133,7 @@
       "part": "thief/head"
     },
     "pelvis": {
-      "x": 1036,
+      "x": 1728,
       "y": 2,
       "w": 136,
       "h": 108,
@@ -124,7 +142,7 @@
       "part": "thief/pelvis"
     },
     "belt": {
-      "x": 1174,
+      "x": 1866,
       "y": 2,
       "w": 138,
       "h": 92,
@@ -133,8 +151,8 @@
       "part": "thief/belt"
     },
     "belt_back": {
-      "x": 1314,
-      "y": 2,
+      "x": 2,
+      "y": 420,
       "w": 138,
       "h": 92,
       "pivotX": 0.48,
@@ -142,8 +160,8 @@
       "part": "thief/belt_back"
     },
     "hand_l": {
-      "x": 1454,
-      "y": 2,
+      "x": 142,
+      "y": 420,
       "w": 46,
       "h": 82,
       "pivotX": 0.44,
@@ -151,8 +169,8 @@
       "part": "thief/hand_l"
     },
     "foot_r": {
-      "x": 1502,
-      "y": 2,
+      "x": 190,
+      "y": 420,
       "w": 77,
       "h": 72,
       "pivotX": 0.3,
@@ -160,8 +178,8 @@
       "part": "thief/foot_r"
     },
     "foot_l": {
-      "x": 1581,
-      "y": 2,
+      "x": 269,
+      "y": 420,
       "w": 72,
       "h": 68,
       "pivotX": 0.3,
@@ -169,8 +187,8 @@
       "part": "thief/foot_l"
     },
     "pauldron_l": {
-      "x": 1655,
-      "y": 2,
+      "x": 343,
+      "y": 420,
       "w": 120,
       "h": 66,
       "pivotX": 0.8,
@@ -178,8 +196,8 @@
       "part": "thief/pauldron_l"
     },
     "hand_r": {
-      "x": 1777,
-      "y": 2,
+      "x": 465,
+      "y": 420,
       "w": 54,
       "h": 62,
       "pivotX": 0.4,
