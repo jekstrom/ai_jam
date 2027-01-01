@@ -463,10 +463,12 @@ The full run's shrines, guards, forges, rewards and endings use the storage conv
 | Shrines | `shrine_mercy`, `shrine_release`, `shrine_altar`, `shrine_forge_saint`, `shrine_whisper_well` | Each shrine stores costs, effects and alignment under `good_*` and `evil_*` stats, matching CONCEPT.md. It references a `_good` and a `_evil` option entry. Each option's `name` holds its one line of grim text, and `alignment_delta` repeats the shrine's alignment change. |
 | Shrine placement | `shrine_placement_rule`; tables `shrine_act_1`, `shrine_act_2`, `shrine_act_3` | The generator places at least one shrine on a reachable path on each of floors 1–9. Act 1 uses floors 1–3, Act 2 uses 4–6 and Act 3 uses 7–9. The forge-saint shrine starts in Act 2 because its evil option multiplies faces. On floor 9, the altar's good option adds its extra shrine to the current floor, on a reachable path after the altar. |
 | Sorceress drive | `shrine_placement_rule` | `sorceress_shrine_drive_weight` is 3 and `default_shrine_drive_weight` is 1. This entry stores the sorceress's preference separately from the host class entries. |
+| Guards | `guard_plain`, `guard_chapel_cross`, `guard_coiled_serpents`, `guard_nightbird_wings` | Oath starts with `guard_plain`. The chapel cross reduces parry damage to steel by 1, never below 0, using both `parry_steel_reduction` and the existing `steel_relief` name for the same single reduction. The coiled serpents multiply Blade Heat by 2. The night-bird wings offer 4 Floor Mode candidates. |
+| Guard forges | `forge_floor_4`, `forge_floor_7` | The engine runs these deterministic events at the start of the named floor. Each lists its guards in `refs` in this order: chapel cross, night-bird wings, coiled serpents. The first takes alignment at or above `vow_alignment_min`, the last takes alignment at or below `devour_alignment_max`, and the wings take everything between. Neither forge can choose `guard_plain`, and neither repairs steel. |
 
 A shrine option is unavailable when the player can't pay its cost. Dice costs are 25% of the pool, rounded down and at least 1, and always leave at least 1 die; with only 1 die, the option is unavailable. The altar's good option needs at least 2 steel so that paying it doesn't end the run.
 
-Catalog tables (`shrine_placement`) are not random offers; the engine chooses their entries by id or by the rules above.
+Catalog tables (`shrine_placement`, `guard_all`, `forge_guards`) are not random offers; the engine chooses their entries by id or by the rules above.
 
 Suggested engine tasks, after `ENG-S6` and `ENG-G1`:
 - **ENG-C1:** add narrative text fields for shrine options and endings, and migrate the option and narration entries into them through `content.upsert`.

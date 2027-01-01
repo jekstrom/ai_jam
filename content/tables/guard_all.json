@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "guard_all",
+  "tags": [
+    "oath",
+    "guard"
+  ],
+  "entries": [
+    {
+      "refId": "guard_plain",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "guard_chapel_cross",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "guard_coiled_serpents",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "guard_nightbird_wings",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

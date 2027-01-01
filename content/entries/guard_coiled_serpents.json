@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "guard_coiled_serpents",
+  "kind": "modifier",
+  "name": "Coiled Serpents Guard",
+  "tags": [
+    "oath",
+    "guard",
+    "sword_part",
+    "ornate_guard",
+    "devour"
+  ],
+  "stats": {
+    "parry_steel_reduction": 0,
+    "min_parry_steel_loss": 0,
+    "blade_heat_multiplier": 2,
+    "floor_mode_candidates": 3
+  },
+  "effects": [
+    {
+      "id": "guard_coiled_serpents_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

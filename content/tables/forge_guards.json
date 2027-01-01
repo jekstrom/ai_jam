@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "forge_guards",
+  "tags": [
+    "oath",
+    "forge",
+    "guard_forge"
+  ],
+  "entries": [
+    {
+      "refId": "forge_floor_4",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "forge_floor_7",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

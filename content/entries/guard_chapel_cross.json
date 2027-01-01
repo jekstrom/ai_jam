@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "guard_chapel_cross",
+  "kind": "modifier",
+  "name": "Chapel Cross Guard",
+  "tags": [
+    "oath",
+    "guard",
+    "sword_part",
+    "ornate_guard",
+    "vow"
+  ],
+  "stats": {
+    "parry_steel_reduction": 1,
+    "steel_relief": 1,
+    "min_parry_steel_loss": 0,
+    "blade_heat_multiplier": 1,
+    "floor_mode_candidates": 3
+  },
+  "effects": [
+    {
+      "id": "guard_chapel_cross_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

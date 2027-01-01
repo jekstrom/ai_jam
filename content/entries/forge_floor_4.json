@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "forge_floor_4",
+  "kind": "room",
+  "name": "Guard forge at floor 4",
+  "tags": [
+    "oath",
+    "guard_forge",
+    "guaranteed",
+    "floor_start",
+    "no_return_to_plain"
+  ],
+  "stats": {
+    "floor": 4,
+    "guaranteed": 1,
+    "vow_alignment_min": 3,
+    "devour_alignment_max": -3,
+    "mixed_alignment_exclusive_min": -3,
+    "mixed_alignment_exclusive_max": 3,
+    "allow_ornate_flip": 0,
+    "allow_return_to_plain": 0,
+    "steel_repair": 0
+  },
+  "effects": [
+    {
+      "id": "forge_floor_4_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "guard_chapel_cross",
+    "guard_nightbird_wings",
+    "guard_coiled_serpents"
+  ]
+}
