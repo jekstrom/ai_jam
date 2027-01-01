@@ -26,6 +26,14 @@ export const BIG_ZERO: BigNum = Object.freeze({ mantissa: 0, exp10: 0 });
 export const BIG_ONE: BigNum = Object.freeze({ mantissa: 1, exp10: 0 });
 
 const MAX_MANTISSA = 9.999999999999;
+/**
+ * Exact integer threshold below which every integer has a unique, lossless
+ * IEEE-754 mantissa in [1, 10) at its base-10 exponent (1e15: spacing at
+ * exp10 <= 14 is at most 8 * 2^-52 ≈ 1.78e-15 < 1e-14).
+ */
+const MAX_EXACT_INT = 1_000_000_000_000_000;
+/** Threshold at exp10 === 15 below which doubles can still have fractional parts (2^52). */
+const TWO_POW_52 = 4_503_599_627_370_496;
 
 function clampExp(exp10: number): number {
   if (!Number.isFinite(exp10)) {
@@ -118,7 +126,12 @@ export function fromNumber(n: number): BigNum {
   if (!Number.isFinite(n)) {
     return { mantissa: n > 0 ? MAX_MANTISSA : -MAX_MANTISSA, exp10: MAX_EXP10 };
   }
-  return normalizeBigNum(n, 0);
+  const neg = n < 0;
+  const expStr = Math.abs(n).toExponential();
+  const eIdx = expStr.indexOf('e');
+  const mantissa = Number(expStr.slice(0, eIdx));
+  const exp10 = Number(expStr.slice(eIdx + 1));
+  return normalizeBigNum(neg ? -mantissa : mantissa, exp10);
 }
 
 /** Converts a BigInt into a canonical BigNum. */
@@ -153,7 +166,7 @@ export function toNumber(a: BigNum): number {
   if (n.exp10 < -324) {
     return 0;
   }
-  const val = n.mantissa * Math.pow(10, n.exp10);
+  const val = Number(`${n.mantissa}e${n.exp10 >= 0 ? '+' : ''}${n.exp10}`);
   if (!Number.isFinite(val)) {
     return n.mantissa > 0 ? Number.MAX_VALUE : -Number.MAX_VALUE;
   }
@@ -228,12 +241,28 @@ export function clampBigNum(val: BigNum, min: BigNum, max: BigNum): BigNum {
   return normalizeBigNum(val.mantissa, val.exp10);
 }
 
-/** Adds two BigNums with 17-digit exponent alignment. */
+/** Adds two BigNums with exact integer fast-path below 1e15 and 17-digit exponent alignment. */
 export function addBigNum(a: BigNum, b: BigNum): BigNum {
   const na = normalizeBigNum(a.mantissa, a.exp10);
   const nb = normalizeBigNum(b.mantissa, b.exp10);
   if (na.mantissa === 0) return nb;
   if (nb.mantissa === 0) return na;
+
+  if (na.exp10 >= 0 && na.exp10 <= 15 && nb.exp10 >= 0 && nb.exp10 <= 15) {
+    const va = toNumber(na);
+    const vb = toNumber(nb);
+    if (
+      Number.isInteger(va) &&
+      Number.isInteger(vb) &&
+      Math.abs(va) <= MAX_EXACT_INT &&
+      Math.abs(vb) <= MAX_EXACT_INT
+    ) {
+      const sum = va + vb;
+      if (Math.abs(sum) < MAX_EXACT_INT) {
+        return fromNumber(sum);
+      }
+    }
+  }
 
   const diff = na.exp10 - nb.exp10;
   if (diff > 17) return na;
@@ -257,6 +286,18 @@ export function mulBigNum(a: BigNum, b: BigNum): BigNum {
   const na = normalizeBigNum(a.mantissa, a.exp10);
   const nb = normalizeBigNum(b.mantissa, b.exp10);
   if (na.mantissa === 0 || nb.mantissa === 0) return BIG_ZERO;
+
+  if (na.exp10 >= 0 && na.exp10 < 15 && nb.exp10 >= 0 && nb.exp10 < 15 && na.exp10 + nb.exp10 < 15) {
+    const va = toNumber(na);
+    const vb = toNumber(nb);
+    if (Number.isInteger(va) && Number.isInteger(vb)) {
+      const prod = va * vb;
+      if (Math.abs(prod) < MAX_EXACT_INT) {
+        return fromNumber(prod);
+      }
+    }
+  }
+
   const expSum = clampExp(na.exp10 + nb.exp10);
   return normalizeBigNum(na.mantissa * nb.mantissa, expSum);
 }
@@ -319,16 +360,24 @@ export function powBigNum(a: BigNum, p: number): BigNum {
   return normalizeBigNum(newMantissa, newExp);
 }
 
-/** Floors a BigNum toward -Infinity. */
+/** Floors a BigNum toward -Infinity, preserving exact integers below 1e15. */
 export function floorBigNum(a: BigNum): BigNum {
   const n = normalizeBigNum(a.mantissa, a.exp10);
   if (n.mantissa === 0) return BIG_ZERO;
-  if (n.exp10 >= 15) return n;
+  if (n.exp10 >= 16) return n;
   if (n.exp10 < 0) {
     return n.mantissa > 0 ? BIG_ZERO : { mantissa: -1, exp10: 0 };
   }
-  const scaled = n.mantissa * Math.pow(10, n.exp10);
-  return fromNumber(Math.floor(scaled));
+  const scaled = toNumber(n);
+  if (n.exp10 === 15 && Math.abs(scaled) >= TWO_POW_52) {
+    return n;
+  }
+  const floored = Math.floor(scaled);
+  const candidate = fromNumber(floored);
+  if (compareBigNum(candidate, n) > 0) {
+    return fromNumber(floored - 1);
+  }
+  return candidate;
 }
 
 const SHORT_SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
@@ -340,7 +389,7 @@ export function formatBigNum(a: BigNum, decimals = 2): string {
   const d = Math.max(0, Math.min(6, Math.trunc(decimals)));
 
   if (n.exp10 >= 0 && n.exp10 < 3) {
-    const val = n.mantissa * Math.pow(10, n.exp10);
+    const val = toNumber(n);
     return Number.isInteger(val) ? String(val) : val.toFixed(d).replace(/\.?0+$/, '');
   }
   if (n.exp10 >= 3 && n.exp10 < SHORT_SUFFIXES.length * 3) {

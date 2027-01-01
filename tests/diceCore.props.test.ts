@@ -28,6 +28,7 @@ import {
   DIE_SIDES,
   DIE_TYPES,
   EXACT_ROLL_THRESHOLD,
+  resolveFacesBigNum,
   rollDicePool,
   rollUniform,
   type DieType,
@@ -192,6 +193,43 @@ describe('BigNum properties', () => {
         expect(compareBigNum(f, a)).toBeLessThanOrEqual(0);
       }),
     );
+  });
+
+  it('floorBigNum and resolveFacesBigNum are exact for all integers 1..1000 and safe integers below 1e15', async () => {
+    // Exhaustive check across 1..1000 (catches prior 113 -> 112 and 201 -> 200 drift)
+    for (let n = 1; n <= 1000; n++) {
+      const bn = fromNumber(n);
+      const floored = floorBigNum(bn);
+      expect(toNumber(bn)).toBe(n);
+      expect(toNumber(floored)).toBe(n);
+      expect(compareBigNum(floored, bn)).toBe(0);
+      expect(toNumber(resolveFacesBigNum(n))).toBe(n);
+      expect(toNumber(resolveFacesBigNum(bn))).toBe(n);
+    }
+
+    await check(
+      'bignum-exact-int-floor-add-sub-mul',
+      fc.property(
+        fc.integer({ min: -1_000_000_000, max: 1_000_000_000 }),
+        fc.integer({ min: -1_000_000_000, max: 1_000_000_000 }),
+        (a, b) => {
+          const ba = fromNumber(a);
+          const bb = fromNumber(b);
+          expect(toNumber(ba)).toBe(a);
+          expect(toNumber(floorBigNum(ba))).toBe(a);
+          expect(toNumber(addBigNum(ba, bb))).toBe(a + b);
+          expect(toNumber(subBigNum(ba, bb))).toBe(a - b);
+          expect(toNumber(floorBigNum(subBigNum(ba, bb)))).toBe(a - b);
+          const smallA = a % 10_000_000;
+          const smallB = b % 10_000_000;
+          expect(toNumber(mulBigNum(fromNumber(smallA), fromNumber(smallB)))).toBe(smallA * smallB);
+        },
+      ),
+    );
+    // Regression: subBigNum(fromNumber(12), fromNumber(4)) must be exact 8, not 7.999999999999999
+    const diff = subBigNum(fromNumber(12), fromNumber(4));
+    expect(diff).toEqual({ mantissa: 8, exp10: 0 });
+    expect(toNumber(floorBigNum(diff))).toBe(8);
   });
 });
 
