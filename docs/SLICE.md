@@ -124,7 +124,7 @@ In the Jan 4 build, if host HP reaches 0 before stretch task 2 lands, the fight 
 
 ### 3.5 Blade Heat
 
-Blade Heat is a must-have. It is one stored number and one multiply, and it gives the player a reason to parry: steel spent now becomes damage next turn. The rate is +10% per steel point lost, as James's default.
+Blade Heat is a must-have. It is one stored number and one multiply, and it gives the player a reason to parry: steel spent now becomes damage next turn. The rate is +10% per steel point lost.
 
 ### 3.6 How dice grow
 
@@ -210,7 +210,7 @@ These bots used a warrior host. Fights last only 2 to 3 turns, which is short. I
 
 The acid enemy attacks the sword, not the host. Its intent is **Acid**: it deals its acid damage straight to steel. Parry dice do not block acid, so the player cannot trade steel for host safety against it. The player beats it by attacking fast. Acid still counts as steel lost, so it adds Blade Heat.
 
-Proposed values: 30 HP, Acid 3 every turn. Tune after playtests. The content entry is not authored yet; see ENG-S1.
+Values: 30 HP, Acid 3 every turn. Tune after playtests. The content entry is not authored yet; see ENG-S1.
 
 ## 5. Hosts
 
@@ -312,7 +312,7 @@ The slice has one **Shrine of Mercy** event (`shrine_mercy`), shown after the fi
 
 Mercy always leaves at least 1 die, because 25% of the pool rounded down is less than the pool. Alignment stays between −10 and +10.
 
-Both choices move alignment by 1: +1 for Mercy and −1 for Bleed. This is provisional until James confirms it.
+Both choices move alignment by 1: +1 for Mercy and −1 for Bleed. James locked both values.
 
 The blade tint is cheap to add: one colour overlay on the blade that shifts toward cold silver for Vow and toward red rust for Devour, as CONCEPT.md describes, in three steps (leaning Vow, neutral, leaning Devour). If it costs more than that, store alignment and skip the tint.
 
@@ -477,9 +477,9 @@ Later, not in these milestones: Willpower and map drive, mutiny, Body-Hopper, ho
 - The drawn dice count never exceeds about 2,000.
 - For the next milestone's 5-room floor: across seeds 1 to 1,000, the careful bot clears at least 90% of runs, and the median dice count at floor clear stays between 10 and 22.
 
-## 11. Open questions for James
+## 11. Locked decisions
 
-GameLord says to proceed on these 8 defaults. They stay provisional until James confirms them.
+James locked these decisions on Jan 1, 2027.
 
 1. Hosts have no gift die, and a host's death costs Oath no steel.
 2. After a host dies, the player picks the next host from 3 candidates.
@@ -490,4 +490,4 @@ GameLord says to proceed on these 8 defaults. They stay provisional until James 
 7. Shrine of Mercy: the good choice gives +1 alignment and costs 25% of the dice; the evil choice gives −1 alignment.
 8. New hosts start at level 1.
 
-The earlier provisional defaults in [CONCEPT.md](CONCEPT.md) still apply where this spec uses them, until James replies.
+The locked decisions in [CONCEPT.md](CONCEPT.md) also apply where this spec uses them.

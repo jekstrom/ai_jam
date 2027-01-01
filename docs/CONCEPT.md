@@ -1,6 +1,6 @@
 # Concept: a sentient sword and a flood of dice
 
-James approved the core concept; the numbers below are defaults he can overrule. The player plays as a sentient sword, and the hook is **runaway exponential dice**: a handful of dice grows into thousands, millions and billions, then flows as a fluid of dice.
+James approved the core concept and locked the design decisions in this document. The player plays as a sentient sword, and the hook is **runaway exponential dice**: a handful of dice grows into thousands, millions and billions, then flows as a fluid of dice.
 
 ## Who the sword is
 
@@ -24,7 +24,7 @@ Fights are turn-based. Each turn Oath rolls its dice, and the player drags them 
 - **Jackpot spill:** from floor 5, once per floor, three original dice whose rolls fall in the same sixth of their faces spill 12 extra dice per die in the pool. Only starting rolls count, so spilled dice can't trigger another jackpot.
 - **Monolith die:** every run gives Oath one monolith die at the end of floor 5. It starts with the highest face count in the pool and keeps gaining faces. Once per fight the player can put it in the attack tray, where it resolves last and deals twice that tray's total to one target. The blast scatters dice only on screen; Oath keeps its pool.
 
-**Growing faces.** Every die starts with 6 faces and can gain more without a cap. Face counts are big numbers in the schema. Act 1 growth only adds faces; from The Forge, runes can multiply them. Default rates:
+**Growing faces.** Every die starts with 6 faces and can gain more without a cap. Face counts are big numbers in the schema. Act 1 growth only adds faces; from The Forge, runes can multiply them. The rates are:
 - **Pommel rune:** new dice enter the pool with the face count of the pool's median die.
 - **Temper (crossguard):** a perfect parry adds 2 faces to each die that parried.
 - **Whetstone (edge):** each die that hits gains 1 face, up to 3 per die per fight.
@@ -117,17 +117,15 @@ The table shows end-of-floor targets to tune with `qa.simulate`. A fight's power
 
 Alignment runs from **−10 (Devour)** to **+10 (Vow)** and starts at 0. Players see it in Oath's blade tint and whisper voice: cold silver toward Vow, red rust and hunger toward Devour. The exact number stays hidden.
 
-A run has at least 9 shrines, one or more per floor, and the sorceress tends to head for them. Each shrine offers a good option (+1 to +3) and an evil option (−1 to −3). These are default amounts:
+A run has at least 9 shrines, one or more per floor, and the sorceress tends to head for them. Each shrine offers a good option (+1 to +3) and an evil option (−1 to −3). Each option changes alignment by the amount in parentheses:
 
 | Shrine | Good option | Evil option |
 | --- | --- | --- |
-| Mercy | Spend 25% of Oath's dice to fully heal the host (+2) | Bleed the host to half HP for ×1.5 dice (−2) |
+| Mercy | Spend 25% of Oath's dice to fully heal the host (+1) | Bleed the host to half HP for ×1.5 dice (−1) |
 | Release | The host walks free with a blessing; Oath gets that host's Ghost Trait one tier higher and picks a new host in Floor Mode (+3) | Bind the host: overriding their map drive costs no Willpower, but each override adds 2 Suspicion instead of 1 (−2) |
 | Altar | Give 1 steel to repair another shrine, which adds an extra shrine to the next floor (+2) | Sacrifice the host: Oath gets that host's Ghost Trait one tier higher and +50% dice (−3) |
 | Forge-saint | Trade 25% of Oath's dice to repair 1 steel (+1) | Melt one rune to double the faces on one die (−2) |
 | Whisper well | Spend 1 Willpower to set the host's Suspicion to 0 (+1) | Gain 2 Willpower; the host loses 1 Ego (−2) |
-
-Pending James's confirmation, both of the Shrine of Mercy's options move alignment by 1 (+1 or −1), as in [SLICE.md](SLICE.md).
 
 Each overriding whisper moves alignment by −0.5. Release and sacrifice apply only their shrine's change, and normal combat deaths are neutral. A released host leaves no Death Notch; a sacrificed host does. Raising a trait above Legendary leaves it at Legendary.
 
@@ -216,24 +214,24 @@ We will rebuild these ideas from the unfinished PIP — the Sword project, James
 6. Level-20 capstones combined with many Ghost Traits stay within bounded turns and don't one-shot bosses without a full engine.
 7. Every completed Act 1 changes the guard at the start of floor 4; each forge picks the guard for the current alignment band, the guard never changes between forges or returns to plain, and steel loss is never negative.
 
-## Decisions still open for James
+## Locked decisions
 
-The team proceeds on the defaults below, which remain provisional until James replies.
+James locked these decisions on Jan 1, 2027.
 
-1. Blade Heat rate? Default: +10% per steel point lost, spent on the next attack.
-2. XP curve and reward levels? Default: the curve, rewards and class perks above.
-3. Ghost Trait cap and tier bands? Default: no cap; bands 1–4, 5–9, 10–14, 15–19 and 20.
-4. Can campfires repair steel? Default: no; only rare forge events and the forge-saint shrine repair it.
-5. Are all 4 starters open from the start? Default: yes.
-6. Can the killer monster pick up Oath? Default: deferred with Body-Hopper.
-7. Alignment visibility? Default: blade tint and whisper voice show it; the number is hidden.
-8. Ending thresholds? Default: +4 or higher for good, −4 or lower for evil.
-9. Include the mixed ending? Default: yes; it needs only one more painted end card and a narration line.
-10. Minimal Suspicion in the core? Default: +1 per overriding whisper, displayed as described above.
-11. Does acid add Blade Heat? Default: yes.
-12. Jackpot and monolith rules, and the first payoff in Act 2? Default: as described above.
-13. Face-growth rate? Default: the rates under Growing faces, with no cap.
-14. Forge floors? Default: the start of floors 4 and 7.
-15. Floor-4 guard bands? Default: ±3 for the chapel cross and coiled serpents.
-16. Can the guard change at floor 7? Default: yes, between ornate guards only.
-17. Do guards have effects? Default: yes, the small effects listed under Sword guards.
+1. Blade Heat: +10% damage per steel point lost, spent on the next attack.
+2. Host levels run from 1 to 20. Going from level L to L+1 costs 10 + 5 × (L − 1) XP, and a won fight gives 8 + 4 × floor XP (double for elites, triple for bosses). Every level gives +8% host max HP; hand size grows at levels 4 and 12, tray slots at 8 and 16, and class perks unlock at 5, 10, 15 and 20.
+3. Ghost Traits have no cap. The tier bands are host levels 1–4, 5–9, 10–14, 15–19 and 20.
+4. Campfires don't repair steel; only rare forge events and the forge-saint shrine repair it.
+5. All 4 starters are open from the start.
+6. The killer monster can't pick up Oath in the core game; that stays deferred with Body-Hopper.
+7. The blade tint and whisper voice show alignment; the number stays hidden.
+8. Alignment of +4 or higher gives the good ending, and −4 or lower gives the evil ending.
+9. The game has a mixed ending for values between those lines: one painted end card and a narration line.
+10. Each overriding whisper adds 1 Suspicion, shown on the host's portrait and preview card.
+11. Acid damage to steel adds Blade Heat.
+12. The jackpot spill starts on floor 5, once per floor, and adds 12 dice per die in the pool. Oath gets one monolith die at the end of floor 5, usable once per fight for a strike of twice the attack tray's total. The first dice payoff comes in Act 2.
+13. Face counts have no cap. In Act 1, faces only grow by addition; from The Forge, runes can multiply them. Whetstone adds 1 face per hit, up to 3 per die per fight; Temper adds 2 on a perfect parry; Crucible doubles one die's faces once per fight; the pommel rune gives new dice the pool's median face count.
+14. The guard forges happen at the start of floors 4 and 7.
+15. At floor 4, +3 or higher gives the chapel cross, −3 or lower gives the coiled serpents, and anything between gives the night-bird wings.
+16. At floor 7, using ±4, the guard can change to another ornate guard but never back to plain.
+17. The chapel cross puts 1 less damage on steel per parry (never below 0), the coiled serpents double Blade Heat from steel damage, and the night-bird wings show 4 Floor Mode candidates.
