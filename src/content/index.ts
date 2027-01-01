@@ -3,6 +3,7 @@ export * from './migrations.ts';
 export * from './blocks.ts';
 export * from './schemas.ts';
 export * from './sliceSchemas.ts';
+export * from './enemyEffectsSchema.ts';
 export * from './text.ts';
 export * from './resolver.ts';
 export * from './tables.ts';

@@ -13,6 +13,7 @@ import {
   TagSchema,
 } from './ids.ts';
 import { EnemySchema, HostClassSchema, HostPartSchema, RuneSchema, ShrineSchema } from './sliceSchemas.ts';
+import { EnemyEffectsConfigSchema, EnemyEncounterDraftSchema } from './enemyEffectsSchema.ts';
 import { CURRENT_SCHEMA_VERSION } from './migrations.ts';
 import {
   FloorSpecSchema,
@@ -256,6 +257,8 @@ export const EXPORTED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'content-entry': ContentEntrySchema,
   'die-content': DieContentSchema,
   enemy: EnemySchema,
+  'enemy-effects': EnemyEffectsConfigSchema,
+  'enemy-encounter': EnemyEncounterDraftSchema,
   'host-class': HostClassSchema,
   'host-part': HostPartSchema,
   shrine: ShrineSchema,

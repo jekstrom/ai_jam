@@ -1,0 +1,198 @@
+{
+  "$id": "https://ai-jam.local/schemas/enemy-encounter.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "kind": {
+      "type": "string",
+      "const": "encounter"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140
+    },
+    "tags": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48,
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "regular",
+        "elite",
+        "summon"
+      ]
+    },
+    "acts": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "number",
+            "const": 1
+          },
+          {
+            "type": "number",
+            "const": 2
+          },
+          {
+            "type": "number",
+            "const": 3
+          }
+        ]
+      }
+    },
+    "floors": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "optional": {
+      "type": "boolean"
+    },
+    "bodies": {
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "enemyId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "slotLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "hpOverride": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mantissa": {
+                    "type": "number"
+                  },
+                  "exp10": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "mantissa",
+                  "exp10"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "enemyId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sharedHp": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mantissa": {
+              "type": "number"
+            },
+            "exp10": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "mantissa",
+            "exp10"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "attackMode": {
+      "type": "string",
+      "enum": [
+        "all",
+        "alternating"
+      ]
+    },
+    "overkillCarries": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "kind",
+    "name",
+    "description",
+    "tags",
+    "tier",
+    "acts",
+    "floors",
+    "bodies",
+    "attackMode",
+    "overkillCarries"
+  ],
+  "additionalProperties": false
+}
