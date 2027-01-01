@@ -1,0 +1,299 @@
+{
+  "schemaVersion": 1,
+  "id": "idle",
+  "rigId": "warrior",
+  "duration": 1.6,
+  "loop": true,
+  "bones": {
+    "pelvis": {
+      "translate": [
+        {
+          "time": 0,
+          "x": 0,
+          "y": 0,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "x": 0,
+          "y": -4,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "x": 0,
+          "y": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    "torso": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -3,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": -5,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": -3,
+          "easing": "linear"
+        }
+      ]
+    },
+    "head": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 2,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 4,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": 2,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 12,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 16,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": 12,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 18,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 22,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": 18,
+          "easing": "linear"
+        }
+      ]
+    },
+    "hand_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -8,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": -4,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": -8,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 18,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 14,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": 18,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 32,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 36,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": 32,
+          "easing": "linear"
+        }
+      ]
+    },
+    "thigh_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -6,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": -4,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": -6,
+          "easing": "linear"
+        }
+      ]
+    },
+    "shin_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -4,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": -7,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": -4,
+          "easing": "linear"
+        }
+      ]
+    },
+    "foot_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 10,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 11,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": 10,
+          "easing": "linear"
+        }
+      ]
+    },
+    "thigh_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 8,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 10,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": 8,
+          "easing": "linear"
+        }
+      ]
+    },
+    "shin_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -8,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": -11,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": -8,
+          "easing": "linear"
+        }
+      ]
+    },
+    "foot_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 0,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 1,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.6,
+          "value": 0,
+          "easing": "linear"
+        }
+      ]
+    }
+  },
+  "drawOrder": [],
+  "events": [],
+  "proceduralLayers": [
+    {
+      "kind": "breathe",
+      "bone": "torso",
+      "frequencyHz": 0.625,
+      "amplitudeY": 3.5,
+      "amplitudeRotation": 1.2,
+      "amplitudeScaleY": 0.015,
+      "phase": 0
+    },
+    {
+      "kind": "sway",
+      "bone": "cape",
+      "frequencyHz": 0.625,
+      "amplitudeRotation": 4.5,
+      "phase": 1.1
+    }
+  ],
+  "socketOverrides": {}
+}

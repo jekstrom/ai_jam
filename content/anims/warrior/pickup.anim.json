@@ -1,0 +1,424 @@
+{
+  "schemaVersion": 1,
+  "id": "pickup",
+  "rigId": "warrior",
+  "duration": 1.2,
+  "loop": false,
+  "bones": {
+    "pelvis": {
+      "translate": [
+        {
+          "time": 0,
+          "x": 0,
+          "y": 0,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "x": 18,
+          "y": -118,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "x": 18,
+          "y": -112,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1,
+          "x": 0,
+          "y": 4,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "x": 0,
+          "y": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    "torso": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -4,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": -46,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": -42,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1,
+          "value": 4,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "value": -3,
+          "easing": "linear"
+        }
+      ]
+    },
+    "head": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -6,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": -14,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": -8,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1,
+          "value": 8,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "value": 2,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 18,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 58,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": 56,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.98,
+          "value": 82,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "value": 14,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 16,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 10,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": 16,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.98,
+          "value": 28,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "value": 18,
+          "easing": "linear"
+        }
+      ]
+    },
+    "hand_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 0,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 12,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.98,
+          "value": -12,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "value": -8,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 16,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": -24,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.98,
+          "value": 26,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "value": 18,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 28,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 22,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "value": 32,
+          "easing": "linear"
+        }
+      ]
+    },
+    "thigh_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -4,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 52,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": 50,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1.2,
+          "value": -6,
+          "easing": "linear"
+        }
+      ]
+    },
+    "shin_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -4,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": -86,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": -82,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1.2,
+          "value": -4,
+          "easing": "linear"
+        }
+      ]
+    },
+    "foot_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 8,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 34,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": 32,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1.2,
+          "value": 10,
+          "easing": "linear"
+        }
+      ]
+    },
+    "thigh_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 8,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 30,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": 28,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1.2,
+          "value": 8,
+          "easing": "linear"
+        }
+      ]
+    },
+    "shin_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -8,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": -58,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": -54,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1.2,
+          "value": -8,
+          "easing": "linear"
+        }
+      ]
+    },
+    "foot_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 0,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 28,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": 26,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 1.2,
+          "value": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    "cape": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -6,
+          "easing": "cubicInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 24,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.98,
+          "value": -16,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.2,
+          "value": -6,
+          "easing": "linear"
+        }
+      ]
+    }
+  },
+  "drawOrder": [],
+  "events": [
+    {
+      "time": 0.5,
+      "name": "pickup_grab",
+      "cueId": "parry_clang",
+      "volume": 0.8
+    }
+  ],
+  "proceduralLayers": [],
+  "socketOverrides": {
+    "sword_r": [
+      {
+        "time": 0,
+        "mode": "world",
+        "x": 96,
+        "y": -332,
+        "rotation": 89,
+        "easing": "stepped"
+      },
+      {
+        "time": 0.5,
+        "mode": "socket",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "easing": "linear"
+      }
+    ]
+  }
+}

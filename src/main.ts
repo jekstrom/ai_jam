@@ -166,6 +166,28 @@ if (import.meta.env.DEV) {
 
 // Lazy-loaded headless physics benchmark/e2e harness (?spike=dicebench).
 // Kept out of the starter bundle and headless simulations.
+if (new URLSearchParams(location.search).get('spike') === 'rig') {
+  void import('./anim/spikeScene.ts').then(async ({ mountRigSpikeScene }) => {
+    const spike = await mountRigSpikeScene({
+      container: document.body,
+      audio: runtime.audio,
+      onCanvasReady: (canvas) => {
+        runtime.setCaptureCanvas(canvas);
+        if (import.meta.env.DEV) {
+          void import('./dev/capture.ts').then(({ CanvasRecorder }) => {
+            const rec = new CanvasRecorder(canvas, { fps: 60, getAudioStream: () => runtime.audio.getActiveMediaStream() });
+            (globalThis as unknown as { __devCapture?: InstanceType<typeof CanvasRecorder> }).__devCapture = rec;
+          });
+        }
+      },
+    });
+    runtime.addCleanup(() => {
+      runtime.setCaptureCanvas(null);
+      spike.dispose();
+    });
+  });
+}
+
 if (new URLSearchParams(location.search).get('spike') === 'dicebench') {
   void import('./dice/benchHarness.ts').then(({ mountDiceBenchHarness }) => mountDiceBenchHarness());
 }

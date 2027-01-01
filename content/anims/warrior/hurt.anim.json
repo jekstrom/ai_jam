@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "id": "hurt",
+  "rigId": "warrior",
+  "duration": 0.45,
+  "loop": false,
+  "bones": {
+    "pelvis": {
+      "translate": [
+        {
+          "time": 0,
+          "x": 0,
+          "y": 0,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.1,
+          "x": -24,
+          "y": -10,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.45,
+          "x": 0,
+          "y": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    "torso": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -3,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.1,
+          "value": 24,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.45,
+          "value": -3,
+          "easing": "linear"
+        }
+      ]
+    },
+    "head": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 2,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.12,
+          "value": 22,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 2,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 12,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.1,
+          "value": -22,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 12,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 18,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.1,
+          "value": 52,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.45,
+          "value": 18,
+          "easing": "linear"
+        }
+      ]
+    },
+    "cape": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -6,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.14,
+          "value": 18,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.45,
+          "value": -6,
+          "easing": "linear"
+        }
+      ]
+    }
+  },
+  "drawOrder": [],
+  "events": [
+    {
+      "time": 0.03,
+      "name": "hurt",
+      "cueId": "damage_tick",
+      "volume": 0.85
+    }
+  ],
+  "proceduralLayers": [
+    {
+      "kind": "shake",
+      "bone": "torso",
+      "frequencyHz": 24,
+      "amplitudeX": 7,
+      "amplitudeY": 4,
+      "amplitudeRotation": 4.5,
+      "decay": 6.5,
+      "seed": 17
+    },
+    {
+      "kind": "shake",
+      "bone": "head",
+      "frequencyHz": 28,
+      "amplitudeX": 4,
+      "amplitudeY": 3,
+      "amplitudeRotation": 6,
+      "decay": 7,
+      "seed": 31
+    }
+  ],
+  "socketOverrides": {}
+}

@@ -12,6 +12,7 @@ import { registerLevelTools } from '../level/levelTools.ts';
 import { registerReleaseTools } from '../release/index.ts';
 import { registerPackagingTools } from '../release/packageTools.ts';
 import { registerModel3dTools } from '../model3d/modelTools.ts';
+import { registerAnimTools } from '../anim/animTools.ts';
 import '../telemetry/tools.ts';
 
 export { ToolRegistry, zodToJsonSchema } from './registry.ts';
@@ -60,6 +61,7 @@ export function createDefaultToolRegistry(options?: CreateRegistryOptions): Tool
   registerReleaseTools(registry);
   registerPackagingTools(registry);
   registerModel3dTools(registry);
+  registerAnimTools(registry);
   for (const pack of packList()) {
     pack(registry);
   }
