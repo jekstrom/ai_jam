@@ -5,6 +5,12 @@ import type { AccessibilityStore } from '../systems/accessibility.ts';
 import { ClipSchema } from './clipSchema.ts';
 import type { RigPlayer, AudioCueSink } from './player.ts';
 import { createCharacterPlayer, EquipmentRigPlayer, EQUIPMENT_MODES, type EquipmentMode } from './equipment.ts';
+import {
+  drawSorceressHybridTo2D,
+  evaluateHybridPose,
+  preloadSorceressHybridPoses,
+  type HybridClipId,
+} from './hybridPosePlayer.ts';
 import { CanvasRigRenderer } from './canvasRigRenderer.ts';
 import { measureCharacterBounds } from './framing.ts';
 import { RigSchema } from './rigSchema.ts';
@@ -86,6 +92,18 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   canvas.style.cssText = 'width:100%;height:100%;display:block;';
   canvas.setAttribute('aria-label', 'Animated character preview');
   viewport.appendChild(canvas);
+
+  let useHybrid = options.character === 'sorceress';
+  let hybridCanvas: HTMLCanvasElement | null = null;
+  let hybridCtx: CanvasRenderingContext2D | null = null;
+  if (options.character === 'sorceress') {
+    preloadSorceressHybridPoses();
+    hybridCanvas = document.createElement('canvas');
+    hybridCanvas.id = 'rig-spike-hybrid-canvas';
+    hybridCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+    hybridCtx = hybridCanvas.getContext('2d');
+    viewport.appendChild(hybridCanvas);
+  }
   const hud = document.createElement('div');
   hud.id = 'rig-spike-hud';
   hud.style.cssText = 'position:relative;z-index:1101;flex:none;background:#100e18;border-top:1px solid #59445a;padding:12px 16px;font-size:12px;max-height:52dvh;overflow:auto;';
@@ -239,6 +257,15 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     player.play('idle', 0.06);
   };
   skinRow.appendChild(makeButton('Blend Demo', triggerBlendDemo));
+  let modeToggleBtn: HTMLButtonElement | null = null;
+  if (options.character === 'sorceress') {
+    modeToggleBtn = makeButton('Mode: Hybrid', () => {
+      useHybrid = !useHybrid;
+      if (hybridCanvas) hybridCanvas.hidden = !useHybrid;
+      if (modeToggleBtn) modeToggleBtn.textContent = useHybrid ? 'Mode: Hybrid' : 'Mode: Skeletal';
+    });
+    skinRow.appendChild(modeToggleBtn);
+  }
   const stats = document.createElement('div');
   stats.style.cssText = 'font-family:monospace;font-size:11px;color:#bfb6d6;line-height:1.5;';
   hud.appendChild(stats);
@@ -276,6 +303,38 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     batch.beginFrame();
     batch.pushCharacter(entry);
     lastStats = stage.render(batches, 1);
+    if (hybridCanvas && hybridCtx && useHybrid) {
+      const vw = Math.max(1, viewport.clientWidth);
+      const vh = Math.max(1, viewport.clientHeight);
+      if (hybridCanvas.width !== vw || hybridCanvas.height !== vh) {
+        hybridCanvas.width = vw;
+        hybridCanvas.height = vh;
+      }
+      hybridCtx.clearRect(0, 0, vw, vh);
+      const grad = hybridCtx.createRadialGradient(vw * 0.5, vh * 0.44, 16, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.65);
+      grad.addColorStop(0, '#261e2a');
+      grad.addColorStop(1, '#100d15');
+      hybridCtx.fillStyle = grad;
+      hybridCtx.fillRect(0, 0, vw, vh);
+      const groundY = vh * 0.88;
+      hybridCtx.strokeStyle = 'rgba(138, 108, 72, 0.55)';
+      hybridCtx.lineWidth = 2;
+      hybridCtx.beginPath();
+      hybridCtx.moveTo(vw * 0.12, groundY);
+      hybridCtx.lineTo(vw * 0.88, groundY);
+      hybridCtx.stroke();
+      const shadow = hybridCtx.createRadialGradient(vw * 0.5, groundY + 2, 4, vw * 0.5, groundY + 2, Math.min(vw, vh) * 0.16);
+      shadow.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+      shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      hybridCtx.fillStyle = shadow;
+      hybridCtx.beginPath();
+      hybridCtx.ellipse(vw * 0.5, groundY + 2, Math.min(vw, vh) * 0.16, Math.min(vw, vh) * 0.032, 0, 0, Math.PI * 2);
+      hybridCtx.fill();
+      const clipId = (player.currentClipId ?? 'idle') as HybridClipId;
+      const eqMode = equipment?.selectedEquipment ?? 'one-hand';
+      const sample = evaluateHybridPose(clipId, player.time, eqMode, reducedMotion());
+      drawSorceressHybridTo2D(hybridCtx, sample, vw * 0.5, groundY, Math.min(vh * 0.72, vw * 0.56), entry.flipX);
+    }
     for (const [id, button] of clipButtons) button.setAttribute('aria-pressed', String(player.currentClipId === id));
     for (const [mode, button] of equipmentButtons) button.setAttribute('aria-pressed', String(equipment?.selectedEquipment === mode));
     pauseButton.textContent = paused ? 'Play' : 'Pause';

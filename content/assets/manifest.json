@@ -552,6 +552,96 @@
       }
     },
     {
+      "id": "concept_sorceress_turnaround_rear",
+      "kind": "image",
+      "path": "docs/concepts/turnarounds/sorceress_rear.jpg",
+      "sha256": "7ccdd962d1d5496c1a74ee10475e5a9caa3b136c7f5109a2181e83b408b6246e",
+      "tags": [
+        "concept",
+        "sorceress",
+        "turnaround"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T20:31:59.471Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "gemini",
+        "model": "gemini-3.1-flash-image",
+        "promptHash": "1bc1673765bd1855d1059d6278e36ae0b2c5b3274822a74e9366e94ac6c63bdd",
+        "seed": 8403,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/alts/sorceress_crimson_queen_concept.jpg"
+        ],
+        "outputs": [
+          "docs/concepts/turnarounds/sorceress_rear.jpg"
+        ],
+        "notes": "Generated sprite via gemini (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_sorceress_turnaround_side",
+      "kind": "image",
+      "path": "docs/concepts/turnarounds/sorceress_side.jpg",
+      "sha256": "c51cfc415042f962df27ac67e36e461d35f646046c90ae217411be3cf9592fa9",
+      "tags": [
+        "concept",
+        "sorceress",
+        "turnaround"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T20:31:40.932Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "gemini",
+        "model": "gemini-3.1-flash-image",
+        "promptHash": "b4e80b676d8b2ff9be73bb3b0686b19c4c20c0ea25ee52ce83fc20998116d212",
+        "seed": 8401,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/alts/sorceress_crimson_queen_concept.jpg"
+        ],
+        "outputs": [
+          "docs/concepts/turnarounds/sorceress_side.jpg"
+        ],
+        "notes": "Generated sprite via gemini (dark_pulp_concept)"
+      }
+    },
+    {
+      "id": "concept_sorceress_turnaround_three_quarter",
+      "kind": "image",
+      "path": "docs/concepts/turnarounds/sorceress_three_quarter.jpg",
+      "sha256": "ef908c808f64bb57fe951be1421357c0ea6e4db3fcdc164f6fae630eb29196b2",
+      "tags": [
+        "concept",
+        "sorceress",
+        "turnaround"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T20:31:49.651Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "gemini",
+        "model": "gemini-3.1-flash-image",
+        "promptHash": "dac5d1493c0c83a8b1ff4956185bd43f2d0de58901eb98f94eff45ccd36d04b0",
+        "seed": 8402,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/alts/sorceress_crimson_queen_concept.jpg"
+        ],
+        "outputs": [
+          "docs/concepts/turnarounds/sorceress_three_quarter.jpg"
+        ],
+        "notes": "Generated sprite via gemini (dark_pulp_concept)"
+      }
+    },
+    {
       "id": "concept_thief",
       "kind": "image",
       "path": "docs/concepts/picks/thief.png",
@@ -4811,6 +4901,105 @@
       }
     },
     {
+      "id": "sorceress_pose_attack_empty",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/attack_empty.png",
+      "sha256": "52ee9ac372b609950b0c2a7e852849daf589330111deb2f1cbbe695ee19f33c6",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
+      "id": "sorceress_pose_attack_one_hand",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/attack_one_hand.png",
+      "sha256": "19567b570948db14aca9b1af24afc6ed3fa6ad1a16f4048e0f23f7738a5dbc77",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
+      "id": "sorceress_pose_attack_two_hand",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/attack_two_hand.png",
+      "sha256": "748ee0e86b6d4a9c569dbb0a3d64bb83e661611fc62faba1b6dc35af92a24fca",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
+      "id": "sorceress_pose_die",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/die.png",
+      "sha256": "37b90c7f23748d7f549acc1d37c27fa6138bde05b35e37b231746e7b9c952081",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
+      "id": "sorceress_pose_hurt",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/hurt.png",
+      "sha256": "54c2e7c8840075e53ca2d20b791c0dc60768e91dfa87139fb1428e2c5e382e0b",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
+      "id": "sorceress_pose_idle_empty",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/idle_empty.png",
+      "sha256": "4b92c14126f35e5c0eb55d69ecdfe2a4c33a1a34eb6195cb3212262a81d4f876",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
+      "id": "sorceress_pose_idle_one_hand",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/idle_one_hand.png",
+      "sha256": "788c0689cb67a427f388055e7264792e81bd408c3843bcc9b71a5f01e8ad07a7",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
+      "id": "sorceress_pose_idle_two_hand",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/idle_two_hand.png",
+      "sha256": "35216c91a39cf97bb6e9c4852a241f520ba1f8c4eb38744bc1c0e3ee863fcfe3",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
+      "id": "sorceress_pose_pickup",
+      "kind": "image",
+      "path": "public/assets/art/sorceress/poses/pickup.png",
+      "sha256": "e25fdb4906b973f88ee5b911661934c254a1ec48c400299a254ca811d6783fbd",
+      "tags": [
+        "art",
+        "sorceress",
+        "pose"
+      ]
+    },
+    {
       "id": "thief_part_belt",
       "kind": "image",
       "path": "public/assets/art/thief/belt.png",
@@ -5802,25 +5991,11 @@
       "id": "ui_portrait_sorceress",
       "kind": "image",
       "path": "public/assets/ui/portrait_sorceress.png",
-      "sha256": "726c64876b52790e16b6bd147b8c22bc40d9ea301a3423dc0277a81367ede155",
+      "sha256": "5ee41b4cfb800dc160abb3b89f520fad46a72a8b5c88e0d7701a3879c97b10b4",
       "tags": [
         "ui",
         "diegetic"
-      ],
-      "provenance": {
-        "schemaVersion": 1,
-        "timestamp": "2027-01-01T19:30:28.101Z",
-        "tool": "art.promote",
-        "discipline": "art",
-        "inputs": [
-          "docs/ui/mockups/pieces",
-          "docs/concepts/picks"
-        ],
-        "outputs": [
-          "public/assets/ui/portrait_sorceress.png"
-        ],
-        "notes": "Cropped and downscaled deterministically from approved ai_jam mockup/concept art; no new image generated."
-      }
+      ]
     },
     {
       "id": "ui_portrait_thief",

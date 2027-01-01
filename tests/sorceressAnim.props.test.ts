@@ -1,9 +1,15 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { ClipSchema } from '../src/anim/clipSchema.ts';
 import { EquipmentRigPlayer, EQUIPMENT_MODES } from '../src/anim/equipment.ts';
+import {
+  evaluateHybridPose,
+  HYBRID_CLIP_DURATIONS,
+  SORCERESS_HYBRID_POSES,
+  type HybridClipId,
+} from '../src/anim/hybridPosePlayer.ts';
 import { RigSchema } from '../src/anim/rigSchema.ts';
 import { compileClip, compileRig } from '../src/anim/solver.ts';
 import { loadAtlasFromFiles } from '../tools/anim/preview.ts';
@@ -153,5 +159,52 @@ describe('sorceress Slay-the-Spire animations & equipment stances', () => {
     player.getSocketWorldTransform('sword_r', socket);
     expect(socket.worldOverride).toBe(true);
     expect(player.pose.slotAttachments[oathSlot]).toBe(rig.defaultSlotAttachment[oathSlot]);
+  });
+
+  it('evaluates hybrid key-pose swaps, VFX arcs, hurt flash, and verifies all 9 promoted pose sprites exist', () => {
+    for (const meta of Object.values(SORCERESS_HYBRID_POSES)) {
+      const fullPath = join(repoRoot, 'public', meta.relPath);
+      expect(existsSync(fullPath), `Missing promoted hybrid pose sprite: ${fullPath}`).toBe(true);
+    }
+
+    const clips: readonly HybridClipId[] = ['idle', 'walk', 'attack', 'hurt', 'die', 'pickup'];
+    for (const mode of EQUIPMENT_MODES) {
+      for (const clip of clips) {
+        const dur = HYBRID_CLIP_DURATIONS[clip];
+        const mid = evaluateHybridPose(clip, dur * 0.4, mode, false);
+        expect(SORCERESS_HYBRID_POSES[mid.poseId]).toBeDefined();
+      }
+    }
+
+    // Attack swaps to stance-specific attack key pose + fires live VFX at impact window (t = 0.18s)
+    const atk1h = evaluateHybridPose('attack', 0.18, 'one-hand');
+    expect(atk1h.poseId).toBe('attack_one_hand');
+    expect(atk1h.vfxKind).toBe('slash_1h');
+    expect(atk1h.offsetX).toBeGreaterThan(0.1);
+
+    const atk2h = evaluateHybridPose('attack', 0.18, 'two-hand');
+    expect(atk2h.poseId).toBe('attack_two_hand');
+    expect(atk2h.vfxKind).toBe('slash_2h');
+
+    const atkEmpty = evaluateHybridPose('attack', 0.18, 'empty');
+    expect(atkEmpty.poseId).toBe('attack_empty');
+    expect(atkEmpty.vfxKind).toBe('arcane_blast');
+
+    // Hurt snaps backward with white/crimson flash
+    const hurt = evaluateHybridPose('hurt', 0.04, 'one-hand');
+    expect(hurt.poseId).toBe('hurt');
+    expect(hurt.offsetX).toBeLessThan(0);
+    expect(hurt.flashAlpha).toBeGreaterThan(0.1);
+
+    // Die settles in fallen pose
+    const died = evaluateHybridPose('die', 0.85, 'one-hand');
+    expect(died.poseId).toBe('die');
+
+    // Pickup transitions empty -> kneel pickup with glint -> equipped idle
+    const pick = evaluateHybridPose('pickup', 0.36, 'two-hand');
+    expect(pick.poseId).toBe('pickup');
+    expect(pick.vfxKind).toBe('pickup_glint');
+    const picked = evaluateHybridPose('pickup', 0.72, 'two-hand');
+    expect(picked.poseId).toBe('idle_two_hand');
   });
 });

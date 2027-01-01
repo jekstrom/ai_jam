@@ -9,7 +9,13 @@
 import type { SpriteAtlas, SpriteAtlasFrame } from '../assets/schemas.ts';
 import { ClipSchema } from '../anim/clipSchema.ts';
 import { RigPlayer } from '../anim/player.ts';
-import { createCharacterPlayer } from '../anim/equipment.ts';
+import { createCharacterPlayer, EquipmentRigPlayer } from '../anim/equipment.ts';
+import {
+  drawSorceressHybridTo2D,
+  evaluateHybridPose,
+  preloadSorceressHybridPoses,
+  type HybridClipId,
+} from '../anim/hybridPosePlayer.ts';
 import { RigSchema } from '../anim/rigSchema.ts';
 import {
   FLOATS_PER_SOCKET,
@@ -383,6 +389,7 @@ export class CombatStage {
   /** Sets the active host & enemy rigs on the crypt floor. */
   setCombatants(hostClass: AllHostClassId, options?: { enemyId?: string; resetFloorDice?: boolean; playPickup?: boolean }): void {
     if (!this.hostActor || this.hostActor.id !== hostClass) {
+      if (hostClass === 'sorceress') preloadSorceressHybridPoses();
       this.hostActor = this.createActor(hostClass);
       if (options?.playPickup && this.hostActor.player.getClip('pickup')) {
         this.queueClips(this.hostActor, ['pickup']);
@@ -677,18 +684,29 @@ export class CombatStage {
     const goblinScale = (cssH / 720) * 0.50;
 
     if (this.hostActor && !this.suppressHostDraw) {
-      const img = getCachedImage(this.hostActor.bundle.imageUrl);
-      drawRigTo2D(
-        ctx,
-        this.hostActor.bundle.rig,
-        this.hostActor.player.pose,
-        this.hostActor.bundle.frames,
-        img,
-        hostX,
-        groundY,
-        hostScale,
-        false,
-      );
+      let drewHybrid = false;
+      if (this.hostActor.id === 'sorceress') {
+        const clipId = (this.hostActor.player.currentClipId ?? 'idle') as HybridClipId;
+        const eqMode = this.hostActor.player instanceof EquipmentRigPlayer
+          ? this.hostActor.player.selectedEquipment
+          : 'one-hand';
+        const sample = evaluateHybridPose(clipId, this.hostActor.player.time, eqMode, this.reducedMotion);
+        drewHybrid = drawSorceressHybridTo2D(ctx, sample, hostX, groundY + 4, cssH * 0.40, false);
+      }
+      if (!drewHybrid) {
+        const img = getCachedImage(this.hostActor.bundle.imageUrl);
+        drawRigTo2D(
+          ctx,
+          this.hostActor.bundle.rig,
+          this.hostActor.player.pose,
+          this.hostActor.bundle.frames,
+          img,
+          hostX,
+          groundY,
+          hostScale,
+          false,
+        );
+      }
     }
 
     if (this.enemyActor) {

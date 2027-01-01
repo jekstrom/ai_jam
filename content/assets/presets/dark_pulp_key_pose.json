@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "dark_pulp_key_pose",
+  "name": "Dark Pulp Unified Key Pose Sprites",
+  "description": "Single complete full-body painted key-pose sprites (Slay the Spire / Darkest Dungeon hybrid pipeline) on a flat #CCCCCC extraction backdrop.",
+  "palette": [
+    "#0E0A0D",
+    "#241D22",
+    "#3D281D",
+    "#8C532A",
+    "#C78A5D",
+    "#D8A14B",
+    "#E8DEC4",
+    "#5C1418",
+    "#B8222B",
+    "#E35B24",
+    "#1C5AA6",
+    "#3A8CE8",
+    "#6E747A",
+    "#2FD17A",
+    "#481D4E",
+    "#9E3CE8"
+  ],
+  "gridSize": 1,
+  "targetResolutions": {
+    "sprite": {
+      "width": 1536,
+      "height": 1024
+    },
+    "part": {
+      "width": 512,
+      "height": 512
+    }
+  },
+  "referenceImages": [],
+  "promptTemplate": "Single complete unified full-body 2D game character key-pose sprite, matching the supplied character reference images with exact identity, face, hair, clothing, boots, proportions, and weapon. {subject}. {pose}. Paint the entire character as ONE seamless, fully connected anatomical body (never cut apart or dismembered) in the gritty 1970s Frank Frazetta / Heavy Metal magazine oil painting style of the references, with warm sculptural skin, deep crimson velvet, worn bronze, dark leather, and visible oil brushwork ({palette_focus}). Place the single full-body figure centered with generous empty margin on all sides on a completely flat uniform light gray #CCCCCC background for clean alpha extraction. Zero floor shadows, zero ground plane, zero background scenery, zero text, zero labels, zero extra figures.",
+  "requiredSlots": [
+    "subject",
+    "pose",
+    "palette_focus"
+  ],
+  "negativeConstraints": [
+    "cut apart, dismembered, or floating body parts",
+    "multiple figures, turnaround sheet, or split panels",
+    "text, letters, numbers, labels, or watermarks",
+    "background scenery, floor, cast shadows, smoke, or fog",
+    "polished digital airbrushing, glossy 3D CG render, or anime style",
+    "extra fingers, extra limbs, or extra swords",
+    "nudity or exposed genitals"
+  ],
+  "backgroundMode": "opaque",
+  "seedPolicy": {
+    "mode": "required"
+  },
+  "defaultOutline": {
+    "enabled": false,
+    "color": "#0E0A0D",
+    "thickness": 1
+  },
+  "defaultDither": "none",
+  "imageQuality": "high",
+  "paletteMode": "painterly",
+  "painterlyTolerance": 85
+}

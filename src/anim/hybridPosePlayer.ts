@@ -1,0 +1,561 @@
+/**
+ * Slay the Spire × Darkest Dungeon Hybrid 2D Pose-Swap & VFX Renderer.
+ *
+ * Instead of bending rigid non-deforming paper-doll quads 120°+ with IK,
+ * each stance and high-drama combat beat swaps to a unified painted key pose
+ * driven by snappy Slay-the-Spire root lunges, hitstop holds, squash-and-stretch,
+ * white/crimson hit flashes, and live painted slash/arcane VFX arcs.
+ */
+import type { EquipmentMode } from './equipment.ts';
+
+export type HybridClipId = 'idle' | 'walk' | 'attack' | 'hurt' | 'die' | 'pickup';
+
+export type SorceressPoseId =
+  | 'idle_one_hand'
+  | 'idle_two_hand'
+  | 'idle_empty'
+  | 'attack_one_hand'
+  | 'attack_two_hand'
+  | 'attack_empty'
+  | 'hurt'
+  | 'die'
+  | 'pickup';
+
+export interface HybridPoseMeta {
+  readonly id: SorceressPoseId;
+  readonly relPath: string;
+  readonly w: number;
+  readonly h: number;
+  readonly anchorX: number;
+  readonly anchorY: number;
+}
+
+export const SORCERESS_HYBRID_POSES: Readonly<Record<SorceressPoseId, HybridPoseMeta>> = {
+  idle_one_hand: {
+    id: 'idle_one_hand',
+    relPath: 'assets/art/sorceress/poses/idle_one_hand.png',
+    w: 389,
+    h: 480,
+    anchorX: 0.329,
+    anchorY: 0.985,
+  },
+  idle_two_hand: {
+    id: 'idle_two_hand',
+    relPath: 'assets/art/sorceress/poses/idle_two_hand.png',
+    w: 389,
+    h: 480,
+    anchorX: 0.329,
+    anchorY: 0.985,
+  },
+  idle_empty: {
+    id: 'idle_empty',
+    relPath: 'assets/art/sorceress/poses/idle_empty.png',
+    w: 296,
+    h: 479,
+    anchorX: 0.4392,
+    anchorY: 0.985,
+  },
+  attack_one_hand: {
+    id: 'attack_one_hand',
+    relPath: 'assets/art/sorceress/poses/attack_one_hand.png',
+    w: 626,
+    h: 450,
+    anchorX: 0.3019,
+    anchorY: 0.985,
+  },
+  attack_two_hand: {
+    id: 'attack_two_hand',
+    relPath: 'assets/art/sorceress/poses/attack_two_hand.png',
+    w: 543,
+    h: 448,
+    anchorX: 0.3094,
+    anchorY: 0.985,
+  },
+  attack_empty: {
+    id: 'attack_empty',
+    relPath: 'assets/art/sorceress/poses/attack_empty.png',
+    w: 594,
+    h: 478,
+    anchorX: 0.3468,
+    anchorY: 0.985,
+  },
+  hurt: {
+    id: 'hurt',
+    relPath: 'assets/art/sorceress/poses/hurt.png',
+    w: 227,
+    h: 477,
+    anchorX: 0.5463,
+    anchorY: 0.985,
+  },
+  die: {
+    id: 'die',
+    relPath: 'assets/art/sorceress/poses/die.png',
+    w: 772,
+    h: 263,
+    anchorX: 0.46,
+    anchorY: 0.985,
+  },
+  pickup: {
+    id: 'pickup',
+    relPath: 'assets/art/sorceress/poses/pickup.png',
+    w: 642,
+    h: 409,
+    anchorX: 0.366,
+    anchorY: 0.985,
+  },
+};
+
+export const HYBRID_CLIP_DURATIONS: Readonly<Record<HybridClipId, number>> = {
+  idle: 2.8,
+  walk: 0.8,
+  attack: 0.48,
+  hurt: 0.34,
+  die: 0.9,
+  pickup: 0.76,
+};
+
+export interface HybridPoseSample {
+  poseId: SorceressPoseId;
+  offsetX: number; // fraction of standing sprite height
+  offsetY: number; // fraction of standing sprite height (positive = up)
+  scaleX: number;
+  scaleY: number;
+  rotationRad: number;
+  flashAlpha: number;
+  flashColor: string;
+  vfxKind: 'none' | 'slash_1h' | 'slash_2h' | 'arcane_blast' | 'pickup_glint';
+  vfxProgress: number; // 0..1
+  ambientPulse: number; // 0..1 subtle violet flame pulse
+}
+
+function clamp01(v: number): number {
+  return v <= 0 ? 0 : v >= 1 ? 1 : v;
+}
+
+function smoothstep(t: number): number {
+  const u = clamp01(t);
+  return u * u * (3 - 2 * u);
+}
+
+function easeOutCubic(t: number): number {
+  const u = clamp01(t);
+  return 1 - (1 - u) * (1 - u) * (1 - u);
+}
+
+function idlePoseFor(mode: EquipmentMode): SorceressPoseId {
+  if (mode === 'two-hand') return 'idle_two_hand';
+  if (mode === 'empty') return 'idle_empty';
+  return 'idle_one_hand';
+}
+
+function attackPoseFor(mode: EquipmentMode): SorceressPoseId {
+  if (mode === 'two-hand') return 'attack_two_hand';
+  if (mode === 'empty') return 'attack_empty';
+  return 'attack_one_hand';
+}
+
+/**
+ * Pure, deterministic evaluator for Slay-the-Spire × Darkest-Dungeon hybrid motion.
+ * Computes exact pose selection, root lunge/recoil, squash-and-stretch, hit flash, and VFX state.
+ */
+export function evaluateHybridPose(
+  clip: HybridClipId,
+  time: number,
+  mode: EquipmentMode,
+  reducedMotion = false,
+): HybridPoseSample {
+  const dur = HYBRID_CLIP_DURATIONS[clip];
+  const t = clip === 'idle' || clip === 'walk'
+    ? ((time % dur) + dur) % dur
+    : Math.max(0, Math.min(dur, time));
+  const idleId = idlePoseFor(mode);
+
+  const base: HybridPoseSample = {
+    poseId: idleId,
+    offsetX: 0,
+    offsetY: 0,
+    scaleX: 1,
+    scaleY: 1,
+    rotationRad: 0,
+    flashAlpha: 0,
+    flashColor: '#ffffff',
+    vfxKind: 'none',
+    vfxProgress: 0,
+    ambientPulse: reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin((t / dur) * Math.PI * 2),
+  };
+
+  if (clip === 'idle') {
+    if (reducedMotion) return base;
+    const phase = (t / dur) * Math.PI * 2;
+    const breath = 0.5 * (1 - Math.cos(phase));
+    base.scaleY = 1 + 0.017 * breath;
+    base.scaleX = 1 - 0.008 * breath;
+    base.rotationRad = 0.011 * Math.sin(phase - 0.4);
+    base.offsetX = 0.004 * Math.sin(phase);
+    return base;
+  }
+
+  if (clip === 'walk') {
+    if (reducedMotion) return base;
+    const phase = (t / dur) * Math.PI * 2;
+    const hop = Math.abs(Math.sin(phase));
+    base.offsetY = 0.024 * hop;
+    base.rotationRad = 0.035 + 0.022 * Math.sin(phase);
+    base.scaleY = 1 + 0.018 * hop;
+    base.scaleX = 1 - 0.01 * hop;
+    return base;
+  }
+
+  if (clip === 'attack') {
+    const vfxKind = mode === 'empty' ? 'arcane_blast' : mode === 'two-hand' ? 'slash_2h' : 'slash_1h';
+    if (reducedMotion) {
+      base.poseId = attackPoseFor(mode);
+      base.offsetX = 0.14;
+      base.vfxKind = vfxKind;
+      base.vfxProgress = 0.5;
+      return base;
+    }
+    if (t < 0.11) {
+      // Anticipation coil back
+      const u = smoothstep(t / 0.11);
+      base.poseId = idleId;
+      base.offsetX = -0.065 * u;
+      base.scaleX = 1 - 0.035 * u;
+      base.scaleY = 1 + 0.025 * u;
+      base.rotationRad = -0.045 * u;
+    } else if (t < 0.29) {
+      // Explosive Slay-the-Spire lunge + Key-Pose swap + 60ms hitstop hold + live Slash/Arcane VFX
+      const u = easeOutCubic((t - 0.11) / 0.08);
+      const settle = t > 0.22 ? smoothstep((t - 0.22) / 0.07) : 0;
+      base.poseId = attackPoseFor(mode);
+      base.offsetX = -0.04 + 0.26 * u - 0.03 * settle;
+      base.offsetY = 0.014 * Math.sin(u * Math.PI);
+      base.scaleX = 1 + 0.055 * (1 - settle * 0.6);
+      base.scaleY = 1 - 0.025 * (1 - settle * 0.6);
+      base.rotationRad = 0.025 * u;
+      base.vfxKind = vfxKind;
+      base.vfxProgress = clamp01((t - 0.115) / 0.175);
+    } else {
+      // Springy return to heroic idle
+      const u = smoothstep((t - 0.29) / (dur - 0.29));
+      base.poseId = t < 0.35 ? attackPoseFor(mode) : idleId;
+      base.offsetX = 0.19 * (1 - u);
+      base.scaleX = 1 + 0.02 * (1 - u);
+      base.scaleY = 1 - 0.01 * (1 - u);
+      if (t < 0.36) {
+        base.vfxKind = vfxKind;
+        base.vfxProgress = clamp01(0.85 + ((t - 0.29) / 0.07) * 0.15);
+      }
+    }
+    return base;
+  }
+
+  if (clip === 'hurt') {
+    if (reducedMotion) {
+      base.poseId = 'hurt';
+      base.offsetX = -0.08;
+      base.flashAlpha = 0.25;
+      base.flashColor = '#ff5a52';
+      return base;
+    }
+    if (t < 0.17) {
+      const u = easeOutCubic(t / 0.055);
+      base.poseId = 'hurt';
+      base.offsetX = -0.12 * u;
+      base.offsetY = 0.012 * Math.sin(u * Math.PI);
+      base.rotationRad = -0.065 * u;
+      base.scaleX = 1 - 0.03 * u;
+      base.scaleY = 1 + 0.02 * u;
+      base.flashAlpha = t < 0.08 ? 0.55 * (1 - t / 0.08) : 0.22 * (1 - (t - 0.08) / 0.09);
+      base.flashColor = t < 0.06 ? '#fff2e8' : '#ff4038';
+    } else {
+      const u = smoothstep((t - 0.17) / (dur - 0.17));
+      base.poseId = t < 0.24 ? 'hurt' : idleId;
+      base.offsetX = -0.12 * (1 - u);
+      base.rotationRad = -0.065 * (1 - u);
+    }
+    return base;
+  }
+
+  if (clip === 'die') {
+    if (reducedMotion) {
+      base.poseId = 'die';
+      base.offsetX = -0.06;
+      return base;
+    }
+    if (t < 0.22) {
+      const u = easeOutCubic(t / 0.22);
+      base.poseId = 'hurt';
+      base.offsetX = -0.10 * u;
+      base.rotationRad = -0.14 * u;
+      base.offsetY = -0.03 * u;
+      base.flashAlpha = t < 0.1 ? 0.45 * (1 - t / 0.1) : 0;
+      base.flashColor = '#ff4438';
+    } else {
+      const u = easeOutCubic((t - 0.22) / 0.34);
+      const bounce = t > 0.52 && t < 0.68 ? Math.sin(((t - 0.52) / 0.16) * Math.PI) * 0.015 : 0;
+      base.poseId = 'die';
+      base.offsetX = -0.06 * u;
+      base.offsetY = 0.05 * (1 - u) + bounce;
+      base.scaleY = 1 - 0.04 * (1 - u) + (bounce > 0 ? -0.03 : 0);
+      base.scaleX = 1 + 0.03 * (1 - u);
+    }
+    return base;
+  }
+
+  // pickup: empty idle -> kneeling pickup reach -> grab glint -> spring rise into equipped idle
+  const equippedIdle = mode === 'empty' ? 'idle_one_hand' : idleId;
+  if (reducedMotion) {
+    base.poseId = equippedIdle;
+    return base;
+  }
+  if (t < 0.1) {
+    const u = smoothstep(t / 0.1);
+    base.poseId = 'idle_empty';
+    base.offsetX = 0.04 * u;
+    base.offsetY = -0.04 * u;
+    base.rotationRad = 0.05 * u;
+  } else if (t < 0.5) {
+    const u = smoothstep((t - 0.1) / 0.26);
+    base.poseId = 'pickup';
+    base.offsetX = 0.05 * u;
+    base.scaleY = 1 - 0.025 * Math.sin(u * Math.PI);
+    if (t >= 0.33 && t <= 0.48) {
+      base.vfxKind = 'pickup_glint';
+      base.vfxProgress = clamp01((t - 0.33) / 0.15);
+    }
+  } else {
+    const u = smoothstep((t - 0.5) / (dur - 0.5));
+    base.poseId = equippedIdle;
+    base.offsetX = 0.05 * (1 - u);
+    base.offsetY = -0.05 * (1 - u) + 0.018 * Math.sin(u * Math.PI);
+    base.scaleY = 1 + 0.025 * Math.sin(u * Math.PI);
+  }
+  return base;
+}
+
+const HYBRID_IMG_CACHE = new Map<string, HTMLImageElement>();
+let FLASH_SCRATCH: HTMLCanvasElement | null = null;
+let FLASH_CTX: CanvasRenderingContext2D | null = null;
+
+function getFlashScratch(w: number, h: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+  if (typeof document === 'undefined') return null;
+  if (!FLASH_SCRATCH) {
+    FLASH_SCRATCH = document.createElement('canvas');
+    FLASH_CTX = FLASH_SCRATCH.getContext('2d');
+  }
+  if (!FLASH_CTX) return null;
+  if (FLASH_SCRATCH.width < w || FLASH_SCRATCH.height < h) {
+    FLASH_SCRATCH.width = Math.max(FLASH_SCRATCH.width, w);
+    FLASH_SCRATCH.height = Math.max(FLASH_SCRATCH.height, h);
+  }
+  return { canvas: FLASH_SCRATCH, ctx: FLASH_CTX };
+}
+
+function resolvePoseUrl(relPath: string): string {
+  const base = import.meta.env.BASE_URL || './';
+  const prefix = base.endsWith('/') ? base : `${base}/`;
+  return `${prefix}${relPath}`;
+}
+
+export function getHybridPoseImage(poseId: SorceressPoseId): HTMLImageElement {
+  const meta = SORCERESS_HYBRID_POSES[poseId];
+  const url = resolvePoseUrl(meta.relPath);
+  const existing = HYBRID_IMG_CACHE.get(url);
+  if (existing) return existing;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+  HYBRID_IMG_CACHE.set(url, img);
+  return img;
+}
+
+export function preloadSorceressHybridPoses(): void {
+  for (const id of Object.keys(SORCERESS_HYBRID_POSES) as SorceressPoseId[]) {
+    getHybridPoseImage(id);
+  }
+}
+
+/**
+ * Draws a live Slay-the-Spire × Darkest-Dungeon painted key pose + dynamic slash/arcane VFX
+ * anchored cleanly on the stone floor at `(rootX, groundY)`.
+ */
+export function drawSorceressHybridTo2D(
+  ctx: CanvasRenderingContext2D,
+  sample: HybridPoseSample,
+  rootX: number,
+  groundY: number,
+  standingHeightPx: number,
+  flipX = false,
+): boolean {
+  const meta = SORCERESS_HYBRID_POSES[sample.poseId];
+  const img = getHybridPoseImage(meta.id);
+  if (!img.complete || img.naturalWidth === 0) return false;
+
+  const scale = standingHeightPx / SORCERESS_HYBRID_POSES.idle_one_hand.h;
+  const drawW = meta.w * scale;
+  const drawH = meta.h * scale;
+  const sign = flipX ? -1 : 1;
+
+  const posX = rootX + sample.offsetX * standingHeightPx * sign;
+  const posY = groundY - sample.offsetY * standingHeightPx;
+
+  ctx.save();
+  ctx.translate(posX, posY);
+  if (flipX) ctx.scale(-1, 1);
+  ctx.rotate(sample.rotationRad);
+  ctx.scale(sample.scaleX, sample.scaleY);
+
+  // Subtle ambient violet arcane rim aura behind/around casting hand
+  if (sample.poseId === 'idle_one_hand' || sample.poseId === 'idle_empty' || sample.poseId === 'attack_empty') {
+    const glowAlpha = 0.14 + 0.1 * sample.ambientPulse;
+    const gx = drawW * (sample.poseId === 'attack_empty' ? 0.44 : 0.18);
+    const gy = -drawH * 0.72;
+    const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, standingHeightPx * 0.22);
+    g.addColorStop(0, `rgba(196, 108, 255, ${glowAlpha.toFixed(3)})`);
+    g.addColorStop(1, 'rgba(158, 60, 232, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(gx - standingHeightPx * 0.24, gy - standingHeightPx * 0.24, standingHeightPx * 0.48, standingHeightPx * 0.48);
+  }
+
+  const dx = -drawW * meta.anchorX;
+  const dy = -drawH * meta.anchorY;
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+
+  // Crisp Slay-the-Spire white/crimson hurt flash masked strictly to the character silhouette
+  if (sample.flashAlpha > 0.01) {
+    const iw = Math.max(1, Math.ceil(drawW));
+    const ih = Math.max(1, Math.ceil(drawH));
+    const scratch = getFlashScratch(iw, ih);
+    if (scratch) {
+      const sctx = scratch.ctx;
+      sctx.save();
+      sctx.globalCompositeOperation = 'source-over';
+      sctx.clearRect(0, 0, iw, ih);
+      sctx.drawImage(img, 0, 0, iw, ih);
+      sctx.globalCompositeOperation = 'source-in';
+      sctx.fillStyle = sample.flashColor;
+      sctx.fillRect(0, 0, iw, ih);
+      sctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = sample.flashAlpha;
+      ctx.drawImage(scratch.canvas, 0, 0, iw, ih, dx, dy, drawW, drawH);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+
+  // Live animated Slash Arc / Arcane Wave / Pickup Glint VFX
+  if (sample.vfxKind !== 'none' && sample.vfxProgress > 0 && sample.vfxProgress < 1) {
+    drawHybridVfx(ctx, sample.vfxKind, sample.vfxProgress, posX, posY, standingHeightPx, sign);
+  }
+  return true;
+}
+
+function drawHybridVfx(
+  ctx: CanvasRenderingContext2D,
+  kind: Exclude<HybridPoseSample['vfxKind'], 'none'>,
+  p: number,
+  rootX: number,
+  groundY: number,
+  h: number,
+  sign: number,
+): void {
+  const alpha = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75;
+  if (alpha <= 0.01) return;
+
+  ctx.save();
+  ctx.translate(rootX, groundY - h * 0.48);
+  if (sign < 0) ctx.scale(-1, 1);
+
+  if (kind === 'slash_1h' || kind === 'slash_2h') {
+    const heavy = kind === 'slash_2h';
+    const cx = h * 0.24;
+    const cy = h * 0.02;
+    const outerR = h * (heavy ? 0.68 : 0.6);
+    const thickness = h * (heavy ? 0.16 : 0.12) * (1 - p * 0.3);
+    const a0 = -Math.PI * 0.54 + p * 0.34;
+    const a1 = Math.PI * 0.32 + p * 0.16;
+    const steps = 20;
+
+    // Tapered razor-sharp crescent polygon (needle-sharp tail & leading tip, broad glowing belly)
+    const drawCrescent = (rOut: number, maxThick: number) => {
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const ang = a0 + (a1 - a0) * u;
+        const x = cx + Math.cos(ang) * rOut;
+        const y = cy + Math.sin(ang) * rOut;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      for (let i = steps; i >= 0; i--) {
+        const u = i / steps;
+        const ang = a0 + (a1 - a0) * u;
+        const taper = Math.sin(Math.pow(u, 0.72) * Math.PI);
+        const rIn = rOut - maxThick * taper;
+        ctx.lineTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+      }
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const grad = ctx.createLinearGradient(
+      cx + Math.cos(a0) * outerR,
+      cy + Math.sin(a0) * outerR,
+      cx + Math.cos(a1) * outerR,
+      cy + Math.sin(a1) * outerR,
+    );
+    grad.addColorStop(0, heavy ? 'rgba(255, 86, 28, 0)' : 'rgba(158, 60, 232, 0)');
+    grad.addColorStop(0.55, heavy ? 'rgba(255, 118, 42, 0.85)' : 'rgba(196, 86, 255, 0.82)');
+    grad.addColorStop(1, 'rgba(255, 244, 214, 0.95)');
+
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.fillStyle = grad;
+    drawCrescent(outerR, thickness);
+
+    // Hot white-gold razor edge inside the crescent
+    ctx.globalAlpha = alpha * 0.95;
+    ctx.fillStyle = '#fff7e4';
+    drawCrescent(outerR * 1.005, thickness * 0.34);
+
+    // Flying embers/sparks along the leading edge
+    for (let i = 0; i < 7; i++) {
+      const ang = a1 - i * 0.14;
+      const dist = outerR * (0.94 + ((i * 37) % 10) * 0.028 + p * 0.2);
+      const sx = cx + Math.cos(ang) * dist;
+      const sy = cy + Math.sin(ang) * dist;
+      ctx.globalAlpha = alpha * (1 - i * 0.11);
+      ctx.fillStyle = i % 2 === 0 ? '#ffe08a' : '#d882ff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, h * (0.013 - i * 0.0012), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'arcane_blast') {
+    const reach = h * (0.45 + p * 0.52);
+    const g = ctx.createRadialGradient(reach, -h * 0.12, h * 0.03, reach, -h * 0.12, h * 0.32);
+    g.addColorStop(0, `rgba(255, 232, 255, ${(alpha * 0.95).toFixed(3)})`);
+    g.addColorStop(0.45, `rgba(178, 68, 255, ${(alpha * 0.72).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(92, 18, 164, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(reach, -h * 0.12, h * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'pickup_glint') {
+    const gx = h * 0.38;
+    const gy = h * 0.42;
+    const sz = h * (0.14 * Math.sin(p * Math.PI));
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = '#ffe9a8';
+    ctx.lineWidth = Math.max(2, h * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(gx - sz, gy);
+    ctx.lineTo(gx + sz, gy);
+    ctx.moveTo(gx, gy - sz);
+    ctx.lineTo(gx, gy + sz);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
