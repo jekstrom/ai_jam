@@ -196,6 +196,17 @@ export function connectBridge(runtime: Runtime): () => void {
         : await bench.reshapeFirstN(req.count, req.newFaces, req.seed);
       return { active: true, reshaped: res.reshaped, toBucket, elapsedMs: res.elapsedMs };
     },
+    'dice.hullBudget': async (input) => {
+      const req = parseInput<{ budget?: number | null; focus?: [number, number, number] }>('dice.hullBudget', input);
+      const bench = (globalThis as unknown as {
+        __diceBench?: {
+          hullBudget: (budget?: number | null, focus?: [number, number, number]) => Promise<{ hullBudget: number; hullBodiesActive: number; hullBudgetForced: boolean }>;
+        };
+      }).__diceBench;
+      if (!bench) return { active: false, hullBudget: 0, hullBodiesActive: 0, hullBudgetForced: false };
+      const res = await bench.hullBudget(req.budget, req.focus);
+      return { active: true, hullBudget: res.hullBudget, hullBodiesActive: res.hullBodiesActive, hullBudgetForced: res.hullBudgetForced };
+    },
     'dice.spikeStats': async (input) => {
       parseInput('dice.spikeStats', input);
       const bench = (globalThis as unknown as {

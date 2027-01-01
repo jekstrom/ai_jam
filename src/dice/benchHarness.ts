@@ -82,6 +82,7 @@ export interface DiceBenchApi {
   verifyFaceAlignment(): { total: number; settled: number; matched: number; mismatches: Array<{ id: number; expected: number; actual: number }> };
   reshapeDice(requests: readonly ReshapeRequest[], seed?: number): Promise<ReshapeResult>;
   reshapeFirstN(count: number, newFaces: BigNum | number, seed?: number): Promise<ReshapeResult>;
+  hullBudget(budget?: number | null, focus?: [number, number, number]): Promise<{ hullBudget: number; hullBodiesActive: number; hullBudgetForced: boolean }>;
   getStats(): Promise<PhysicsEngineStats>;
   getCachedStats(): PhysicsEngineStats;
   getLastFrame(): DicePhysicsFrame | null;
@@ -108,6 +109,9 @@ const EMPTY_STATS: PhysicsEngineStats = {
   ticksPerSec: 0,
   droppedSeconds: 0,
   eventRingOverflows: 0,
+  hullBudget: 0,
+  hullBodiesActive: 0,
+  hullBudgetForced: false,
   totalSteps: 0,
   fluidMass: 0,
   fluidValue: { mantissa: 0, exp10: 0 },
@@ -460,6 +464,9 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
         }
       }
       return { total: frame.count, settled, matched, mismatches };
+    },
+    async hullBudget(budget?: number | null, focus?: [number, number, number]) {
+      return client!.hullBudget(budget, focus);
     },
     async reshapeDice(requests: readonly ReshapeRequest[], seed = 2027) {
       if (!client) await api.init('worker');

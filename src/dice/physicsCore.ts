@@ -21,9 +21,16 @@ import {
   slerpQuatInto,
   type Quat,
 } from './polyhedra.ts';
-import { selectDieColliderSpec } from './colliderPolicy.ts';
+import { getBudgetedHullSpec, selectDieColliderSpec } from './colliderPolicy.ts';
+import {
+  HULL_REASSIGN_INTERVAL_TICKS,
+  HullBudgetTuner,
+  HullSlotSelector,
+  isBudgetedHullBucket,
+} from './hullBudget.ts';
 import {
   buildRapierColliderDesc,
+  swapBodyCollider,
   reshapeDiceBatch,
   type ReshapeRequest,
   type ReshapeResult,
@@ -118,6 +125,11 @@ export interface PhysicsEngineStats {
   ticksPerSec: number;
   droppedSeconds: number;
   eventRingOverflows: number;
+  /** Current budgeted-hull slot count (auto-tuned or forced). */
+  hullBudget: number;
+  /** Dice that currently hold a budgeted hull collider. */
+  hullBodiesActive: number;
+  hullBudgetForced: boolean;
   totalSteps: number;
   fluidMass: number;
   fluidValue: BigNum;
@@ -147,6 +159,10 @@ interface ActiveDieBody {
   prevQy: number;
   prevQz: number;
   prevQw: number;
+  /** Spawn order, used as the hull-slot tie-breaker. */
+  throwOrder: number;
+  /** True while this die holds a budgeted hull collider instead of its ball. */
+  hullSlot: boolean;
 }
 
 const FIXED_DT = 1 / 60;
@@ -157,6 +173,7 @@ const TRAY_WALL_HEIGHT = 14;
 const MAX_STEP_SAMPLES = 360;
 const RECENT_WINDOW_TICKS = 60;
 const POOL_CAPACITY = 3072;
+const HULL_REASSIGN_TICKS = HULL_REASSIGN_INTERVAL_TICKS;
 const SETTLED_POOL_CAPACITY = HERO_DIE_CAP_MAX;
 
 interface PendingSpawn {
@@ -201,6 +218,34 @@ export class DicePhysicsEngine implements DiceSimBackend {
   private readonly mode: 'worker' | 'main';
   private options: PhysicsOptimizationOptions = { ...OPTIMIZED_PHYSICS_OPTIONS };
   private autoTuneEnabled = true;
+  /** Owned by the engine budget alongside HeroDieBudget; scales the hull slot count from step p95. */
+  private readonly hullTuner = new HullBudgetTuner();
+  private readonly hullSelector = new HullSlotSelector(POOL_CAPACITY);
+  private hullFaceBucket = new Uint16Array(POOL_CAPACITY);
+  private hullSettled = new Uint8Array(POOL_CAPACITY);
+  private hullPosX = new Float32Array(POOL_CAPACITY);
+  private hullPosY = new Float32Array(POOL_CAPACITY);
+  private hullPosZ = new Float32Array(POOL_CAPACITY);
+  private hullThrowOrder = new Uint32Array(POOL_CAPACITY);
+  private hullHasHull = new Uint8Array(POOL_CAPACITY);
+  private hullWant = new Uint8Array(POOL_CAPACITY);
+  private hullFocusX = 0;
+  private hullFocusY = 0;
+  private hullFocusZ = 0;
+  private hullBodiesActive = 0;
+  private nextThrowOrder = 0;
+  private hullTicksSinceAssign = 0;
+  private hullForceAssign = false;
+  private readonly hullView: { count: number; faceBucket: Uint16Array; settled: Uint8Array; posX: Float32Array; posY: Float32Array; posZ: Float32Array; throwOrder: Uint32Array; hasHull: Uint8Array } = {
+    count: 0,
+    faceBucket: this.hullFaceBucket,
+    settled: this.hullSettled,
+    posX: this.hullPosX,
+    posY: this.hullPosY,
+    posZ: this.hullPosZ,
+    throwOrder: this.hullThrowOrder,
+    hasHull: this.hullHasHull,
+  };
   private engineAutoTuneCap = HERO_DIE_CAP_DEFAULT;
   private renderCapLimit = HERO_DIE_CAP_MAX;
   private lastEffectiveCap = HERO_DIE_CAP_DEFAULT;
@@ -418,6 +463,9 @@ export class DicePhysicsEngine implements DiceSimBackend {
     this.pendingSpawnHead = 0;
     this.promotePendingCount = 0;
     this.budget.resetFluidTotals();
+    this.hullBodiesActive = 0;
+    this.nextThrowOrder = 0;
+    this.hullTicksSinceAssign = 0;
     this.tier2.reset();
     resetEventRings(this.ringsA);
     resetEventRings(this.ringsB);
@@ -549,6 +597,8 @@ export class DicePhysicsEngine implements DiceSimBackend {
       prevQy: item.qy,
       prevQz: item.qz,
       prevQw: item.qw,
+      throwOrder: this.nextThrowOrder++,
+      hullSlot: false,
     };
     this.dies.push(activeDie);
     this.byId.set(activeDie.id, activeDie);
@@ -735,12 +785,106 @@ export class DicePhysicsEngine implements DiceSimBackend {
     return promoted;
   }
 
+
+  /** Sets the camera or tray focus point used to rank dice for budgeted hull slots. */
+  setHullFocusPoint(x: number, y: number, z: number): void {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    this.hullFocusX = x;
+    this.hullFocusY = y;
+    this.hullFocusZ = z;
+  }
+
+  /** Forces the hull budget (null returns to auto-tuning). Returns the budget. */
+  forceHullBudget(budget: number | null): number {
+    const b = this.hullTuner.forceBudget(budget);
+    this.hullTicksSinceAssign = HULL_REASSIGN_TICKS;
+    return b;
+  }
+
+  getHullBudget(): number {
+    return this.hullTuner.budget;
+  }
+
+  getHullBodiesActive(): number {
+    return this.hullBodiesActive;
+  }
+
+  /** @hotpath */
+  private setHullSlot(die: ActiveDieBody, wantHull: boolean): void {
+    if (die.hullSlot === wantHull) return;
+    const spec = wantHull ? getBudgetedHullSpec() : selectDieColliderSpec(die.faces, this.options.simpleHulls);
+    // Collider-only swap: the visual bucket, result and value stay the same, so no reshape event is written.
+    swapBodyCollider(this.rapier!, this.world!, die.body, spec);
+    die.hullSlot = wantHull;
+  }
+
+  /**
+   * Assigns budgeted hull slots to the highest-priority unsettled dice with 12..100 faces.
+   * Runs every few ticks, and swaps colliders only for dice whose slot changed.
+   */
+  /** @hotpath */
+  private updateHullSlots(): void {
+    const dice = this.dies;
+    const n = dice.length;
+    if (n > this.hullWant.length) return;
+    const tuner = this.hullTuner;
+    if (this.autoTuneEnabled || tuner.forced) {
+      tuner.recordStepP95(this.workerP95StepMs);
+    }
+    this.hullTicksSinceAssign += 1;
+    if (this.hullTicksSinceAssign < HULL_REASSIGN_TICKS && !this.hullForceAssign) return;
+    this.hullTicksSinceAssign = 0;
+    this.hullForceAssign = false;
+
+    let candidates = 0;
+    for (let i = 0; i < n; i++) {
+      const d = dice[i];
+      if (!isBudgetedHullBucket(d.faceBucket)) {
+        if (d.hullSlot) this.setHullSlot(d, false);
+        // Clear stale candidate data so a die that left the budgeted range cannot take a slot.
+        this.hullFaceBucket[i] = 0;
+        this.hullSettled[i] = 1;
+        this.hullHasHull[i] = 0;
+        continue;
+      }
+      this.hullFaceBucket[i] = d.faceBucket;
+      this.hullSettled[i] = d.settled ? 1 : 0;
+      this.hullPosX[i] = d.prevX;
+      this.hullPosY[i] = d.prevY;
+      this.hullPosZ[i] = d.prevZ;
+      this.hullThrowOrder[i] = d.throwOrder;
+      this.hullHasHull[i] = d.hullSlot ? 1 : 0;
+      candidates += 1;
+    }
+    let active = 0;
+    if (candidates === 0) {
+      this.hullBodiesActive = 0;
+      return;
+    }
+    const view = this.hullView;
+    view.count = n;
+    this.hullSelector.select(view, tuner.budget, this.hullFocusX, this.hullFocusY, this.hullFocusZ, this.hullWant);
+    for (let i = 0; i < n; i++) {
+      const d = dice[i];
+      if (!isBudgetedHullBucket(d.faceBucket)) continue;
+      const want = this.hullWant[i] === 1;
+      if (want !== d.hullSlot) this.setHullSlot(d, want);
+      if (d.hullSlot) active += 1;
+    }
+    this.hullBodiesActive = active;
+  }
+
   /**
    * Immediately swaps colliders for the requested dice, updates angular damping,
    * re-rolls results via rollUniform(rng, newFaces), and writes reshape events to the event ring.
    */
   reshapeDice(requests: readonly ReshapeRequest[], seed = 20270101): ReshapeResult {
     if (!this.rapier || !this.world) throw new Error('DicePhysicsEngine not initialized');
+    for (const req of requests) {
+      const die = this.byId.get(req.id);
+      if (die) die.hullSlot = false;
+    }
+    this.hullForceAssign = true;
     return reshapeDiceBatch(
       this.rapier,
       this.world,
@@ -830,6 +974,8 @@ export class DicePhysicsEngine implements DiceSimBackend {
         this.promotePendingCount = Math.max(0, this.promotePendingCount - promoted);
       }
     }
+
+    this.updateHullSlots();
 
     const t0 = performance.now();
     const world = this.world;
@@ -1090,6 +1236,8 @@ export class DicePhysicsEngine implements DiceSimBackend {
     frame.ticksPerSec = this.ticksPerSec;
     frame.droppedSeconds = this.droppedSeconds;
     frame.eventRingOverflows = this.totalEventRingOverflows;
+    frame.hullBudget = this.hullTuner.budget;
+    frame.hullBodiesActive = this.hullBodiesActive;
     frame.renderCapLimit = this.renderCapLimit;
     frame.engineAutoTuneCap = this.engineAutoTuneCap;
     return frame;
@@ -1232,6 +1380,8 @@ export class DicePhysicsEngine implements DiceSimBackend {
     frame.ticksPerSec = this.ticksPerSec;
     frame.droppedSeconds = this.droppedSeconds;
     frame.eventRingOverflows = this.totalEventRingOverflows;
+    frame.hullBudget = this.hullTuner.budget;
+    frame.hullBodiesActive = this.hullBodiesActive;
     frame.renderCapLimit = this.renderCapLimit;
     frame.engineAutoTuneCap = this.engineAutoTuneCap;
     this.resizeSettledViews(frame, 0);
@@ -1334,6 +1484,9 @@ export class DicePhysicsEngine implements DiceSimBackend {
       ticksPerSec: this.ticksPerSec,
       droppedSeconds: this.droppedSeconds,
       eventRingOverflows: this.totalEventRingOverflows,
+      hullBudget: this.hullTuner.budget,
+      hullBodiesActive: this.hullBodiesActive,
+      hullBudgetForced: this.hullTuner.forced,
       totalSteps: this.totalSteps,
       fluidMass: fluid.mass,
       fluidValue: fluid.value ?? BIG_ZERO,

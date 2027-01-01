@@ -379,6 +379,10 @@ export interface DicePhysicsFrame {
   droppedSeconds?: number;
   /** Cumulative event ring overflow count (never silent). */
   eventRingOverflows?: number;
+  /** Current budgeted-hull slot count. */
+  hullBudget?: number;
+  /** Dice that currently hold a budgeted hull collider. */
+  hullBodiesActive?: number;
   /** Current frontend render-guard cap limit. */
   renderCapLimit?: number;
   /** Current engine auto-tune cap before min(autoTune, renderCapLimit). */
