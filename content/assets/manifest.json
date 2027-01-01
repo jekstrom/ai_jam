@@ -5,7 +5,6 @@
       "id": "concept_dark_knight",
       "kind": "image",
       "path": "docs/concepts/picks/dark_knight.png",
-      "preload": false,
       "sha256": "362a625cb645fb92dae5899b1220876c96228cf5d7d638a866cecad1ae05a4c1",
       "tags": [
         "concept",
@@ -13,6 +12,7 @@
         "dark_knight",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T06:34:18.595Z",
@@ -35,7 +35,6 @@
       "id": "concept_goblin",
       "kind": "image",
       "path": "docs/concepts/picks/goblin.png",
-      "preload": false,
       "sha256": "6e1d74981fe81a89426bfc9ef273403595e09b9b66c2dc6f8a9a54c34273e9ec",
       "tags": [
         "concept",
@@ -43,6 +42,7 @@
         "goblin",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T06:35:13.126Z",
@@ -65,44 +65,43 @@
       "id": "concept_lineup",
       "kind": "image",
       "path": "docs/concepts/lineup.png",
-      "preload": false,
       "sha256": "d9151382447425d49f13b188d27b1d4ac350b424982f35395d876a91cdf93292",
       "tags": [
         "concept",
         "lineup",
         "reference"
-      ]
+      ],
+      "preload": false
     },
     {
       "id": "concept_lineup_sheet",
       "kind": "image",
       "path": "docs/concepts/lineup.png",
-      "preload": false,
       "sha256": "1262c23e51b9af24e592008b1c8dc47e43b508895c8d5e66b93bc3a81da24780",
       "tags": [
         "concept",
         "lineup",
         "sheet"
-      ]
+      ],
+      "preload": false
     },
     {
       "id": "concept_modular_kit_sheet",
       "kind": "image",
       "path": "docs/concepts/modular_kit_sheet.png",
-      "preload": false,
       "sha256": "1af6622f5de51bb41b362c94bb5abf2257cb424712b3691b8632961f1e6726f7",
       "tags": [
         "concept",
         "rigging",
         "modular-kit",
         "reference"
-      ]
+      ],
+      "preload": false
     },
     {
       "id": "concept_moment_dice_flood",
       "kind": "image",
       "path": "docs/concepts/moments/moment_3_dice_flood.png",
-      "preload": false,
       "sha256": "f647e7cf9b41f60c3ef795e8d2259959fa2469b4b1f099787aeaa78ef0d8ce9a",
       "tags": [
         "concept",
@@ -110,6 +109,7 @@
         "dice_flood",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T06:42:18.256Z",
@@ -135,7 +135,6 @@
       "id": "concept_moment_floor_mode",
       "kind": "image",
       "path": "docs/concepts/moments/moment_2_floor_mode.png",
-      "preload": false,
       "sha256": "30460502e4d786662dd125af7813c7cf69158d7d6a4cfd479c77e7b76db6a6fe",
       "tags": [
         "concept",
@@ -143,6 +142,7 @@
         "floor_mode",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T06:40:49.938Z",
@@ -167,7 +167,6 @@
       "id": "concept_moment_parry",
       "kind": "image",
       "path": "docs/concepts/moments/moment_1_parry.png",
-      "preload": false,
       "sha256": "5e9d2be7ecd8cf6a51ca6b87ef055f725ebeb59513e6e3c403a6813361540ae4",
       "tags": [
         "concept",
@@ -175,6 +174,7 @@
         "parry",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T06:40:05.371Z",
@@ -200,7 +200,6 @@
       "id": "concept_oath_sword",
       "kind": "image",
       "path": "docs/concepts/picks/oath_sword.png",
-      "preload": false,
       "sha256": "a294a72bc495f1f2008dff66f4f94a0fe11758b8884a0c98e8873916eb203687",
       "tags": [
         "concept",
@@ -208,6 +207,7 @@
         "oath",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T06:27:32.210Z",
@@ -227,10 +227,105 @@
       }
     },
     {
+      "id": "concept_oath_variant_a",
+      "kind": "image",
+      "path": "docs/concepts/oath_variants/oath_variant_a_nightwing.png",
+      "sha256": "f1d2d5cf851cd074180a3e99e82cd7bb4b586b16bb247919c938fde4a7d7192c",
+      "tags": [
+        "concept",
+        "weapon",
+        "oath",
+        "variant"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T07:47:31.776Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "aaf6918a51db414e08efbc43521f775e3e58d1c52ef6e255a92c7a77f9577450",
+        "seed": 6101,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json"
+        ],
+        "outputs": [
+          "docs/concepts/oath_variants/oath_variant_a_nightwing.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "concept_oath_variant_b",
+      "kind": "image",
+      "path": "docs/concepts/oath_variants/oath_variant_b_chapel_cross.png",
+      "sha256": "af4b8cdaca5770ae95e17bea6176363cdd539bc4df3208278596a5c27423d7f9",
+      "tags": [
+        "concept",
+        "weapon",
+        "oath",
+        "variant"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T07:47:31.729Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "e994ce80b4207db10462718b7dbe2e27fbfa9c2c0555a4bb42bf284ca6910094",
+        "seed": 6201,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json"
+        ],
+        "outputs": [
+          "docs/concepts/oath_variants/oath_variant_b_chapel_cross.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "concept_oath_variant_c",
+      "kind": "image",
+      "path": "docs/concepts/oath_variants/oath_variant_c_serpent_coil.png",
+      "sha256": "2431c6678a1478a522e0da3b4b728da2f12374f22ee935cacf9339a5553a0ccb",
+      "tags": [
+        "concept",
+        "weapon",
+        "oath",
+        "variant"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T07:47:31.834Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "driverModel": "gpt-6.3-astra",
+        "imageModel": "gpt-image-2.6-sunburst",
+        "promptHash": "60bc8f07db173667f29fce7075b7022c83a903133bcc307103bd95be23c510da",
+        "seed": 6301,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json"
+        ],
+        "outputs": [
+          "docs/concepts/oath_variants/oath_variant_c_serpent_coil.png"
+        ],
+        "notes": "Generated sprite via openai (dark_pulp_concept); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
       "id": "concept_ranger",
       "kind": "image",
       "path": "docs/concepts/picks/ranger.png",
-      "preload": false,
       "sha256": "52021b33a011df58d7f7b182c18c3767acbcee749a36257cca1c4b38d33bce7f",
       "tags": [
         "concept",
@@ -239,6 +334,7 @@
         "ranger",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T07:20:22.532Z",
@@ -264,7 +360,6 @@
       "id": "concept_sorceress",
       "kind": "image",
       "path": "docs/concepts/picks/sorceress.png",
-      "preload": false,
       "sha256": "c73e72094aca94aff70bf9e7b50aa1aa6bf8e1a2a8b5cc88435bec3708f701da",
       "tags": [
         "concept",
@@ -273,6 +368,7 @@
         "sorceress",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T07:23:22.706Z",
@@ -298,7 +394,6 @@
       "id": "concept_thief",
       "kind": "image",
       "path": "docs/concepts/picks/thief.png",
-      "preload": false,
       "sha256": "c2a735697b8293c0d34715b78a7735db11d1f63a0fbd470c92bd6da5951d41e9",
       "tags": [
         "concept",
@@ -307,6 +402,7 @@
         "thief",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T07:21:22.865Z",
@@ -332,7 +428,6 @@
       "id": "concept_warrior",
       "kind": "image",
       "path": "docs/concepts/picks/warrior.png",
-      "preload": false,
       "sha256": "04de61ff7ed19805f43eab6847967661fdecf8ebc5349c23ff3a9b65837460cc",
       "tags": [
         "concept",
@@ -341,6 +436,7 @@
         "warrior",
         "pick"
       ],
+      "preload": false,
       "provenance": {
         "schemaVersion": 1,
         "timestamp": "2027-01-01T06:29:49.866Z",
