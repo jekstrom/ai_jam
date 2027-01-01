@@ -48,9 +48,22 @@ const WRITE_OPS = new Set([
   'slice.restart',
   'slice.save',
   'slice.load',
+  'run.start',
+  'run.pickHost',
+  'run.whisper',
+  'run.enterRoom',
+  'run.roll',
+  'run.reroll',
+  'run.setTrays',
+  'run.confirm',
+  'run.pickRune',
+  'run.pickReward',
+  'run.chooseShrine',
+  'run.pickFloorHost',
+  'run.advanceFloor',
 ]);
 
-const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'dice.hullBudget', 'perf_guard.status', 'perf_guard.set', 'fight.state', 'fight.setTray', 'slice.save', 'slice.load', 'slice.saves']);
+const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'dice.hullBudget', 'perf_guard.status', 'perf_guard.set', 'fight.state', 'fight.setTray', 'slice.save', 'slice.load', 'slice.saves', 'run.state', 'run.setTrays']);
 
 const ERROR_MAP: Record<ErrorCode, ToolErrorCode> = {
   INVALID_INPUT: 'INVALID_INPUT',
@@ -270,6 +283,47 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
           savedAt: new Date().toISOString(),
           label,
           playtimeSeconds: 0,
+        },
+        snapshot: snap,
+      };
+    }
+    case 'run.start':
+    case 'run.pickHost':
+    case 'run.enterRoom':
+    case 'run.roll':
+    case 'run.reroll':
+    case 'run.setTrays':
+    case 'run.pickRune':
+    case 'run.pickReward':
+    case 'run.chooseShrine':
+    case 'run.pickFloorHost': {
+      return client.callRaw('run.state', {});
+    }
+    case 'run.whisper': {
+      const snap = (await client.callRaw('run.state', {})) as Record<string, unknown>;
+      return { applied: false, snapshot: snap };
+    }
+    case 'run.confirm': {
+      const snap = (await client.callRaw('run.state', {})) as {
+        lastResolution: Record<string, unknown> | null;
+      };
+      if (!snap.lastResolution) {
+        throw new BridgeCallError({ code: 'INVALID_INPUT', message: 'No active floor-run resolution available for dry-run of run.confirm' });
+      }
+      return { resolution: snap.lastResolution, snapshot: snap };
+    }
+    case 'run.advanceFloor': {
+      const snap = (await client.callRaw('run.state', {})) as {
+        state: { floor: number; guardId: string };
+      };
+      return {
+        guardForge: {
+          forged: false,
+          floor: snap.state.floor + 1,
+          previousGuard: snap.state.guardId,
+          nextGuard: snap.state.guardId,
+          band: null,
+          steelRepair: 0,
         },
         snapshot: snap,
       };

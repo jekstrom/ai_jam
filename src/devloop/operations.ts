@@ -20,16 +20,25 @@ import { PerfGuardSettingsSchema } from '../dice/perfGuard.ts';
 import { HERO_DIE_CAP_MAX, HERO_DIE_CAP_MIN, SPHERE_FACE_BUCKET } from '../dice/handoff.ts';
 import { DieFacesSchema } from '../content/schemas.ts';
 import {
+  CrossroadsBranchSchema,
   DieTraySchema,
+  EdgeRuneIdSchema,
   FightHostConfigSchema,
   FightStateSchema,
+  GuardAlignmentBandSchema,
+  GuardIdSchema,
   HostClassIdSchema,
+  RoomRewardIdSchema,
   TurnResolutionSchema,
 } from '../game/core/index.ts';
 import {
   SliceLoopStateIdSchema,
   SliceSnapshotSchema,
 } from '../systems/sliceLoop.ts';
+import {
+  FloorRunSnapshotSchema,
+  FloorRunStartOptionsSchema,
+} from '../systems/floorRunLoop.ts';
 
 import { ToolErrorSchema } from './errors.ts';
 import { JumpRequestSchema, PRESET_IDS, SCENE_IDS } from './jumps.ts';
@@ -653,6 +662,127 @@ export const sliceSavesList = op({
   output: z.strictObject({ slots: z.array(SaveSlotMetaSchema) }),
 });
 
+export const GuardForgeResultSchema = z.strictObject({
+  forged: z.boolean(),
+  floor: z.number().int().min(1),
+  previousGuard: GuardIdSchema,
+  nextGuard: GuardIdSchema,
+  band: GuardAlignmentBandSchema.nullable(),
+  steelRepair: z.literal(0),
+});
+
+export const runState = op({
+  name: 'run.state',
+  description: 'Returns a read-only snapshot and summary of the active 5-room Floor Run.',
+  target: 'game',
+  input: Empty,
+  output: FloorRunSnapshotSchema,
+});
+
+export const runStart = op({
+  name: 'run.start',
+  description: 'Starts a fresh 5-room Floor Run at host_pick with generated candidates.',
+  target: 'game',
+  input: FloorRunStartOptionsSchema,
+  output: FloorRunSnapshotSchema,
+});
+
+export const runPickHost = op({
+  name: 'run.pickHost',
+  description: 'Picks an opening generated host candidate by index and advances to floor_map.',
+  target: 'game',
+  input: z.strictObject({ candidateIndex: z.number().int().min(0).max(12) }),
+  output: FloorRunSnapshotSchema,
+});
+
+export const runWhisper = op({
+  name: 'run.whisper',
+  description: 'Whispers to the host on the floor map (once per floor, Suspicion +1 up to 3).',
+  target: 'game',
+  input: Empty,
+  output: z.strictObject({ applied: z.boolean(), snapshot: FloorRunSnapshotSchema }),
+});
+
+export const runEnterRoom = op({
+  name: 'run.enterRoom',
+  description: 'Enters the current room on the floor map (optional Crossroads branch: host_threat or steel_threat).',
+  target: 'game',
+  input: z.strictObject({ branch: CrossroadsBranchSchema.optional() }),
+  output: FloorRunSnapshotSchema,
+});
+
+export const runRoll = op({
+  name: 'run.roll',
+  description: 'Rolls the current turn dice inside the active Floor Run fight.',
+  target: 'game',
+  input: Empty,
+  output: FloorRunSnapshotSchema,
+});
+
+export const runReroll = op({
+  name: 'run.reroll',
+  description: 'Rerolls selected dice indices (up to host rerollLimit) inside the active Floor Run fight.',
+  target: 'game',
+  input: z.strictObject({ dieIndices: z.array(z.number().int().min(0)).min(1).max(32) }),
+  output: FloorRunSnapshotSchema,
+});
+
+export const runSetTrays = op({
+  name: 'run.setTrays',
+  description: 'Assigns die indices to the Parry tray (remaining dice stay in Attack tray) for the active Floor Run fight.',
+  target: 'game',
+  input: z.strictObject({ parryIndices: z.array(z.number().int().min(0)).max(64) }),
+  output: FloorRunSnapshotSchema,
+});
+
+export const runConfirm = op({
+  name: 'run.confirm',
+  description: 'Commits the active Floor Run fight turn and transitions on win, Floor Mode, or shatter.',
+  target: 'game',
+  input: Empty,
+  output: z.strictObject({ resolution: TurnResolutionSchema, snapshot: FloorRunSnapshotSchema }),
+});
+
+export const runPickRune = op({
+  name: 'run.pickRune',
+  description: 'Picks an offered edge-socket rune after Room 1 in the active Floor Run.',
+  target: 'game',
+  input: z.strictObject({ runeId: EdgeRuneIdSchema }),
+  output: FloorRunSnapshotSchema,
+});
+
+export const runPickReward = op({
+  name: 'run.pickReward',
+  description: 'Picks a post-fight room reward (Bind the Wound or Hone the Steel) in the active Floor Run.',
+  target: 'game',
+  input: z.strictObject({ rewardId: RoomRewardIdSchema }),
+  output: FloorRunSnapshotSchema,
+});
+
+export const runChooseShrine = op({
+  name: 'run.chooseShrine',
+  description: 'Resolves the end-of-floor Shrine choice (mercy, bleed, or skip) and clears the floor.',
+  target: 'game',
+  input: z.strictObject({ choice: z.enum(['mercy', 'bleed', 'skip']) }),
+  output: FloorRunSnapshotSchema,
+});
+
+export const runPickFloorHost = op({
+  name: 'run.pickFloorHost',
+  description: 'Picks a replacement host candidate during Floor Mode and resumes the floor run.',
+  target: 'game',
+  input: z.strictObject({ candidateIndex: z.number().int().min(0).max(12) }),
+  output: FloorRunSnapshotSchema,
+});
+
+export const runAdvanceFloor = op({
+  name: 'run.advanceFloor',
+  description: 'Advances a cleared floor to floor + 1, firing Floor 4 & 7 deterministic Guard Forges.',
+  target: 'game',
+  input: Empty,
+  output: z.strictObject({ guardForge: GuardForgeResultSchema, snapshot: FloorRunSnapshotSchema }),
+});
+
 export const DEVLOOP_OPERATIONS = [
   bridgeStatus,
   opsList,
@@ -699,6 +829,20 @@ export const DEVLOOP_OPERATIONS = [
   sliceSave,
   sliceLoad,
   sliceSavesList,
+  runState,
+  runStart,
+  runPickHost,
+  runWhisper,
+  runEnterRoom,
+  runRoll,
+  runReroll,
+  runSetTrays,
+  runConfirm,
+  runPickRune,
+  runPickReward,
+  runChooseShrine,
+  runPickFloorHost,
+  runAdvanceFloor,
 ] as const;
 
 export type DevloopOperation = (typeof DEVLOOP_OPERATIONS)[number];

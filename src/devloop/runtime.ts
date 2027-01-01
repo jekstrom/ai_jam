@@ -27,7 +27,9 @@ import {
   type SliceSaveState,
   type SliceSnapshot,
 } from '../systems/sliceLoop.ts';
+import { FloorRunLoop } from '../systems/floorRunLoop.ts';
 import { getSliceContentEntries } from '../game/contentBundle.ts';
+import { getFloorRunContent } from '../game/floorContentBundle.ts';
 import type { RigPlayer } from '../anim/player.ts';
 import type { AssetLoader } from '../assets/loader.ts';
 import { BootAssetLoader } from '../assets/boot.ts';
@@ -89,6 +91,7 @@ export class Runtime {
   readonly telemetry: Telemetry;
   readonly perfGuard: PerfGuard;
   readonly slice: SliceLoop;
+  readonly floorRun: FloorRunLoop;
   private captureCanvas: HTMLCanvasElement | null = null;
 
   system: HotSlot<SceneSystem>;
@@ -132,6 +135,10 @@ export class Runtime {
     this.slice = new SliceLoop({
       seed: this.store.scene.seed,
       entriesById: getSliceContentEntries(),
+    });
+    this.floorRun = new FloorRunLoop({
+      seed: this.store.scene.seed,
+      content: getFloorRunContent(),
     });
     this.cleanups.push(attachFightAudioBridge(this.slice, { sink: this.audio }).detach);
     this.bootAssets = new BootAssetLoader({

@@ -3,7 +3,7 @@
  * server's bridge endpoint and executes typed operations against the runtime.
  */
 import { getHeroDieCap } from '../game/core/diceFlow.ts';
-import type { DieTray, HostClassId } from '../game/core/index.ts';
+import type { CrossroadsBranch, DieTray, EdgeRuneId, HostClassId, RoomRewardId } from '../game/core/index.ts';
 import { facesToFaceBucket } from '../dice/handoff.ts';
 import type { BigNum } from '../game/core/bigNum.ts';
 import { BRIDGE_PATH, BRIDGE_PROTOCOL, type GameCall } from '../devloop/protocol.ts';
@@ -343,6 +343,114 @@ export function connectBridge(runtime: Runtime): () => void {
     'slice.saves': (input) => {
       parseInput('slice.saves', input);
       return { slots: runtime.sliceSaves.listSlots() };
+    },
+    'run.state': (input) => {
+      parseInput('run.state', input);
+      return runtime.floorRun.snapshot();
+    },
+    'run.start': (input) => {
+      const req = parseInput<{ seed?: number; totalRooms?: number; crossroadsRoomIndex?: number; floor?: number }>('run.start', input);
+      try {
+        return runtime.floorRun.start(req);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.pickHost': (input) => {
+      const req = parseInput<{ candidateIndex: number }>('run.pickHost', input);
+      try {
+        return runtime.floorRun.pickHost(req.candidateIndex);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.whisper': (input) => {
+      parseInput('run.whisper', input);
+      try {
+        return runtime.floorRun.whisper();
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.enterRoom': (input) => {
+      const req = parseInput<{ branch?: CrossroadsBranch }>('run.enterRoom', input);
+      try {
+        return runtime.floorRun.enterRoom(req.branch);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.roll': (input) => {
+      parseInput('run.roll', input);
+      try {
+        return runtime.floorRun.roll();
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.reroll': (input) => {
+      const req = parseInput<{ dieIndices: number[] }>('run.reroll', input);
+      try {
+        return runtime.floorRun.reroll(req.dieIndices);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.setTrays': (input) => {
+      const req = parseInput<{ parryIndices: number[] }>('run.setTrays', input);
+      try {
+        return runtime.floorRun.setTrays(req.parryIndices);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.confirm': (input) => {
+      parseInput('run.confirm', input);
+      try {
+        return runtime.floorRun.confirm();
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.pickRune': (input) => {
+      const req = parseInput<{ runeId: EdgeRuneId }>('run.pickRune', input);
+      try {
+        return runtime.floorRun.pickRune(req.runeId);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.pickReward': (input) => {
+      const req = parseInput<{ rewardId: RoomRewardId }>('run.pickReward', input);
+      try {
+        return runtime.floorRun.pickReward(req.rewardId);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.chooseShrine': (input) => {
+      const req = parseInput<{ choice: 'mercy' | 'bleed' | 'skip' }>('run.chooseShrine', input);
+      try {
+        return runtime.floorRun.chooseShrine(req.choice);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.pickFloorHost': (input) => {
+      const req = parseInput<{ candidateIndex: number }>('run.pickFloorHost', input);
+      try {
+        return runtime.floorRun.pickFloorHost(req.candidateIndex);
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
+    },
+    'run.advanceFloor': (input) => {
+      parseInput('run.advanceFloor', input);
+      try {
+        return runtime.floorRun.advanceFloor();
+      } catch (err) {
+        throw new DevloopError('INVALID_INPUT', err instanceof Error ? err.message : String(err));
+      }
     },
   };
 
