@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "id": "hurt",
+  "rigId": "warrior_spine",
+  "duration": 0.56,
+  "loop": false,
+  "bones": {
+    "pelvis": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 0,
+          "easing": "stepped"
+        },
+        {
+          "time": 0.04,
+          "value": 14,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.16,
+          "value": 16,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.56,
+          "value": 0,
+          "easing": "linear"
+        }
+      ],
+      "translate": [
+        {
+          "time": 0,
+          "x": 0,
+          "y": -10,
+          "easing": "stepped"
+        },
+        {
+          "time": 0.04,
+          "x": -24,
+          "y": -22,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.16,
+          "x": -28,
+          "y": -24,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.56,
+          "x": 0,
+          "y": -10,
+          "easing": "linear"
+        }
+      ]
+    },
+    "torso": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 2,
+          "easing": "stepped"
+        },
+        {
+          "time": 0.04,
+          "value": 24,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.16,
+          "value": 26,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.56,
+          "value": 2,
+          "easing": "linear"
+        }
+      ]
+    },
+    "head": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -1,
+          "easing": "stepped"
+        },
+        {
+          "time": 0.04,
+          "value": 26,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.18,
+          "value": 20,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.56,
+          "value": -1,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 24,
+          "easing": "stepped"
+        },
+        {
+          "time": 0.04,
+          "value": -6,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.18,
+          "value": -2,
+          "easing": "cubicOut"
+        },
+        {
+          "time": 0.56,
+          "value": 24,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 38,
+          "easing": "stepped"
+        },
+        {
+          "time": 0.04,
+          "value": 34,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.56,
+          "value": 38,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 30,
+          "easing": "stepped"
+        },
+        {
+          "time": 0.04,
+          "value": 68,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.56,
+          "value": 30,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 58,
+          "easing": "stepped"
+        },
+        {
+          "time": 0.04,
+          "value": 86,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.56,
+          "value": 58,
+          "easing": "linear"
+        }
+      ]
+    },
+    "ik_foot_r": {
+      "translate": [
+        {
+          "time": 0,
+          "x": 18,
+          "y": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.56,
+          "x": 18,
+          "y": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    "ik_foot_l": {
+      "translate": [
+        {
+          "time": 0,
+          "x": -24,
+          "y": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.56,
+          "x": -24,
+          "y": 0,
+          "easing": "linear"
+        }
+      ]
+    }
+  },
+  "slots": {},
+  "drawOrder": [],
+  "events": [
+    {
+      "time": 0.03,
+      "name": "hurt_impact",
+      "cueId": "damage_tick",
+      "volume": 0.9,
+      "hitstop": 0.045
+    }
+  ],
+  "proceduralLayers": [
+    {
+      "kind": "shake",
+      "bone": "torso",
+      "frequencyHz": 24,
+      "amplitudeX": 5,
+      "amplitudeY": 3,
+      "amplitudeRotation": 4,
+      "decay": 6.5,
+      "seed": 7
+    }
+  ],
+  "socketOverrides": {}
+}

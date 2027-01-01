@@ -230,6 +230,7 @@ export function buildRigFromParts(
         name: slotName,
         bone: boneName,
         attachment: 'default',
+        blendMode: 'normal',
       });
       attachments[slotName] = {
         default: {
@@ -248,6 +249,7 @@ export function buildRigFromParts(
         name: slotName,
         bone: boneName,
         attachment: null,
+        blendMode: 'normal',
       });
       attachments[slotName] = {};
     }
@@ -259,6 +261,7 @@ export function buildRigFromParts(
         name: 'hand_r_front',
         bone: 'hand_r',
         attachment: null,
+        blendMode: 'normal',
       });
       attachments.hand_r_front = {};
     }
@@ -272,7 +275,7 @@ export function buildRigFromParts(
   for (const kit of optionalKit) {
     if (addedSlots.has(kit.slot)) continue;
     addedSlots.add(kit.slot);
-    const entry: RigSlot = { name: kit.slot, bone: kit.bone, attachment: null };
+    const entry: RigSlot = { name: kit.slot, bone: kit.bone, attachment: null, blendMode: 'normal' };
     const afterIdx = kit.after ? slots.findIndex((s) => s.name === kit.after) : -1;
     if (afterIdx >= 0) {
       slots.splice(afterIdx + 1, 0, entry);
@@ -294,10 +297,9 @@ export function buildRigFromParts(
       const constraint = constraints[i];
       const previous = existing.constraints.find(
         (c) =>
-          c.kind === constraint.kind &&
+          c.kind === 'copyRotation' &&
+          constraint.kind === 'copyRotation' &&
           c.bone === constraint.bone &&
-          'target' in c &&
-          'target' in constraint &&
           c.target === constraint.target,
       );
       if (previous) constraints[i] = { ...previous };

@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "id": "idle",
+  "rigId": "warrior_spine",
+  "duration": 2,
+  "loop": true,
+  "bones": {
+    "pelvis": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 0,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "value": -1.5,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "value": 0,
+          "easing": "linear"
+        }
+      ],
+      "translate": [
+        {
+          "time": 0,
+          "x": 0,
+          "y": -10,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "x": 2,
+          "y": -15,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "x": 0,
+          "y": -10,
+          "easing": "linear"
+        }
+      ]
+    },
+    "torso": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 2,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "value": -2,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "value": 2,
+          "easing": "linear"
+        }
+      ],
+      "scale": [
+        {
+          "time": 0,
+          "x": 1,
+          "y": 1,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "x": 1.018,
+          "y": 1.022,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "x": 1,
+          "y": 1,
+          "easing": "linear"
+        }
+      ]
+    },
+    "head": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -1,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "value": 2.5,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "value": -1,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 24,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "value": 20,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "value": 24,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 38,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "value": 44,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "value": 38,
+          "easing": "linear"
+        }
+      ]
+    },
+    "hand_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -20,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "value": -16,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "value": -20,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 24,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "value": 30,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "value": 24,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 52,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1,
+          "value": 58,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 2,
+          "value": 52,
+          "easing": "linear"
+        }
+      ]
+    },
+    "ik_foot_r": {
+      "translate": [
+        {
+          "time": 0,
+          "x": 18,
+          "y": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 2,
+          "x": 18,
+          "y": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    "ik_foot_l": {
+      "translate": [
+        {
+          "time": 0,
+          "x": -24,
+          "y": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 2,
+          "x": -24,
+          "y": 0,
+          "easing": "linear"
+        }
+      ]
+    }
+  },
+  "slots": {},
+  "drawOrder": [],
+  "events": [],
+  "proceduralLayers": [],
+  "socketOverrides": {}
+}

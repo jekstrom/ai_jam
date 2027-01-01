@@ -159,44 +159,139 @@ export function validateRig(rig: RigDefinition, options?: ValidateRigOptions): A
   }
 
 
-  // 1b. Constraints: bones exist, no self-reference, finite mix in [0, 1].
+  // 1b. Constraints: copyRotation, 2-bone IK, and spring-damper physics.
   for (let i = 0; i < rig.constraints.length; i++) {
     const c = rig.constraints[i];
-    if (!boneIndex.has(c.bone)) {
-      issues.push({
-        code: 'MISSING_CONSTRAINT_BONE',
-        severity: 'error',
-        message: `Constraint ${i} references unknown bone "${c.bone}"`,
-        path: `constraints.${i}.bone`,
-        source: src,
-      });
-    }
-    if (!boneIndex.has(c.target)) {
-      issues.push({
-        code: 'MISSING_CONSTRAINT_TARGET',
-        severity: 'error',
-        message: `Constraint ${i} references unknown target bone "${c.target}"`,
-        path: `constraints.${i}.target`,
-        source: src,
-      });
-    }
-    if (c.bone === c.target) {
-      issues.push({
-        code: 'SELF_CONSTRAINT',
-        severity: 'error',
-        message: `Constraint ${i} cannot target its own bone "${c.bone}"`,
-        path: `constraints.${i}.target`,
-        source: src,
-      });
-    }
-    if (!Number.isFinite(c.mix) || c.mix < 0 || c.mix > 1) {
-      issues.push({
-        code: 'INVALID_CONSTRAINT_MIX',
-        severity: 'error',
-        message: `Constraint ${i} mix must be finite in [0, 1]`,
-        path: `constraints.${i}.mix`,
-        source: src,
-      });
+    if (c.kind === 'copyRotation') {
+      if (!boneIndex.has(c.bone)) {
+        issues.push({
+          code: 'MISSING_CONSTRAINT_BONE',
+          severity: 'error',
+          message: `Constraint ${i} references unknown bone "${c.bone}"`,
+          path: `constraints.${i}.bone`,
+          source: src,
+        });
+      }
+      if (!boneIndex.has(c.target)) {
+        issues.push({
+          code: 'MISSING_CONSTRAINT_TARGET',
+          severity: 'error',
+          message: `Constraint ${i} references unknown target bone "${c.target}"`,
+          path: `constraints.${i}.target`,
+          source: src,
+        });
+      }
+      if (c.bone === c.target) {
+        issues.push({
+          code: 'SELF_CONSTRAINT',
+          severity: 'error',
+          message: `Constraint ${i} cannot target its own bone "${c.bone}"`,
+          path: `constraints.${i}.target`,
+          source: src,
+        });
+      }
+      if (!Number.isFinite(c.mix) || c.mix < 0 || c.mix > 1) {
+        issues.push({
+          code: 'INVALID_CONSTRAINT_MIX',
+          severity: 'error',
+          message: `Constraint ${i} mix must be finite in [0, 1]`,
+          path: `constraints.${i}.mix`,
+          source: src,
+        });
+      }
+    } else if (c.kind === 'ik') {
+      const upperIdx = boneIndex.get(c.upper);
+      const lowerIdx = boneIndex.get(c.lower);
+      const effIdx = boneIndex.get(c.effector);
+      const tgtIdx = boneIndex.get(c.target);
+      if (upperIdx === undefined) {
+        issues.push({
+          code: 'MISSING_IK_BONE',
+          severity: 'error',
+          message: `IK constraint ${i} references unknown upper bone "${c.upper}"`,
+          path: `constraints.${i}.upper`,
+          source: src,
+        });
+      }
+      if (lowerIdx === undefined) {
+        issues.push({
+          code: 'MISSING_IK_BONE',
+          severity: 'error',
+          message: `IK constraint ${i} references unknown lower bone "${c.lower}"`,
+          path: `constraints.${i}.lower`,
+          source: src,
+        });
+      } else if (rig.bones[lowerIdx].parent !== c.upper) {
+        issues.push({
+          code: 'INVALID_IK_CHAIN',
+          severity: 'error',
+          message: `IK constraint ${i} requires lower bone "${c.lower}" parent to be "${c.upper}"`,
+          path: `constraints.${i}.lower`,
+          source: src,
+        });
+      }
+      if (effIdx === undefined) {
+        issues.push({
+          code: 'MISSING_IK_BONE',
+          severity: 'error',
+          message: `IK constraint ${i} references unknown effector bone "${c.effector}"`,
+          path: `constraints.${i}.effector`,
+          source: src,
+        });
+      } else if (rig.bones[effIdx].parent !== c.lower) {
+        issues.push({
+          code: 'INVALID_IK_CHAIN',
+          severity: 'error',
+          message: `IK constraint ${i} requires effector bone "${c.effector}" parent to be "${c.lower}"`,
+          path: `constraints.${i}.effector`,
+          source: src,
+        });
+      }
+      if (tgtIdx === undefined) {
+        issues.push({
+          code: 'MISSING_CONSTRAINT_TARGET',
+          severity: 'error',
+          message: `IK constraint ${i} references unknown target bone "${c.target}"`,
+          path: `constraints.${i}.target`,
+          source: src,
+        });
+      } else if (c.target === c.upper || c.target === c.lower || c.target === c.effector) {
+        issues.push({
+          code: 'SELF_CONSTRAINT',
+          severity: 'error',
+          message: `IK constraint ${i} target "${c.target}" cannot be part of its own chain`,
+          path: `constraints.${i}.target`,
+          source: src,
+        });
+      }
+      if (!Number.isFinite(c.mix) || c.mix < 0 || c.mix > 1) {
+        issues.push({
+          code: 'INVALID_CONSTRAINT_MIX',
+          severity: 'error',
+          message: `IK constraint ${i} mix must be finite in [0, 1]`,
+          path: `constraints.${i}.mix`,
+          source: src,
+        });
+      }
+    } else if (c.kind === 'physics') {
+      if (!boneIndex.has(c.bone)) {
+        issues.push({
+          code: 'MISSING_CONSTRAINT_BONE',
+          severity: 'error',
+          message: `Physics constraint ${i} references unknown bone "${c.bone}"`,
+          path: `constraints.${i}.bone`,
+          source: src,
+        });
+      }
+      if (!Number.isFinite(c.mix) || c.mix < 0 || c.mix > 1) {
+        issues.push({
+          code: 'INVALID_CONSTRAINT_MIX',
+          severity: 'error',
+          message: `Physics constraint ${i} mix must be finite in [0, 1]`,
+          path: `constraints.${i}.mix`,
+          source: src,
+        });
+      }
     }
   }
 
@@ -285,6 +380,75 @@ export function validateRig(rig: RigDefinition, options?: ValidateRigOptions): A
           path: `attachments.${slotName}.${attName}.part`,
           source: src,
         });
+      }
+      if (att.mesh) {
+        const m = att.mesh;
+        const vCount = m.vertices.length / 2;
+        if (m.vertices.length % 2 !== 0 || m.uvs.length !== m.vertices.length) {
+          issues.push({
+            code: 'INVALID_MESH_GEOMETRY',
+            severity: 'error',
+            message: `Mesh on "${slotName}.${attName}" must have even vertices and matching uv count`,
+            path: `attachments.${slotName}.${attName}.mesh`,
+            source: src,
+          });
+        }
+        if (m.triangles.length % 3 !== 0) {
+          issues.push({
+            code: 'INVALID_MESH_TRIANGLES',
+            severity: 'error',
+            message: `Mesh on "${slotName}.${attName}" triangles length must be a multiple of 3`,
+            path: `attachments.${slotName}.${attName}.mesh.triangles`,
+            source: src,
+          });
+        }
+        for (let ti = 0; ti < m.triangles.length; ti++) {
+          if (m.triangles[ti] >= vCount) {
+            issues.push({
+              code: 'MESH_INDEX_OUT_OF_RANGE',
+              severity: 'error',
+              message: `Mesh on "${slotName}.${attName}" triangle index ${m.triangles[ti]} out of range [0, ${vCount - 1}]`,
+              path: `attachments.${slotName}.${attName}.mesh.triangles.${ti}`,
+              source: src,
+            });
+            break;
+          }
+        }
+        if (m.weights.length !== vCount) {
+          issues.push({
+            code: 'INVALID_MESH_WEIGHTS',
+            severity: 'error',
+            message: `Mesh on "${slotName}.${attName}" weights count (${m.weights.length}) must equal vertex count (${vCount})`,
+            path: `attachments.${slotName}.${attName}.mesh.weights`,
+            source: src,
+          });
+        } else {
+          for (let vi = 0; vi < m.weights.length; vi++) {
+            let sum = 0;
+            for (const inf of m.weights[vi]) {
+              if (!boneIndex.has(inf.bone)) {
+                issues.push({
+                  code: 'MISSING_MESH_WEIGHT_BONE',
+                  severity: 'error',
+                  message: `Mesh on "${slotName}.${attName}" vertex ${vi} references unknown bone "${inf.bone}"`,
+                  path: `attachments.${slotName}.${attName}.mesh.weights.${vi}`,
+                  source: src,
+                });
+              }
+              sum += inf.weight;
+            }
+            if (Math.abs(sum - 1) > 0.02) {
+              issues.push({
+                code: 'UNNORMALIZED_MESH_WEIGHTS',
+                severity: 'error',
+                message: `Mesh on "${slotName}.${attName}" vertex ${vi} weights sum to ${sum.toFixed(4)} (expected ~1.0)`,
+                path: `attachments.${slotName}.${attName}.mesh.weights.${vi}`,
+                source: src,
+              });
+              break;
+            }
+          }
+        }
       }
     }
   }
@@ -483,6 +647,34 @@ export function validateClip(
         }
       }
     }
+  }
+
+  // Slot attachment timelines
+  for (const [slotName, keys] of Object.entries(clip.slots ?? {})) {
+    if (!slotNames.has(slotName)) {
+      issues.push({
+        code: 'UNKNOWN_CLIP_SLOT',
+        severity: 'error',
+        message: `Clip "${clip.id}" slots track references unknown slot "${slotName}"`,
+        path: `slots.${slotName}`,
+        source: src,
+      });
+    } else {
+      const slotAtts = rig.attachments[slotName];
+      for (let i = 0; i < keys.length; i++) {
+        const att = keys[i].attachment;
+        if (att !== null && (!slotAtts || !(att in slotAtts))) {
+          issues.push({
+            code: 'MISSING_CLIP_SLOT_ATTACHMENT',
+            severity: 'error',
+            message: `Clip "${clip.id}" slot "${slotName}" key ${i} references unknown attachment "${att}"`,
+            path: `slots.${slotName}.${i}.attachment`,
+            source: src,
+          });
+        }
+      }
+    }
+    checkKeyTimes(keys.map((k) => k.time), `slots.${slotName}`);
   }
 
   // Draw order keys

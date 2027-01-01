@@ -22,6 +22,7 @@ import type { SpriteAtlas, SpriteAtlasFrame } from '../assets/schemas.ts';
 import {
   FLOATS_PER_SOCKET,
   FLOATS_PER_WORLD_BONE,
+  evaluateMeshVertices,
   type CompiledRig,
   type RigPoseState,
 } from './solver.ts';
@@ -119,13 +120,38 @@ function createRigBatchMaterial(atlasTex: THREE.Texture): THREE.MeshBasicNodeMat
   return mat;
 }
 
+function createSkinnedMeshMaterial(
+  atlasTex: THREE.Texture,
+  additive: boolean,
+): THREE.MeshBasicNodeMaterial {
+  const mat = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    side: THREE.DoubleSide,
+    alphaTest: additive ? 0 : 0.01,
+    premultipliedAlpha: !additive,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const texel = texture(atlasTex, uv());
+  mat.colorNode = texel.rgb;
+  mat.opacityNode = texel.a;
+  return mat;
+}
+
+const MAX_SKINNED_VERTICES = 8192;
+const MAX_SKINNED_INDICES = 16384;
+
 /**
  * Single-draw-call batched rig mesh for one SpriteAtlas.
- * Can be added directly to any Three.js WebGPURenderer scene (including the game's
- * main 3D/dice scene) so characters render in 1 draw call per atlas.
+ * Rigid-only characters pack into one InstancedBufferGeometry; mesh-skinned characters
+ * pack all rigid + LBS-skinned slots in exact painter's order into one dynamic BufferGeometry
+ * child mesh (`skinnedMesh`), and additive VFX slots pack into `additiveMesh`.
  */
 export class RigAtlasBatch {
   readonly mesh: THREE.Mesh;
+  readonly skinnedMesh: THREE.Mesh;
+  readonly additiveMesh: THREE.Mesh;
   readonly maxInstances: number;
 
   private readonly geom: THREE.InstancedBufferGeometry;
@@ -143,7 +169,33 @@ export class RigAtlasBatch {
   private readonly uvRectAttr: THREE.InstancedBufferAttribute;
   private readonly pivotSizeAttr: THREE.InstancedBufferAttribute;
 
+  // Dynamic triangle buffers for LBS weighted meshes + unified painter's-order rendering
+  private readonly skinGeom: THREE.BufferGeometry;
+  private readonly skinMat: THREE.MeshBasicNodeMaterial;
+  private readonly skinPosBuf: Float32Array;
+  private readonly skinUvBuf: Float32Array;
+  private readonly skinIdxBuf: Uint16Array;
+  private readonly skinPosAttr: THREE.BufferAttribute;
+  private readonly skinUvAttr: THREE.BufferAttribute;
+  private readonly skinIdxAttr: THREE.BufferAttribute;
+  private skinVertCount = 0;
+  private skinIdxCount = 0;
+
+  // Dynamic triangle buffers for additive VFX slots
+  private readonly addGeom: THREE.BufferGeometry;
+  private readonly addMat: THREE.MeshBasicNodeMaterial;
+  private readonly addPosBuf: Float32Array;
+  private readonly addUvBuf: Float32Array;
+  private readonly addIdxBuf: Uint16Array;
+  private readonly addPosAttr: THREE.BufferAttribute;
+  private readonly addUvAttr: THREE.BufferAttribute;
+  private readonly addIdxAttr: THREE.BufferAttribute;
+  private addVertCount = 0;
+  private addIdxCount = 0;
+
+  private meshScratch = new Float32Array(256);
   private instanceCount = 0;
+  private pushedPartCount = 0;
 
   constructor(atlas: SpriteAtlas, image: TexImageSource, maxInstances = 2048) {
     this.maxInstances = maxInstances;
@@ -202,14 +254,116 @@ export class RigAtlasBatch {
     this.mat = createRigBatchMaterial(tex);
     this.mesh = new THREE.Mesh(geom, this.mat);
     this.mesh.frustumCulled = false;
+
+    // Unified dynamic triangle stream for mesh-skinned rigs (normal blend, exact painter's order).
+    this.skinPosBuf = new Float32Array(MAX_SKINNED_VERTICES * 3);
+    this.skinUvBuf = new Float32Array(MAX_SKINNED_VERTICES * 2);
+    this.skinIdxBuf = new Uint16Array(MAX_SKINNED_INDICES);
+    this.skinPosAttr = new THREE.BufferAttribute(this.skinPosBuf, 3);
+    this.skinUvAttr = new THREE.BufferAttribute(this.skinUvBuf, 2);
+    this.skinIdxAttr = new THREE.BufferAttribute(this.skinIdxBuf, 1);
+    this.skinPosAttr.setUsage(THREE.DynamicDrawUsage);
+    this.skinUvAttr.setUsage(THREE.DynamicDrawUsage);
+    this.skinIdxAttr.setUsage(THREE.DynamicDrawUsage);
+    this.skinGeom = new THREE.BufferGeometry();
+    this.skinGeom.setAttribute('position', this.skinPosAttr);
+    this.skinGeom.setAttribute('uv', this.skinUvAttr);
+    this.skinGeom.setIndex(this.skinIdxAttr);
+    this.skinGeom.setDrawRange(0, 0);
+    this.skinMat = createSkinnedMeshMaterial(tex, false);
+    this.skinnedMesh = new THREE.Mesh(this.skinGeom, this.skinMat);
+    this.skinnedMesh.frustumCulled = false;
+    this.skinnedMesh.renderOrder = 1;
+    this.mesh.add(this.skinnedMesh);
+
+    // Additive VFX dynamic triangle stream (slashes, sparks, magic glows).
+    this.addPosBuf = new Float32Array(MAX_SKINNED_VERTICES * 3);
+    this.addUvBuf = new Float32Array(MAX_SKINNED_VERTICES * 2);
+    this.addIdxBuf = new Uint16Array(MAX_SKINNED_INDICES);
+    this.addPosAttr = new THREE.BufferAttribute(this.addPosBuf, 3);
+    this.addUvAttr = new THREE.BufferAttribute(this.addUvBuf, 2);
+    this.addIdxAttr = new THREE.BufferAttribute(this.addIdxBuf, 1);
+    this.addPosAttr.setUsage(THREE.DynamicDrawUsage);
+    this.addUvAttr.setUsage(THREE.DynamicDrawUsage);
+    this.addIdxAttr.setUsage(THREE.DynamicDrawUsage);
+    this.addGeom = new THREE.BufferGeometry();
+    this.addGeom.setAttribute('position', this.addPosAttr);
+    this.addGeom.setAttribute('uv', this.addUvAttr);
+    this.addGeom.setIndex(this.addIdxAttr);
+    this.addGeom.setDrawRange(0, 0);
+    this.addMat = createSkinnedMeshMaterial(tex, true);
+    this.additiveMesh = new THREE.Mesh(this.addGeom, this.addMat);
+    this.additiveMesh.frustumCulled = false;
+    this.additiveMesh.renderOrder = 2;
+    this.mesh.add(this.additiveMesh);
   }
 
   beginFrame(): void {
     this.instanceCount = 0;
+    this.skinVertCount = 0;
+    this.skinIdxCount = 0;
+    this.addVertCount = 0;
+    this.addIdxCount = 0;
+    this.pushedPartCount = 0;
+  }
+
+  private pushQuadTriangles(
+    additive: boolean,
+    ma: number,
+    mb: number,
+    mc: number,
+    md: number,
+    tx: number,
+    ty: number,
+    z: number,
+    pivotX: number,
+    pivotY: number,
+    frame: ResolvedAtlasFrame,
+  ): void {
+    const posBuf = additive ? this.addPosBuf : this.skinPosBuf;
+    const uvBuf = additive ? this.addUvBuf : this.skinUvBuf;
+    const idxBuf = additive ? this.addIdxBuf : this.skinIdxBuf;
+    const baseV = additive ? this.addVertCount : this.skinVertCount;
+    const baseI = additive ? this.addIdxCount : this.skinIdxCount;
+    if (baseV + 4 > MAX_SKINNED_VERTICES || baseI + 6 > MAX_SKINNED_INDICES) return;
+
+    const xL = -pivotX;
+    const xR = frame.w - pivotX;
+    const yT = pivotY;
+    const yB = pivotY - frame.h;
+
+    const cx = [xL, xR, xR, xL];
+    const cy = [yT, yT, yB, yB];
+    const cu = [frame.u0, frame.u0 + frame.uSize, frame.u0 + frame.uSize, frame.u0];
+    const cv = [frame.v0, frame.v0, frame.v0 + frame.vSize, frame.v0 + frame.vSize];
+
+    for (let k = 0; k < 4; k++) {
+      const vi = (baseV + k) * 3;
+      posBuf[vi] = ma * cx[k] + mc * cy[k] + tx;
+      posBuf[vi + 1] = mb * cx[k] + md * cy[k] + ty;
+      posBuf[vi + 2] = z;
+      const ui = (baseV + k) * 2;
+      uvBuf[ui] = cu[k];
+      uvBuf[ui + 1] = cv[k];
+    }
+    idxBuf[baseI] = baseV;
+    idxBuf[baseI + 1] = baseV + 2;
+    idxBuf[baseI + 2] = baseV + 1;
+    idxBuf[baseI + 3] = baseV;
+    idxBuf[baseI + 4] = baseV + 3;
+    idxBuf[baseI + 5] = baseV + 2;
+
+    if (additive) {
+      this.addVertCount = baseV + 4;
+      this.addIdxCount = baseI + 6;
+    } else {
+      this.skinVertCount = baseV + 4;
+      this.skinIdxCount = baseI + 6;
+    }
   }
 
   /**
-   * Append all visible slots of a solved character into the instance buffer (zero-GC).
+   * Append all visible slots of a solved character into the GPU buffers (zero-GC).
    */
   pushCharacter(entry: CharacterRenderEntry): void {
     const { rig, pose, x: rootX, y: rootY, z: rootZ, scale, flipX } = entry;
@@ -217,9 +371,13 @@ export class RigAtlasBatch {
     const signX = flipX ? -1 : 1;
     const W = pose.worldTransforms;
     const SW = pose.socketWorld;
+    const useTriangleStream = rig.hasMeshes;
+
+    if (rig.maxMeshVertices * 2 > this.meshScratch.length) {
+      this.meshScratch = new Float32Array(rig.maxMeshVertices * 2);
+    }
 
     for (let orderPos = 0; orderPos < rig.slotCount; orderPos++) {
-      if (this.instanceCount >= this.maxInstances) break;
       const slotIdx = pose.drawOrder[orderPos];
       const attIdx = pose.slotAttachments[slotIdx];
       if (attIdx < 0) continue;
@@ -228,7 +386,45 @@ export class RigAtlasBatch {
       const frame = this.partLookup.get(att.part);
       if (!frame) continue;
 
-      // Check if this slot is driven by a socket with an active world-space override (e.g. Oath on floor during pickup).
+      const isAdditive = rig.slotBlendMode[slotIdx] === 1;
+      const z = rootZ + orderPos * 0.002;
+
+      if (att.mesh) {
+        const mesh = att.mesh;
+        evaluateMeshVertices(mesh, pose, this.meshScratch);
+        const posBuf = isAdditive ? this.addPosBuf : this.skinPosBuf;
+        const uvBuf = isAdditive ? this.addUvBuf : this.skinUvBuf;
+        const idxBuf = isAdditive ? this.addIdxBuf : this.skinIdxBuf;
+        const baseV = isAdditive ? this.addVertCount : this.skinVertCount;
+        const baseI = isAdditive ? this.addIdxCount : this.skinIdxCount;
+        const vCount = mesh.vertexCount;
+        const tLen = mesh.triangles.length;
+        if (baseV + vCount > MAX_SKINNED_VERTICES || baseI + tLen > MAX_SKINNED_INDICES) continue;
+
+        for (let v = 0; v < vCount; v++) {
+          const vi = (baseV + v) * 3;
+          posBuf[vi] = rootX + this.meshScratch[v * 2] * unitScale * signX;
+          posBuf[vi + 1] = rootY + this.meshScratch[v * 2 + 1] * unitScale;
+          posBuf[vi + 2] = z;
+          const ui = (baseV + v) * 2;
+          uvBuf[ui] = frame.u0 + mesh.uvs[v * 2] * frame.uSize;
+          uvBuf[ui + 1] = frame.v0 + mesh.uvs[v * 2 + 1] * frame.vSize;
+        }
+        for (let ti = 0; ti < tLen; ti++) {
+          idxBuf[baseI + ti] = baseV + mesh.triangles[ti];
+        }
+        if (isAdditive) {
+          this.addVertCount = baseV + vCount;
+          this.addIdxCount = baseI + tLen;
+        } else {
+          this.skinVertCount = baseV + vCount;
+          this.skinIdxCount = baseI + tLen;
+        }
+        this.pushedPartCount++;
+        continue;
+      }
+
+      // Check if this slot is driven by a socket with an active world-space override (e.g. Pip on floor during pickup).
       let worldOverrideSocket = -1;
       for (let s = 0; s < rig.socketCount; s++) {
         if (rig.socketDrivenSlot[s] === slotIdx && SW[s * FLOATS_PER_SOCKET + 3] === 1) {
@@ -289,6 +485,16 @@ export class RigAtlasBatch {
         ty = rootY + cty * unitScale;
       }
 
+      const pivotX = att.pivotX !== undefined ? att.pivotX : frame.defaultPivotX;
+      const pivotY = att.pivotY !== undefined ? att.pivotY : frame.defaultPivotY;
+
+      if (useTriangleStream || isAdditive) {
+        this.pushQuadTriangles(isAdditive, ma, mb, mc, md, tx, ty, z, pivotX, pivotY, frame);
+        this.pushedPartCount++;
+        continue;
+      }
+
+      if (this.instanceCount >= this.maxInstances) break;
       const idx4 = this.instanceCount * 4;
       this.mat0Buf[idx4] = ma;
       this.mat0Buf[idx4 + 1] = mb;
@@ -298,7 +504,7 @@ export class RigAtlasBatch {
       // Small z increment per slot ensures exact back-to-front draw order.
       this.posZBuf[idx4] = tx;
       this.posZBuf[idx4 + 1] = ty;
-      this.posZBuf[idx4 + 2] = rootZ + orderPos * 0.002;
+      this.posZBuf[idx4 + 2] = z;
       this.posZBuf[idx4 + 3] = 1;
 
       this.uvRectBuf[idx4] = frame.u0;
@@ -306,12 +512,13 @@ export class RigAtlasBatch {
       this.uvRectBuf[idx4 + 2] = frame.uSize;
       this.uvRectBuf[idx4 + 3] = frame.vSize;
 
-      this.pivotSizeBuf[idx4] = att.pivotX !== undefined ? att.pivotX : frame.defaultPivotX;
-      this.pivotSizeBuf[idx4 + 1] = att.pivotY !== undefined ? att.pivotY : frame.defaultPivotY;
+      this.pivotSizeBuf[idx4] = pivotX;
+      this.pivotSizeBuf[idx4 + 1] = pivotY;
       this.pivotSizeBuf[idx4 + 2] = frame.w;
       this.pivotSizeBuf[idx4 + 3] = frame.h;
 
       this.instanceCount++;
+      this.pushedPartCount++;
     }
   }
 
@@ -321,16 +528,37 @@ export class RigAtlasBatch {
     this.posZAttr.needsUpdate = true;
     this.uvRectAttr.needsUpdate = true;
     this.pivotSizeAttr.needsUpdate = true;
-    return this.instanceCount;
+
+    this.skinGeom.setDrawRange(0, this.skinIdxCount);
+    this.skinnedMesh.visible = this.skinIdxCount > 0;
+    if (this.skinIdxCount > 0) {
+      this.skinPosAttr.needsUpdate = true;
+      this.skinUvAttr.needsUpdate = true;
+      this.skinIdxAttr.needsUpdate = true;
+    }
+
+    this.addGeom.setDrawRange(0, this.addIdxCount);
+    this.additiveMesh.visible = this.addIdxCount > 0;
+    if (this.addIdxCount > 0) {
+      this.addPosAttr.needsUpdate = true;
+      this.addUvAttr.needsUpdate = true;
+      this.addIdxAttr.needsUpdate = true;
+    }
+
+    return this.pushedPartCount;
   }
 
   get activePartCount(): number {
-    return this.instanceCount;
+    return this.pushedPartCount;
   }
 
   dispose(): void {
     this.geom.dispose();
     this.mat.dispose();
+    this.skinGeom.dispose();
+    this.skinMat.dispose();
+    this.addGeom.dispose();
+    this.addMat.dispose();
     this.atlasTex.dispose();
   }
 }

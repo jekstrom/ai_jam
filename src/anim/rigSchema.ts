@@ -71,20 +71,98 @@ export const CopyRotationConstraintSchema = z.strictObject({
 
 export type CopyRotationConstraint = z.infer<typeof CopyRotationConstraintSchema>;
 
+export const IkConstraintSchema = z.strictObject({
+  kind: z.literal('ik'),
+  /** Upper limb bone (e.g. thigh_r). */
+  upper: RigIdentifierSchema,
+  /** Lower limb bone (e.g. shin_r); parent must be upper. */
+  lower: RigIdentifierSchema,
+  /** Effector bone (e.g. foot_r) pulled toward target; parent must be lower. */
+  effector: RigIdentifierSchema,
+  /** Target bone (e.g. ik_foot_r) whose world position the effector tracks. */
+  target: RigIdentifierSchema,
+  /** Blend factor in [0, 1]. */
+  mix: z.number().min(0).max(1).finite().default(1),
+  /** Bend sign: +1 (CCW, knee forward for right-facing legs) or -1 (CW, elbow down-back). */
+  bendDirection: z.union([z.literal(1), z.literal(-1)]).default(1),
+  /** If true, aligns effector world rotation to target's world rotation (flat planted boot). */
+  matchTargetRotation: z.boolean().default(false),
+});
+
+export type IkConstraint = z.infer<typeof IkConstraintSchema>;
+
+export const PhysicsConstraintSchema = z.strictObject({
+  kind: z.literal('physics'),
+  /** Secondary bone driven by deterministic spring-damper physics (e.g. cape_0..3, hair_0..1). */
+  bone: RigIdentifierSchema,
+  /** Coupling strength to parent translational/angular acceleration. */
+  inertia: z.number().min(0).max(5).finite().default(0.6),
+  /** Restoring angular spring stiffness (1/s^2). */
+  strength: z.number().min(0.1).max(300).finite().default(28),
+  /** Angular velocity damping (1/s). */
+  damping: z.number().min(0.1).max(40).finite().default(5.5),
+  /** Downward gravity torque bias pulling toward -90 deg (rad/s^2). */
+  gravity: z.number().min(-200).max(200).finite().default(14),
+  /** Ambient wind sinusoidal torque amplitude (rad/s^2). */
+  wind: z.number().min(-200).max(200).finite().default(0),
+  /** Wind oscillation frequency in Hz. */
+  windFrequencyHz: z.number().min(0).max(20).finite().default(0.9),
+  /** Wind wave phase offset in radians (stagger along cloth/hair chains). */
+  windPhase: z.number().finite().default(0),
+  /** Maximum angular deflection from animated rest in degrees. */
+  limitDeg: z.number().min(1).max(180).finite().default(45),
+  /** Influence blend factor in [0, 1]. */
+  mix: z.number().min(0).max(1).finite().default(1),
+});
+
+export type PhysicsConstraint = z.infer<typeof PhysicsConstraintSchema>;
+
 export const RigConstraintSchema = z.discriminatedUnion('kind', [
   CopyRotationConstraintSchema,
+  IkConstraintSchema,
+  PhysicsConstraintSchema,
 ]);
 
 export type RigConstraint = z.infer<typeof RigConstraintSchema>;
+
+export const SlotBlendModeSchema = z.enum(['normal', 'additive']);
+export type SlotBlendMode = z.infer<typeof SlotBlendModeSchema>;
 
 export const RigSlotSchema = z.strictObject({
   name: RigIdentifierSchema,
   bone: RigIdentifierSchema,
   /** Default attachment key inside attachments[slot.name], or null for an empty slot. */
   attachment: RigIdentifierSchema.nullable().default(null),
+  /** Render blend mode: 'normal' (alpha) or 'additive' (glowing slash/spell VFX). */
+  blendMode: SlotBlendModeSchema.default('normal'),
 });
 
 export type RigSlot = z.infer<typeof RigSlotSchema>;
+
+export const MeshVertexWeightSchema = z.strictObject({
+  bone: RigIdentifierSchema,
+  weight: z.number().min(0).max(1).finite(),
+});
+
+export type MeshVertexWeight = z.infer<typeof MeshVertexWeightSchema>;
+
+/**
+ * 2D Linear Blend Skinning (LBS) triangle mesh attached to a slot.
+ * Vertices are specified in attachment-local rig pixels (+x right, +y up around attachment origin)
+ * at bind/setup pose; UVs are normalized [0, 1] inside the attachment's atlas frame (top-left origin).
+ */
+export const RigMeshSchema = z.strictObject({
+  /** Bind-pose attachment-local vertex coords [x0, y0, x1, y1, ...] in rig pixels (+y up). */
+  vertices: z.array(z.number().finite()).min(6),
+  /** Normalized frame UVs [u0, v0, u1, v1, ...] in [0, 1] inside the atlas frame. */
+  uvs: z.array(z.number().min(0).max(1).finite()).min(6),
+  /** Triangle vertex index triples [i0, i1, i2, ...]. */
+  triangles: z.array(z.number().int().min(0)).min(3),
+  /** Per-vertex bone influences (1..4 bones per vertex, weights summing to ~1.0). */
+  weights: z.array(z.array(MeshVertexWeightSchema).min(1).max(4)).min(3),
+});
+
+export type RigMesh = z.infer<typeof RigMeshSchema>;
 
 export const RigAttachmentSchema = z.strictObject({
   /** Atlas frame lookup tag, e.g. "warrior/forearm_r". */
@@ -99,6 +177,8 @@ export const RigAttachmentSchema = z.strictObject({
   /** Optional pivot override in image pixels from top-left of the part frame (y down). */
   pivotX: z.number().finite().optional(),
   pivotY: z.number().finite().optional(),
+  /** Optional weighted 2D triangle mesh for seamless organic limb/cloth/hair bending. */
+  mesh: RigMeshSchema.optional(),
 });
 
 export type RigAttachment = z.infer<typeof RigAttachmentSchema>;

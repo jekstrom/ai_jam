@@ -103,7 +103,8 @@ export class EquipmentRigPlayer extends RigPlayer {
 
   override play(clipId: string, crossfadeSeconds = 0): boolean {
     if (!this.getClip(clipId)) return false;
-    this.entryEquipment = this.equipped;
+    // Recover selected equipment cleanly when transitioning out of a completed die clip.
+    this.entryEquipment = this.currentClipId === 'die' ? this.selected : this.equipped;
     this.pickupEquipment = this.selected === 'empty' ? 'one-hand' : this.selected;
     return super.play(clipId, crossfadeSeconds);
   }
@@ -125,8 +126,8 @@ export class EquipmentRigPlayer extends RigPlayer {
     if (attachment !== undefined) this.pose.slotAttachments[index] = attachment;
   }
 
-  protected override evaluatePose(): void {
-    super.evaluatePose();
+  protected override evaluatePose(dt = 0): void {
+    super.evaluatePose(dt);
     const clip = this.getClip(this.currentClipId ?? '');
     this.equipped = this.entryEquipment;
     if (clip?.id === 'pickup') {
@@ -165,5 +166,7 @@ export class EquipmentRigPlayer extends RigPlayer {
 }
 
 export function createCharacterPlayer(rig: CompiledRig, clips: readonly CompiledClip[]): RigPlayer {
-  return rig.id === 'sorceress' ? new EquipmentRigPlayer(rig, clips) : new RigPlayer(rig, clips);
+  return rig.id === 'sorceress' || rig.id === 'warrior_spine'
+    ? new EquipmentRigPlayer(rig, clips)
+    : new RigPlayer(rig, clips);
 }

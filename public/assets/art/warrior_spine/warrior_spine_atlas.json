@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "id": "warrior_spine_atlas",
+  "image": "warrior_spine_atlas.png",
+  "width": 908,
+  "height": 490,
+  "padding": 6,
+  "frames": {
+    "cloak_back": {
+      "x": 6,
+      "y": 6,
+      "w": 226,
+      "h": 308,
+      "pivotX": 0.88,
+      "pivotY": 0.12,
+      "part": "warrior_spine/cloak_back"
+    },
+    "leg_back": {
+      "x": 238,
+      "y": 6,
+      "w": 90,
+      "h": 258,
+      "pivotX": 0.4,
+      "pivotY": 0.12,
+      "part": "warrior_spine/leg_back"
+    },
+    "leg_front": {
+      "x": 334,
+      "y": 6,
+      "w": 90,
+      "h": 258,
+      "pivotX": 0.4,
+      "pivotY": 0.12,
+      "part": "warrior_spine/leg_front"
+    },
+    "oath": {
+      "x": 430,
+      "y": 6,
+      "w": 68,
+      "h": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.86,
+      "part": "warrior_spine/oath"
+    },
+    "vfx_slash": {
+      "x": 504,
+      "y": 6,
+      "w": 238,
+      "h": 248,
+      "pivotX": 0.45,
+      "pivotY": 0.52,
+      "part": "warrior_spine/vfx_slash"
+    },
+    "arm_r": {
+      "x": 748,
+      "y": 6,
+      "w": 81,
+      "h": 182,
+      "pivotX": 0.42,
+      "pivotY": 0.15,
+      "part": "warrior_spine/arm_r"
+    },
+    "arm_l": {
+      "x": 835,
+      "y": 6,
+      "w": 67,
+      "h": 176,
+      "pivotX": 0.42,
+      "pivotY": 0.15,
+      "part": "warrior_spine/arm_l"
+    },
+    "torso": {
+      "x": 6,
+      "y": 320,
+      "w": 119,
+      "h": 164,
+      "pivotX": 0.5,
+      "pivotY": 0.85,
+      "part": "warrior_spine/torso"
+    },
+    "kilt": {
+      "x": 131,
+      "y": 320,
+      "w": 116,
+      "h": 134,
+      "pivotX": 0.52,
+      "pivotY": 0.3,
+      "part": "warrior_spine/kilt"
+    },
+    "hair_back": {
+      "x": 253,
+      "y": 320,
+      "w": 128,
+      "h": 128,
+      "pivotX": 0.78,
+      "pivotY": 0.25,
+      "part": "warrior_spine/hair_back"
+    },
+    "head": {
+      "x": 387,
+      "y": 320,
+      "w": 75,
+      "h": 114,
+      "pivotX": 0.42,
+      "pivotY": 0.84,
+      "part": "warrior_spine/head"
+    },
+    "pauldron_r": {
+      "x": 468,
+      "y": 320,
+      "w": 96,
+      "h": 94,
+      "pivotX": 0.48,
+      "pivotY": 0.52,
+      "part": "warrior_spine/pauldron_r"
+    },
+    "hand_l_open": {
+      "x": 570,
+      "y": 320,
+      "w": 36,
+      "h": 58,
+      "pivotX": 0.36,
+      "pivotY": 0.16,
+      "part": "warrior_spine/hand_l_open"
+    },
+    "hand_r_open": {
+      "x": 612,
+      "y": 320,
+      "w": 36,
+      "h": 58,
+      "pivotX": 0.36,
+      "pivotY": 0.16,
+      "part": "warrior_spine/hand_r_open"
+    },
+    "hand_r_grip": {
+      "x": 654,
+      "y": 320,
+      "w": 56,
+      "h": 38,
+      "pivotX": 0.36,
+      "pivotY": 0.22,
+      "part": "warrior_spine/hand_r_grip"
+    },
+    "hand_l_grip": {
+      "x": 716,
+      "y": 320,
+      "w": 50,
+      "h": 36,
+      "pivotX": 0.36,
+      "pivotY": 0.22,
+      "part": "warrior_spine/hand_l_grip"
+    }
+  }
+}

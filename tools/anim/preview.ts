@@ -13,6 +13,7 @@ import { SpriteAtlasSchema } from '../../src/assets/schemas.ts';
 import {
   FLOATS_PER_SOCKET,
   FLOATS_PER_WORLD_BONE,
+  evaluateMeshVertices,
   type CompiledRig,
   type RigPoseState,
 } from '../../src/anim/solver.ts';
@@ -178,6 +179,8 @@ export function rasterizePoseInto(
   const dstW = out.width;
   const dstH = out.height;
 
+  const meshScratch = rig.maxMeshVertices > 0 ? new Float32Array(rig.maxMeshVertices * 2) : null;
+
   for (let orderPos = 0; orderPos < rig.slotCount; orderPos++) {
     const slotIdx = pose.drawOrder[orderPos];
     const attIdx = pose.slotAttachments[slotIdx];
@@ -186,6 +189,92 @@ export function rasterizePoseInto(
     const att = rig.attachments[attIdx];
     const frame = loadedAtlas.partLookup.get(att.part);
     if (!frame) continue;
+    const isAdditive = rig.slotBlendMode[slotIdx] === 1;
+
+    if (att.mesh && meshScratch) {
+      const mesh = att.mesh;
+      evaluateMeshVertices(mesh, pose, meshScratch);
+      const tris = mesh.triangles;
+      const uvs = mesh.uvs;
+      for (let ti = 0; ti < tris.length; ti += 3) {
+        const i0 = tris[ti];
+        const i1 = tris[ti + 1];
+        const i2 = tris[ti + 2];
+        const x0 = opts.originX + meshScratch[i0 * 2] * unitScale;
+        const y0 = opts.originY - meshScratch[i0 * 2 + 1] * unitScale;
+        const x1 = opts.originX + meshScratch[i1 * 2] * unitScale;
+        const y1 = opts.originY - meshScratch[i1 * 2 + 1] * unitScale;
+        const x2 = opts.originX + meshScratch[i2 * 2] * unitScale;
+        const y2 = opts.originY - meshScratch[i2 * 2 + 1] * unitScale;
+
+        const area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+        if (Math.abs(area) < 1e-4) continue;
+        const invArea = 1 / area;
+
+        const u0 = uvs[i0 * 2] * (frame.w - 1);
+        const v0 = uvs[i0 * 2 + 1] * (frame.h - 1);
+        const u1 = uvs[i1 * 2] * (frame.w - 1);
+        const v1 = uvs[i1 * 2 + 1] * (frame.h - 1);
+        const u2 = uvs[i2 * 2] * (frame.w - 1);
+        const v2 = uvs[i2 * 2 + 1] * (frame.h - 1);
+
+        const minX = Math.max(0, Math.floor(Math.min(x0, x1, x2)));
+        const maxX = Math.min(dstW - 1, Math.ceil(Math.max(x0, x1, x2)));
+        const minY = Math.max(0, Math.floor(Math.min(y0, y1, y2)));
+        const maxY = Math.min(dstH - 1, Math.ceil(Math.max(y0, y1, y2)));
+
+        for (let py = minY; py <= maxY; py++) {
+          const sy = py + 0.5;
+          for (let px = minX; px <= maxX; px++) {
+            const sx = px + 0.5;
+            const w0 = ((x1 - sx) * (y2 - sy) - (x2 - sx) * (y1 - sy)) * invArea;
+            const w1 = ((x2 - sx) * (y0 - sy) - (x0 - sx) * (y2 - sy)) * invArea;
+            const w2 = 1 - w0 - w1;
+            if (w0 < -1e-4 || w1 < -1e-4 || w2 < -1e-4) continue;
+
+            const lx = Math.max(0, Math.min(frame.w - 1.001, w0 * u0 + w1 * u1 + w2 * u2));
+            const ly = Math.max(0, Math.min(frame.h - 1.001, w0 * v0 + w1 * v1 + w2 * v2));
+            const ix = Math.floor(lx);
+            const iy = Math.floor(ly);
+            const fx = lx - ix;
+            const fy = ly - iy;
+            const ax = frame.x + ix;
+            const ay = frame.y + iy;
+            const i00 = (ay * srcW + ax) * 4;
+            const i10 = i00 + 4;
+            const i01 = i00 + srcW * 4;
+            const i11 = i01 + 4;
+            const b00 = (1 - fx) * (1 - fy);
+            const b10 = fx * (1 - fy);
+            const b01 = (1 - fx) * fy;
+            const b11 = fx * fy;
+            const a00 = srcData[i00 + 3] * b00;
+            const a10 = srcData[i10 + 3] * b10;
+            const a01 = srcData[i01 + 3] * b01;
+            const a11 = srcData[i11 + 3] * b11;
+            const sa = a00 + a10 + a01 + a11;
+            if (sa < 2) continue;
+
+            const pr = (srcData[i00] * a00 + srcData[i10] * a10 + srcData[i01] * a01 + srcData[i11] * a11) / 255;
+            const pg = (srcData[i00 + 1] * a00 + srcData[i10 + 1] * a10 + srcData[i01 + 1] * a01 + srcData[i11 + 1] * a11) / 255;
+            const pb = (srcData[i00 + 2] * a00 + srcData[i10 + 2] * a10 + srcData[i01 + 2] * a01 + srcData[i11 + 2] * a11) / 255;
+            const dIdx = (py * dstW + px) * 4;
+            if (isAdditive) {
+              dstData[dIdx] = Math.min(255, Math.round(dstData[dIdx] + pr));
+              dstData[dIdx + 1] = Math.min(255, Math.round(dstData[dIdx + 1] + pg));
+              dstData[dIdx + 2] = Math.min(255, Math.round(dstData[dIdx + 2] + pb));
+            } else {
+              const invAlpha = 1 - sa / 255;
+              dstData[dIdx] = Math.min(255, Math.round(pr + dstData[dIdx] * invAlpha));
+              dstData[dIdx + 1] = Math.min(255, Math.round(pg + dstData[dIdx + 1] * invAlpha));
+              dstData[dIdx + 2] = Math.min(255, Math.round(pb + dstData[dIdx + 2] * invAlpha));
+            }
+            dstData[dIdx + 3] = 255;
+          }
+        }
+      }
+      continue;
+    }
 
     let worldOverrideSocket = -1;
     for (let s = 0; s < rig.socketCount; s++) {
@@ -322,11 +411,17 @@ export function rasterizePoseInto(
             srcData[i01 + 2] * a01 +
             srcData[i11 + 2] * a11) / 255;
 
-        const invAlpha = 1 - sa / 255;
         const dIdx = (py * dstW + px) * 4;
-        dstData[dIdx] = Math.min(255, Math.round(pr + dstData[dIdx] * invAlpha));
-        dstData[dIdx + 1] = Math.min(255, Math.round(pg + dstData[dIdx + 1] * invAlpha));
-        dstData[dIdx + 2] = Math.min(255, Math.round(pb + dstData[dIdx + 2] * invAlpha));
+        if (isAdditive) {
+          dstData[dIdx] = Math.min(255, Math.round(dstData[dIdx] + pr));
+          dstData[dIdx + 1] = Math.min(255, Math.round(dstData[dIdx + 1] + pg));
+          dstData[dIdx + 2] = Math.min(255, Math.round(dstData[dIdx + 2] + pb));
+        } else {
+          const invAlpha = 1 - sa / 255;
+          dstData[dIdx] = Math.min(255, Math.round(pr + dstData[dIdx] * invAlpha));
+          dstData[dIdx + 1] = Math.min(255, Math.round(pg + dstData[dIdx + 1] * invAlpha));
+          dstData[dIdx + 2] = Math.min(255, Math.round(pb + dstData[dIdx + 2] * invAlpha));
+        }
         dstData[dIdx + 3] = 255;
       }
     }

@@ -7327,6 +7327,24 @@
       "path": "public/assets/art/warrior/poses/pickup.png",
       "sha256": "49431763a287a32d3605944b5b6c2a7ce6aa81826e2606d45e2524bc7f7a5083",
       "tags": []
+    },
+    {
+      "id": "warrior_spine_atlas",
+      "kind": "data",
+      "path": "public/assets/art/warrior_spine/warrior_spine_atlas.json",
+      "sha256": "451b7757c86c94d692ba4eaf9f045c1f30b7808de1523f599de9df319cd76cc1",
+      "tags": [
+        "warrior",
+        "spine",
+        "atlas"
+      ]
+    },
+    {
+      "id": "warrior_spine_atlas_png",
+      "kind": "image",
+      "path": "public/assets/art/warrior_spine/warrior_spine_atlas.png",
+      "sha256": "ba8ee0297ae6f85d69fbfc553eebfe3bd8e5036d212ef7d7359c87688d0f40bf",
+      "tags": []
     }
   ]
 }

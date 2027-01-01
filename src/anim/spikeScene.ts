@@ -2,7 +2,6 @@ import { SpriteAtlasSchema, type SpriteAtlas } from '../assets/schemas.ts';
 import { resolveAssetUrl } from '../assets/loader.ts';
 import type { AudioMixer } from '../ui/audioWeb.ts';
 import type { AccessibilityStore } from '../systems/accessibility.ts';
-import { ClipSchema } from './clipSchema.ts';
 import type { RigPlayer, AudioCueSink } from './player.ts';
 import { createCharacterPlayer, EquipmentRigPlayer, EQUIPMENT_MODES, type EquipmentMode } from './equipment.ts';
 import {
@@ -14,16 +13,19 @@ import {
 } from './hybridPosePlayer.ts';
 import { CanvasRigRenderer } from './canvasRigRenderer.ts';
 import { measureCharacterBounds } from './framing.ts';
-import { RigSchema } from './rigSchema.ts';
-import { compileClip, compileRig, type CompiledClip } from './solver.ts';
+import type { CompiledClip } from './solver.ts';
 import { RigAtlasBatch, RigStageRenderer, type CharacterRenderEntry, type RigRenderStats } from './rigRenderer.ts';
-import warriorRigJson from '../../content/rigs/warrior.rig.json';
-import idleClipJson from '../../content/anims/warrior/idle.anim.json';
-import walkClipJson from '../../content/anims/warrior/walk.anim.json';
-import attackClipJson from '../../content/anims/warrior/attack.anim.json';
-import hurtClipJson from '../../content/anims/warrior/hurt.anim.json';
-import dieClipJson from '../../content/anims/warrior/die.anim.json';
-import pickupClipJson from '../../content/anims/warrior/pickup.anim.json';
+import { warriorSpineClips, warriorSpineDefinition, warriorSpineRig } from './warriorSpine.ts';
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`Failed to load atlas image: ${url}`));
+    image.src = url;
+  });
+}
 
 export interface RigSpikeMountOptions {
   container: HTMLElement;
@@ -51,21 +53,14 @@ export interface RigSpikeHandle {
   triggerBlendDemo(): void;
 }
 
-const CLIP_LIST = [idleClipJson, walkClipJson, attackClipJson, hurtClipJson, dieClipJson, pickupClipJson];
-
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`Failed to load atlas image: ${url}`));
-    image.src = url;
-  });
-}
-
 async function loadAtlasFromPublic(atlasId: string): Promise<{ atlas: SpriteAtlas; image: HTMLImageElement }> {
   const base = import.meta.env.BASE_URL || './';
-  let jsonUrl = resolveAssetUrl(`assets/art/${atlasId}.json`, base);
+  let jsonUrl = resolveAssetUrl(
+    atlasId === 'warrior_spine_atlas'
+      ? 'assets/art/warrior_spine/warrior_spine_atlas.json'
+      : `assets/art/${atlasId}.json`,
+    base,
+  );
   try {
     const response = await fetch(resolveAssetUrl('assets/manifest.json', base));
     if (response.ok) {
@@ -95,11 +90,13 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   viewport.appendChild(canvas);
 
   const hybridCharId: HybridCharacterId = options.character === 'sorceress' ? 'sorceress' : 'warrior';
-  let useHybrid = true;
-  preloadHybridCharacterPoses(hybridCharId);
+  // Warrior runs directly on the new Spine-2D WebGPU/WebGL2 LBS-mesh + 2-bone IK + physics rig!
+  let useHybrid = options.character === 'sorceress';
+  if (useHybrid) preloadHybridCharacterPoses(hybridCharId);
   const hybridCanvas = document.createElement('canvas');
   hybridCanvas.id = 'rig-spike-hybrid-canvas';
   hybridCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+  hybridCanvas.hidden = !useHybrid;
   const hybridCtx = hybridCanvas.getContext('2d');
   viewport.appendChild(hybridCanvas);
   const hud = document.createElement('div');
@@ -110,9 +107,9 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   options.onCanvasReady?.(canvas);
 
   const character = options.character === 'sorceress' ? await import('./sorceress.ts') : null;
-  const rigDef = character?.sorceressDefinition ?? RigSchema.parse(warriorRigJson);
-  const rig = character?.sorceressRig ?? compileRig(rigDef);
-  const clips: CompiledClip[] = character?.sorceressClips ?? CLIP_LIST.map((raw) => compileClip(ClipSchema.parse(raw), rigDef, rig));
+  const rigDef = character?.sorceressDefinition ?? warriorSpineDefinition;
+  const rig = character?.sorceressRig ?? warriorSpineRig;
+  const clips: CompiledClip[] = character?.sorceressClips ?? warriorSpineClips;
   const player = createCharacterPlayer(rig, clips);
   const equipment = player instanceof EquipmentRigPlayer ? player : null;
   player.play('idle');
@@ -255,10 +252,11 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     player.play('idle', 0.06);
   };
   skinRow.appendChild(makeButton('Blend Demo', triggerBlendDemo));
-  const modeToggleBtn = makeButton('Mode: Hybrid', () => {
+  const modeToggleBtn = makeButton(useHybrid ? 'Mode: Hybrid' : 'Mode: Spine 2D', () => {
     useHybrid = !useHybrid;
+    if (useHybrid) preloadHybridCharacterPoses(hybridCharId);
     hybridCanvas.hidden = !useHybrid;
-    modeToggleBtn.textContent = useHybrid ? 'Mode: Hybrid' : 'Mode: Skeletal';
+    modeToggleBtn.textContent = useHybrid ? 'Mode: Hybrid' : 'Mode: Spine 2D';
   });
   skinRow.appendChild(modeToggleBtn);
   const stats = document.createElement('div');
@@ -269,8 +267,13 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     const width = Math.max(1, viewport.clientWidth);
     const height = Math.max(1, viewport.clientHeight);
     stage.resize(width, height);
-    entry.scale = Math.min(width / (bounds.maxX - bounds.minX), height / (bounds.maxY - bounds.minY)) * 0.86;
-    entry.y = -(bounds.minY + bounds.maxY) * 0.5 * entry.scale;
+    if (rig.id === 'warrior_spine') {
+      entry.scale = Math.min(width / Math.max(1, bounds.maxX - bounds.minX), (height - 32) / 540) * 0.88;
+      entry.y = -Math.min(208, height * 0.41);
+    } else {
+      entry.scale = Math.min(width / (bounds.maxX - bounds.minX), height / (bounds.maxY - bounds.minY)) * 0.86;
+      entry.y = -(bounds.minY + bounds.maxY) * 0.5 * entry.scale;
+    }
   };
   const observer = new ResizeObserver(resize);
   observer.observe(viewport);

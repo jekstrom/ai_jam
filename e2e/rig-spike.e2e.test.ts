@@ -132,7 +132,8 @@ describe.each(browsers)('rig spike: $name', ({ name, launch }) => {
 
     expect(['webgpu', 'webgl2']).toContain(initial.backend);
     expect(initial.stats.drawCalls).toBe(1);
-    expect(initial.stats.partCount).toBeGreaterThanOrEqual(18);
+    // Mesh-skinned Spine-2D Warrior uses continuous LBS meshes (13 active slots vs 18+ rigid boxes).
+    expect(initial.stats.partCount).toBeGreaterThanOrEqual(12);
     expect(initial.switchedWalk).toBe(true);
     expect(initial.switchedPickup).toBe(true);
     expect(initial.switchedSkin).toBe(true);

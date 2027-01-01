@@ -192,6 +192,46 @@
         "additionalProperties": false
       }
     },
+    "slots": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0
+            },
+            "attachment": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "time",
+            "attachment"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
     "drawOrder": {
       "default": [],
       "type": "array",
@@ -246,6 +286,11 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "hitstop": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.5
           },
           "payload": {
             "type": "object",
@@ -492,6 +537,7 @@
     "duration",
     "loop",
     "bones",
+    "slots",
     "drawOrder",
     "events",
     "proceduralLayers",

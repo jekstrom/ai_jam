@@ -58,6 +58,8 @@ export const ClipEventSchema = z.strictObject({
   cueId: RigIdentifierSchema.optional(),
   /** Optional volume multiplier in [0, 1]. */
   volume: z.number().min(0).max(1).finite().optional(),
+  /** Optional impact freeze-frame (hitstop) duration in seconds triggered when this event fires. */
+  hitstop: z.number().min(0).max(0.5).finite().optional(),
   payload: z.record(z.string(), z.union([z.string(), z.number().finite(), z.boolean()])).optional(),
 });
 
@@ -116,6 +118,16 @@ export const SocketOverrideKeyframeSchema = z.strictObject({
 
 export type SocketOverrideKeyframe = z.infer<typeof SocketOverrideKeyframeSchema>;
 
+/**
+ * Mid-clip slot attachment swap keyframe (e.g., hand_open -> hand_grip, or toggling additive slash VFX).
+ */
+export const SlotAttachmentKeyframeSchema = z.strictObject({
+  time: z.number().min(0).finite(),
+  attachment: RigIdentifierSchema.nullable(),
+});
+
+export type SlotAttachmentKeyframe = z.infer<typeof SlotAttachmentKeyframeSchema>;
+
 export const ClipSchema = z.strictObject({
   schemaVersion: AnimSchemaVersionSchema,
   id: ContentIdSchema,
@@ -123,6 +135,8 @@ export const ClipSchema = z.strictObject({
   duration: z.number().positive().finite(),
   loop: z.boolean().default(false),
   bones: z.record(RigIdentifierSchema, BoneTimelineSchema).default({}),
+  /** Optional per-slot attachment swap timelines (null hides slot, string activates attachment). */
+  slots: z.record(RigIdentifierSchema, z.array(SlotAttachmentKeyframeSchema)).default({}),
   drawOrder: z.array(DrawOrderKeyframeSchema).default([]),
   events: z.array(ClipEventSchema).default([]),
   proceduralLayers: z.array(ProceduralLayerSchema).default([]),

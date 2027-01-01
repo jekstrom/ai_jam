@@ -6,7 +6,7 @@
  * using the repo's compiled rigs, clips, and packed SpriteAtlases, plus an open
  * floor dice-pile arena layer with room for millions of dice particles & dunes.
  */
-import type { SpriteAtlas, SpriteAtlasFrame } from '../assets/schemas.ts';
+import type { SpriteAtlas } from '../assets/schemas.ts';
 import { ClipSchema } from '../anim/clipSchema.ts';
 import { RigPlayer } from '../anim/player.ts';
 import { createCharacterPlayer, EquipmentRigPlayer } from '../anim/equipment.ts';
@@ -16,30 +16,28 @@ import {
   preloadHybridCharacterPoses,
   type HybridClipId,
 } from '../anim/hybridPosePlayer.ts';
+import { CanvasRigRenderer } from '../anim/canvasRigRenderer.ts';
 import { RigSchema } from '../anim/rigSchema.ts';
 import {
-  FLOATS_PER_SOCKET,
-  FLOATS_PER_WORLD_BONE,
   compileClip,
   compileRig,
   type CompiledClip,
   type CompiledRig,
-  type RigPoseState,
 } from '../anim/solver.ts';
 import type { AllHostClassId } from '../game/core/index.ts';
 
 // Static JSON imports for rigs & clips (zero runtime fetch race in dev & release ZIP).
-import warriorRigJson from '../../content/rigs/warrior.rig.json';
+import warriorRigJson from '../../content/rigs/warrior_spine.rig.json';
 import thiefRigJson from '../../content/rigs/thief.rig.json';
 import rangerRigJson from '../../content/rigs/ranger.rig.json';
 import sorceressRigJson from '../../content/rigs/sorceress.rig.json';
 import goblinRigJson from '../../content/rigs/goblin.rig.json';
 
-import warriorIdle from '../../content/anims/warrior/idle.anim.json';
-import warriorAttack from '../../content/anims/warrior/attack.anim.json';
-import warriorHurt from '../../content/anims/warrior/hurt.anim.json';
-import warriorDie from '../../content/anims/warrior/die.anim.json';
-import warriorPickup from '../../content/anims/warrior/pickup.anim.json';
+import warriorIdle from '../../content/anims/warrior_spine/idle.anim.json';
+import warriorAttack from '../../content/anims/warrior_spine/attack.anim.json';
+import warriorHurt from '../../content/anims/warrior_spine/hurt.anim.json';
+import warriorDie from '../../content/anims/warrior_spine/die.anim.json';
+import warriorPickup from '../../content/anims/warrior_spine/pickup.anim.json';
 
 import thiefIdle from '../../content/anims/thief/idle.anim.json';
 import thiefAttack from '../../content/anims/thief/attack.anim.json';
@@ -64,7 +62,7 @@ import goblinAttack from '../../content/anims/goblin/attack.anim.json';
 import goblinHurt from '../../content/anims/goblin/hurt.anim.json';
 import goblinDie from '../../content/anims/goblin/die.anim.json';
 
-import warriorAtlasJson from '../../public/assets/art/warrior/warrior_atlas.json';
+import warriorAtlasJson from '../../public/assets/art/warrior_spine/warrior_spine_atlas.json';
 import thiefAtlasJson from '../../public/assets/art/thief/thief_atlas.json';
 import rangerAtlasJson from '../../public/assets/art/ranger/ranger_atlas.json';
 import sorceressAtlasJson from '../../public/assets/art/sorceress/sorceress_atlas.json';
@@ -72,21 +70,12 @@ import goblinAtlasJson from '../../public/assets/art/goblin/goblin_atlas.json';
 
 export type StageCharacterId = AllHostClassId | 'goblin';
 
-interface ResolvedFrame {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  defaultPivotX: number;
-  defaultPivotY: number;
-}
-
 interface CharacterBundle {
   rig: CompiledRig;
   clips: CompiledClip[];
   atlas: SpriteAtlas;
-  frames: Map<string, ResolvedFrame>;
   imageUrl: string;
+  renderer?: CanvasRigRenderer;
 }
 
 interface ActiveActor {
@@ -126,23 +115,6 @@ function assetUrl(relPath: string): string {
   return `${prefix}${relPath}`;
 }
 
-function buildFrameMap(atlas: SpriteAtlas): Map<string, ResolvedFrame> {
-  const map = new Map<string, ResolvedFrame>();
-  for (const [name, f] of Object.entries<SpriteAtlasFrame>(atlas.frames)) {
-    const resolved: ResolvedFrame = {
-      x: f.x,
-      y: f.y,
-      w: f.w,
-      h: f.h,
-      defaultPivotX: f.pivotX * f.w,
-      defaultPivotY: f.pivotY * f.h,
-    };
-    if (f.part) map.set(f.part, resolved);
-    if (!map.has(name)) map.set(name, resolved);
-  }
-  return map;
-}
-
 const RAW_CHARACTERS: Readonly<Record<StageCharacterId, {
   rig: unknown;
   clips: readonly unknown[];
@@ -153,7 +125,7 @@ const RAW_CHARACTERS: Readonly<Record<StageCharacterId, {
     rig: warriorRigJson,
     clips: [warriorIdle, warriorAttack, warriorHurt, warriorDie, warriorPickup],
     atlas: warriorAtlasJson,
-    imageRel: 'assets/art/warrior/warrior_atlas.png',
+    imageRel: 'assets/art/warrior_spine/warrior_spine_atlas.png',
   },
   thief: {
     rig: thiefRigJson,
@@ -196,7 +168,6 @@ function getBundle(id: StageCharacterId): CharacterBundle {
     rig,
     clips,
     atlas,
-    frames: buildFrameMap(atlas),
     imageUrl: assetUrl(raw.imageRel),
   };
   COMPILED_CACHE.set(id, bundle);
@@ -213,110 +184,19 @@ function getCachedImage(url: string): HTMLImageElement {
   return img;
 }
 
-function drawRigTo2D(
+function drawBundleTo2D(
   ctx: CanvasRenderingContext2D,
-  rig: CompiledRig,
-  pose: RigPoseState,
-  frames: Map<string, ResolvedFrame>,
-  atlasImg: HTMLImageElement,
+  bundle: CharacterBundle,
+  player: RigPlayer,
   rootScreenX: number,
   rootScreenY: number,
   scalePx: number,
   flipX: boolean,
 ): void {
+  const atlasImg = getCachedImage(bundle.imageUrl);
   if (!atlasImg.complete || atlasImg.naturalWidth === 0) return;
-
-  const signX = flipX ? -1 : 1;
-  const W = pose.worldTransforms;
-  const SW = pose.socketWorld;
-
-  ctx.save();
-  for (let orderPos = 0; orderPos < rig.slotCount; orderPos += 1) {
-    const slotIdx = pose.drawOrder[orderPos];
-    const attIdx = pose.slotAttachments[slotIdx];
-    if (attIdx < 0) continue;
-
-    const att = rig.attachments[attIdx];
-    const frame = frames.get(att.part);
-    if (!frame) continue;
-
-    let worldOverrideSocket = -1;
-    for (let s = 0; s < rig.socketCount; s += 1) {
-      if (rig.socketDrivenSlot[s] === slotIdx && SW[s * FLOATS_PER_SOCKET + 3] === 1) {
-        worldOverrideSocket = s;
-        break;
-      }
-    }
-
-    let ma: number;
-    let mb: number;
-    let mc: number;
-    let md: number;
-    let tx: number;
-    let ty: number;
-
-    if (worldOverrideSocket >= 0) {
-      const sOff = worldOverrideSocket * FLOATS_PER_SOCKET;
-      const sx = SW[sOff];
-      const sy = SW[sOff + 1];
-      const sr = SW[sOff + 2];
-      const cosR = Math.cos(sr);
-      const sinR = Math.sin(sr);
-      ma = cosR * att.scaleX * scalePx * signX;
-      mb = sinR * att.scaleX * scalePx;
-      mc = -sinR * att.scaleY * scalePx * signX;
-      md = cosR * att.scaleY * scalePx;
-      tx = sx * scalePx * signX;
-      ty = sy * scalePx;
-    } else {
-      const bIdx = rig.slotBoneIndex[slotIdx];
-      const bOff = bIdx * FLOATS_PER_WORLD_BONE;
-      const ba = W[bOff];
-      const bb = W[bOff + 1];
-      const bc = W[bOff + 2];
-      const bd = W[bOff + 3];
-      const btx = W[bOff + 4];
-      const bty = W[bOff + 5];
-
-      const cosR = Math.cos(att.rotRad);
-      const sinR = Math.sin(att.rotRad);
-      const la = cosR * att.scaleX;
-      const lb = sinR * att.scaleX;
-      const lc = -sinR * att.scaleY;
-      const ld = cosR * att.scaleY;
-
-      const ca = ba * la + bc * lb;
-      const cb = bb * la + bd * lb;
-      const cc = ba * lc + bc * ld;
-      const cd = bb * lc + bd * ld;
-      const c_tx = ba * att.x + bc * att.y + btx;
-      const c_ty = bb * att.x + bd * att.y + bty;
-
-      ma = ca * scalePx * signX;
-      mb = cb * scalePx;
-      mc = cc * scalePx * signX;
-      md = cd * scalePx;
-      tx = c_tx * scalePx * signX;
-      ty = c_ty * scalePx;
-    }
-
-    const pivotX = att.pivotX !== undefined ? att.pivotX : frame.defaultPivotX;
-    const pivotY = att.pivotY !== undefined ? att.pivotY : frame.defaultPivotY;
-
-    ctx.setTransform(ma, -mb, -mc, md, rootScreenX + tx, rootScreenY - ty);
-    ctx.drawImage(
-      atlasImg,
-      frame.x,
-      frame.y,
-      frame.w,
-      frame.h,
-      -pivotX,
-      -pivotY,
-      frame.w,
-      frame.h,
-    );
-  }
-  ctx.restore();
+  bundle.renderer ??= new CanvasRigRenderer(bundle.rig, bundle.atlas, atlasImg);
+  bundle.renderer.drawAt(ctx, player.pose, rootScreenX, rootScreenY, scalePx, flipX, 1);
 }
 
 export class CombatStage {
@@ -389,7 +269,7 @@ export class CombatStage {
   /** Sets the active host & enemy rigs on the crypt floor. */
   setCombatants(hostClass: AllHostClassId, options?: { enemyId?: string; resetFloorDice?: boolean; playPickup?: boolean }): void {
     if (!this.hostActor || this.hostActor.id !== hostClass) {
-      if (hostClass === 'sorceress' || hostClass === 'warrior') {
+      if (hostClass === 'sorceress') {
         preloadHybridCharacterPoses(hostClass);
       }
       this.hostActor = this.createActor(hostClass);
@@ -687,44 +567,23 @@ export class CombatStage {
 
     if (this.hostActor && !this.suppressHostDraw) {
       let drewHybrid = false;
-      if (this.hostActor.id === 'sorceress' || this.hostActor.id === 'warrior') {
+      if (this.hostActor.id === 'sorceress') {
         const clipId = (this.hostActor.player.currentClipId ?? 'idle') as HybridClipId;
         const eqMode = this.hostActor.player instanceof EquipmentRigPlayer
           ? this.hostActor.player.selectedEquipment
           : 'one-hand';
         const sample = evaluateHybridPose(clipId, this.hostActor.player.time, eqMode, this.reducedMotion);
-        const heightScale = this.hostActor.id === 'warrior' ? 0.43 : 0.40;
-        drewHybrid = drawHybridCharacterTo2D(ctx, this.hostActor.id, sample, hostX, groundY + 4, cssH * heightScale, false);
+        drewHybrid = drawHybridCharacterTo2D(ctx, this.hostActor.id, sample, hostX, groundY + 4, cssH * 0.40, false);
       }
       if (!drewHybrid) {
-        const img = getCachedImage(this.hostActor.bundle.imageUrl);
-        drawRigTo2D(
-          ctx,
-          this.hostActor.bundle.rig,
-          this.hostActor.player.pose,
-          this.hostActor.bundle.frames,
-          img,
-          hostX,
-          groundY,
-          hostScale,
-          false,
-        );
+        const actorScale = this.hostActor.id === 'warrior' ? (cssH / 720) * 0.62 : hostScale;
+        const actorGround = this.hostActor.id === 'warrior' ? groundY + 6 : groundY;
+        drawBundleTo2D(ctx, this.hostActor.bundle, this.hostActor.player, hostX, actorGround, actorScale, false);
       }
     }
 
     if (this.enemyActor) {
-      const img = getCachedImage(this.enemyActor.bundle.imageUrl);
-      drawRigTo2D(
-        ctx,
-        this.enemyActor.bundle.rig,
-        this.enemyActor.player.pose,
-        this.enemyActor.bundle.frames,
-        img,
-        enemyX,
-        groundY,
-        goblinScale,
-        true,
-      );
+      drawBundleTo2D(ctx, this.enemyActor.bundle, this.enemyActor.player, enemyX, groundY, goblinScale, true);
     }
 
     // 5. Crisp floating combat callouts in Bebas Neue.

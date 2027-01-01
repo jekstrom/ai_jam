@@ -15,8 +15,10 @@ import {
   createPoseState,
   normalizeClipTime,
   radToDeg,
+  resetPhysicsState,
   sampleClipInto,
   sampleDrawOrderInto,
+  sampleSlotAttachmentsInto,
   solveWorldTransforms,
   type CompiledClip,
   type CompiledClipEvent,
@@ -54,6 +56,7 @@ export class RigPlayer {
   private blendDuration = 0;
 
   private speed = 1;
+  private hitstopRemaining = 0;
   private activeSkin: string | null = null;
   private audioSink: AudioCueSink | null = null;
   private readonly audioOpts: { volume?: number } = { volume: 1 };
@@ -109,7 +112,22 @@ export class RigPlayer {
     return this.activeSkin;
   }
 
+  /** Trigger impact freeze frames (hitstop) that pause clip progression for tactile impact weight. */
+  triggerHitstop(seconds: number): void {
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    this.hitstopRemaining = Math.max(this.hitstopRemaining, Math.min(0.5, seconds));
+  }
+
+  get hitstopTimeRemaining(): number {
+    return this.hitstopRemaining;
+  }
+
+  get isInHitstop(): boolean {
+    return this.hitstopRemaining > 0;
+  }
+
   resetToRestPose(): void {
+    resetPhysicsState(this.pose);
     for (let b = 0; b < this.rig.boneCount; b++) {
       this.pose.localX[b] = this.rig.restX[b];
       this.pose.localY[b] = this.rig.restY[b];
@@ -126,6 +144,7 @@ export class RigPlayer {
   play(clipId: string, crossfadeSeconds = 0): boolean {
     const next = this.clips.get(clipId);
     if (!next) return false;
+    this.hitstopRemaining = 0;
     if (crossfadeSeconds > 0 && this.currentClip !== null) {
       this.prevClip = this.currentClip;
       this.prevTime = this.currentTime;
@@ -135,27 +154,53 @@ export class RigPlayer {
       this.prevClip = null;
       this.blendDuration = 0;
       this.blendElapsed = 0;
+      resetPhysicsState(this.pose);
     }
     this.currentClip = next;
     this.currentTime = 0;
     this.currentStarted = false;
-    this.evaluatePose();
+    this.evaluatePose(0);
     return true;
   }
 
   /** Jump directly to an absolute time in the active clip without firing events. */
   seek(timeSeconds: number): void {
     if (!this.currentClip) return;
-    this.currentTime = normalizeClipTime(timeSeconds, this.currentClip.duration, this.currentClip.loop);
+    this.hitstopRemaining = 0;
+    const clip = this.currentClip;
+    const targetT = normalizeClipTime(timeSeconds, clip.duration, clip.loop);
     this.currentStarted = true;
     this.prevClip = null;
     this.blendDuration = 0;
-    this.evaluatePose();
+
+    // Deterministically warm spring-damper physics along the clip leading into targetT
+    // so scrubbed frames and tests reproduce exact secondary cloak/hair trailing motion.
+    if (this.rig.physicsCount > 0) {
+      resetPhysicsState(this.pose);
+      const warmupSteps = 18;
+      const stepDt = 1 / 60;
+      const startT = targetT - warmupSteps * stepDt;
+      this.pose.physTime = Math.max(0, startT);
+      for (let step = 0; step <= warmupSteps; step++) {
+        const rawT = startT + step * stepDt;
+        const sampleT = clip.loop
+          ? normalizeClipTime(rawT, clip.duration, true)
+          : Math.max(0, Math.min(clip.duration, rawT));
+        this.currentTime = sampleT;
+        this.evaluatePose(step === 0 ? 0 : stepDt);
+      }
+      this.currentTime = targetT;
+      return;
+    }
+
+    this.currentTime = targetT;
+    this.evaluatePose(0);
   }
 
   /** Apply a named skin from the rig (swaps kit slots, leaves unlisted slots intact). */
   setSkin(skinName: string | null): boolean {
     if (skinName === null) {
+      this.pose.baseSlotAttachments.set(this.rig.defaultSlotAttachment);
       this.pose.slotAttachments.set(this.rig.defaultSlotAttachment);
       this.activeSkin = null;
       return true;
@@ -164,7 +209,10 @@ export class RigPlayer {
     if (!skin) return false;
     for (let s = 0; s < this.rig.slotCount; s++) {
       const val = skin[s];
-      if (val !== -2) this.pose.slotAttachments[s] = val;
+      if (val !== -2) {
+        this.pose.baseSlotAttachments[s] = val;
+        this.pose.slotAttachments[s] = val;
+      }
     }
     this.activeSkin = skinName;
     return true;
@@ -175,11 +223,13 @@ export class RigPlayer {
     const sIdx = this.rig.slotNameToIndex.get(slotName);
     if (sIdx === undefined) return false;
     if (attachmentName === null) {
+      this.pose.baseSlotAttachments[sIdx] = -1;
       this.pose.slotAttachments[sIdx] = -1;
       return true;
     }
     const attIdx = this.rig.slotAttachmentMaps[sIdx].get(attachmentName);
     if (attIdx === undefined) return false;
+    this.pose.baseSlotAttachments[sIdx] = attIdx;
     this.pose.slotAttachments[sIdx] = attIdx;
     return true;
   }
@@ -209,7 +259,12 @@ export class RigPlayer {
   update(dt: number, onEvent?: ClipEventHandler): void {
     const clip = this.currentClip;
     if (!clip) return;
-    const step = dt > 0 && Number.isFinite(dt) ? dt * this.speed : 0;
+    const rawDt = dt > 0 && Number.isFinite(dt) ? dt : 0;
+    if (this.hitstopRemaining > 0) {
+      this.hitstopRemaining = Math.max(0, this.hitstopRemaining - rawDt);
+      return;
+    }
+    const step = rawDt * this.speed;
 
     const prevT = this.currentTime;
     const includeStartZero = !this.currentStarted;
@@ -237,11 +292,14 @@ export class RigPlayer {
       }
     }
 
-    this.evaluatePose();
+    this.evaluatePose(step);
 
     const fired = collectCrossedEvents(clip, prevT, nextT, wrapped, includeStartZero, this.pose);
     for (let i = 0; i < fired; i++) {
       const ev = clip.events[this.pose.firedEvents[i]];
+      if (ev.hitstop && ev.hitstop > 0) {
+        this.triggerHitstop(ev.hitstop);
+      }
       if (onEvent) onEvent(ev);
       if (this.audioSink && ev.cueId && KNOWN_SFX_CUES.has(ev.cueId)) {
         if (ev.volume !== undefined) { this.audioOpts.volume = ev.volume; this.audioSink.playCue(ev.cueId as SfxCueId, this.audioOpts); } else { this.audioSink.playCue(ev.cueId as SfxCueId); }
@@ -249,7 +307,7 @@ export class RigPlayer {
     }
   }
 
-  protected evaluatePose(): void {
+  protected evaluatePose(dt = 0): void {
     const clip = this.currentClip;
     if (!clip) return;
 
@@ -289,6 +347,7 @@ export class RigPlayer {
     }
 
     sampleDrawOrderInto(this.rig, clip, this.currentTime, this.pose);
-    solveWorldTransforms(this.rig, this.pose, clip, this.currentTime);
+    sampleSlotAttachmentsInto(this.rig, clip, this.currentTime, this.pose);
+    solveWorldTransforms(this.rig, this.pose, clip, this.currentTime, true, dt);
   }
 }

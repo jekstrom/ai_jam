@@ -1,0 +1,3744 @@
+{
+  "schemaVersion": 1,
+  "id": "warrior_spine",
+  "pixelsPerUnit": 1,
+  "atlasId": "warrior_spine_atlas",
+  "bones": [
+    {
+      "name": "root",
+      "parent": null,
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 0,
+      "inheritRotation": 1
+    },
+    {
+      "name": "pelvis",
+      "parent": "root",
+      "x": 0,
+      "y": 226,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 36,
+      "inheritRotation": 1
+    },
+    {
+      "name": "torso",
+      "parent": "pelvis",
+      "x": 4,
+      "y": 22,
+      "rotation": -6,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 130,
+      "inheritRotation": 1
+    },
+    {
+      "name": "neck",
+      "parent": "torso",
+      "x": -30,
+      "y": 118,
+      "rotation": 6,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 16,
+      "inheritRotation": 1
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 8,
+      "y": 4,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 82,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hair_0",
+      "parent": "head",
+      "x": -12,
+      "y": 54,
+      "rotation": -145,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 48,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hair_1",
+      "parent": "hair_0",
+      "x": 48,
+      "y": 0,
+      "rotation": 8,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 54,
+      "inheritRotation": 1
+    },
+    {
+      "name": "cape_0",
+      "parent": "torso",
+      "x": -48,
+      "y": 110,
+      "rotation": -124,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 76,
+      "inheritRotation": 1
+    },
+    {
+      "name": "cape_1",
+      "parent": "cape_0",
+      "x": 76,
+      "y": 0,
+      "rotation": 2,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 78,
+      "inheritRotation": 1
+    },
+    {
+      "name": "cape_2",
+      "parent": "cape_1",
+      "x": 78,
+      "y": 0,
+      "rotation": 3,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 78,
+      "inheritRotation": 1
+    },
+    {
+      "name": "cape_3",
+      "parent": "cape_2",
+      "x": 78,
+      "y": 0,
+      "rotation": 3,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 76,
+      "inheritRotation": 1
+    },
+    {
+      "name": "pauldron_r",
+      "parent": "torso",
+      "x": -44,
+      "y": 104,
+      "rotation": 6,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 48,
+      "inheritRotation": 1
+    },
+    {
+      "name": "upper_arm_r",
+      "parent": "torso",
+      "x": -46,
+      "y": 94,
+      "rotation": 6,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 69,
+      "inheritRotation": 1
+    },
+    {
+      "name": "forearm_r",
+      "parent": "upper_arm_r",
+      "x": -10,
+      "y": -68,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 80,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hand_r",
+      "parent": "forearm_r",
+      "x": 24,
+      "y": -76,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 34,
+      "inheritRotation": 1
+    },
+    {
+      "name": "upper_arm_l",
+      "parent": "torso",
+      "x": -4,
+      "y": 86,
+      "rotation": 18,
+      "scaleX": 0.94,
+      "scaleY": 0.94,
+      "length": 64,
+      "inheritRotation": 1
+    },
+    {
+      "name": "forearm_l",
+      "parent": "upper_arm_l",
+      "x": -9,
+      "y": -66,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 74,
+      "inheritRotation": 1
+    },
+    {
+      "name": "hand_l",
+      "parent": "forearm_l",
+      "x": 16,
+      "y": -74,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 32,
+      "inheritRotation": 1
+    },
+    {
+      "name": "thigh_r",
+      "parent": "pelvis",
+      "x": 14,
+      "y": -6,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 90,
+      "inheritRotation": 1
+    },
+    {
+      "name": "shin_r",
+      "parent": "thigh_r",
+      "x": 5,
+      "y": -90,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 106,
+      "inheritRotation": 1
+    },
+    {
+      "name": "foot_r",
+      "parent": "shin_r",
+      "x": -1,
+      "y": -106,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 42,
+      "inheritRotation": 1
+    },
+    {
+      "name": "thigh_l",
+      "parent": "pelvis",
+      "x": -14,
+      "y": -6,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 90,
+      "inheritRotation": 1
+    },
+    {
+      "name": "shin_l",
+      "parent": "thigh_l",
+      "x": 5,
+      "y": -90,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 106,
+      "inheritRotation": 1
+    },
+    {
+      "name": "foot_l",
+      "parent": "shin_l",
+      "x": -1,
+      "y": -106,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 42,
+      "inheritRotation": 1
+    },
+    {
+      "name": "ik_foot_r",
+      "parent": "root",
+      "x": 30,
+      "y": 24,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 18,
+      "inheritRotation": 1
+    },
+    {
+      "name": "ik_foot_l",
+      "parent": "root",
+      "x": -30,
+      "y": 24,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 18,
+      "inheritRotation": 1
+    },
+    {
+      "name": "vfx_anchor",
+      "parent": "torso",
+      "x": 102,
+      "y": 48,
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "length": 0,
+      "inheritRotation": 1
+    }
+  ],
+  "constraints": [
+    {
+      "kind": "copyRotation",
+      "bone": "pauldron_r",
+      "target": "upper_arm_r",
+      "mix": 0.48,
+      "offset": 0
+    },
+    {
+      "kind": "ik",
+      "upper": "thigh_r",
+      "lower": "shin_r",
+      "effector": "foot_r",
+      "target": "ik_foot_r",
+      "mix": 1,
+      "bendDirection": 1,
+      "matchTargetRotation": true
+    },
+    {
+      "kind": "ik",
+      "upper": "thigh_l",
+      "lower": "shin_l",
+      "effector": "foot_l",
+      "target": "ik_foot_l",
+      "mix": 1,
+      "bendDirection": 1,
+      "matchTargetRotation": true
+    },
+    {
+      "kind": "physics",
+      "bone": "cape_0",
+      "inertia": 0.45,
+      "strength": 38,
+      "damping": 6.2,
+      "gravity": 14,
+      "wind": 3.5,
+      "windFrequencyHz": 0.65,
+      "windPhase": 0,
+      "limitDeg": 22,
+      "mix": 1
+    },
+    {
+      "kind": "physics",
+      "bone": "cape_1",
+      "inertia": 0.75,
+      "strength": 28,
+      "damping": 5,
+      "gravity": 14,
+      "wind": 5.5,
+      "windFrequencyHz": 0.65,
+      "windPhase": 0.85,
+      "limitDeg": 28,
+      "mix": 1
+    },
+    {
+      "kind": "physics",
+      "bone": "cape_2",
+      "inertia": 1.05,
+      "strength": 22,
+      "damping": 4.3,
+      "gravity": 13,
+      "wind": 7.5,
+      "windFrequencyHz": 0.65,
+      "windPhase": 1.7,
+      "limitDeg": 34,
+      "mix": 1
+    },
+    {
+      "kind": "physics",
+      "bone": "cape_3",
+      "inertia": 1.35,
+      "strength": 18,
+      "damping": 3.8,
+      "gravity": 12,
+      "wind": 9.5,
+      "windFrequencyHz": 0.65,
+      "windPhase": 2.55,
+      "limitDeg": 40,
+      "mix": 1
+    },
+    {
+      "kind": "physics",
+      "bone": "hair_0",
+      "inertia": 0.55,
+      "strength": 42,
+      "damping": 6,
+      "gravity": 10,
+      "wind": 4,
+      "windFrequencyHz": 0.85,
+      "windPhase": 0.4,
+      "limitDeg": 18,
+      "mix": 1
+    },
+    {
+      "kind": "physics",
+      "bone": "hair_1",
+      "inertia": 0.95,
+      "strength": 28,
+      "damping": 4.6,
+      "gravity": 10,
+      "wind": 6.5,
+      "windFrequencyHz": 0.85,
+      "windPhase": 1.3,
+      "limitDeg": 28,
+      "mix": 1
+    }
+  ],
+  "slots": [
+    {
+      "name": "cloak_back",
+      "bone": "torso",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "hair_back",
+      "bone": "head",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "arm_l",
+      "bone": "upper_arm_l",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "hand_l",
+      "bone": "hand_l",
+      "attachment": "grip",
+      "blendMode": "normal"
+    },
+    {
+      "name": "leg_back",
+      "bone": "thigh_l",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "torso",
+      "bone": "torso",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "leg_front",
+      "bone": "thigh_r",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "kilt",
+      "bone": "pelvis",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "arm_r",
+      "bone": "upper_arm_r",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "oath",
+      "bone": "hand_r",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "hand_r",
+      "bone": "hand_r",
+      "attachment": "grip",
+      "blendMode": "normal"
+    },
+    {
+      "name": "pauldron_r",
+      "bone": "pauldron_r",
+      "attachment": "default",
+      "blendMode": "normal"
+    },
+    {
+      "name": "vfx_slash",
+      "bone": "vfx_anchor",
+      "attachment": null,
+      "blendMode": "additive"
+    }
+  ],
+  "attachments": {
+    "cloak_back": {
+      "default": {
+        "part": "warrior_spine/cloak_back",
+        "x": -46,
+        "y": 112,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 198,
+        "pivotY": 28,
+        "mesh": {
+          "vertices": [
+            -198,
+            28,
+            -141.5,
+            28,
+            -85,
+            28,
+            -28.5,
+            28,
+            28,
+            28,
+            -198,
+            -23.33,
+            -141.5,
+            -23.33,
+            -85,
+            -23.33,
+            -28.5,
+            -23.33,
+            28,
+            -23.33,
+            -198,
+            -74.67,
+            -141.5,
+            -74.67,
+            -85,
+            -74.67,
+            -28.5,
+            -74.67,
+            28,
+            -74.67,
+            -198,
+            -126,
+            -141.5,
+            -126,
+            -85,
+            -126,
+            -28.5,
+            -126,
+            28,
+            -126,
+            -198,
+            -177.33,
+            -141.5,
+            -177.33,
+            -85,
+            -177.33,
+            -28.5,
+            -177.33,
+            28,
+            -177.33,
+            -198,
+            -228.67,
+            -141.5,
+            -228.67,
+            -85,
+            -228.67,
+            -28.5,
+            -228.67,
+            28,
+            -228.67,
+            -198,
+            -280,
+            -141.5,
+            -280,
+            -85,
+            -280,
+            -28.5,
+            -280,
+            28,
+            -280
+          ],
+          "uvs": [
+            0,
+            0,
+            0.25,
+            0,
+            0.5,
+            0,
+            0.75,
+            0,
+            1,
+            0,
+            0,
+            0.1667,
+            0.25,
+            0.1667,
+            0.5,
+            0.1667,
+            0.75,
+            0.1667,
+            1,
+            0.1667,
+            0,
+            0.3333,
+            0.25,
+            0.3333,
+            0.5,
+            0.3333,
+            0.75,
+            0.3333,
+            1,
+            0.3333,
+            0,
+            0.5,
+            0.25,
+            0.5,
+            0.5,
+            0.5,
+            0.75,
+            0.5,
+            1,
+            0.5,
+            0,
+            0.6667,
+            0.25,
+            0.6667,
+            0.5,
+            0.6667,
+            0.75,
+            0.6667,
+            1,
+            0.6667,
+            0,
+            0.8333,
+            0.25,
+            0.8333,
+            0.5,
+            0.8333,
+            0.75,
+            0.8333,
+            1,
+            0.8333,
+            0,
+            1,
+            0.25,
+            1,
+            0.5,
+            1,
+            0.75,
+            1,
+            1,
+            1
+          ],
+          "triangles": [
+            0,
+            1,
+            6,
+            0,
+            6,
+            5,
+            1,
+            2,
+            7,
+            1,
+            7,
+            6,
+            2,
+            3,
+            8,
+            2,
+            8,
+            7,
+            3,
+            4,
+            9,
+            3,
+            9,
+            8,
+            5,
+            6,
+            11,
+            5,
+            11,
+            10,
+            6,
+            7,
+            12,
+            6,
+            12,
+            11,
+            7,
+            8,
+            13,
+            7,
+            13,
+            12,
+            8,
+            9,
+            14,
+            8,
+            14,
+            13,
+            10,
+            11,
+            16,
+            10,
+            16,
+            15,
+            11,
+            12,
+            17,
+            11,
+            17,
+            16,
+            12,
+            13,
+            18,
+            12,
+            18,
+            17,
+            13,
+            14,
+            19,
+            13,
+            19,
+            18,
+            15,
+            16,
+            21,
+            15,
+            21,
+            20,
+            16,
+            17,
+            22,
+            16,
+            22,
+            21,
+            17,
+            18,
+            23,
+            17,
+            23,
+            22,
+            18,
+            19,
+            24,
+            18,
+            24,
+            23,
+            20,
+            21,
+            26,
+            20,
+            26,
+            25,
+            21,
+            22,
+            27,
+            21,
+            27,
+            26,
+            22,
+            23,
+            28,
+            22,
+            28,
+            27,
+            23,
+            24,
+            29,
+            23,
+            29,
+            28,
+            25,
+            26,
+            31,
+            25,
+            31,
+            30,
+            26,
+            27,
+            32,
+            26,
+            32,
+            31,
+            27,
+            28,
+            33,
+            27,
+            33,
+            32,
+            28,
+            29,
+            34,
+            28,
+            34,
+            33
+          ],
+          "weights": [
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.248
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.752
+              }
+            ],
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.817
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.183
+              }
+            ],
+            [
+              {
+                "bone": "torso",
+                "weight": 0.386
+              },
+              {
+                "bone": "cape_0",
+                "weight": 0.614
+              }
+            ],
+            [
+              {
+                "bone": "torso",
+                "weight": 0.956
+              },
+              {
+                "bone": "cape_0",
+                "weight": 0.044
+              }
+            ],
+            [
+              {
+                "bone": "torso",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.782
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.218
+              }
+            ],
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.351
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.649
+              }
+            ],
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.92
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.08
+              }
+            ],
+            [
+              {
+                "bone": "torso",
+                "weight": 0.489
+              },
+              {
+                "bone": "cape_0",
+                "weight": 0.511
+              }
+            ],
+            [
+              {
+                "bone": "torso",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.315
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.685
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.885
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.115
+              }
+            ],
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.454
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.546
+              }
+            ],
+            [
+              {
+                "bone": "torso",
+                "weight": 0.023
+              },
+              {
+                "bone": "cape_0",
+                "weight": 0.977
+              }
+            ],
+            [
+              {
+                "bone": "torso",
+                "weight": 0.592
+              },
+              {
+                "bone": "cape_0",
+                "weight": 0.408
+              }
+            ],
+            [
+              {
+                "bone": "cape_2",
+                "weight": 0.849
+              },
+              {
+                "bone": "cape_3",
+                "weight": 0.151
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.418
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.582
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.988
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.012
+              }
+            ],
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.557
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.443
+              }
+            ],
+            [
+              {
+                "bone": "torso",
+                "weight": 0.126
+              },
+              {
+                "bone": "cape_0",
+                "weight": 0.874
+              }
+            ],
+            [
+              {
+                "bone": "cape_2",
+                "weight": 0.383
+              },
+              {
+                "bone": "cape_3",
+                "weight": 0.617
+              }
+            ],
+            [
+              {
+                "bone": "cape_2",
+                "weight": 0.952
+              },
+              {
+                "bone": "cape_3",
+                "weight": 0.048
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.521
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.479
+              }
+            ],
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.091
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.909
+              }
+            ],
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.66
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.34
+              }
+            ],
+            [
+              {
+                "bone": "cape_3",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "cape_2",
+                "weight": 0.486
+              },
+              {
+                "bone": "cape_3",
+                "weight": 0.514
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.055
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.945
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.624
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.376
+              }
+            ],
+            [
+              {
+                "bone": "cape_0",
+                "weight": 0.194
+              },
+              {
+                "bone": "cape_1",
+                "weight": 0.806
+              }
+            ],
+            [
+              {
+                "bone": "cape_3",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "cape_2",
+                "weight": 0.02
+              },
+              {
+                "bone": "cape_3",
+                "weight": 0.98
+              }
+            ],
+            [
+              {
+                "bone": "cape_2",
+                "weight": 0.589
+              },
+              {
+                "bone": "cape_3",
+                "weight": 0.411
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.158
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.842
+              }
+            ],
+            [
+              {
+                "bone": "cape_1",
+                "weight": 0.727
+              },
+              {
+                "bone": "cape_2",
+                "weight": 0.273
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "hair_back": {
+      "default": {
+        "part": "warrior_spine/hair_back",
+        "x": -12,
+        "y": 56,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 96,
+        "pivotY": 34,
+        "mesh": {
+          "vertices": [
+            -96,
+            34,
+            -53.33,
+            34,
+            -10.67,
+            34,
+            32,
+            34,
+            -96,
+            2,
+            -53.33,
+            2,
+            -10.67,
+            2,
+            32,
+            2,
+            -96,
+            -30,
+            -53.33,
+            -30,
+            -10.67,
+            -30,
+            32,
+            -30,
+            -96,
+            -62,
+            -53.33,
+            -62,
+            -10.67,
+            -62,
+            32,
+            -62,
+            -96,
+            -94,
+            -53.33,
+            -94,
+            -10.67,
+            -94,
+            32,
+            -94
+          ],
+          "uvs": [
+            0,
+            0,
+            0.3333,
+            0,
+            0.6667,
+            0,
+            1,
+            0,
+            0,
+            0.25,
+            0.3333,
+            0.25,
+            0.6667,
+            0.25,
+            1,
+            0.25,
+            0,
+            0.5,
+            0.3333,
+            0.5,
+            0.6667,
+            0.5,
+            1,
+            0.5,
+            0,
+            0.75,
+            0.3333,
+            0.75,
+            0.6667,
+            0.75,
+            1,
+            0.75,
+            0,
+            1,
+            0.3333,
+            1,
+            0.6667,
+            1,
+            1,
+            1
+          ],
+          "triangles": [
+            0,
+            1,
+            5,
+            0,
+            5,
+            4,
+            1,
+            2,
+            6,
+            1,
+            6,
+            5,
+            2,
+            3,
+            7,
+            2,
+            7,
+            6,
+            4,
+            5,
+            9,
+            4,
+            9,
+            8,
+            5,
+            6,
+            10,
+            5,
+            10,
+            9,
+            6,
+            7,
+            11,
+            6,
+            11,
+            10,
+            8,
+            9,
+            13,
+            8,
+            13,
+            12,
+            9,
+            10,
+            14,
+            9,
+            14,
+            13,
+            10,
+            11,
+            15,
+            10,
+            15,
+            14,
+            12,
+            13,
+            17,
+            12,
+            17,
+            16,
+            13,
+            14,
+            18,
+            13,
+            18,
+            17,
+            14,
+            15,
+            19,
+            14,
+            19,
+            18
+          ],
+          "weights": [
+            [
+              {
+                "bone": "head",
+                "weight": 0.153
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.847
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 0.682
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.318
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "hair_0",
+                "weight": 0.762
+              },
+              {
+                "bone": "hair_1",
+                "weight": 0.238
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 0.291
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.709
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 0.82
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.18
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "hair_0",
+                "weight": 0.371
+              },
+              {
+                "bone": "hair_1",
+                "weight": 0.629
+              }
+            ],
+            [
+              {
+                "bone": "hair_0",
+                "weight": 0.901
+              },
+              {
+                "bone": "hair_1",
+                "weight": 0.099
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 0.43
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.57
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 0.959
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.041
+              }
+            ],
+            [
+              {
+                "bone": "hair_1",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "hair_0",
+                "weight": 0.51
+              },
+              {
+                "bone": "hair_1",
+                "weight": 0.49
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 0.039
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.961
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 0.568
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.432
+              }
+            ],
+            [
+              {
+                "bone": "hair_1",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "hair_0",
+                "weight": 0.119
+              },
+              {
+                "bone": "hair_1",
+                "weight": 0.881
+              }
+            ],
+            [
+              {
+                "bone": "hair_0",
+                "weight": 0.648
+              },
+              {
+                "bone": "hair_1",
+                "weight": 0.352
+              }
+            ],
+            [
+              {
+                "bone": "head",
+                "weight": 0.177
+              },
+              {
+                "bone": "hair_0",
+                "weight": 0.823
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "arm_l": {
+      "default": {
+        "part": "warrior_spine/arm_l",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 32,
+        "pivotY": 28,
+        "mesh": {
+          "vertices": [
+            -32,
+            28,
+            -9.67,
+            28,
+            12.67,
+            28,
+            35,
+            28,
+            -32,
+            -38.88,
+            -9.67,
+            -38.88,
+            12.67,
+            -38.88,
+            35,
+            -38.88,
+            -32,
+            -54.72,
+            -9.67,
+            -54.72,
+            12.67,
+            -54.72,
+            35,
+            -54.72,
+            -32,
+            -67.04,
+            -9.67,
+            -67.04,
+            12.67,
+            -67.04,
+            35,
+            -67.04,
+            -32,
+            -81.12,
+            -9.67,
+            -81.12,
+            12.67,
+            -81.12,
+            35,
+            -81.12,
+            -32,
+            -98.72,
+            -9.67,
+            -98.72,
+            12.67,
+            -98.72,
+            35,
+            -98.72,
+            -32,
+            -148,
+            -9.67,
+            -148,
+            12.67,
+            -148,
+            35,
+            -148
+          ],
+          "uvs": [
+            0,
+            0,
+            0.3333,
+            0,
+            0.6667,
+            0,
+            1,
+            0,
+            0,
+            0.38,
+            0.3333,
+            0.38,
+            0.6667,
+            0.38,
+            1,
+            0.38,
+            0,
+            0.47,
+            0.3333,
+            0.47,
+            0.6667,
+            0.47,
+            1,
+            0.47,
+            0,
+            0.54,
+            0.3333,
+            0.54,
+            0.6667,
+            0.54,
+            1,
+            0.54,
+            0,
+            0.62,
+            0.3333,
+            0.62,
+            0.6667,
+            0.62,
+            1,
+            0.62,
+            0,
+            0.72,
+            0.3333,
+            0.72,
+            0.6667,
+            0.72,
+            1,
+            0.72,
+            0,
+            1,
+            0.3333,
+            1,
+            0.6667,
+            1,
+            1,
+            1
+          ],
+          "triangles": [
+            0,
+            1,
+            5,
+            0,
+            5,
+            4,
+            1,
+            2,
+            6,
+            1,
+            6,
+            5,
+            2,
+            3,
+            7,
+            2,
+            7,
+            6,
+            4,
+            5,
+            9,
+            4,
+            9,
+            8,
+            5,
+            6,
+            10,
+            5,
+            10,
+            9,
+            6,
+            7,
+            11,
+            6,
+            11,
+            10,
+            8,
+            9,
+            13,
+            8,
+            13,
+            12,
+            9,
+            10,
+            14,
+            9,
+            14,
+            13,
+            10,
+            11,
+            15,
+            10,
+            15,
+            14,
+            12,
+            13,
+            17,
+            12,
+            17,
+            16,
+            13,
+            14,
+            18,
+            13,
+            18,
+            17,
+            14,
+            15,
+            19,
+            14,
+            19,
+            18,
+            16,
+            17,
+            21,
+            16,
+            21,
+            20,
+            17,
+            18,
+            22,
+            17,
+            22,
+            21,
+            18,
+            19,
+            23,
+            18,
+            23,
+            22,
+            20,
+            21,
+            25,
+            20,
+            25,
+            24,
+            21,
+            22,
+            26,
+            21,
+            26,
+            25,
+            22,
+            23,
+            27,
+            22,
+            27,
+            26
+          ],
+          "weights": [
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.76
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.24
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.76
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.24
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.76
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.24
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.76
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.24
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.5
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.5
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.5
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.5
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.24
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.76
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.24
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.76
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.24
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.76
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_l",
+                "weight": 0.24
+              },
+              {
+                "bone": "forearm_l",
+                "weight": 0.76
+              }
+            ],
+            [
+              {
+                "bone": "forearm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_l",
+                "weight": 1
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "hand_l": {
+      "grip": {
+        "part": "warrior_spine/hand_l_grip",
+        "x": 2,
+        "y": 4,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 18,
+        "pivotY": 8
+      },
+      "open": {
+        "part": "warrior_spine/hand_l_open",
+        "x": 2,
+        "y": 4,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 14,
+        "pivotY": 8
+      }
+    },
+    "leg_back": {
+      "default": {
+        "part": "warrior_spine/leg_back",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 34,
+        "pivotY": 36,
+        "mesh": {
+          "vertices": [
+            -34,
+            36,
+            -4,
+            36,
+            26,
+            36,
+            56,
+            36,
+            -34,
+            -36.24,
+            -4,
+            -36.24,
+            26,
+            -36.24,
+            56,
+            -36.24,
+            -34,
+            -72.36,
+            -4,
+            -72.36,
+            26,
+            -72.36,
+            56,
+            -72.36,
+            -34,
+            -93,
+            -4,
+            -93,
+            26,
+            -93,
+            56,
+            -93,
+            -34,
+            -113.64,
+            -4,
+            -113.64,
+            26,
+            -113.64,
+            56,
+            -113.64,
+            -34,
+            -129.12,
+            -4,
+            -129.12,
+            26,
+            -129.12,
+            56,
+            -129.12,
+            -34,
+            -183.3,
+            -4,
+            -183.3,
+            26,
+            -183.3,
+            56,
+            -183.3,
+            -34,
+            -198.78,
+            -4,
+            -198.78,
+            26,
+            -198.78,
+            56,
+            -198.78,
+            -34,
+            -222,
+            -4,
+            -222,
+            26,
+            -222,
+            56,
+            -222
+          ],
+          "uvs": [
+            0,
+            0,
+            0.3333,
+            0,
+            0.6667,
+            0,
+            1,
+            0,
+            0,
+            0.28,
+            0.3333,
+            0.28,
+            0.6667,
+            0.28,
+            1,
+            0.28,
+            0,
+            0.42,
+            0.3333,
+            0.42,
+            0.6667,
+            0.42,
+            1,
+            0.42,
+            0,
+            0.5,
+            0.3333,
+            0.5,
+            0.6667,
+            0.5,
+            1,
+            0.5,
+            0,
+            0.58,
+            0.3333,
+            0.58,
+            0.6667,
+            0.58,
+            1,
+            0.58,
+            0,
+            0.64,
+            0.3333,
+            0.64,
+            0.6667,
+            0.64,
+            1,
+            0.64,
+            0,
+            0.85,
+            0.3333,
+            0.85,
+            0.6667,
+            0.85,
+            1,
+            0.85,
+            0,
+            0.91,
+            0.3333,
+            0.91,
+            0.6667,
+            0.91,
+            1,
+            0.91,
+            0,
+            1,
+            0.3333,
+            1,
+            0.6667,
+            1,
+            1,
+            1
+          ],
+          "triangles": [
+            0,
+            1,
+            5,
+            0,
+            5,
+            4,
+            1,
+            2,
+            6,
+            1,
+            6,
+            5,
+            2,
+            3,
+            7,
+            2,
+            7,
+            6,
+            4,
+            5,
+            9,
+            4,
+            9,
+            8,
+            5,
+            6,
+            10,
+            5,
+            10,
+            9,
+            6,
+            7,
+            11,
+            6,
+            11,
+            10,
+            8,
+            9,
+            13,
+            8,
+            13,
+            12,
+            9,
+            10,
+            14,
+            9,
+            14,
+            13,
+            10,
+            11,
+            15,
+            10,
+            15,
+            14,
+            12,
+            13,
+            17,
+            12,
+            17,
+            16,
+            13,
+            14,
+            18,
+            13,
+            18,
+            17,
+            14,
+            15,
+            19,
+            14,
+            19,
+            18,
+            16,
+            17,
+            21,
+            16,
+            21,
+            20,
+            17,
+            18,
+            22,
+            17,
+            22,
+            21,
+            18,
+            19,
+            23,
+            18,
+            23,
+            22,
+            20,
+            21,
+            25,
+            20,
+            25,
+            24,
+            21,
+            22,
+            26,
+            21,
+            26,
+            25,
+            22,
+            23,
+            27,
+            22,
+            27,
+            26,
+            24,
+            25,
+            29,
+            24,
+            29,
+            28,
+            25,
+            26,
+            30,
+            25,
+            30,
+            29,
+            26,
+            27,
+            31,
+            26,
+            31,
+            30,
+            28,
+            29,
+            33,
+            28,
+            33,
+            32,
+            29,
+            30,
+            34,
+            29,
+            34,
+            33,
+            30,
+            31,
+            35,
+            30,
+            35,
+            34
+          ],
+          "weights": [
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.78
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.22
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.78
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.22
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.78
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.22
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.78
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.22
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.5
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.5
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.5
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.5
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.22
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.78
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.22
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.78
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.22
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.78
+              }
+            ],
+            [
+              {
+                "bone": "thigh_l",
+                "weight": 0.22
+              },
+              {
+                "bone": "shin_l",
+                "weight": 0.78
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 0.35
+              },
+              {
+                "bone": "foot_l",
+                "weight": 0.65
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 0.35
+              },
+              {
+                "bone": "foot_l",
+                "weight": 0.65
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 0.35
+              },
+              {
+                "bone": "foot_l",
+                "weight": 0.65
+              }
+            ],
+            [
+              {
+                "bone": "shin_l",
+                "weight": 0.35
+              },
+              {
+                "bone": "foot_l",
+                "weight": 0.65
+              }
+            ],
+            [
+              {
+                "bone": "foot_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "foot_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "foot_l",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "foot_l",
+                "weight": 1
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "torso": {
+      "default": {
+        "part": "warrior_spine/torso",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 74,
+        "pivotY": 146
+      }
+    },
+    "leg_front": {
+      "default": {
+        "part": "warrior_spine/leg_front",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 34,
+        "pivotY": 36,
+        "mesh": {
+          "vertices": [
+            -34,
+            36,
+            -4,
+            36,
+            26,
+            36,
+            56,
+            36,
+            -34,
+            -36.24,
+            -4,
+            -36.24,
+            26,
+            -36.24,
+            56,
+            -36.24,
+            -34,
+            -72.36,
+            -4,
+            -72.36,
+            26,
+            -72.36,
+            56,
+            -72.36,
+            -34,
+            -93,
+            -4,
+            -93,
+            26,
+            -93,
+            56,
+            -93,
+            -34,
+            -113.64,
+            -4,
+            -113.64,
+            26,
+            -113.64,
+            56,
+            -113.64,
+            -34,
+            -129.12,
+            -4,
+            -129.12,
+            26,
+            -129.12,
+            56,
+            -129.12,
+            -34,
+            -183.3,
+            -4,
+            -183.3,
+            26,
+            -183.3,
+            56,
+            -183.3,
+            -34,
+            -198.78,
+            -4,
+            -198.78,
+            26,
+            -198.78,
+            56,
+            -198.78,
+            -34,
+            -222,
+            -4,
+            -222,
+            26,
+            -222,
+            56,
+            -222
+          ],
+          "uvs": [
+            0,
+            0,
+            0.3333,
+            0,
+            0.6667,
+            0,
+            1,
+            0,
+            0,
+            0.28,
+            0.3333,
+            0.28,
+            0.6667,
+            0.28,
+            1,
+            0.28,
+            0,
+            0.42,
+            0.3333,
+            0.42,
+            0.6667,
+            0.42,
+            1,
+            0.42,
+            0,
+            0.5,
+            0.3333,
+            0.5,
+            0.6667,
+            0.5,
+            1,
+            0.5,
+            0,
+            0.58,
+            0.3333,
+            0.58,
+            0.6667,
+            0.58,
+            1,
+            0.58,
+            0,
+            0.64,
+            0.3333,
+            0.64,
+            0.6667,
+            0.64,
+            1,
+            0.64,
+            0,
+            0.85,
+            0.3333,
+            0.85,
+            0.6667,
+            0.85,
+            1,
+            0.85,
+            0,
+            0.91,
+            0.3333,
+            0.91,
+            0.6667,
+            0.91,
+            1,
+            0.91,
+            0,
+            1,
+            0.3333,
+            1,
+            0.6667,
+            1,
+            1,
+            1
+          ],
+          "triangles": [
+            0,
+            1,
+            5,
+            0,
+            5,
+            4,
+            1,
+            2,
+            6,
+            1,
+            6,
+            5,
+            2,
+            3,
+            7,
+            2,
+            7,
+            6,
+            4,
+            5,
+            9,
+            4,
+            9,
+            8,
+            5,
+            6,
+            10,
+            5,
+            10,
+            9,
+            6,
+            7,
+            11,
+            6,
+            11,
+            10,
+            8,
+            9,
+            13,
+            8,
+            13,
+            12,
+            9,
+            10,
+            14,
+            9,
+            14,
+            13,
+            10,
+            11,
+            15,
+            10,
+            15,
+            14,
+            12,
+            13,
+            17,
+            12,
+            17,
+            16,
+            13,
+            14,
+            18,
+            13,
+            18,
+            17,
+            14,
+            15,
+            19,
+            14,
+            19,
+            18,
+            16,
+            17,
+            21,
+            16,
+            21,
+            20,
+            17,
+            18,
+            22,
+            17,
+            22,
+            21,
+            18,
+            19,
+            23,
+            18,
+            23,
+            22,
+            20,
+            21,
+            25,
+            20,
+            25,
+            24,
+            21,
+            22,
+            26,
+            21,
+            26,
+            25,
+            22,
+            23,
+            27,
+            22,
+            27,
+            26,
+            24,
+            25,
+            29,
+            24,
+            29,
+            28,
+            25,
+            26,
+            30,
+            25,
+            30,
+            29,
+            26,
+            27,
+            31,
+            26,
+            31,
+            30,
+            28,
+            29,
+            33,
+            28,
+            33,
+            32,
+            29,
+            30,
+            34,
+            29,
+            34,
+            33,
+            30,
+            31,
+            35,
+            30,
+            35,
+            34
+          ],
+          "weights": [
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.78
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.22
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.78
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.22
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.78
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.22
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.78
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.22
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.5
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.5
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.5
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.5
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.22
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.78
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.22
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.78
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.22
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.78
+              }
+            ],
+            [
+              {
+                "bone": "thigh_r",
+                "weight": 0.22
+              },
+              {
+                "bone": "shin_r",
+                "weight": 0.78
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 0.35
+              },
+              {
+                "bone": "foot_r",
+                "weight": 0.65
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 0.35
+              },
+              {
+                "bone": "foot_r",
+                "weight": 0.65
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 0.35
+              },
+              {
+                "bone": "foot_r",
+                "weight": 0.65
+              }
+            ],
+            [
+              {
+                "bone": "shin_r",
+                "weight": 0.35
+              },
+              {
+                "bone": "foot_r",
+                "weight": 0.65
+              }
+            ],
+            [
+              {
+                "bone": "foot_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "foot_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "foot_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "foot_r",
+                "weight": 1
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "kilt": {
+      "default": {
+        "part": "warrior_spine/kilt",
+        "x": -2,
+        "y": 4,
+        "rotation": 0,
+        "scaleX": 1.08,
+        "scaleY": 1.06,
+        "pivotX": 62,
+        "pivotY": 42
+      }
+    },
+    "head": {
+      "default": {
+        "part": "warrior_spine/head",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 34,
+        "pivotY": 96
+      }
+    },
+    "arm_r": {
+      "default": {
+        "part": "warrior_spine/arm_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 36,
+        "pivotY": 30,
+        "mesh": {
+          "vertices": [
+            -36,
+            30,
+            -9,
+            30,
+            18,
+            30,
+            45,
+            30,
+            -36,
+            -39.16,
+            -9,
+            -39.16,
+            18,
+            -39.16,
+            45,
+            -39.16,
+            -36,
+            -55.54,
+            -9,
+            -55.54,
+            18,
+            -55.54,
+            45,
+            -55.54,
+            -36,
+            -68.28,
+            -9,
+            -68.28,
+            18,
+            -68.28,
+            45,
+            -68.28,
+            -36,
+            -82.84,
+            -9,
+            -82.84,
+            18,
+            -82.84,
+            45,
+            -82.84,
+            -36,
+            -101.04,
+            -9,
+            -101.04,
+            18,
+            -101.04,
+            45,
+            -101.04,
+            -36,
+            -152,
+            -9,
+            -152,
+            18,
+            -152,
+            45,
+            -152
+          ],
+          "uvs": [
+            0,
+            0,
+            0.3333,
+            0,
+            0.6667,
+            0,
+            1,
+            0,
+            0,
+            0.38,
+            0.3333,
+            0.38,
+            0.6667,
+            0.38,
+            1,
+            0.38,
+            0,
+            0.47,
+            0.3333,
+            0.47,
+            0.6667,
+            0.47,
+            1,
+            0.47,
+            0,
+            0.54,
+            0.3333,
+            0.54,
+            0.6667,
+            0.54,
+            1,
+            0.54,
+            0,
+            0.62,
+            0.3333,
+            0.62,
+            0.6667,
+            0.62,
+            1,
+            0.62,
+            0,
+            0.72,
+            0.3333,
+            0.72,
+            0.6667,
+            0.72,
+            1,
+            0.72,
+            0,
+            1,
+            0.3333,
+            1,
+            0.6667,
+            1,
+            1,
+            1
+          ],
+          "triangles": [
+            0,
+            1,
+            5,
+            0,
+            5,
+            4,
+            1,
+            2,
+            6,
+            1,
+            6,
+            5,
+            2,
+            3,
+            7,
+            2,
+            7,
+            6,
+            4,
+            5,
+            9,
+            4,
+            9,
+            8,
+            5,
+            6,
+            10,
+            5,
+            10,
+            9,
+            6,
+            7,
+            11,
+            6,
+            11,
+            10,
+            8,
+            9,
+            13,
+            8,
+            13,
+            12,
+            9,
+            10,
+            14,
+            9,
+            14,
+            13,
+            10,
+            11,
+            15,
+            10,
+            15,
+            14,
+            12,
+            13,
+            17,
+            12,
+            17,
+            16,
+            13,
+            14,
+            18,
+            13,
+            18,
+            17,
+            14,
+            15,
+            19,
+            14,
+            19,
+            18,
+            16,
+            17,
+            21,
+            16,
+            21,
+            20,
+            17,
+            18,
+            22,
+            17,
+            22,
+            21,
+            18,
+            19,
+            23,
+            18,
+            23,
+            22,
+            20,
+            21,
+            25,
+            20,
+            25,
+            24,
+            21,
+            22,
+            26,
+            21,
+            26,
+            25,
+            22,
+            23,
+            27,
+            22,
+            27,
+            26
+          ],
+          "weights": [
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.76
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.24
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.76
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.24
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.76
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.24
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.76
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.24
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.5
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.5
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.5
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.5
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.5
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.24
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.76
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.24
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.76
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.24
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.76
+              }
+            ],
+            [
+              {
+                "bone": "upper_arm_r",
+                "weight": 0.24
+              },
+              {
+                "bone": "forearm_r",
+                "weight": 0.76
+              }
+            ],
+            [
+              {
+                "bone": "forearm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_r",
+                "weight": 1
+              }
+            ],
+            [
+              {
+                "bone": "forearm_r",
+                "weight": 1
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "oath": {
+      "default": {
+        "part": "warrior_spine/oath",
+        "x": 10,
+        "y": -12,
+        "rotation": -68,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 34,
+        "pivotY": 214
+      }
+    },
+    "hand_r": {
+      "grip": {
+        "part": "warrior_spine/hand_r_grip",
+        "x": 2,
+        "y": 4,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 20,
+        "pivotY": 8
+      },
+      "open": {
+        "part": "warrior_spine/hand_r_open",
+        "x": 2,
+        "y": 4,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 14,
+        "pivotY": 8
+      }
+    },
+    "pauldron_r": {
+      "default": {
+        "part": "warrior_spine/pauldron_r",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 46,
+        "pivotY": 48
+      }
+    },
+    "vfx_slash": {
+      "slash": {
+        "part": "warrior_spine/vfx_slash",
+        "x": 0,
+        "y": 0,
+        "rotation": -14,
+        "scaleX": 1.25,
+        "scaleY": 1.25,
+        "pivotX": 108,
+        "pivotY": 128
+      }
+    }
+  },
+  "skins": {
+    "default": {
+      "pauldron_r": "default",
+      "cloak_back": "default"
+    },
+    "unarmored": {
+      "pauldron_r": null,
+      "cloak_back": "default"
+    },
+    "cloak_only": {
+      "pauldron_r": null,
+      "cloak_back": "default"
+    }
+  },
+  "sockets": {
+    "sword_r": {
+      "bone": "hand_r",
+      "x": 10,
+      "y": -12,
+      "rotation": -68,
+      "locked": true,
+      "part": "warrior_spine/oath"
+    },
+    "sword_l": {
+      "bone": "hand_r",
+      "x": -10,
+      "y": -22,
+      "rotation": -68,
+      "locked": false
+    },
+    "grip_l": {
+      "bone": "hand_l",
+      "x": 8,
+      "y": -12,
+      "rotation": 0,
+      "locked": false
+    }
+  }
+}

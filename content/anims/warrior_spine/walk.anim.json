@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "id": "walk",
+  "rigId": "warrior_spine",
+  "duration": 0.8,
+  "loop": true,
+  "bones": {
+    "pelvis": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -3,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.2,
+          "value": -1,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.4,
+          "value": -3,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": -1,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": -3,
+          "easing": "linear"
+        }
+      ],
+      "translate": [
+        {
+          "time": 0,
+          "x": 0,
+          "y": -14,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.1,
+          "x": 2,
+          "y": -22,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.2,
+          "x": 0,
+          "y": -10,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.3,
+          "x": -2,
+          "y": -6,
+          "easing": "quadIn"
+        },
+        {
+          "time": 0.4,
+          "x": 0,
+          "y": -14,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.5,
+          "x": 2,
+          "y": -22,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "x": 0,
+          "y": -10,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.7,
+          "x": -2,
+          "y": -6,
+          "easing": "quadIn"
+        },
+        {
+          "time": 0.8,
+          "x": 0,
+          "y": -14,
+          "easing": "linear"
+        }
+      ]
+    },
+    "torso": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -8,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.2,
+          "value": -5,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.4,
+          "value": -9,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": -5,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": -8,
+          "easing": "linear"
+        }
+      ]
+    },
+    "head": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 6,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.2,
+          "value": 3,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.4,
+          "value": 6,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": 3,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 6,
+          "easing": "linear"
+        }
+      ]
+    },
+    "ik_foot_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 14,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.07,
+          "value": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "value": 0,
+          "easing": "quadIn"
+        },
+        {
+          "time": 0.4,
+          "value": -26,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "value": -14,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.72,
+          "value": 10,
+          "easing": "quadIn"
+        },
+        {
+          "time": 0.8,
+          "value": 14,
+          "easing": "linear"
+        }
+      ],
+      "translate": [
+        {
+          "time": 0,
+          "x": 24,
+          "y": 2,
+          "easing": "linear"
+        },
+        {
+          "time": 0.1,
+          "x": 10,
+          "y": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.2,
+          "x": -24,
+          "y": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.3,
+          "x": -56,
+          "y": 0,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.4,
+          "x": -78,
+          "y": 12,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.5,
+          "x": -54,
+          "y": 34,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.6,
+          "x": -20,
+          "y": 38,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.7,
+          "x": 14,
+          "y": 22,
+          "easing": "quadIn"
+        },
+        {
+          "time": 0.8,
+          "x": 24,
+          "y": 2,
+          "easing": "linear"
+        }
+      ]
+    },
+    "ik_foot_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -26,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.2,
+          "value": -14,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.32,
+          "value": 10,
+          "easing": "quadIn"
+        },
+        {
+          "time": 0.4,
+          "value": 14,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.47,
+          "value": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "value": 0,
+          "easing": "quadIn"
+        },
+        {
+          "time": 0.8,
+          "value": -26,
+          "easing": "linear"
+        }
+      ],
+      "translate": [
+        {
+          "time": 0,
+          "x": -18,
+          "y": 12,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.1,
+          "x": 6,
+          "y": 34,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.2,
+          "x": 40,
+          "y": 38,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.3,
+          "x": 74,
+          "y": 22,
+          "easing": "quadIn"
+        },
+        {
+          "time": 0.4,
+          "x": 84,
+          "y": 2,
+          "easing": "linear"
+        },
+        {
+          "time": 0.5,
+          "x": 70,
+          "y": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.6,
+          "x": 36,
+          "y": 0,
+          "easing": "linear"
+        },
+        {
+          "time": 0.7,
+          "x": 4,
+          "y": 0,
+          "easing": "quadOut"
+        },
+        {
+          "time": 0.8,
+          "x": -18,
+          "y": 12,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 14,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.4,
+          "value": 30,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 14,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 30,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.4,
+          "value": 44,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 30,
+          "easing": "linear"
+        }
+      ]
+    },
+    "hand_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -16,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.4,
+          "value": -8,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": -16,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 40,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.4,
+          "value": 12,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 40,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 58,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.4,
+          "value": 36,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 0.8,
+          "value": 58,
+          "easing": "linear"
+        }
+      ]
+    }
+  },
+  "slots": {},
+  "drawOrder": [],
+  "events": [
+    {
+      "time": 0.04,
+      "name": "footstep_r",
+      "cueId": "footstep_stone",
+      "volume": 0.45
+    },
+    {
+      "time": 0.44,
+      "name": "footstep_l",
+      "cueId": "footstep_stone",
+      "volume": 0.45
+    }
+  ],
+  "proceduralLayers": [],
+  "socketOverrides": {}
+}
