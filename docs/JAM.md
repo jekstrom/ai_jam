@@ -22,11 +22,11 @@ Source: https://joinaigamejam.com/. This is a working summary; the official page
 
 | Criterion | Weight |
 | --- | --- |
-| Fun | 45% |
+| Fun | 40% |
 | Originality | 20% |
 | Polish | 15% |
+| Visuals and audio | 15% |
 | Replayability | 10% |
-| Visuals and audio | 10% |
 
 Voting is based **only on trailers**.
 

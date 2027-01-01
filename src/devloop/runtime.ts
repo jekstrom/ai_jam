@@ -19,6 +19,8 @@ import type { SceneRenderer } from '../systems/sceneRenderer.ts';
 import { AccessibilityStore } from '../systems/accessibility.ts';
 import { applyAccessibilityToDocument, detectSystemReducedMotion } from '../ui/accessibilityDom.ts';
 import { AudioMixer } from '../ui/audioWeb.ts';
+import type { AssetLoader } from '../assets/loader.ts';
+import { BootAssetLoader } from '../assets/boot.ts';
 import { Camera2D } from '../systems/camera.ts';
 import { GameFeel } from '../systems/gameFeel.ts';
 import { InputManager } from '../systems/input.ts';
@@ -64,6 +66,8 @@ export class Runtime {
   readonly flow: SceneFlow;
   readonly input: InputManager;
   readonly audio: AudioMixer;
+  readonly assets: AssetLoader;
+  readonly bootAssets: BootAssetLoader;
   readonly camera: Camera2D;
   readonly tweens: TweenManager;
   readonly timers: TimerManager;
@@ -109,6 +113,12 @@ export class Runtime {
     this.flow = new SceneFlow({ initial: 'boot', defaultFadeSeconds: 0.22, getReducedMotion: isReduced });
     this.input = new InputManager();
     this.audio = new AudioMixer();
+    this.bootAssets = new BootAssetLoader({
+      audio: this.audio,
+      config: { baseUrl: import.meta.env.BASE_URL || './' },
+    });
+    this.assets = this.bootAssets.loader;
+    this.cleanups.push(() => this.bootAssets.dispose());
     this.camera = new Camera2D(
       {
         viewportWidth: CANVAS_W,
@@ -230,9 +240,6 @@ export class Runtime {
       showJumpError(this.jumpError);
     }
 
-    // Boot -> Title by default, or Boot -> Game when a URL debug jump is present.
-    this.flow.transition(jumpedViaUrl ? 'game' : 'title', { instant: true });
-
     this.hud = new Hud(this.overlay, {
       togglePause: () => this.store.stepper.togglePause(),
       step: () => this.store.stepper.step(),
@@ -252,6 +259,7 @@ export class Runtime {
       accessibility: this.accessibility,
       hasContinueSave: () => this.saveSlots.getLatestSlot() !== null || this.saves.load() !== null,
       telemetry: this.telemetry,
+      bootAssets: this.bootAssets,
       onStartNew: () => {
         this.telemetry.runStart('new');
         this.resetScene();
@@ -279,6 +287,18 @@ export class Runtime {
         bounces: this.store.scene.bounces,
         seed: this.store.scene.seed,
       }),
+    });
+
+    // Boot -> Title by default after assets load, or Boot -> Game for a URL debug jump.
+    const bootTarget: FlowSceneId = jumpedViaUrl ? 'game' : 'title';
+    void this.bootAssets.start().then(() => {
+      if (this.disposed) return;
+      if (import.meta.env.DEV) this.assets.enableDevHotReload();
+      const flow = this.flow.snapshot();
+      // The dev bridge may already have moved out of boot while assets were loading.
+      if (flow.current === 'boot' && flow.pending === null) {
+        this.flow.transition(bootTarget, { instant: true });
+      }
     });
 
     const detachInput = attachBrowserInput(this.input);
@@ -341,7 +361,7 @@ export class Runtime {
       }
 
       const { stepper, clock } = this.store;
-      const shouldStepSim = this.flow.current !== 'pause';
+      const shouldStepSim = this.flow.current !== 'pause' && this.flow.current !== 'boot';
       const simDt = shouldStepSim ? this.feel.consumeSimulationDt(elapsed) : 0;
       if (shouldStepSim && !stepper.isPaused) {
         const steps = clock.add(simDt);

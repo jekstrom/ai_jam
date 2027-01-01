@@ -8,6 +8,9 @@ Genre-neutral, schema-first game systems built for the starter engine. Every sys
 - **Declared edges:** `StateMachine<S>` rejects undeclared transitions without mutating state.
 - **Transitions:** `SceneFlow.transition(to, { durationSeconds, instant })` drives deterministic fade-out / state-swap / fade-in cycles via `update(dt)`. When `reducedMotion` is enabled, fades collapse to instant swaps.
 - **Bridge ops:** `flow.status`, `flow.transition`.
+- **Boot assets:** The runtime creates a `BootAssetLoader` (`src/assets/boot.ts`) and fetches `assets/manifest.json` relative to the Vite base in both dev and the release ZIP. The `boot` scene shows a progress bar and the number of assets processed. When loading finishes, the game moves to `title`, or to `game` for a URL debug jump.
+- **Lookup by id:** Use `runtime.assets.getImage(id)`, `runtime.assets.getAtlas(id)` and `runtime.assets.getData(id)` for images, sprite atlases and JSON data. The runtime loads sounds through `runtime.audio`, so `runtime.audio.getLoadedAsset(id)` returns a decoded sound and trailer recordings include playback.
+- **Loading failures:** If the manifest is missing or an asset fails or times out, the loader logs a warning and continues. The read-only bridge operation `assets.status` returns progress and the ids of loaded, failed and skipped assets.
 
 ## 2. Input System (`src/systems/input.ts`)
 

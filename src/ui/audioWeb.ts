@@ -120,6 +120,11 @@ export class AudioMixer {
     return this.model.indexManifest(manifest);
   }
 
+  /** Returns a decoded sound only if the mixer has already loaded it. */
+  getLoadedAsset(id: string): AudioBuffer | undefined {
+    return this.buffers.get(id);
+  }
+
   async preloadAsset(id: string, fetchImpl: typeof fetch = globalThis.fetch): Promise<AudioBuffer | null> {
     const cached = this.buffers.get(id);
     if (cached) return cached;

@@ -3,6 +3,7 @@
  * Title, Pause, Settings (audio volumes, keybinds, accessibility, fullscreen),
  * Ending, Credits, and the SceneFlow fade curtain.
  */
+import type { BootAssetLoader, BootAssetsStatus } from '../assets/boot.ts';
 import type { SceneFlow, FlowSnapshot } from '../systems/sceneFlow.ts';
 import type { InputManager, InputAction } from '../systems/input.ts';
 import { ALL_INPUT_ACTIONS, formatBindingLabel } from '../systems/input.ts';
@@ -20,7 +21,10 @@ import {
   createToggle,
 } from './uiKit.ts';
 
+type BootScreenSource = Pick<BootAssetLoader, 'status' | 'subscribe'>;
+
 export interface ScreenManagerDeps {
+  bootAssets?: BootScreenSource;
   root: HTMLElement;
   flow: SceneFlow;
   input: InputManager;
@@ -68,6 +72,7 @@ export class ScreenManager {
   private rebindingAction: InputAction | null = null;
   private rebindCleanup: (() => void) | null = null;
   private unsubFlow: (() => void) | null = null;
+  private unsubBoot: (() => void) | null = null;
 
   constructor(deps: ScreenManagerDeps) {
     this.deps = deps;
@@ -86,6 +91,9 @@ export class ScreenManager {
     this.dialogs = new DialogManager(deps.root);
 
     this.unsubFlow = deps.flow.subscribe((snap) => this.render(snap));
+    if (deps.bootAssets) {
+      this.unsubBoot = deps.bootAssets.subscribe((status) => this.updateBootProgress(status));
+    }
     this.render(deps.flow.snapshot());
   }
 
@@ -164,11 +172,39 @@ export class ScreenManager {
   private renderBoot(): void {
     const panel = document.createElement('div');
     panel.className = 'ui-panel ui-menu-panel';
+    panel.dataset.testid = 'boot-screen';
     const h = document.createElement('h1');
     h.className = 'ui-title';
     h.textContent = 'Loading...';
     panel.appendChild(h);
+    if (this.deps.bootAssets) {
+      const bar = document.createElement('progress');
+      bar.className = 'ui-boot-progress';
+      bar.dataset.testid = 'boot-progress';
+      bar.max = 1;
+      bar.value = 0;
+      bar.setAttribute('aria-label', 'Loading assets');
+      const text = document.createElement('p');
+      text.className = 'ui-boot-progress-text';
+      text.dataset.testid = 'boot-progress-text';
+      text.setAttribute('role', 'status');
+      panel.append(bar, text);
+    }
     this.mountScreen('boot', panel);
+    if (this.deps.bootAssets) this.updateBootProgress(this.deps.bootAssets.status());
+  }
+
+  private updateBootProgress(status: BootAssetsStatus): void {
+    const bar = this.layer.querySelector<HTMLProgressElement>('[data-testid="boot-progress"]');
+    const text = this.layer.querySelector<HTMLElement>('[data-testid="boot-progress-text"]');
+    if (!bar || !text) return;
+    bar.value = status.progress;
+    const percent = Math.round(status.progress * 100);
+    if (status.manifest === 'pending') {
+      text.textContent = 'Reading asset list...';
+    } else {
+      text.textContent = String(status.completed) + ' / ' + String(status.total) + ' assets (' + String(percent) + '%)';
+    }
   }
 
   private renderTitle(): void {
@@ -605,6 +641,7 @@ export class ScreenManager {
   dispose(): void {
     this.cancelRebind();
     this.unsubFlow?.();
+    this.unsubBoot?.();
     this.activeFocus?.dispose();
     this.tooltips.dispose();
     this.toasts.dispose();

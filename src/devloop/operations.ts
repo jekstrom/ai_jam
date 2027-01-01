@@ -9,6 +9,7 @@
  * docs/DEVLOOP.md "Registering with the tool registry".
  */
 import { z } from 'zod';
+import { BootAssetsStatusSchema } from '../assets/bootSchemas.ts';
 import { FlowSceneIdSchema, FlowSnapshotSchema } from '../systems/sceneFlow.ts';
 import { InputActionSchema, KeybindMapSchema } from '../systems/input.ts';
 import { AudioBusNameSchema, AudioMixerSnapshotSchema } from '../systems/audioMixer.ts';
@@ -321,6 +322,14 @@ export const audioStatus = op({
   output: AudioMixerSnapshotSchema,
 });
 
+export const assetsStatus = op({
+  name: 'assets.status',
+  description: 'Returns boot loading progress and the ids of loaded, failed and skipped assets.',
+  target: 'game',
+  input: Empty,
+  output: BootAssetsStatusSchema,
+});
+
 export const audioSetVolume = op({
   name: 'audio.setVolume',
   description: 'Sets an audio mixer bus volume (0..1) and/or global mute state.',
@@ -431,6 +440,7 @@ export const DEVLOOP_OPERATIONS = [
   inputInject,
   inputBindings,
   audioStatus,
+  assetsStatus,
   audioSetVolume,
   accessibilityGet,
   accessibilitySet,

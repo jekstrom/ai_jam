@@ -10,3 +10,5 @@ In the "Tool and model" column, write the provider and the exact model, for exam
 | 2026-12-31 | code / writing | Grok Bot (jam tooling executor) | Wrote the anonymous telemetry client, sinks, tools, QA JSONL output, tests and docs/TELEMETRY.md | Pending review by James |
 | 2027-01-01 | other | Gemini (gemini-4-neon) via llm.generate | Generated text (role heavy, prompt sha256 33caa1047379) | Pending review; used for twist ideas in docs/CONCEPT.md |
 | 2026-12-31 | design / writing | Grok Bot (Jam Systems Designer) | Wrote docs/CONCEPT.md, the sentient-sword concept draft, and a REUSE.md note on PIP design ideas | Pending review by James |
+| 2026-12-31 | code / writing | Grok Bot (Jam Engine Programmer) | Wrote the boot asset loader, loading screen, assets.status bridge operation, tests and related docs | Pending review by James |
+| 2026-12-31 | writing | Grok Bot (Jam Engine Programmer) | Updated the judging weights in docs/JAM.md | Pending review by James |

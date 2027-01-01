@@ -17,6 +17,18 @@ export interface AssetLoaderOptions {
   manifestUrl?: string;
   fetchImpl?: typeof fetch;
   loadImageImpl?: (url: string) => Promise<HTMLImageElement>;
+  /** Prefix for manifest and atlas asset paths. When omitted, the loader uses paths as published. */
+  baseUrl?: string;
+}
+
+/** Builds an asset URL from the Vite base. Absolute URLs and root-relative paths stay unchanged. */
+export function resolveAssetUrl(path: string, base: string): string {
+  if (/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(path)) return path;
+  let clean = path.replace(/\\/g, '/');
+  while (clean.startsWith('./')) clean = clean.slice(2);
+  if (clean.startsWith('public/')) clean = clean.slice('public/'.length);
+  const prefix = base || './';
+  return (prefix.endsWith('/') ? prefix : prefix + '/') + clean;
 }
 
 function withCacheBust(url: string, version: number): string {
@@ -48,9 +60,13 @@ export class AssetLoader {
   private readonly listeners = new Set<AssetReloadListener>();
   private version = 0;
   private hmrBound = false;
+  private removeHotReload: (() => void) | null = null;
+  private readonly baseUrl: string | undefined;
+  private readonly data = new Map<string, unknown>();
 
   constructor(options?: AssetLoaderOptions) {
     this.manifestUrl = options?.manifestUrl ?? './assets/manifest.json';
+    this.baseUrl = options?.baseUrl;
     this.fetchImpl = options?.fetchImpl ?? ((...args) => globalThis.fetch(...args));
     this.loadImageImpl = options?.loadImageImpl ?? defaultLoadImage;
   }
@@ -75,6 +91,15 @@ export class AssetLoader {
     return this.atlases.get(key);
   }
 
+  getData(urlOrId: string): unknown {
+    const entry = this.getEntry(urlOrId);
+    return this.data.get(entry ? entry.path : urlOrId);
+  }
+
+  private resolve(path: string): string {
+    return this.baseUrl === undefined ? path : resolveAssetUrl(path, this.baseUrl);
+  }
+
   onReload(listener: AssetReloadListener): () => void {
     this.listeners.add(listener);
     return () => {
@@ -90,6 +115,9 @@ export class AssetLoader {
     }
     const raw: unknown = await resp.json();
     const parsed = AssetManifestSchema.parse(raw);
+    if (this.baseUrl !== undefined) {
+      parsed.assets = parsed.assets.map((a) => ({ ...a, path: this.resolve(a.path) }));
+    }
     this.manifest = parsed;
     return parsed;
   }
@@ -118,11 +146,37 @@ export class AssetLoader {
         throw new Error(`Failed to fetch sprite atlas (${resp.status}): ${resolvedUrl}`);
       }
       const raw: unknown = await resp.json();
-      atlas = SpriteAtlasSchema.parse(raw);
+      atlas = this.parseAtlas(raw);
       this.atlases.set(key, atlas);
     }
     const image = await this.loadImage(atlas.image, bustCache);
     return { atlas, image };
+  }
+
+  private parseAtlas(raw: unknown): SpriteAtlas {
+    const atlas = SpriteAtlasSchema.parse(raw);
+    return { ...atlas, image: this.resolve(atlas.image) };
+  }
+
+  /** Loads a JSON data asset. Sprite atlases also load their sheet through loadAtlas(). */
+  async loadData(urlOrId: string): Promise<unknown> {
+    const entry = this.getEntry(urlOrId);
+    const key = entry ? entry.path : urlOrId;
+    if (this.data.has(key)) return this.data.get(key);
+    const resp = await this.fetchImpl(key);
+    if (!resp.ok) {
+      throw new Error('Failed to fetch data asset (' + String(resp.status) + '): ' + key);
+    }
+    const raw: unknown = await resp.json();
+    let data = raw;
+    if (typeof raw === 'object' && raw !== null && 'image' in raw && 'frames' in raw) {
+      const atlas = this.parseAtlas(raw);
+      this.atlases.set(key, atlas);
+      await this.loadAtlas(urlOrId);
+      data = atlas;
+    }
+    this.data.set(key, data);
+    return data;
   }
 
   async handleAssetChange(event: AssetReloadEvent): Promise<void> {
@@ -164,9 +218,20 @@ export class AssetLoader {
       return false;
     }
     this.hmrBound = true;
-    import.meta.hot.on('ai-jam:asset-changed', (payload: AssetReloadEvent) => {
-      void this.handleAssetChange(payload);
-    });
+    const hot = import.meta.hot;
+    const handler = (payload: AssetReloadEvent) => {
+      this.handleAssetChange(payload).catch((err: unknown) => {
+        console.warn('[assets] Could not reload changed asset:', err);
+      });
+    };
+    hot.on('ai-jam:asset-changed', handler);
+    this.removeHotReload = () => hot.off('ai-jam:asset-changed', handler);
     return true;
+  }
+
+  disableDevHotReload(): void {
+    this.removeHotReload?.();
+    this.removeHotReload = null;
+    this.hmrBound = false;
   }
 }

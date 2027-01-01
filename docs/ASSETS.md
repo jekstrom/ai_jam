@@ -110,6 +110,12 @@ Use `--root <dir>` (or `AI_JAM_ROOT`) to stage and promote assets in a folder ou
 
 The `model3d.*` tools can generate a 3D model with Tripo and render it with Blender into frames under `.staging/art/<name>/`. Those frames are normal PNGs with provenance sidecars, so `art.process`, `art.check`, `art.pack` and `art.promote` handle them like any other staged art. See `docs/MODELS3D.md`.
 
+## Loading assets at boot
+
+`Runtime.mount()` starts the boot loader, which creates `runtime.assets` and preloads images, audio and JSON data from the published manifest. Sprite atlases also load their sheet. The loader skips the starter's placeholder entry and GLB models. In dev, the runtime enables hot reload for textures and atlases after the first load.
+
+Configure the number of concurrent loads and the timeout with the strict `BootAssetsConfigSchema` (`src/assets/bootSchemas.ts`). By default the loader loads six assets at a time and gives each load 15 seconds. See `docs/SYSTEMS.md` for lookup methods and the status operation.
+
 ## Asset Hot Reload in Development
 
 During `npm run dev`, `assetHotReloadPlugin()` in `vite.config.ts` watches `content/assets/manifest.json` and `public/assets/**`. Whenever a tool promotes or overwrites an asset, Vite emits the custom HMR event `ai-jam:asset-changed`. Calling `loader.enableDevHotReload()` on `AssetLoader` (`src/assets/loader.ts`) reloads modified manifests, textures, and atlases in place with cache-busting query params without restarting the game state. Both the plugin (`apply: 'serve'`) and client listener (`import.meta.env.DEV`) are omitted from production builds and the release ZIP.

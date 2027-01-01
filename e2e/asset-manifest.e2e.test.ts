@@ -3,7 +3,12 @@
  * both from the Vite dev server and from the packaged release ZIP served statically.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, sep } from 'node:path';
+import { BootAssetsStatusSchema, type BootAssetsStatus } from '../src/assets/bootSchemas.ts';
+import { DevBridgeClient } from '../tools/devbridge/client.ts';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -147,5 +152,261 @@ describe('runtime asset manifest', () => {
     expect(res.audioOk).toBe(true);
     expect(res.audioBytes as number).toBeGreaterThan(0);
     await page.close();
+  });
+});
+
+interface StarterWindow {
+  __starter?: {
+    scene: string;
+    assets: BootAssetsStatus;
+    assetInfo(id: string): { image: number[] | null; atlas: string | null; audioSeconds: number | null };
+  };
+}
+
+function gate(): { wait: Promise<void>; open: () => void } {
+  let open = () => {};
+  const wait = new Promise<void>((done) => { open = done; });
+  return { wait, open };
+}
+
+async function starter(page: Page) {
+  return page.evaluate(() => {
+    const s = (window as unknown as StarterWindow).__starter;
+    return s ? { scene: s.scene, assets: s.assets } : null;
+  });
+}
+
+async function waitForBoot(page: Page): Promise<BootAssetsStatus> {
+  await expect.poll(async () => {
+    const s = await starter(page);
+    return s !== null && s.assets.state === 'ready' && s.scene !== 'boot';
+  }, { timeout: 15000 }).toBe(true);
+  return (await starter(page))!.assets;
+}
+
+async function checkAutomaticBoot(page: Page, url: string, destination: 'title' | 'game' = 'title'): Promise<void> {
+  const manifestGate = gate();
+  const audioGate = gate();
+  try {
+    await page.route('**/assets/manifest.json', async (route) => {
+      await manifestGate.wait;
+      await route.continue();
+    });
+    await page.route('**/*.wav', async (route) => {
+      await audioGate.wait;
+      await route.continue();
+    });
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+
+    const boot = page.locator('[data-testid="boot-screen"]');
+    await boot.waitFor({ state: 'visible' });
+    expect((await starter(page))?.scene).toBe('boot');
+    expect(await page.locator('[data-testid="boot-progress-text"]').textContent()).toContain('Reading asset list');
+    expect(await page.locator('[data-testid="title-screen"]').count()).toBe(0);
+
+    manifestGate.open();
+    await expect.poll(async () => {
+      const s = await starter(page);
+      return s?.assets.loaded ?? [];
+    }, { timeout: 15000 }).toEqual(expect.arrayContaining(['e2e_icon', 'e2e_atlas_image', 'e2e_atlas_data']));
+    const partial = (await starter(page))!;
+    expect(partial.scene).toBe('boot');
+    expect(partial.assets.progress).toBeGreaterThan(0);
+    expect(partial.assets.progress).toBeLessThan(1);
+    await expect.poll(async () => page.locator('[data-testid="boot-progress"]').evaluate((el) => (el as HTMLProgressElement).value))
+      .toBeCloseTo(partial.assets.progress);
+    expect(await page.locator('[data-testid="boot-progress-text"]').textContent())
+      .toContain(String(partial.assets.completed) + ' / ' + String(partial.assets.total));
+
+    audioGate.open();
+    const status = await waitForBoot(page);
+    expect((await starter(page))!.scene).toBe(destination);
+    expect(status.manifest).toBe('loaded');
+    expect(status.failed).toEqual([]);
+    expect(status.progress).toBe(1);
+    expect(status.completed).toBe(status.total);
+    expect(status.loaded).toEqual(expect.arrayContaining(['e2e_icon', 'e2e_atlas_image', 'e2e_atlas_data', 'e2e_sound']));
+    expect(await boot.count()).toBe(0);
+    if (destination === 'title') await page.locator('[data-testid="title-screen"]').waitFor({ state: 'visible' });
+
+    const info = await page.evaluate(() => {
+      const s = (window as unknown as StarterWindow).__starter!;
+      return {
+        icon: s.assetInfo('e2e_icon'),
+        atlas: s.assetInfo('e2e_atlas_data'),
+        sound: s.assetInfo('e2e_sound'),
+      };
+    });
+    expect(info.icon.image).toEqual([8, 8]);
+    expect(info.atlas.image).toEqual([16, 8]);
+    expect(info.atlas.atlas).toBe('e2e_atlas');
+    expect(info.sound.audioSeconds).toBeCloseTo(0.5, 1);
+  } finally {
+    manifestGate.open();
+    audioGate.open();
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+}
+
+describe('boot asset loading', () => {
+  let devUrl = '';
+  let zipUrl = '';
+  let zipServer: ReturnType<typeof createHttpServer> | undefined;
+  let unpacked = '';
+  const missingRequests: string[] = [];
+
+  beforeAll(async () => {
+    if (!dev) {
+      dev = await createServer({ root, configFile: join(root, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+      await dev.listen();
+    }
+    devUrl = 'http://127.0.0.1:' + String((dev.httpServer!.address() as AddressInfo).port) + '/';
+
+    if (existsSync(join(root, 'unzipped', 'assets', 'manifest.json'))) {
+      unpacked = join(root, 'unzipped');
+    } else {
+      const packed = await createDefaultToolRegistry().invoke('build.package', {}, createDefaultToolContext({ repoRoot: root }));
+      expect(packed.ok, JSON.stringify(packed)).toBe(true);
+      unpacked = join(root, 'boot-unzipped');
+      mkdirSync(unpacked, { recursive: true });
+      execFileSync('unzip', ['-q', '-o', (packed as unknown as { data: { absolutePath: string } }).data.absolutePath, '-d', unpacked]);
+    }
+
+    // Serve the extracted ZIP under a sub-path, as an itch.io iframe does.
+    const types: Record<string, string> = {
+      '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+      '.png': 'image/png', '.wav': 'audio/wav', '.svg': 'image/svg+xml',
+    };
+    zipServer = createHttpServer((req, res) => {
+      const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+      const prefix = '/games/nested/';
+      const file = resolve(unpacked, pathname.slice(prefix.length) || 'index.html');
+      if (!pathname.startsWith(prefix) || !file.startsWith(unpacked + sep) || !existsSync(file) || !statSync(file).isFile()) {
+        missingRequests.push(pathname);
+        res.statusCode = 404;
+        res.end('not found');
+        return;
+      }
+      res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
+      res.end(readFileSync(file));
+    });
+    await new Promise<void>((done) => zipServer!.listen(0, '127.0.0.1', done));
+    zipUrl = 'http://127.0.0.1:' + String((zipServer.address() as AddressInfo).port) + '/games/nested/';
+  });
+
+  afterAll(async () => {
+    if (zipServer) {
+      zipServer.closeAllConnections();
+      await new Promise<void>((done) => zipServer!.close(() => done()));
+    }
+  });
+
+  it('shows boot progress, then opens the title with every asset loaded in dev', async () => {
+    const page = await browser.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    let bridge: DevBridgeClient | undefined;
+    try {
+      await checkAutomaticBoot(page, devUrl);
+      bridge = await DevBridgeClient.connect({ url: devUrl });
+      const b = bridge;
+      await expect.poll(async () => {
+        try {
+          return BootAssetsStatusSchema.parse(await b.callRaw('assets.status', {}));
+        } catch {
+          return null;
+        }
+      }, { timeout: 15000 }).toEqual((await starter(page))!.assets);
+      const audio = await bridge.callRaw('audio.status', {}) as { loadedBufferCount: number; manifestAudioCount: number };
+      const status = (await starter(page))!.assets;
+      expect(audio.loadedBufferCount).toBe(audio.manifestAudioCount);
+      expect(audio.loadedBufferCount).toBeGreaterThanOrEqual(1);
+      expect(status.state).toBe('ready');
+      expect(errors).toEqual([]);
+    } finally {
+      bridge?.close();
+      await page.close();
+    }
+  });
+
+  it('waits for assets before opening a URL debug jump', async () => {
+    const page = await browser.newPage();
+    try {
+      await checkAutomaticBoot(page, devUrl + '?scene=test&seed=777&preset=bottomRight', 'game');
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('shows boot progress and loads every asset from the release ZIP under a sub-path', async () => {
+    const page = await browser.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    try {
+      await checkAutomaticBoot(page, zipUrl);
+      expect(missingRequests.filter((p) => p !== '/favicon.ico')).toEqual([]);
+      expect(errors).toEqual([]);
+      const game = await browser.newPage();
+      try {
+        await game.goto(zipUrl + '?scene=test&seed=777');
+        expect((await waitForBoot(game)).failed).toEqual([]);
+        expect((await starter(game))!.scene).toBe('game');
+      } finally {
+        await game.close();
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('continues to title for empty manifests, missing manifests and individual asset failures', async () => {
+    const cases = ['empty', 'missing-404', 'missing-html', 'asset-failure'] as const;
+    for (const url of [devUrl, zipUrl]) {
+      for (const kind of cases) {
+        const page = await browser.newPage();
+        const warnings: string[] = [];
+        const errors: string[] = [];
+        page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()); });
+        page.on('pageerror', (e) => errors.push(String(e)));
+        try {
+          if (kind === 'asset-failure') {
+            const manifest = JSON.parse(readFileSync(join(unpacked, 'assets', 'manifest.json'), 'utf8')) as {
+              assets: Array<{ id: string; path: string }>;
+            };
+            const icon = manifest.assets.find((a) => a.id === 'e2e_icon')!;
+            const iconPath = icon.path.replace(/^\.?\//, '');
+            await page.route((u) => u.pathname.endsWith('/' + iconPath), (route) => route.fulfill({ status: 404, body: 'missing' }));
+          } else {
+            await page.route('**/assets/manifest.json', (route) => {
+              if (kind === 'empty') {
+                return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ schemaVersion: 1, assets: [] }) });
+              }
+              if (kind === 'missing-html') {
+                return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html></html>' });
+              }
+              return route.fulfill({ status: 404, body: 'missing' });
+            });
+          }
+          await page.goto(url);
+          const status = await waitForBoot(page);
+          await page.locator('[data-testid="title-screen"]').waitFor({ state: 'visible' });
+          expect(status.progress).toBe(1);
+          if (kind === 'empty') {
+            expect(status).toMatchObject({ manifest: 'loaded', total: 0, loaded: [], failed: [] });
+          } else if (kind === 'asset-failure') {
+            expect(status.failed.map((f) => f.id)).toEqual(['e2e_icon']);
+            expect(status.loaded).toEqual(expect.arrayContaining(['e2e_atlas_image', 'e2e_atlas_data', 'e2e_sound']));
+            expect(warnings.some((w) => w.includes('[assets]') && w.includes('e2e_icon'))).toBe(true);
+          } else {
+            expect(status.manifest).toBe('failed');
+            expect(status.loaded).toEqual([]);
+            expect(warnings.some((w) => w.includes('[assets]') && w.includes('manifest'))).toBe(true);
+          }
+          expect(errors).toEqual([]);
+        } finally {
+          await page.close();
+        }
+      }
+    }
   });
 });

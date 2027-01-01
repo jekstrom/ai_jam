@@ -118,6 +118,18 @@ runtime.mount({ applyUrlJump: !storeRestored });
 (window as unknown as { __starter: unknown }).__starter = {
   get state() { return runtime.store.scene; },
   get paused() { return runtime.store.stepper.isPaused; },
+  get scene() { return runtime.flow.current; },
+  get assets() { return runtime.bootAssets.status(); },
+  assetInfo(id: string) {
+    const atlas = runtime.assets.getAtlas(id);
+    const image = runtime.assets.getImage(atlas ? atlas.image : id);
+    const audio = runtime.audio.getLoadedAsset(id);
+    return {
+      image: image ? [image.naturalWidth, image.naturalHeight] : null,
+      atlas: atlas ? atlas.id : null,
+      audioSeconds: audio ? audio.duration : null,
+    };
+  },
 };
 
 if (import.meta.env.DEV) {

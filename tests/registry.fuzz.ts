@@ -74,6 +74,8 @@ function bridgeReply(op: string): unknown {
     case 'audio.status':
     case 'audio.setVolume':
       return { settings: { master: 0.8, music: 0.6, sfx: 0.85, ui: 0.75, muted: false }, effectiveGains: { master: 0.8, music: 0.48, sfx: 0.68, ui: 0.6 }, duckFactor: 1, activeMusicId: null, manifestAudioCount: 0, loadedBufferCount: 0, mediaStreamReady: false };
+    case 'assets.status':
+      return { state: 'ready', manifest: 'loaded', manifestError: null, total: 0, completed: 0, progress: 1, loaded: [], failed: [], skipped: [] };
     case 'accessibility.get':
     case 'accessibility.set':
       return { reducedMotion: false, colorblindMode: 'none', textScale: 1, highContrastFocus: false };

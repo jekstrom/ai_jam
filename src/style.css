@@ -356,3 +356,16 @@ body.clean-shot #ui-overlay { display: none; }
   background: #000000;
   pointer-events: none;
 }
+
+.ui-boot-progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 20px 0 10px;
+  accent-color: var(--ui-accent);
+}
+
+.ui-boot-progress-text {
+  margin: 0;
+  color: var(--ui-muted);
+}

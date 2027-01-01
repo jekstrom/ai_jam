@@ -124,6 +124,10 @@ export function connectBridge(runtime: Runtime): () => void {
       parseInput('audio.status', input);
       return runtime.audio.snapshot();
     },
+    'assets.status': (input) => {
+      parseInput('assets.status', input);
+      return runtime.bootAssets.status();
+    },
     'audio.setVolume': (input) => {
       const req = parseInput<{ bus?: 'master' | 'music' | 'sfx' | 'ui'; volume?: number; muted?: boolean }>('audio.setVolume', input);
       if (req.bus !== undefined && req.volume !== undefined) runtime.audio.model.setVolume(req.bus, req.volume);
