@@ -326,6 +326,7 @@ export class CombatStage {
   private callouts: FloatingCallout[] = [];
   private active = false;
   private reducedMotion = false;
+  private suppressHostDraw = false;
   private disposed = false;
   private raf = 0;
   private lastTs = 0;
@@ -358,6 +359,11 @@ export class CombatStage {
 
   setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
+  }
+
+  /** Suppresses built-in host canvas draw when an external live CutoutStage renders the host in-room. */
+  setSuppressHostDraw(suppress: boolean): void {
+    this.suppressHostDraw = suppress;
   }
 
   setActive(active: boolean): void {
@@ -669,7 +675,7 @@ export class CombatStage {
     const hostScale = (cssH / 720) * 0.44;
     const goblinScale = (cssH / 720) * 0.50;
 
-    if (this.hostActor) {
+    if (this.hostActor && !this.suppressHostDraw) {
       const img = getCachedImage(this.hostActor.bundle.imageUrl);
       drawRigTo2D(
         ctx,

@@ -170,6 +170,7 @@ if (new URLSearchParams(location.search).get('spike') === 'rig') {
   void import('./anim/spikeScene.ts').then(async ({ mountRigSpikeScene }) => {
     const spike = await mountRigSpikeScene({
       container: document.body,
+      character: new URLSearchParams(location.search).get('character') === 'sorceress' ? 'sorceress' : 'warrior',
       audio: runtime.audio,
       connectAudio: (player, isActive) => runtime.connectRigAudio(player, isActive),
       onCanvasReady: (canvas) => {

@@ -1,22 +1,15 @@
-/**
- * ?spike=rig debug scene: loads the warrior rig, six clips, and atlas,
- * renders via RigStageRenderer + RigAtlasBatch (1 draw call per atlas),
- * and provides clip picker, crossfade blend demo, and skin swap controls.
- */
-import type { SpriteAtlas } from '../assets/schemas.ts';
+import { SpriteAtlasSchema, type SpriteAtlas } from '../assets/schemas.ts';
+import { resolveAssetUrl } from '../assets/loader.ts';
 import type { AudioMixer } from '../ui/audioWeb.ts';
+import type { AccessibilityStore } from '../systems/accessibility.ts';
 import { ClipSchema } from './clipSchema.ts';
-import { RigPlayer, type AudioCueSink } from './player.ts';
+import type { RigPlayer, AudioCueSink } from './player.ts';
+import { createCharacterPlayer, EquipmentRigPlayer, EQUIPMENT_MODES, type EquipmentMode } from './equipment.ts';
+import { CanvasRigRenderer } from './canvasRigRenderer.ts';
+import { measureCharacterBounds } from './framing.ts';
 import { RigSchema } from './rigSchema.ts';
 import { compileClip, compileRig, type CompiledClip } from './solver.ts';
-import {
-  RigAtlasBatch,
-  RigStageRenderer,
-  type CharacterRenderEntry,
-  type RigRenderStats,
-} from './rigRenderer.ts';
-
-// Static JSON imports keep the ?spike=rig bundle self-contained in both dev and release builds.
+import { RigAtlasBatch, RigStageRenderer, type CharacterRenderEntry, type RigRenderStats } from './rigRenderer.ts';
 import warriorRigJson from '../../content/rigs/warrior.rig.json';
 import idleClipJson from '../../content/anims/warrior/idle.anim.json';
 import walkClipJson from '../../content/anims/warrior/walk.anim.json';
@@ -27,16 +20,23 @@ import pickupClipJson from '../../content/anims/warrior/pickup.anim.json';
 
 export interface RigSpikeMountOptions {
   container: HTMLElement;
+  character?: 'warrior' | 'sorceress';
   audio?: AudioMixer;
   connectAudio?: (player: RigPlayer, isActive: () => boolean) => Promise<boolean>;
   onCanvasReady?: (canvas: HTMLCanvasElement) => void;
+  accessibility?: AccessibilityStore;
+  isPaused?: () => boolean;
 }
 
 export interface RigSpikeHandle {
   dispose(): void;
   audioLoading: Promise<void>;
   isAudioConnected(): boolean;
-  getPlayback(): { clipId: string | null; time: number };
+  getPlayback(): { clipId: string | null; time: number; duration: number; paused: boolean; speed: number; equipment: EquipmentMode; flipX: boolean; repeat: boolean; reducedMotion: boolean };
+  selectEquipment(mode: EquipmentMode): void;
+  setPaused(paused: boolean): void;
+  setSpeed(speed: number): void;
+  seek(time: number): void;
   getBackend(): string;
   getStats(): RigRenderStats;
   selectClip(clipId: string, crossfadeSeconds?: number): boolean;
@@ -44,238 +44,255 @@ export interface RigSpikeHandle {
   triggerBlendDemo(): void;
 }
 
-const CLIP_LIST = [
-  idleClipJson,
-  walkClipJson,
-  attackClipJson,
-  hurtClipJson,
-  dieClipJson,
-  pickupClipJson,
-];
+const CLIP_LIST = [idleClipJson, walkClipJson, attackClipJson, hurtClipJson, dieClipJson, pickupClipJson];
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Failed to load atlas image: ${url}`));
-    img.src = url;
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`Failed to load atlas image: ${url}`));
+    image.src = url;
   });
 }
 
 async function loadAtlasFromPublic(atlasId: string): Promise<{ atlas: SpriteAtlas; image: HTMLImageElement }> {
-  let jsonUrl = `./assets/art/${atlasId}.json`;
+  const base = import.meta.env.BASE_URL || './';
+  let jsonUrl = resolveAssetUrl(`assets/art/${atlasId}.json`, base);
   try {
-    const mResp = await fetch('./assets/manifest.json');
-    if (mResp.ok) {
-      const manifest = (await mResp.json()) as { assets?: Array<{ id: string; path: string }> };
-      const entry = manifest.assets?.find((a) => a.id === atlasId);
-      if (entry) {
-        jsonUrl = entry.path.startsWith('./') || entry.path.startsWith('/') ? entry.path : `./${entry.path.replace(/^public\//, '')}`;
-      }
+    const response = await fetch(resolveAssetUrl('assets/manifest.json', base));
+    if (response.ok) {
+      const manifest = (await response.json()) as { assets?: Array<{ id: string; path: string }> };
+      const entry = manifest.assets?.find((asset) => asset.id === atlasId);
+      if (entry) jsonUrl = resolveAssetUrl(entry.path, base);
     }
-  } catch {
-    // Fall back to direct path if manifest is unavailable.
-  }
-  const resp = await fetch(jsonUrl);
-  if (!resp.ok) {
-    throw new Error(`Failed to fetch atlas JSON ${jsonUrl}: ${resp.status}`);
-  }
-  const atlas = (await resp.json()) as SpriteAtlas;
+  } catch { /* Direct atlas paths also support standalone review pages. */ }
+  const response = await fetch(jsonUrl);
+  if (!response.ok) throw new Error(`Failed to fetch atlas JSON ${jsonUrl}: ${response.status}`);
+  const atlas = SpriteAtlasSchema.parse(await response.json());
   const baseDir = jsonUrl.slice(0, jsonUrl.lastIndexOf('/') + 1);
-  const pngUrl =
-    atlas.image.startsWith('./') || atlas.image.startsWith('/')
-      ? atlas.image
-      : atlas.image.includes('/')
-        ? `./${atlas.image.replace(/^public\//, '')}`
-        : `${baseDir}${atlas.image}`;
-  const image = await loadImage(pngUrl);
-  return { atlas, image };
+  const pngUrl = atlas.image.includes('/') ? resolveAssetUrl(atlas.image, base) : `${baseDir}${atlas.image}`;
+  return { atlas, image: await loadImage(pngUrl) };
 }
 
 export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise<RigSpikeHandle> {
   const overlay = document.createElement('div');
   overlay.id = 'rig-spike-root';
-  overlay.style.cssText =
-    'position:fixed;inset:0;z-index:40;background:#16141d;display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#eee;';
-
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:1100;background:#16141d;display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#eee;';
+  const viewport = document.createElement('div');
+  viewport.style.cssText = 'flex:1;min-height:0;position:relative;overflow:hidden;';
   const canvas = document.createElement('canvas');
   canvas.id = 'rig-spike-canvas';
-  canvas.width = 960;
-  canvas.height = 540;
   canvas.style.cssText = 'width:100%;height:100%;display:block;';
-  overlay.appendChild(canvas);
-
+  canvas.setAttribute('aria-label', 'Animated character preview');
+  viewport.appendChild(canvas);
   const hud = document.createElement('div');
   hud.id = 'rig-spike-hud';
-  hud.style.cssText =
-    'position:fixed;top:12px;left:12px;z-index:41;background:rgba(16,14,24,0.88);border:1px solid #3f3654;border-radius:8px;padding:10px 12px;font-size:12px;max-width:360px;';
-  overlay.appendChild(hud);
-
+  hud.style.cssText = 'position:relative;z-index:1101;flex:none;background:#100e18;border-top:1px solid #59445a;padding:12px 16px;font-size:12px;max-height:52dvh;overflow:auto;';
+  overlay.append(viewport, hud);
   options.container.appendChild(overlay);
   options.onCanvasReady?.(canvas);
 
-  const rigDef = RigSchema.parse(warriorRigJson);
-  const compiledRig = compileRig(rigDef);
-  const compiledClips: CompiledClip[] = CLIP_LIST.map((raw) =>
-    compileClip(ClipSchema.parse(raw), rigDef, compiledRig),
-  );
-
-  const player = new RigPlayer(compiledRig, compiledClips);
+  const character = options.character === 'sorceress' ? await import('./sorceress.ts') : null;
+  const rigDef = character?.sorceressDefinition ?? RigSchema.parse(warriorRigJson);
+  const rig = character?.sorceressRig ?? compileRig(rigDef);
+  const clips: CompiledClip[] = character?.sorceressClips ?? CLIP_LIST.map((raw) => compileClip(ClipSchema.parse(raw), rigDef, rig));
+  const player = createCharacterPlayer(rig, clips);
+  const equipment = player instanceof EquipmentRigPlayer ? player : null;
+  player.play('idle');
   let audioClosed = false;
   let audioReady = false;
-  const connectAudio = async (): Promise<void> => {
+  const audioLoading = (async () => {
     try {
-      let connected = false;
-      if (options.connectAudio) {
-        connected = await options.connectAudio(player, () => !audioClosed);
-      } else if (options.audio) {
+      if (options.connectAudio) audioReady = await options.connectAudio(player, () => !audioClosed);
+      else if (options.audio) {
         await options.audio.preloadSfxCatalog();
         if (!audioClosed) {
           player.setAudioSink(options.audio as unknown as AudioCueSink);
-          connected = true;
+          audioReady = true;
         }
       }
-      if (!audioClosed) audioReady = connected;
-    } catch (err) {
-      if (!audioClosed) console.warn('[anim] Could not load animation sounds', err);
+    } catch (error) {
+      if (!audioClosed) console.warn('[anim] Could not load animation sounds', error);
     }
-  };
-  const audioLoading = connectAudio();
-  player.play('idle');
-
-  const atlasId = rigDef.atlasId ?? 'warrior_parts_atlas';
-  const { atlas, image } = await loadAtlasFromPublic(atlasId);
-
-  const stage = await RigStageRenderer.create({
-    canvas,
-    width: window.innerWidth || 960,
-    height: window.innerHeight || 540,
-  });
-
+  })();
+  const { atlas, image } = await loadAtlasFromPublic(rigDef.atlasId ?? 'warrior_parts_atlas');
+  const bounds = measureCharacterBounds(player, clips, new CanvasRigRenderer(rig, atlas, image));
+  const stage = await RigStageRenderer.create({ canvas, width: viewport.clientWidth || 960, height: viewport.clientHeight || 540 });
   const batch = new RigAtlasBatch(atlas, image, 256);
   stage.scene.add(batch.mesh);
   const batches = [batch];
-
-  // Build controls
-  const titleEl = document.createElement('div');
-  titleEl.style.cssText = 'font-weight:700;margin-bottom:6px;color:#e5d3ff;';
-  titleEl.textContent = `Rig Spike — ${rigDef.id} (${stage.getBackend()})`;
-  hud.appendChild(titleEl);
-
-  const clipRow = document.createElement('div');
-  clipRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;';
-  hud.appendChild(clipRow);
-
-  const skinRow = document.createElement('div');
-  skinRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;';
-  hud.appendChild(skinRow);
-
-  const statsEl = document.createElement('div');
-  statsEl.style.cssText = 'font-family:monospace;font-size:11px;color:#bfb6d6;line-height:1.4;';
-  hud.appendChild(statsEl);
-
+  const entry: CharacterRenderEntry = { rig, pose: player.pose, x: 0, y: 0, z: 0, scale: 1, flipX: false };
+  let lastStats: RigRenderStats = { backend: stage.getBackend(), drawCalls: 0, partCount: 0, characterCount: 1 };
+  let disposed = false;
+  let paused = false;
+  let speed = 1;
+  let repeat = false;
   let lastEventLabel = 'none';
   let blendDemoActive = false;
   let blendDemoTimer = 0;
-  let blendDemoStage = 0;
+  let blendDemoIndex = 0;
   const blendDemoSequence = ['idle', 'walk', 'attack', 'hurt', 'pickup', 'idle'];
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotion = () => motionQuery.matches || (options.accessibility?.get().reducedMotion ?? false);
+  const isPaused = () => paused || reducedMotion() || document.hidden || (options.isPaused?.() ?? false);
+  const duration = () => player.getClip(player.currentClipId ?? '')?.duration ?? 1;
 
-  const makeBtn = (label: string, onClick: () => void): HTMLButtonElement => {
-    const b = document.createElement('button');
-    b.textContent = label;
-    b.style.cssText =
-      'background:#2a2438;color:#f2ebff;border:1px solid #4d4169;border-radius:4px;padding:3px 7px;font-size:11px;cursor:pointer;';
-    b.addEventListener('click', onClick);
-    return b;
+  const title = document.createElement('div');
+  title.textContent = `Animation review — ${rigDef.id}`;
+  title.style.cssText = 'font-weight:700;color:#e8dec4;margin-bottom:8px;';
+  hud.appendChild(title);
+  const row = (label: string) => {
+    const element = document.createElement('div');
+    element.setAttribute('role', 'group');
+    element.setAttribute('aria-label', label);
+    element.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;';
+    hud.appendChild(element);
+    return element;
   };
-
-  for (const clip of compiledClips) {
-    clipRow.appendChild(
-      makeBtn(clip.id, () => {
-        blendDemoActive = false;
-        player.play(clip.id, 0.18);
-      }),
-    );
+  const makeButton = (label: string, onClick: () => void) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.style.cssText = 'background:#2a2438;color:#f2ebff;border:1px solid #6c536c;border-radius:5px;min-height:36px;padding:6px 12px;font:inherit;cursor:pointer;';
+    button.addEventListener('click', onClick);
+    return button;
+  };
+  const clipButtons = new Map<string, HTMLButtonElement>();
+  const selectClip = (id: string, fade = 0.06) => {
+    blendDemoActive = false;
+    lastEventLabel = 'none';
+    const played = player.play(id, reducedMotion() ? 0 : fade);
+    if (played && reducedMotion() && !player.getClip(id)?.loop) player.seek(duration());
+    return played;
+  };
+  const clipRow = row('Animations');
+  for (const clip of clips) {
+    const button = makeButton(clip.id, () => { selectClip(clip.id); });
+    clipButtons.set(clip.id, button);
+    clipRow.appendChild(button);
   }
-  clipRow.appendChild(
-    makeBtn('Blend Demo', () => {
-      blendDemoActive = true;
-      blendDemoTimer = 0;
-      blendDemoStage = 0;
-      player.play(blendDemoSequence[0], 0.25);
-    }),
-  );
-
+  const equipmentRow = row('Equipment');
+  equipmentRow.hidden = !equipment;
+  const equipmentButtons = new Map<EquipmentMode, HTMLButtonElement>();
+  for (const mode of EQUIPMENT_MODES) {
+    const button = makeButton(mode, () => { equipment?.setEquipment(mode); });
+    equipmentButtons.set(mode, button);
+    equipmentRow.appendChild(button);
+  }
+  const transport = row('Playback');
+  const pauseButton = makeButton('Pause', () => { paused = !paused; });
+  const restart = () => {
+    const id = player.currentClipId ?? 'idle';
+    selectClip(id, 0);
+    equipment?.setEquipment(equipment.selectedEquipment);
+  };
+  const restartButton = makeButton('Restart action', restart);
+  const flipButton = makeButton('Face left', () => { entry.flipX = !entry.flipX; });
+  const speedLabel = document.createElement('label');
+  speedLabel.textContent = 'Speed ';
+  const speedSelect = document.createElement('select');
+  speedSelect.setAttribute('aria-label', 'Playback speed');
+  speedSelect.style.cssText = 'min-height:36px;color:#f2ebff;background:#2a2438;border:1px solid #6c536c;border-radius:5px;padding:4px;';
+  for (const value of [0.25, 0.5, 1, 1.5, 2]) {
+    const option = document.createElement('option');
+    option.value = String(value);
+    option.textContent = `${value}×`;
+    option.selected = value === 1;
+    speedSelect.appendChild(option);
+  }
+  speedSelect.addEventListener('change', () => { speed = Number(speedSelect.value); player.setSpeed(speed); });
+  speedLabel.appendChild(speedSelect);
+  const repeatLabel = document.createElement('label');
+  repeatLabel.style.cssText = 'display:flex;align-items:center;gap:5px;min-height:36px;';
+  const repeatInput = document.createElement('input');
+  repeatInput.type = 'checkbox';
+  repeatInput.addEventListener('change', () => { repeat = repeatInput.checked; });
+  repeatLabel.append(repeatInput, 'Repeat actions');
+  transport.append(pauseButton, restartButton, flipButton, speedLabel, repeatLabel);
+  const timelineRow = row('Timeline');
+  const scrubber = document.createElement('input');
+  scrubber.type = 'range';
+  scrubber.min = '0';
+  scrubber.step = String(1 / 60);
+  scrubber.setAttribute('aria-label', 'Animation time');
+  scrubber.style.cssText = 'flex:1;min-width:160px;accent-color:#bd6b77;';
+  const seek = (time: number) => {
+    paused = true;
+    blendDemoActive = false;
+    // Keep the final loop frame inspectable rather than wrapping the thumb to zero.
+    player.seek(Math.min(Math.max(0, time), duration() - (player.getClip(player.currentClipId ?? '')?.loop ? 1e-6 : 0)));
+  };
+  scrubber.addEventListener('input', () => { seek(Number(scrubber.value)); });
+  const timeLabel = document.createElement('output');
+  timeLabel.style.cssText = 'font-variant-numeric:tabular-nums;min-width:150px;';
+  timelineRow.append(scrubber, timeLabel);
+  const skinRow = row('Appearance and demo');
   for (const skinName of Object.keys(rigDef.skins)) {
-    skinRow.appendChild(
-      makeBtn(`skin:${skinName}`, () => {
-        player.setSkin(skinName);
-      }),
-    );
+    skinRow.appendChild(makeButton(`skin:${skinName}`, () => { player.setSkin(skinName); }));
   }
-
-  // Scale character cleanly to fit viewport height.
-  const entry: CharacterRenderEntry = {
-    rig: compiledRig,
-    pose: player.pose,
-    x: 0,
-    y: -12,
-    z: 0,
-    scale: 0.62,
-    flipX: false,
+  const triggerBlendDemo = () => {
+    blendDemoActive = true;
+    blendDemoTimer = 0;
+    blendDemoIndex = 0;
+    paused = false;
+    player.play('idle', 0.06);
   };
+  skinRow.appendChild(makeButton('Blend Demo', triggerBlendDemo));
+  const stats = document.createElement('div');
+  stats.style.cssText = 'font-family:monospace;font-size:11px;color:#bfb6d6;line-height:1.5;';
+  hud.appendChild(stats);
 
-  let lastStats: RigRenderStats = {
-    backend: stage.getBackend(),
-    drawCalls: 0,
-    partCount: 0,
-    characterCount: 1,
+  const resize = () => {
+    const width = Math.max(1, viewport.clientWidth);
+    const height = Math.max(1, viewport.clientHeight);
+    stage.resize(width, height);
+    entry.scale = Math.min(width / (bounds.maxX - bounds.minX), height / (bounds.maxY - bounds.minY)) * 0.86;
+    entry.y = -(bounds.minY + bounds.maxY) * 0.5 * entry.scale;
   };
-
-  const onResize = () => {
-    stage.resize(window.innerWidth || 960, window.innerHeight || 540);
-  };
-  window.addEventListener('resize', onResize);
-
-  let rafId = 0;
-  let lastTs = performance.now();
-  let disposed = false;
-
+  const observer = new ResizeObserver(resize);
+  observer.observe(viewport);
+  resize();
+  let raf = 0;
+  let lastTime = performance.now();
   const tick = (now: number) => {
     if (disposed) return;
-    const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
-    lastTs = now;
-
-    if (blendDemoActive) {
-      blendDemoTimer += dt;
-      if (blendDemoTimer >= 1.25) {
-        blendDemoTimer = 0;
-        blendDemoStage = (blendDemoStage + 1) % blendDemoSequence.length;
-        player.play(blendDemoSequence[blendDemoStage], 0.25);
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+    if (!isPaused()) {
+      if (blendDemoActive) {
+        blendDemoTimer += dt * speed;
+        if (blendDemoTimer >= 1.25) {
+          blendDemoTimer = 0;
+          blendDemoIndex = (blendDemoIndex + 1) % blendDemoSequence.length;
+          player.play(blendDemoSequence[blendDemoIndex], 0.06);
+        }
       }
+      const clip = player.getClip(player.currentClipId ?? '');
+      if (repeat && clip && !clip.loop && player.time >= clip.duration) restart();
+      player.update(dt, (event) => { lastEventLabel = `${event.name}${event.cueId ? ` (${event.cueId})` : ''}`; });
     }
-
-    player.update(dt, (ev) => {
-      lastEventLabel = `${ev.name}${ev.cueId ? ` (${ev.cueId})` : ''}`;
-    });
-
+    entry.x = -(bounds.minX + bounds.maxX) * 0.5 * entry.scale * (entry.flipX ? -1 : 1);
     batch.beginFrame();
     batch.pushCharacter(entry);
     lastStats = stage.render(batches, 1);
-
-    statsEl.textContent =
-      `clip=${player.currentClipId} t=${player.time.toFixed(2)}s blend=${player.blendWeight.toFixed(2)} ` +
-      `skin=${player.skinName ?? 'default'} | draws=${lastStats.drawCalls} parts=${lastStats.partCount} | lastEvent=${lastEventLabel}`;
-
-    rafId = requestAnimationFrame(tick);
+    for (const [id, button] of clipButtons) button.setAttribute('aria-pressed', String(player.currentClipId === id));
+    for (const [mode, button] of equipmentButtons) button.setAttribute('aria-pressed', String(equipment?.selectedEquipment === mode));
+    pauseButton.textContent = paused ? 'Play' : 'Pause';
+    pauseButton.disabled = reducedMotion();
+    flipButton.textContent = entry.flipX ? 'Face right' : 'Face left';
+    scrubber.max = String(duration());
+    scrubber.value = String(player.time);
+    scrubber.setAttribute('aria-valuetext', `${player.time.toFixed(2)} seconds, frame ${Math.round(player.time * 60)}`);
+    timeLabel.textContent = `${player.time.toFixed(2)} / ${duration().toFixed(2)} s · f${Math.round(player.time * 60)}`;
+    stats.textContent = `${reducedMotion() ? 'Reduced motion · scrub to inspect | ' : ''}${isPaused() ? 'paused' : 'playing'} | clip=${player.currentClipId} blend=${player.blendWeight.toFixed(2)} | equipment=${equipment?.equipment ?? 'one-hand'} | ${stage.getBackend()} draws=${lastStats.drawCalls} parts=${lastStats.partCount} | lastEvent=${lastEventLabel}`;
+    overlay.dataset.equipment = equipment?.equipment ?? 'one-hand';
+    overlay.dataset.clip = player.currentClipId ?? '';
+    overlay.dataset.motion = reducedMotion() ? 'reduced' : isPaused() ? 'paused' : 'playing';
+    overlay.dataset.gripReached = String(equipment?.offhandGripReached ?? true);
+    raf = requestAnimationFrame(tick);
   };
-
-  // Render an immediate first frame so e2e tests never see a blank canvas on mount.
-  batch.beginFrame();
-  batch.pushCharacter(entry);
-  lastStats = stage.render(batches, 1);
-  rafId = requestAnimationFrame(tick);
+  tick(lastTime);
 
   const handle: RigSpikeHandle = {
     dispose() {
@@ -283,31 +300,26 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
       disposed = true;
       audioClosed = true;
       player.setAudioSink(null);
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf);
+      observer.disconnect();
       batch.dispose();
       stage.dispose();
       overlay.remove();
       delete (window as unknown as { __rigSpike?: RigSpikeHandle }).__rigSpike;
     },
-    getBackend: () => stage.getBackend(),
     audioLoading,
     isAudioConnected: () => audioReady && !audioClosed,
-    getPlayback: () => ({ clipId: player.currentClipId, time: player.time }),
+    getBackend: () => stage.getBackend(),
     getStats: () => lastStats,
-    selectClip: (id, fade = 0.15) => {
-      blendDemoActive = false;
-      return player.play(id, fade);
-    },
+    getPlayback: () => ({ clipId: player.currentClipId, time: player.time, duration: duration(), paused: isPaused(), speed, equipment: equipment?.equipment ?? 'one-hand', flipX: entry.flipX, repeat, reducedMotion: reducedMotion() }),
+    selectClip,
+    selectEquipment: (mode) => { equipment?.setEquipment(mode); },
+    setPaused: (value) => { paused = value; },
+    setSpeed: (value) => { speed = Math.max(0.1, Math.min(4, Number.isFinite(value) ? value : 1)); player.setSpeed(speed); speedSelect.value = String(speed); },
+    seek,
     selectSkin: (skinName) => player.setSkin(skinName),
-    triggerBlendDemo: () => {
-      blendDemoActive = true;
-      blendDemoTimer = 0;
-      blendDemoStage = 0;
-      player.play(blendDemoSequence[0], 0.25);
-    },
+    triggerBlendDemo,
   };
-
   (window as unknown as { __rigSpike?: RigSpikeHandle }).__rigSpike = handle;
   return handle;
 }

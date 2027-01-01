@@ -69,15 +69,19 @@ function atlasFiles(root: string): Array<{ site: string; abs: string }> {
 export function runtimeAssetManifestPlugin(): Plugin {
   let root = process.cwd();
   let outDir = 'dist';
+  let basePath = '/';
   return {
     name: 'ai-jam-runtime-asset-manifest',
     configResolved(config) {
       root = config.root;
       outDir = resolve(config.root, config.build.outDir);
+      basePath = new URL(config.base, 'http://vite.local/').pathname;
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const url = (req.url ?? '').split('?')[0].replace(/^\/+/, '');
+        const pathname = (req.url ?? '').split('?')[0];
+        // This middleware runs before Vite removes a nested deployment base.
+        const url = (pathname.startsWith(basePath) ? pathname.slice(basePath.length) : pathname).replace(/^\/+/, '');
         if (url === 'assets/manifest.json') {
           const body = buildRuntimeManifest(root);
           if (body !== null) {

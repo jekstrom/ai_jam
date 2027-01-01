@@ -14,6 +14,7 @@
   "drawOrder": [
     "cape",
     "upper_arm_l",
+    "upper_arm_r",
     "hand_l",
     "forearm_l",
     "thigh_l",
@@ -28,11 +29,8 @@
     "belt",
     "head",
     "pauldron_l",
-    "upper_arm_r",
     "pauldron_r",
     "oath",
-    "oath_guard",
-    "oath_eye",
     "hand_r",
     "forearm_r"
   ],
@@ -43,7 +41,7 @@
       "width": 148,
       "height": 190,
       "pivotPx": {
-        "x": 74.0,
+        "x": 74,
         "y": 22.8
       },
       "pivotNormalized": {
@@ -52,27 +50,27 @@
       },
       "childJoints": {
         "waist": {
-          "x": 74.0,
+          "x": 74,
           "y": 34.2,
           "offsetFromPivotYUp": {
-            "x": 0.0,
+            "x": 0,
             "y": -11.4
           }
         },
         "hip_r": {
-          "x": 44.4,
-          "y": 64.6,
+          "x": 30,
+          "y": 69.8,
           "offsetFromPivotYUp": {
-            "x": -29.6,
-            "y": -41.8
+            "x": -44,
+            "y": -47
           }
         },
         "hip_l": {
-          "x": 109.52,
-          "y": 64.6,
+          "x": 121,
+          "y": 69.8,
           "offsetFromPivotYUp": {
-            "x": 35.52,
-            "y": -41.8
+            "x": 47,
+            "y": -47
           }
         }
       }
@@ -209,7 +207,7 @@
       },
       "childJoints": {
         "wrist_r": {
-          "x": 22.0,
+          "x": 22,
           "y": 126.72,
           "offsetFromPivotYUp": {
             "x": -1.76,
@@ -348,7 +346,7 @@
       "width": 54,
       "height": 172,
       "pivotPx": {
-        "x": 27.0,
+        "x": 27,
         "y": 24.08
       },
       "pivotNormalized": {
@@ -357,10 +355,10 @@
       },
       "childJoints": {
         "ankle_r": {
-          "x": 27.0,
+          "x": 27,
           "y": 151.36,
           "offsetFromPivotYUp": {
-            "x": 0.0,
+            "x": 0,
             "y": -127.28
           }
         }
@@ -423,7 +421,7 @@
           "x": 25.5,
           "y": 146.08,
           "offsetFromPivotYUp": {
-            "x": 0.0,
+            "x": 0,
             "y": -122.84
           }
         }
@@ -466,7 +464,7 @@
       "height": 450,
       "pivotPx": {
         "x": 400.2,
-        "y": 45.0
+        "y": 45
       },
       "pivotNormalized": {
         "pivotX": 0.92,
@@ -480,37 +478,7 @@
       "width": 272,
       "height": 416,
       "pivotPx": {
-        "x": 136.0,
-        "y": 77.9
-      },
-      "pivotNormalized": {
-        "pivotX": 0.5,
-        "pivotY": 0.1873
-      },
-      "childJoints": {}
-    },
-    "oath_guard": {
-      "partTag": "sorceress/oath_guard",
-      "imagePath": "public/assets/art/sorceress/oath_guard.png",
-      "width": 272,
-      "height": 416,
-      "pivotPx": {
-        "x": 136.0,
-        "y": 77.9
-      },
-      "pivotNormalized": {
-        "pivotX": 0.5,
-        "pivotY": 0.1873
-      },
-      "childJoints": {}
-    },
-    "oath_eye": {
-      "partTag": "sorceress/oath_eye",
-      "imagePath": "public/assets/art/sorceress/oath_eye.png",
-      "width": 272,
-      "height": 416,
-      "pivotPx": {
-        "x": 136.0,
+        "x": 136,
         "y": 77.9
       },
       "pivotNormalized": {

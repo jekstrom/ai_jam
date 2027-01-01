@@ -249,7 +249,7 @@ export class RigPlayer {
     }
   }
 
-  private evaluatePose(): void {
+  protected evaluatePose(): void {
     const clip = this.currentClip;
     if (!clip) return;
 

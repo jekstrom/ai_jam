@@ -276,4 +276,27 @@ describe('ENG-05 playable fight slice e2e', () => {
     expect(consoleErrors).toEqual([]);
     expect(failedRequests).toEqual([]);
   });
+
+  it('keeps sorceress rig review controls clickable above the dev panel', async () => {
+    const review = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const errors: string[] = [];
+    review.on('pageerror', (error) => errors.push(error.message));
+    try {
+      await review.goto(base + '/?fresh=1&spike=rig&character=sorceress');
+      await review.waitForSelector('#rig-spike-hud');
+      await review.waitForSelector('.lil-gui');
+      for (const clip of ['idle', 'walk', 'attack', 'hurt', 'die', 'pickup']) {
+        await review.getByRole('button', { name: clip, exact: true }).click();
+        const playing = await review.evaluate(() =>
+          (window as unknown as { __rigSpike: { getPlayback(): { clipId: string | null } } }).__rigSpike.getPlayback().clipId,
+        );
+        expect(playing).toBe(clip);
+      }
+      await review.setViewportSize({ width: 390, height: 844 });
+      await review.getByRole('button', { name: 'idle', exact: true }).click();
+      expect(errors).toEqual([]);
+    } finally {
+      await review.close();
+    }
+  });
 });

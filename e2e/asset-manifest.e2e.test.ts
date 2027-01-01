@@ -130,6 +130,22 @@ describe('runtime asset manifest', () => {
     await page.close();
   });
 
+  it('promoted art and atlas images load beneath a nested deployment base', async () => {
+    const nested = await startDevServer({ root, base: '/nested-jam/', configFile: join(root, 'vite.config.ts'), server: { host: '127.0.0.1' }, logLevel: 'error' });
+    const page = await browser.newPage();
+    try {
+      const addr = nested.httpServer!.address() as { port: number };
+      const res = await loadById(page, `http://127.0.0.1:${addr.port}/nested-jam/`, '/nested-jam/src/assets/loader.ts');
+      expect(res.ids).toEqual(expect.arrayContaining(['e2e_icon', 'e2e_atlas_data']));
+      expect(res.icon).toEqual([8, 8]);
+      expect(res.atlasImage).toEqual([16, 8]);
+      expect(res.audioOk).toBe(true);
+    } finally {
+      await page.close();
+      await nested.close();
+    }
+  });
+
   it('promoted art, atlas and audio load by id from the built release ZIP', async () => {
     const registry = createDefaultToolRegistry();
     const packed = await registry.invoke('build.package', {}, createDefaultToolContext({ repoRoot: root }));

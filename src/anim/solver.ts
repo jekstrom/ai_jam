@@ -860,9 +860,10 @@ export function solveWorldTransforms(
   pose: RigPoseState,
   activeClip?: CompiledClip,
   activeTime?: number,
+  applyConstraints = true,
 ): void {
-  // 1. Copy-rotation constraints (applied on local animated rotation deltas).
-  for (let i = 0; i < rig.constraintCount; i++) {
+  // Runtime IK resolves the same pose again after constraints have already been applied.
+  for (let i = 0; applyConstraints && i < rig.constraintCount; i++) {
     const b = rig.constraintBone[i];
     const target = rig.constraintTarget[i];
     const targetDelta = pose.localRotRad[target] - rig.restRotRad[target];

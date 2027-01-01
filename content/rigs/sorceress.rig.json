@@ -150,8 +150,8 @@
     {
       "name": "thigh_l",
       "parent": "pelvis",
-      "x": 35.52,
-      "y": -41.8,
+      "x": 47,
+      "y": -47,
       "rotation": 0,
       "scaleX": 1,
       "scaleY": 1,
@@ -183,8 +183,8 @@
     {
       "name": "thigh_r",
       "parent": "pelvis",
-      "x": -29.6,
-      "y": -41.8,
+      "x": -44,
+      "y": -47,
       "rotation": 0,
       "scaleX": 1,
       "scaleY": 1,
@@ -232,6 +232,11 @@
     {
       "name": "upper_arm_l",
       "bone": "upper_arm_l",
+      "attachment": "default"
+    },
+    {
+      "name": "upper_arm_r",
+      "bone": "upper_arm_r",
       "attachment": "default"
     },
     {
@@ -312,12 +317,7 @@
     {
       "name": "pauldron_l",
       "bone": "pauldron_l",
-      "attachment": "default"
-    },
-    {
-      "name": "upper_arm_r",
-      "bone": "upper_arm_r",
-      "attachment": "default"
+      "attachment": null
     },
     {
       "name": "pauldron_r",
@@ -352,8 +352,8 @@
         "x": 0,
         "y": 0,
         "rotation": 0,
-        "scaleX": 1,
-        "scaleY": 1,
+        "scaleX": 0.62,
+        "scaleY": 0.8,
         "pivotX": 400.2,
         "pivotY": 45
       }
@@ -557,9 +557,9 @@
         "x": 8.82,
         "y": -27.72,
         "rotation": 14,
-        "scaleX": 1,
-        "scaleY": 1,
-        "pivotX": 64,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "pivotX": 136,
         "pivotY": 77.9
       }
     },
@@ -593,7 +593,7 @@
   },
   "skins": {
     "default": {
-      "pauldron_l": "default",
+      "pauldron_l": null,
       "pauldron_r": null,
       "cape": "default",
       "belt": "default",

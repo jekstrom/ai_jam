@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "dark_pulp_side_parts",
+  "name": "Dark Pulp Side-View Cutouts",
+  "description": "Painted right-facing profile components with joint overlaps for the approved crimson sorceress.",
+  "palette": [
+    "#0E0A0D",
+    "#241D22",
+    "#3D281D",
+    "#8C532A",
+    "#C78A5D",
+    "#D8A14B",
+    "#E8DEC4",
+    "#5C1418",
+    "#B8222B",
+    "#E35B24",
+    "#1C5AA6",
+    "#3A8CE8",
+    "#6E747A",
+    "#2FD17A",
+    "#481D4E",
+    "#9E3CE8"
+  ],
+  "gridSize": 1,
+  "targetResolutions": {
+    "part": {
+      "width": 512,
+      "height": 512
+    },
+    "sprite": {
+      "width": 1536,
+      "height": 1024
+    }
+  },
+  "referenceImages": [],
+  "promptTemplate": "Painted 2D skeletal animation components, using the supplied character reference for exact identity and clothing. {subject}. {layout}. Every piece is in TRUE RIGHT-FACING SIDE PROFILE, with rounded completed overlapping joint ends, independently isolated with generous space. Paint each piece as a natural continuous form using the gritty 1970s Frank Frazetta / Richard Corben oil style of the reference, with warm sculptural skin, deep crimson velvet, dark leather and worn bronze ({palette_focus}). Preserve the visible oil brushwork and rich shadows. Use a completely flat light gray #CCCCCC background for clean extraction. All paint, shadows and highlights belong inside the character silhouettes. No text, labels, grid, borders, floor shadows, scenery or extra pieces.",
+  "requiredSlots": [
+    "subject",
+    "layout",
+    "palette_focus"
+  ],
+  "negativeConstraints": [
+    "text, letters, numbers, labels, arrows, or callouts",
+    "grid lines, borders, boxes, or frames around parts",
+    "background scenery, floor, cast shadows, smoke, or fog",
+    "overlapping or touching parts",
+    "hard straight chopped cut edges at joints",
+    "polished digital airbrushing, glossy 3D CG render, or anime style",
+    "foreshortened limbs or dramatic action poses",
+    "nudity or exposed genitals"
+  ],
+  "backgroundMode": "opaque",
+  "seedPolicy": {
+    "mode": "required"
+  },
+  "defaultOutline": {
+    "enabled": false,
+    "color": "#0E0A0D",
+    "thickness": 1
+  },
+  "defaultDither": "none",
+  "imageQuality": "high",
+  "paletteMode": "painterly",
+  "painterlyTolerance": 85
+}

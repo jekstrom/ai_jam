@@ -2,330 +2,19 @@
   "schemaVersion": 1,
   "id": "idle",
   "rigId": "sorceress",
-  "duration": 1.6,
+  "duration": 3.6,
   "loop": true,
   "bones": {
-    "pelvis": {
-      "translate": [
-        {
-          "time": 0,
-          "x": 0,
-          "y": -6.114,
-          "easing": "linear"
-        },
-        {
-          "time": 0.16666666666666666,
-          "x": 0,
-          "y": -6.437,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "x": 0,
-          "y": -8.09,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "x": 0,
-          "y": -8.881,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8,
-          "x": 0,
-          "y": -9.005,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8666666666666667,
-          "x": 0,
-          "y": -8.948,
-          "easing": "linear"
-        },
-        {
-          "time": 1.0333333333333334,
-          "x": 0,
-          "y": -8.409,
-          "easing": "linear"
-        },
-        {
-          "time": 1.4333333333333333,
-          "x": 0,
-          "y": -6.437,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "x": 0,
-          "y": -6.114,
-          "easing": "linear"
-        }
-      ]
-    },
-    "torso": {
-      "rotate": [
-        {
-          "time": 0,
-          "value": -3,
-          "easing": "sineInOut"
-        },
-        {
-          "time": 0.8,
-          "value": -5,
-          "easing": "sineInOut"
-        },
-        {
-          "time": 1.6,
-          "value": -3,
-          "easing": "linear"
-        }
-      ]
-    },
-    "head": {
-      "rotate": [
-        {
-          "time": 0,
-          "value": 2,
-          "easing": "sineInOut"
-        },
-        {
-          "time": 0.8,
-          "value": 4,
-          "easing": "sineInOut"
-        },
-        {
-          "time": 1.6,
-          "value": 2,
-          "easing": "linear"
-        }
-      ]
-    },
-    "upper_arm_r": {
-      "rotate": [
-        {
-          "time": 0,
-          "value": 12,
-          "easing": "linear"
-        },
-        {
-          "time": 0.167,
-          "value": 12.224,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "value": 13.367,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": 13.914,
-          "easing": "linear"
-        },
-        {
-          "time": 0.867,
-          "value": 13.961,
-          "easing": "linear"
-        },
-        {
-          "time": 1.033,
-          "value": 13.589,
-          "easing": "linear"
-        },
-        {
-          "time": 1.433,
-          "value": 12.224,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": 12,
-          "easing": "linear"
-        }
-      ]
-    },
-    "forearm_r": {
-      "rotate": [
-        {
-          "time": 0,
-          "value": 28,
-          "easing": "linear"
-        },
-        {
-          "time": 0.167,
-          "value": 28.224,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "value": 29.367,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": 29.914,
-          "easing": "linear"
-        },
-        {
-          "time": 0.867,
-          "value": 29.961,
-          "easing": "linear"
-        },
-        {
-          "time": 1.033,
-          "value": 29.589,
-          "easing": "linear"
-        },
-        {
-          "time": 1.433,
-          "value": 28.224,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": 28,
-          "easing": "linear"
-        }
-      ]
-    },
-    "hand_r": {
-      "rotate": [
-        {
-          "time": 0,
-          "value": -4.952,
-          "easing": "linear"
-        },
-        {
-          "time": 0.3,
-          "value": -6.654,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "value": -7.24,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": -7.145,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8,
-          "value": -6.641,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8666666666666667,
-          "value": -6.439,
-          "easing": "linear"
-        },
-        {
-          "time": 0.9666666666666667,
-          "value": -5.755,
-          "easing": "linear"
-        },
-        {
-          "time": 1.1,
-          "value": -5.092,
-          "easing": "linear"
-        },
-        {
-          "time": 1.2,
-          "value": -4.758,
-          "easing": "linear"
-        },
-        {
-          "time": 1.4333333333333333,
-          "value": -4.501,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": -4.952,
-          "easing": "linear"
-        }
-      ]
-    },
-    "upper_arm_l": {
-      "rotate": [
-        {
-          "time": 0,
-          "value": 18,
-          "easing": "sineInOut"
-        },
-        {
-          "time": 0.8,
-          "value": 14,
-          "easing": "sineInOut"
-        },
-        {
-          "time": 1.6,
-          "value": 18,
-          "easing": "linear"
-        }
-      ]
-    },
-    "forearm_l": {
-      "rotate": [
-        {
-          "time": 0,
-          "value": 32,
-          "easing": "sineInOut"
-        },
-        {
-          "time": 0.8,
-          "value": 36,
-          "easing": "sineInOut"
-        },
-        {
-          "time": 1.6,
-          "value": 32,
-          "easing": "linear"
-        }
-      ]
-    },
     "thigh_r": {
       "rotate": [
         {
           "time": 0,
-          "value": 18.242,
+          "value": -18,
           "easing": "linear"
         },
         {
-          "time": 0.16666666666666666,
-          "value": 18.434,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "value": 19.39,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": 19.832,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8,
-          "value": 19.9,
-          "easing": "linear"
-        },
-        {
-          "time": 1.0333333333333334,
-          "value": 19.569,
-          "easing": "linear"
-        },
-        {
-          "time": 1.4333333333333333,
-          "value": 18.434,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": 18.242,
+          "time": 3.6,
+          "value": -18,
           "easing": "linear"
         }
       ]
@@ -334,47 +23,12 @@
       "rotate": [
         {
           "time": 0,
-          "value": -47.038,
+          "value": 30,
           "easing": "linear"
         },
         {
-          "time": 0.16666666666666666,
-          "value": -47.439,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "value": -49.437,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": -50.364,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8,
-          "value": -50.508,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8666666666666667,
-          "value": -50.442,
-          "easing": "linear"
-        },
-        {
-          "time": 1.0333333333333334,
-          "value": -49.813,
-          "easing": "linear"
-        },
-        {
-          "time": 1.4333333333333333,
-          "value": -47.439,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": -47.038,
+          "time": 3.6,
+          "value": 30,
           "easing": "linear"
         }
       ]
@@ -383,42 +37,12 @@
       "rotate": [
         {
           "time": 0,
-          "value": 28.796,
+          "value": -12,
           "easing": "linear"
         },
         {
-          "time": 0.16666666666666666,
-          "value": 29.005,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "value": 30.048,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": 30.532,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8,
-          "value": 30.608,
-          "easing": "linear"
-        },
-        {
-          "time": 1.0333333333333334,
-          "value": 30.244,
-          "easing": "linear"
-        },
-        {
-          "time": 1.4333333333333333,
-          "value": 29.005,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": 28.796,
+          "time": 3.6,
+          "value": -12,
           "easing": "linear"
         }
       ]
@@ -427,47 +51,12 @@
       "rotate": [
         {
           "time": 0,
-          "value": 21.261,
+          "value": 12,
           "easing": "linear"
         },
         {
-          "time": 0.16666666666666666,
-          "value": 21.597,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "value": 23.21,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": 23.928,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8,
-          "value": 24.038,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8666666666666667,
-          "value": 23.987,
-          "easing": "linear"
-        },
-        {
-          "time": 1.0333333333333334,
-          "value": 23.503,
-          "easing": "linear"
-        },
-        {
-          "time": 1.4333333333333333,
-          "value": 21.597,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": 21.261,
+          "time": 3.6,
+          "value": 12,
           "easing": "linear"
         }
       ]
@@ -476,47 +65,12 @@
       "rotate": [
         {
           "time": 0,
-          "value": -30.373,
+          "value": -12,
           "easing": "linear"
         },
         {
-          "time": 0.16666666666666666,
-          "value": -31.028,
-          "easing": "linear"
-        },
-        {
-          "time": 0.5,
-          "value": -34.159,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": -35.551,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8,
-          "value": -35.764,
-          "easing": "linear"
-        },
-        {
-          "time": 0.8666666666666667,
-          "value": -35.666,
-          "easing": "linear"
-        },
-        {
-          "time": 1.0333333333333334,
-          "value": -34.728,
-          "easing": "linear"
-        },
-        {
-          "time": 1.4333333333333333,
-          "value": -31.028,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": -30.373,
+          "time": 3.6,
+          "value": -12,
           "easing": "linear"
         }
       ]
@@ -525,47 +79,164 @@
       "rotate": [
         {
           "time": 0,
-          "value": 9.112,
+          "value": 0,
           "easing": "linear"
         },
         {
-          "time": 0.16666666666666666,
-          "value": 9.43,
+          "time": 3.6,
+          "value": 0,
           "easing": "linear"
+        }
+      ]
+    },
+    "torso": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 2,
+          "easing": "sineInOut"
         },
         {
-          "time": 0.5,
-          "value": 10.95,
-          "easing": "linear"
+          "time": 1.8,
+          "value": 3.1,
+          "easing": "sineInOut"
         },
         {
-          "time": 0.7,
-          "value": 11.623,
+          "time": 3.6,
+          "value": 2,
           "easing": "linear"
+        }
+      ]
+    },
+    "head": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -1,
+          "easing": "sineInOut"
         },
         {
-          "time": 0.8,
-          "value": 11.726,
-          "easing": "linear"
+          "time": 1.8,
+          "value": 0.5,
+          "easing": "sineInOut"
         },
         {
-          "time": 0.8666666666666667,
-          "value": 11.679,
+          "time": 3.6,
+          "value": -1,
           "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -14,
+          "easing": "sineInOut"
         },
         {
-          "time": 1.0333333333333334,
-          "value": 11.225,
-          "easing": "linear"
+          "time": 1.8,
+          "value": -15,
+          "easing": "sineInOut"
         },
         {
-          "time": 1.4333333333333333,
-          "value": 9.43,
+          "time": 3.6,
+          "value": -14,
           "easing": "linear"
+        }
+      ]
+    },
+    "forearm_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 18,
+          "easing": "sineInOut"
         },
         {
-          "time": 1.6,
-          "value": 9.112,
+          "time": 1.8,
+          "value": 19,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 3.6,
+          "value": 18,
+          "easing": "linear"
+        }
+      ]
+    },
+    "hand_r": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -46,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.8,
+          "value": -47.1,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 3.6,
+          "value": -46,
+          "easing": "linear"
+        }
+      ]
+    },
+    "upper_arm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 26,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.8,
+          "value": 27,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 3.6,
+          "value": 26,
+          "easing": "linear"
+        }
+      ]
+    },
+    "forearm_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": 112,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.8,
+          "value": 110,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 3.6,
+          "value": 112,
+          "easing": "linear"
+        }
+      ]
+    },
+    "hand_l": {
+      "rotate": [
+        {
+          "time": 0,
+          "value": -8,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 1.8,
+          "value": -5,
+          "easing": "sineInOut"
+        },
+        {
+          "time": 3.6,
+          "value": -8,
           "easing": "linear"
         }
       ]
@@ -574,82 +245,17 @@
       "rotate": [
         {
           "time": 0,
-          "value": 4.01,
-          "easing": "linear"
+          "value": -3,
+          "easing": "sineInOut"
         },
         {
-          "time": 0.1,
-          "value": 4.486,
-          "easing": "linear"
+          "time": 1.8,
+          "value": 2,
+          "easing": "sineInOut"
         },
         {
-          "time": 0.2,
-          "value": 4.279,
-          "easing": "linear"
-        },
-        {
-          "time": 0.3,
-          "value": 3.421,
-          "easing": "linear"
-        },
-        {
-          "time": 0.4,
-          "value": 2.041,
-          "easing": "linear"
-        },
-        {
-          "time": 0.633,
-          "value": -1.939,
-          "easing": "linear"
-        },
-        {
-          "time": 0.7,
-          "value": -2.924,
-          "easing": "linear"
-        },
-        {
-          "time": 0.767,
-          "value": -3.71,
-          "easing": "linear"
-        },
-        {
-          "time": 0.867,
-          "value": -4.402,
-          "easing": "linear"
-        },
-        {
-          "time": 0.967,
-          "value": -4.424,
-          "easing": "linear"
-        },
-        {
-          "time": 1.067,
-          "value": -3.773,
-          "easing": "linear"
-        },
-        {
-          "time": 1.133,
-          "value": -3.01,
-          "easing": "linear"
-        },
-        {
-          "time": 1.2,
-          "value": -2.041,
-          "easing": "linear"
-        },
-        {
-          "time": 1.467,
-          "value": 2.453,
-          "easing": "linear"
-        },
-        {
-          "time": 1.533,
-          "value": 3.345,
-          "easing": "linear"
-        },
-        {
-          "time": 1.6,
-          "value": 4.01,
+          "time": 3.6,
+          "value": -3,
           "easing": "linear"
         }
       ]
@@ -661,18 +267,18 @@
     {
       "kind": "breathe",
       "bone": "torso",
-      "frequencyHz": 0.625,
-      "amplitudeY": 3.373146254492666,
-      "amplitudeRotation": 1.2,
-      "amplitudeScaleY": 0.015,
+      "frequencyHz": 0.2777777777777778,
+      "amplitudeY": 0.9,
+      "amplitudeRotation": 0,
+      "amplitudeScaleY": 0.007,
       "phase": 0
     },
     {
       "kind": "sway",
-      "bone": "cape",
-      "frequencyHz": 0.625,
-      "amplitudeRotation": 4.5,
-      "phase": 1.1
+      "bone": "head",
+      "frequencyHz": 0.2777777777777778,
+      "amplitudeRotation": 0.4,
+      "phase": 0.5
     }
   ],
   "socketOverrides": {}

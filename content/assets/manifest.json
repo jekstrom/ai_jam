@@ -522,6 +522,36 @@
       }
     },
     {
+      "id": "concept_sorceress_crimson_queen_draft",
+      "kind": "image",
+      "path": "docs/concepts/alts/sorceress_crimson_queen_concept.jpg",
+      "sha256": "cfcca7bcdf861427e5d0c67d395216e25fd5ae4388db8588f6ebd907ff8eeac6",
+      "tags": [
+        "concept",
+        "sorceress",
+        "draft"
+      ],
+      "preload": false,
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T18:59:46.769Z",
+        "tool": "art.generate",
+        "discipline": "art",
+        "provider": "gemini",
+        "model": "gemini-3.1-flash-image",
+        "promptHash": "965c51d3863a9a1169934f641f63a1d44be335cba71b7c9178ff71d006dea75e",
+        "seed": 2027010157,
+        "inputs": [
+          "content/assets/presets/dark_pulp_concept.json",
+          "docs/concepts/picks/warrior.png"
+        ],
+        "outputs": [
+          "docs/concepts/alts/sorceress_crimson_queen_concept.jpg"
+        ],
+        "notes": "Generated sprite via gemini (dark_pulp_concept)"
+      }
+    },
+    {
       "id": "concept_thief",
       "kind": "image",
       "path": "docs/concepts/picks/thief.png",
@@ -4437,7 +4467,7 @@
       "id": "sorceress_part_oath",
       "kind": "image",
       "path": "public/assets/art/sorceress/oath.png",
-      "sha256": "d0f118374ca70f9c7c71a0e7552dfa7be0795ad4afb067df704789c0b23be819",
+      "sha256": "1fdf6dd39d0ebb7f7b5b6541883e1009bc99f4feade0bfef4dffd269a06b0f5c",
       "tags": [
         "sorceress",
         "rig_part",
@@ -4445,20 +4475,18 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T15:25:27.962Z",
-        "tool": "art.process",
+        "timestamp": "2027-01-01T18:45:00Z",
+        "tool": "ImageMagick composite",
         "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
-        "driverModel": "gpt-6.3-astra",
-        "imageModel": "gpt-image-2.6-sunburst",
         "inputs": [
-          ".staging/art/oath_blade_part_9201.png"
+          "public/assets/art/sorceress/oath.png",
+          "public/assets/art/sorceress/oath_guard.png",
+          "public/assets/art/sorceress/oath_eye.png"
         ],
         "outputs": [
-          ".staging/art/oath_final/final_oath_blade_canvas.png"
+          "public/assets/art/sorceress/oath.png"
         ],
-        "notes": "oath part for sorceress, full size, on a shared  272x416 canvas. Cut from Astra paintings (blade seed 9201, full plain sword seed 9211) and placed so the grip sits on the pivot."
+        "notes": "Composited the existing painted blade, plain crossguard, and black eye at their shared canvas origin. The single sword attachment preserves pickup and death socket overrides."
       }
     },
     {
@@ -4547,7 +4575,7 @@
       "id": "sorceress_part_pelvis",
       "kind": "image",
       "path": "public/assets/art/sorceress/pelvis.png",
-      "sha256": "dafdd4994089b9740ce3a20edca2ba2520ac509e84e761fc2746c44fa820868d",
+      "sha256": "f10260bbbd79fbf904a0fe96fd7d3aa2455edd419d4fe8bb530c19169abc197a",
       "tags": [
         "sorceress",
         "rig_part",
@@ -4555,16 +4583,16 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:08:37.798Z",
+        "timestamp": "2027-01-01T18:44:12.814Z",
         "tool": "art.process",
         "discipline": "art",
         "inputs": [
-          ".staging/art/sorceress_raw/sorceress_sheet_core_split_pelvis.png"
+          ".staging/art/sorceress_pelvis_front.png"
         ],
         "outputs": [
           "public/assets/art/sorceress/pelvis.png"
         ],
-        "notes": "Processed (resize:148x190)"
+        "notes": "Processed (mask:polygon:outside:1px) | prior: Processed (mask:polygon:outside:1px)"
       }
     },
     {
@@ -4667,7 +4695,7 @@
       "id": "sorceress_part_torso",
       "kind": "image",
       "path": "public/assets/art/sorceress/torso.png",
-      "sha256": "f59749d77f1c82e076b4a1407b8a4b909ef720f1e4aac463fdc0e36bd026b475",
+      "sha256": "1d7ebec914ca9d089939174e516bd189a558dba2b2f7ec49276ab028af2fc3b5",
       "tags": [
         "sorceress",
         "rig_part",
@@ -4675,16 +4703,20 @@
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:08:36.102Z",
+        "timestamp": "2027-01-01T18:41:48.190Z",
         "tool": "art.process",
         "discipline": "art",
+        "provider": "gemini",
+        "model": "gemini-3.1-flash-image",
+        "promptHash": "2e0da3f062576c97acb97eaa0f56a577faca5048696f80b5bc4611032da04102",
+        "seed": 20270101,
         "inputs": [
-          ".staging/art/sorceress_raw/sorceress_sheet_core_split_torso.png"
+          ".staging/art/sorceress_crimson_torso.jpg"
         ],
         "outputs": [
           "public/assets/art/sorceress/torso.png"
         ],
-        "notes": "Processed (resize:146x174)"
+        "notes": "Processed (removeBackground:edge_flood, resize:146x174) | prior: Generated part via gemini (dark_pulp_parts)"
       }
     },
     {
@@ -4739,7 +4771,7 @@
       "id": "sorceress_parts_atlas",
       "kind": "data",
       "path": "public/assets/art/sorceress/sorceress_atlas.json",
-      "sha256": "f164eefd3168f9e3193690d868e64fe4d639894a17a4bf313b2fddf78de48327",
+      "sha256": "a4936bb94726e778743c1e08ac363a5cf1ceac2e015bdb1924611c3a9b51e32c",
       "tags": [
         "sorceress",
         "atlas"
@@ -4749,7 +4781,7 @@
       "id": "sorceress_parts_atlas_image",
       "kind": "image",
       "path": "public/assets/art/sorceress/sorceress_atlas.png",
-      "sha256": "1707c7fa284e762cbb2aee70add116ec8cfaaeecb0a521b6def1103748b75254",
+      "sha256": "eab53db85c11dd007ce39730c01c6de7f7117c6cfeca65d33ed7db2cfce565a6",
       "tags": [
         "sorceress",
         "atlas"
@@ -4759,44 +4791,23 @@
       "id": "sorceress_parts_sidecar",
       "kind": "data",
       "path": "public/assets/art/sorceress/sorceress.parts.json",
-      "sha256": "fd478cc984562d48ed14b8bb725b453eb379a1bf870276864aedb0f3122d4348",
+      "sha256": "1a4315f1d4bacc2c9bfaac6e4d8dd0072a537a167a624a8f245e5e09472587bf",
       "tags": [
         "sorceress",
         "rig_sidecar"
       ],
       "provenance": {
         "schemaVersion": 1,
-        "timestamp": "2027-01-01T09:58:22.905Z",
-        "tool": "art.pack",
+        "timestamp": "2027-01-01T18:44:43.572Z",
+        "tool": "rig assembly",
         "discipline": "art",
-        "provider": "openai",
-        "model": "gpt-6.3-astra",
         "inputs": [
-          ".staging/art/belt_split/sorceress/cape.png",
-          ".staging/art/belt_split/sorceress/oath.png",
-          ".staging/art/belt_split/sorceress/pelvis.png",
-          ".staging/art/belt_split/sorceress/torso.png",
-          ".staging/art/belt_split/sorceress/shin_r.png",
-          ".staging/art/belt_split/sorceress/thigh_r.png",
-          ".staging/art/belt_split/sorceress/shin_l.png",
-          ".staging/art/belt_split/sorceress/thigh_l.png",
-          ".staging/art/belt_split/sorceress/forearm_r.png",
-          ".staging/art/belt_split/sorceress/head.png",
-          ".staging/art/belt_split/sorceress/upper_arm_r.png",
-          ".staging/art/belt_split/sorceress/forearm_l.png",
-          ".staging/art/belt_split/sorceress/upper_arm_l.png",
-          ".staging/art/belt_split/sorceress/hand_l.png",
-          ".staging/art/belt_split/sorceress/pauldron_l.png",
-          ".staging/art/belt_split/sorceress/belt.png",
-          ".staging/art/belt_split/sorceress/foot_r.png",
-          ".staging/art/belt_split/sorceress/foot_l.png",
-          ".staging/art/belt_split/sorceress/hand_r.png",
-          ".staging/art/belt_split/sorceress/belt_back.png"
+          "content/rigs/sorceress.rig.json"
         ],
         "outputs": [
           "public/assets/art/sorceress/sorceress.parts.json"
         ],
-        "notes": "Added belt_back with the same canvas and pivot as belt, directly behind torso in draw order."
+        "notes": "Updated hip pivots, shoulder order and complete sword attachment."
       }
     },
     {
