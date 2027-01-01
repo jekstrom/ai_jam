@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ending_mixed_narration",
+  "kind": "ability",
+  "name": "The tomb closed on Oath and the king, and the cycle waited in silence.",
+  "tags": [
+    "oath",
+    "narration",
+    "mixed"
+  ],
+  "stats": {},
+  "effects": [
+    {
+      "id": "ending_mixed_narration_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": []
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "ending_all",
+  "tags": [
+    "oath",
+    "ending"
+  ],
+  "entries": [
+    {
+      "refId": "ending_vow",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "ending_devour",
+      "weight": 1,
+      "cost": 0
+    },
+    {
+      "refId": "ending_mixed",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

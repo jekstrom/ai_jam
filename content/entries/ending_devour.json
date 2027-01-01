@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "ending_devour",
+  "kind": "ability",
+  "name": "The Devouring Throne",
+  "tags": [
+    "oath",
+    "ending",
+    "devour"
+  ],
+  "stats": {
+    "floor": 9,
+    "alignment_min": -10,
+    "alignment_max": -4
+  },
+  "effects": [
+    {
+      "id": "ending_devour_rule",
+      "trigger": {
+        "kind": "on_event",
+        "event": "slice_rule"
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "kind": "add_tag",
+          "tag": "slice",
+          "target": "self"
+        }
+      ]
+    }
+  ],
+  "refs": [
+    "ending_devour_narration",
+    "guard_coiled_serpents"
+  ]
+}
