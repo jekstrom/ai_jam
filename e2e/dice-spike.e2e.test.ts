@@ -141,4 +141,54 @@ describe('Dice physics spike e2e (?spike=dicebench)', () => {
     expect(res.raised.heroDieCap).toBe(200);
     expect(res.raised.bodyCount).toBeGreaterThan(100);
   }, 30000);
+
+  it('activates budgeted hulls for unsettled d12/d20 dice and exposes live hullBodiesActive over dice.hullBudget', async () => {
+    await page.evaluate(async () => {
+      const bench = (window as unknown as {
+        __diceBench: {
+          spawnSeeded: (count: number, seed: number) => Promise<unknown[]>;
+          stepBatch: (steps: number) => Promise<unknown>;
+        };
+      }).__diceBench;
+      await bench.spawnSeeded(60, 4242);
+      await bench.stepBatch(12);
+    });
+
+    const live = (await bridge.callRaw('dice.hullBudget', {})) as {
+      active: boolean;
+      hullBudget: number;
+      hullBodiesActive: number;
+      hullBudgetForced: boolean;
+    };
+    expect(live.active).toBe(true);
+    expect(live.hullBudget).toBeGreaterThan(0);
+    expect(live.hullBudget).toBeLessThanOrEqual(1000);
+    expect(live.hullBudgetForced).toBe(false);
+    expect(live.hullBodiesActive).toBeGreaterThan(0);
+
+    const forced = (await bridge.callRaw('dice.hullBudget', { budget: 5, focus: [0, 0, 0] })) as {
+      active: boolean;
+      hullBudget: number;
+      hullBodiesActive: number;
+      hullBudgetForced: boolean;
+    };
+    expect(forced.hullBudget).toBe(5);
+    expect(forced.hullBudgetForced).toBe(true);
+    await page.evaluate(async () => {
+      const bench = (window as unknown as { __diceBench: { stepBatch: (n: number) => Promise<unknown> } }).__diceBench;
+      await bench.stepBatch(8);
+    });
+    const afterForce = (await bridge.callRaw('dice.hullBudget', {})) as {
+      hullBudget: number;
+      hullBodiesActive: number;
+      hullBudgetForced: boolean;
+    };
+    expect(afterForce.hullBodiesActive).toBeLessThanOrEqual(5);
+
+    const resumed = (await bridge.callRaw('dice.hullBudget', { budget: null })) as {
+      hullBudgetForced: boolean;
+    };
+    expect(resumed.hullBudgetForced).toBe(false);
+    expect(pageErrors).toEqual([]);
+  }, 30000);
 });

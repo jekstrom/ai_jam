@@ -186,6 +186,8 @@ function bridgeReply(op: string): unknown {
       return { sliceState: 'fight', seed: 7, state: stubFightState };
     case 'slice.restart':
       return { sliceState: 'host_pick', seed: 8, hosts: [stubHost] };
+    case 'dice.hullBudget':
+      return { active: true, hullBudget: 1000, hullBodiesActive: 0, hullBudgetForced: false };
     default: return undefined;
   }
 }

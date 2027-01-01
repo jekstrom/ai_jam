@@ -39,6 +39,7 @@ const WRITE_OPS = new Set([
   'audio.setVolume',
   'accessibility.set',
   'perf_guard.set',
+  'dice.hullBudget',
   'fight.roll',
   'fight.reroll',
   'fight.setTray',
@@ -47,7 +48,7 @@ const WRITE_OPS = new Set([
   'slice.restart',
 ]);
 
-const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'perf_guard.status', 'perf_guard.set', 'fight.state', 'fight.setTray']);
+const IDEMPOTENT = new Set(['bridge.status', 'ops.list', 'state.snapshot', 'tunables.list', 'tunables.set', 'tunables.reset', 'tunables.write', 'sim.pause', 'sim.resume', 'logs.recent', 'flow.status', 'input.bindings', 'audio.status', 'assets.status', 'audio.setVolume', 'accessibility.get', 'accessibility.set', 'saves.list', 'telemetry.live', 'telemetry.recent', 'telemetry.setEnabled', 'dice.spikeStats', 'dice.hullBudget', 'perf_guard.status', 'perf_guard.set', 'fight.state', 'fight.setTray']);
 
 const ERROR_MAP: Record<ErrorCode, ToolErrorCode> = {
   INVALID_INPUT: 'INVALID_INPUT',
@@ -204,6 +205,9 @@ async function dryRunWrite(op: string, input: Record<string, unknown>, client: D
     case 'perf_guard.set': {
       const cur = (await client.callRaw('perf_guard.status', {})) as Record<string, unknown>;
       return cur;
+    }
+    case 'dice.hullBudget': {
+      return client.callRaw('dice.hullBudget', {});
     }
     case 'fight.roll':
     case 'fight.reroll':
