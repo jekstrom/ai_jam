@@ -2,6 +2,7 @@
  * Game-side dev bridge client (dev builds only). Connects to the Vite dev
  * server's bridge endpoint and executes typed operations against the runtime.
  */
+import { getHeroDieCap } from '../game/core/diceFlow.ts';
 import { BRIDGE_PATH, BRIDGE_PROTOCOL, type GameCall } from '../devloop/protocol.ts';
 import { DevloopError, toToolError } from '../devloop/errors.ts';
 import { getLogBuffer, installLogCapture } from '../devloop/logs.ts';
@@ -166,6 +167,58 @@ export function connectBridge(runtime: Runtime): () => void {
       const req = parseInput<{ enabled: boolean }>('telemetry.setEnabled', input);
       runtime.telemetry.setPlayerEnabled(req.enabled);
       return runtime.telemetry.status();
+    },
+    'dice.spikeStats': async (input) => {
+      parseInput('dice.spikeStats', input);
+      const bench = (globalThis as unknown as {
+        __diceBench?: {
+          getStats: () => Promise<{
+            active: boolean;
+            mode: 'worker' | 'main';
+            bodyCount: number;
+            sleepingCount: number;
+            settledCount: number;
+            heroDieCap: number;
+            lastStepMs: number;
+            meanStepMs: number;
+            p95StepMs: number;
+            maxStepMs: number;
+            totalSteps: number;
+            fluidMass: number;
+          }>;
+        };
+      }).__diceBench;
+      if (!bench) {
+        return {
+          active: false,
+          mode: 'none' as const,
+          bodyCount: 0,
+          sleepingCount: 0,
+          settledCount: 0,
+          heroDieCap: getHeroDieCap(),
+          lastStepMs: 0,
+          meanStepMs: 0,
+          p95StepMs: 0,
+          maxStepMs: 0,
+          totalSteps: 0,
+          fluidMass: 0,
+        };
+      }
+      const s = await bench.getStats();
+      return {
+        active: s.active,
+        mode: s.mode,
+        bodyCount: s.bodyCount,
+        sleepingCount: s.sleepingCount,
+        settledCount: s.settledCount,
+        heroDieCap: s.heroDieCap,
+        lastStepMs: s.lastStepMs,
+        meanStepMs: s.meanStepMs,
+        p95StepMs: s.p95StepMs,
+        maxStepMs: s.maxStepMs,
+        totalSteps: s.totalSteps,
+        fluidMass: s.fluidMass,
+      };
     },
   };
 

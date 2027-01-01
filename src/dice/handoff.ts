@@ -1,4 +1,31 @@
 import { z } from 'zod';
+import {
+  BIG_ZERO,
+  BigNumSchema,
+  addBigNum,
+  compareBigNum,
+  formatBigNum,
+  fromNumber,
+  mulBigNum,
+  normalizeBigNum,
+  toNumber,
+  type BigNum,
+} from '../game/core/bigNum.ts';
+import {
+  DIE_SIDES,
+  DIE_TYPES,
+  DIE_TYPE_INDEX,
+  DieTypeSchema,
+  INDEX_TO_DIE_TYPE,
+  type DieType,
+} from '../game/core/diceRoll.ts';
+import {
+  HERO_DIE_CAP_DEFAULT,
+  HERO_DIE_CAP_MAX,
+  HERO_DIE_CAP_MIN,
+  getHeroDieCap,
+  setHeroDieCap,
+} from '../game/core/diceFlow.ts';
 
 /**
  * Shared contract between the dice physics worker (Engine Programmer) and
@@ -6,135 +33,82 @@ import { z } from 'zod';
  *
  * Kept DOM-free and free of Three.js imports so headless benchmarks and
  * worker code can import it directly.
+ * All hot-path frame data uses preallocated pooled typed arrays (zero per-frame allocations).
  */
 
-export const DIE_TYPES = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'] as const;
+export {
+  BigNumSchema,
+  DIE_TYPES,
+  DIE_SIDES,
+  DIE_TYPE_INDEX,
+  DieTypeSchema,
+  INDEX_TO_DIE_TYPE,
+  HERO_DIE_CAP_MIN,
+  HERO_DIE_CAP_MAX,
+  HERO_DIE_CAP_DEFAULT,
+  normalizeBigNum,
+  addBigNum,
+  mulBigNum,
+  compareBigNum,
+  formatBigNum,
+  setHeroDieCap,
+  getHeroDieCap,
+};
+
+export type { BigNum, DieType };
+
 export type DieTypeName = (typeof DIE_TYPES)[number];
 export type DieTypeIndex = 0 | 1 | 2 | 3 | 4 | 5;
 export const DIE_TYPE_COUNT = DIE_TYPES.length;
 
 /** 7 floats per die: px, py, pz, qx, qy, qz, qw. */
 export const FLOATS_PER_DIE = 7;
+export const TRANSFORM_STRIDE = FLOATS_PER_DIE;
 
-export const HERO_DIE_CAP_MIN = 100;
-export const HERO_DIE_CAP_MAX = 3000;
-export const HERO_DIE_CAP_DEFAULT = 2000;
+/** Geometry cutoff for polyhedral dice in this spike; face counts > cutoff use SPHERE_FACE_BUCKET. */
+export const GEOMETRY_FACE_CUTOFF = 20;
+/** Reserved faceBucket value for dice with face counts past the polyhedron geometry cutoff. */
+export const SPHERE_FACE_BUCKET = 0xffff;
 
 export const DieTypeIndexSchema = z.number().int().min(0).max(DIE_TYPE_COUNT - 1);
 export const DieTypeNameSchema = z.enum(DIE_TYPES);
+export const FaceBucketSchema = z.number().int().min(4).max(SPHERE_FACE_BUCKET);
 
-/**
- * Normalized base-10 scientific number.
- * Either mantissa === 0 and exp10 === 0, or 1 <= |mantissa| < 10 with integer exp10.
- * Declared locally here until src/game/core/bigNum.ts lands, then switch to importing theirs.
- */
-export const BigNumSchema = z
-  .object({
-    mantissa: z.number().finite(),
-    exp10: z.number().int().finite(),
-  })
-  .strict()
-  .refine(
-    (v) =>
-      (v.mantissa === 0 && v.exp10 === 0) ||
-      (Math.abs(v.mantissa) >= 1 && Math.abs(v.mantissa) < 10),
-    {
-      message: 'BigNumShape must be { mantissa: 0, exp10: 0 } or have 1 <= |mantissa| < 10',
-    },
-  );
+export type BigNumShape = BigNum;
+export const BIG_NUM_ZERO: Readonly<BigNumShape> = BIG_ZERO;
+export const bigNumFromNumber = fromNumber;
+export const bigNumToNumber = toNumber;
 
-export type BigNumShape = z.infer<typeof BigNumSchema>;
-
-export const BIG_NUM_ZERO: Readonly<BigNumShape> = Object.freeze({ mantissa: 0, exp10: 0 });
-
-export function normalizeBigNum(mantissa: number, exp10: number): BigNumShape {
-  if (!Number.isFinite(mantissa) || !Number.isFinite(exp10) || mantissa === 0) {
-    return { mantissa: 0, exp10: 0 };
-  }
-  const sign = mantissa < 0 ? -1 : 1;
-  const abs = Math.abs(mantissa);
-  const parts = abs.toExponential().split('e');
-  let m = Number(parts[0]);
-  let exp = Math.trunc(exp10) + Number(parts[1] ?? 0);
-  if (!Number.isFinite(m) || !Number.isFinite(exp) || m === 0) {
-    return { mantissa: 0, exp10: 0 };
-  }
-  if (m >= 10) {
-    m /= 10;
-    exp += 1;
-  } else if (m < 1) {
-    m *= 10;
-    exp -= 1;
-  }
-  return { mantissa: sign * m, exp10: exp };
+export function dieTypeIndexToFaceBucket(typeIndex: number): number {
+  const name = INDEX_TO_DIE_TYPE[typeIndex];
+  return name ? DIE_SIDES[name] : SPHERE_FACE_BUCKET;
 }
 
-export function bigNumFromNumber(n: number): BigNumShape {
-  if (!Number.isFinite(n) || n === 0) return { mantissa: 0, exp10: 0 };
-  return normalizeBigNum(n, 0);
-}
-
-export function bigNumToNumber(v: BigNumShape): number {
-  if (v.mantissa === 0) return 0;
-  return v.mantissa * Math.pow(10, v.exp10);
-}
-
-export function compareBigNum(a: BigNumShape, b: BigNumShape): -1 | 0 | 1 {
-  const aZero = a.mantissa === 0;
-  const bZero = b.mantissa === 0;
-  if (aZero && bZero) return 0;
-  if (aZero) return b.mantissa > 0 ? -1 : 1;
-  if (bZero) return a.mantissa > 0 ? 1 : -1;
-
-  const aSign = a.mantissa > 0 ? 1 : -1;
-  const bSign = b.mantissa > 0 ? 1 : -1;
-  if (aSign !== bSign) return aSign > bSign ? 1 : -1;
-
-  if (a.exp10 !== b.exp10) {
-    const cmp = a.exp10 > b.exp10 ? 1 : -1;
-    return (cmp * aSign) as -1 | 1;
+export function faceBucketToDieTypeIndex(bucket: number): number {
+  switch (bucket) {
+    case 4: return 0;
+    case 6: return 1;
+    case 8: return 2;
+    case 10: return 3;
+    case 12: return 4;
+    case 20: return 5;
+    default: return 1;
   }
-  if (a.mantissa === b.mantissa) return 0;
-  return a.mantissa > b.mantissa ? 1 : -1;
 }
 
-export function addBigNum(a: BigNumShape, b: BigNumShape): BigNumShape {
-  if (a.mantissa === 0) return normalizeBigNum(b.mantissa, b.exp10);
-  if (b.mantissa === 0) return normalizeBigNum(a.mantissa, a.exp10);
-
-  const [hi, lo] = a.exp10 >= b.exp10 ? [a, b] : [b, a];
-  const diff = hi.exp10 - lo.exp10;
-  if (diff > 16) {
-    return normalizeBigNum(hi.mantissa, hi.exp10);
-  }
-  const sumMantissa = hi.mantissa + lo.mantissa * Math.pow(10, -diff);
-  if (Math.abs(sumMantissa) < 1e-15) {
-    return { mantissa: 0, exp10: 0 };
-  }
-  return normalizeBigNum(sumMantissa, hi.exp10);
+/** Unit-scale polyhedron geometry returned by getDieShape(N). */
+export interface DieShapeGeometry {
+  readonly faces: number;
+  readonly positions: Float32Array;
+  readonly normals: Float32Array;
+  readonly faceIndex: Uint16Array;
+  readonly faceCenters: Float32Array;
+  readonly faceNormals: Float32Array;
+  readonly faceValues: Uint16Array;
+  readonly indices: Uint32Array;
 }
 
-export function mulBigNum(a: BigNumShape, b: BigNumShape): BigNumShape {
-  if (a.mantissa === 0 || b.mantissa === 0) return { mantissa: 0, exp10: 0 };
-  return normalizeBigNum(a.mantissa * b.mantissa, a.exp10 + b.exp10);
-}
-
-const COMPACT_SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'] as const;
-
-export function formatBigNum(v: BigNumShape, precision = 2): string {
-  if (v.mantissa === 0) return '0';
-  const digits = Math.max(0, Math.min(6, Math.trunc(precision)));
-  if (v.exp10 >= 0 && v.exp10 < 4) {
-    const val = Math.round(v.mantissa * Math.pow(10, v.exp10));
-    return val.toLocaleString('en-US');
-  }
-  if (v.exp10 >= 3 && v.exp10 < COMPACT_SUFFIXES.length * 3) {
-    const tier = Math.floor(v.exp10 / 3);
-    const scaled = v.mantissa * Math.pow(10, v.exp10 - tier * 3);
-    return `${scaled.toFixed(digits)}${COMPACT_SUFFIXES[tier]}`;
-  }
-  return `${v.mantissa.toFixed(digits)}e${v.exp10 >= 0 ? '+' : ''}${v.exp10}`;
-}
+// --- Zod schemas for validation outside the hot path ---
 
 export const SpawnEventSchema = z
   .object({
@@ -155,10 +129,6 @@ export const MergeEventSchema = z
   })
   .strict();
 
-/**
- * Covers both fluid-to-die crystallization and dice bursting back out of a Tier 3 baked crater.
- * Optional crater origin/radius fields are owned by the Engine Programmer and may be finalized later.
- */
 export const CrystallizeEventSchema = z
   .object({
     kind: z.literal('crystallize'),
@@ -169,9 +139,26 @@ export const CrystallizeEventSchema = z
   })
   .strict();
 
+export const CarveEventSchema = z
+  .object({
+    kind: z.literal('carve'),
+    center: z.tuple([z.number().finite(), z.number().finite()]),
+    radius: z.number().finite().positive(),
+  })
+  .strict();
+
+export const ReshapeEventSchema = z
+  .object({
+    kind: z.literal('reshape'),
+    ids: z.array(z.number().int().min(0)).min(1),
+    fromBucket: FaceBucketSchema,
+    toBucket: FaceBucketSchema,
+  })
+  .strict();
+
 /**
- * First-guess event for dice settling into the Tier 3 baked pile texture.
- * Owned by the Engine Programmer, who will finalize these fields.
+ * Legacy bake event schema retained for non-hot-path schema compatibility;
+ * in the hot frame path, newlySettledCount + settledTransforms + settledFaces replace bake events.
  */
 export const BakeEventSchema = z
   .object({
@@ -188,12 +175,16 @@ export const DiceHandoffEventSchema = z.discriminatedUnion('kind', [
   SpawnEventSchema,
   MergeEventSchema,
   CrystallizeEventSchema,
+  CarveEventSchema,
+  ReshapeEventSchema,
   BakeEventSchema,
 ]);
 
 export type SpawnEvent = z.infer<typeof SpawnEventSchema>;
 export type MergeEvent = z.infer<typeof MergeEventSchema>;
 export type CrystallizeEvent = z.infer<typeof CrystallizeEventSchema>;
+export type CarveEvent = z.infer<typeof CarveEventSchema>;
+export type ReshapeEvent = z.infer<typeof ReshapeEventSchema>;
 export type BakeEvent = z.infer<typeof BakeEventSchema>;
 export type DiceHandoffEvent = z.infer<typeof DiceHandoffEventSchema>;
 
@@ -206,11 +197,6 @@ export const FluidTotalsSchema = z
 
 export type FluidTotals = z.infer<typeof FluidTotalsSchema>;
 
-/**
- * First-guess per-tier index ranges inside the flat typed arrays.
- * Owned by the Engine Programmer, who will finalize these fields.
- * When omitted on a frame, all [0, count) entries are treated as Tier 1 hero dice.
- */
 export const DiceTierRangeSchema = z
   .object({
     offset: z.number().int().min(0),
@@ -229,48 +215,182 @@ export type DiceTierRange = z.infer<typeof DiceTierRangeSchema>;
 export type DiceTierRanges = z.infer<typeof DiceTierRangesSchema>;
 
 /**
- * Per-frame transferable typed arrays produced by the physics worker.
- * Each die i in [0, count) occupies:
- * - transforms[i * 7 .. i * 7 + 6]: px, py, pz, qx, qy, qz, qw
- * - types[i]: 0..5 for d4, d6, d8, d10, d12, d20
+ * Fixed-capacity typed-array event rings (zero per-frame object allocations).
+ * Counts reset to 0 at the start of each frame.
+ */
+export interface DiceEventRings {
+  readonly capacity: number;
+  spawnCount: number;
+  spawnIds: Uint32Array;
+  spawnBuckets: Uint16Array;
+  spawnMantissa: Float64Array;
+  spawnExp10: Float64Array;
+
+  mergeCount: number;
+  mergeIds: Uint32Array;
+  mergeMass: Float32Array;
+  mergeMantissa: Float64Array;
+  mergeExp10: Float64Array;
+
+  crystallizeCount: number;
+  crystallizeCounts: Uint32Array;
+  crystallizeBuckets: Uint16Array;
+
+  carveCount: number;
+  carveCentersX: Float32Array;
+  carveCentersZ: Float32Array;
+  carveRadii: Float32Array;
+
+  reshapeCount: number;
+  reshapeIds: Uint32Array;
+  reshapeFromBucket: Uint16Array;
+  reshapeToBucket: Uint16Array;
+}
+
+export function createEventRings(capacity = 512): DiceEventRings {
+  const cap = Math.max(16, Math.trunc(capacity));
+  return {
+    capacity: cap,
+    spawnCount: 0,
+    spawnIds: new Uint32Array(cap),
+    spawnBuckets: new Uint16Array(cap),
+    spawnMantissa: new Float64Array(cap),
+    spawnExp10: new Float64Array(cap),
+
+    mergeCount: 0,
+    mergeIds: new Uint32Array(cap),
+    mergeMass: new Float32Array(cap),
+    mergeMantissa: new Float64Array(cap),
+    mergeExp10: new Float64Array(cap),
+
+    crystallizeCount: 0,
+    crystallizeCounts: new Uint32Array(cap),
+    crystallizeBuckets: new Uint16Array(cap),
+
+    carveCount: 0,
+    carveCentersX: new Float32Array(cap),
+    carveCentersZ: new Float32Array(cap),
+    carveRadii: new Float32Array(cap),
+
+    reshapeCount: 0,
+    reshapeIds: new Uint32Array(cap),
+    reshapeFromBucket: new Uint16Array(cap),
+    reshapeToBucket: new Uint16Array(cap),
+  };
+}
+
+export function resetEventRings(rings: DiceEventRings): void {
+  rings.spawnCount = 0;
+  rings.mergeCount = 0;
+  rings.crystallizeCount = 0;
+  rings.carveCount = 0;
+  rings.reshapeCount = 0;
+}
+
+/**
+ * Per-frame pooled transferable typed arrays produced by the physics worker.
+ *
+ * Each active die i in [0, count) occupies:
+ * - prevTransforms[i*7 .. i*7+6]: previous 60 Hz step (px, py, pz, qx, qy, qz, qw)
+ * - transforms[i*7 .. i*7+6]: current 60 Hz step (px, py, pz, qx, qy, qz, qw)
+ * - alpha: interpolation factor in [0, 1] for 120/144/240 Hz rendering
+ * - faceBucket[i]: N for N <= 20 (4, 6, 8, 10, 12, 20), or 0xFFFF for sphere
  * - ids[i]: stable unsigned 32-bit id
- * - settled[i]: 1 once the die's face has snapped up, 0 while tumbling
- * - tiers (optional, finalized by Engine Programmer): index ranges for Tier 1 and Tier 2
+ * - settled[i]: 1 once face has snapped up, 0 while tumbling
+ * - resultMantissa[i], resultExp10[i]: per-die BigNum value (zero object allocation)
+ *
+ * Settled dice graduating to Tier 3 GPU texture (replaces bake event):
+ * - newlySettledCount: number of dice to stamp this frame (reset to 0 after stamping)
+ * - settledTransforms: 7 floats per newly settled die
+ * - settledFaces: faceBucket value (4..20 or 0xFFFF) per newly settled die
  */
 export interface DiceFrameTransforms {
+  prevTransforms: Float32Array;
   transforms: Float32Array;
+  alpha: number;
+  faceBucket: Uint16Array;
+  /** Legacy 0..5 view kept in sync for callers not yet migrated to faceBucket. */
   types: Uint8Array;
   ids: Uint32Array;
   settled: Uint8Array;
+  resultMantissa: Float64Array;
+  resultExp10: Float64Array;
   count: number;
   tiers?: DiceTierRanges;
+  newlySettledCount: number;
+  settledTransforms: Float32Array;
+  settledFaces: Uint16Array;
 }
 
 export interface DiceHandoffFrame {
   tick: number;
   frame: DiceFrameTransforms;
+  eventRings: DiceEventRings;
   events: DiceHandoffEvent[];
   fluid: FluidTotals;
   heroCap: number;
 }
 
-export function createFrameBuffers(capacity: number): DiceFrameTransforms {
+export interface DicePhysicsFrame {
+  prevTransforms: Float32Array;
+  transforms: Float32Array;
+  alpha: number;
+  faceBucket: Uint16Array;
+  types: Uint8Array;
+  ids: Uint32Array;
+  settled: Uint8Array;
+  resultMantissa: Float64Array;
+  resultExp10: Float64Array;
+  count: number;
+  tier1Count: number;
+  tier2Count: number;
+  tier3BakedCount: number;
+  newlySettledCount: number;
+  settledTransforms: Float32Array;
+  settledFaces: Uint16Array;
+  eventRings: DiceEventRings;
+  fluidTotals: FluidTotals;
+  stepMs: number;
+  tier1StepMs: number;
+  tier2StepMs: number;
+  sleepingCount: number;
+  heroDieCap: number;
+}
+
+export function createFrameBuffers(capacity: number, settledCapacity = 1024): DiceFrameTransforms {
   const cap = Math.max(0, Math.trunc(capacity));
+  const sCap = Math.max(0, Math.trunc(settledCapacity));
   return {
+    prevTransforms: new Float32Array(cap * FLOATS_PER_DIE),
     transforms: new Float32Array(cap * FLOATS_PER_DIE),
+    alpha: 1,
+    faceBucket: new Uint16Array(cap),
     types: new Uint8Array(cap),
     ids: new Uint32Array(cap),
     settled: new Uint8Array(cap),
+    resultMantissa: new Float64Array(cap),
+    resultExp10: new Float64Array(cap),
     count: 0,
+    newlySettledCount: 0,
+    settledTransforms: new Float32Array(sCap * FLOATS_PER_DIE),
+    settledFaces: new Uint16Array(sCap),
   };
 }
 
 export function validateFrameTransforms(frame: DiceFrameTransforms): boolean {
   if (!Number.isInteger(frame.count) || frame.count < 0) return false;
   if (frame.transforms.length < frame.count * FLOATS_PER_DIE) return false;
+  if (frame.prevTransforms.length < frame.count * FLOATS_PER_DIE) return false;
+  if (frame.faceBucket.length < frame.count) return false;
   if (frame.types.length < frame.count) return false;
   if (frame.ids.length < frame.count) return false;
   if (frame.settled.length < frame.count) return false;
+  if (frame.resultMantissa.length < frame.count) return false;
+  if (frame.resultExp10.length < frame.count) return false;
+  if (!Number.isFinite(frame.alpha) || frame.alpha < 0 || frame.alpha > 1) return false;
+  if (!Number.isInteger(frame.newlySettledCount) || frame.newlySettledCount < 0) return false;
+  if (frame.settledTransforms.length < frame.newlySettledCount * FLOATS_PER_DIE) return false;
+  if (frame.settledFaces.length < frame.newlySettledCount) return false;
   if (frame.tiers !== undefined) {
     const parsed = DiceTierRangesSchema.safeParse(frame.tiers);
     if (!parsed.success) return false;
@@ -308,19 +428,29 @@ export function clampHeroDieCap(n: number): number {
   return rounded;
 }
 
-let heroDieCapValue = HERO_DIE_CAP_DEFAULT;
+export const GranularTierConfigSchema = z.strictObject({
+  maxDice: z.number().int().min(1000).max(200_000).default(150_000),
+  arenaHalfX: z.number().positive().default(14),
+  arenaHalfZ: z.number().positive().default(10),
+  gridCols: z.number().int().min(16).max(256).default(64),
+  gridRows: z.number().int().min(16).max(256).default(48),
+  gravity: z.number().negative().default(-28),
+  settleTimeSeconds: z.number().positive().default(0.35),
+  avalancheSlope: z.number().positive().default(0.55),
+});
 
-/**
- * Local hero-die cap state matching the Engine Programmer's contract.
- * Clamped to [100, 3000], default 2000. Excess dice merge on the next frame.
- */
-export function setHeroDieCap(n: number): number {
-  heroDieCapValue = clampHeroDieCap(n);
-  return heroDieCapValue;
-}
+export type GranularTierConfig = z.infer<typeof GranularTierConfigSchema>;
 
-export function getHeroDieCap(): number {
-  return heroDieCapValue;
+/** Flat typed-array simulation backend contract implemented by the three-tier dice engine. */
+export interface DiceSimBackend {
+  init(): Promise<void>;
+  reset(): void;
+  setHeroDieCap(cap: number): number;
+  getHeroDieCap(): number;
+  setAutoTune(enabled: boolean): void;
+  spawnTier2Burst(count: number, type: DieType, originX: number, originZ: number, seed: number): number;
+  carveCrater(centerX: number, centerZ: number, radius: number, burstCount: number, type: DieType, seed: number): CarveEvent;
+  step(fixedDt?: number, alpha?: number): DicePhysicsFrame;
 }
 
 /** Source of per-frame dice transforms and events consumed by the renderer. */

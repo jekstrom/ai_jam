@@ -141,3 +141,9 @@ if (import.meta.env.DEV) {
     runtime,
   };
 }
+
+// Lazy-loaded headless physics benchmark/e2e harness (?spike=dicebench).
+// Kept out of the starter bundle and headless simulations.
+if (new URLSearchParams(location.search).get('spike') === 'dicebench') {
+  void import('./dice/benchHarness.ts').then(({ mountDiceBenchHarness }) => mountDiceBenchHarness());
+}

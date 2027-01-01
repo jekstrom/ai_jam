@@ -418,6 +418,30 @@ export const telemetrySetEnabled = op({
   output: TelemetryBridgeStatusSchema,
 });
 
+
+export const DiceSpikeStatsSchema = z.strictObject({
+  active: z.boolean(),
+  mode: z.enum(['worker', 'main', 'none']),
+  bodyCount: z.number().int().min(0),
+  sleepingCount: z.number().int().min(0),
+  settledCount: z.number().int().min(0),
+  heroDieCap: z.number().int().min(100).max(3000),
+  lastStepMs: z.number().min(0),
+  meanStepMs: z.number().min(0),
+  p95StepMs: z.number().min(0),
+  maxStepMs: z.number().min(0),
+  totalSteps: z.number().int().min(0),
+  fluidMass: z.number().min(0),
+});
+
+export const diceSpikeStats = op({
+  name: 'dice.spikeStats',
+  description: 'Returns live Rapier dice physics spike stats (body count, step ms, sleeping count, hero-die cap).',
+  target: 'game',
+  input: Empty,
+  output: DiceSpikeStatsSchema,
+});
+
 export const DEVLOOP_OPERATIONS = [
   bridgeStatus,
   opsList,
@@ -449,6 +473,7 @@ export const DEVLOOP_OPERATIONS = [
   telemetryEvents,
   telemetryFlush,
   telemetrySetEnabled,
+  diceSpikeStats,
 ] as const;
 
 export type DevloopOperation = (typeof DEVLOOP_OPERATIONS)[number];

@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "measuredAt": "2027-01-01T06:34:56.450Z",
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "cpuCores": 8,
+    "browser": "157.0.8103.78",
+    "node": "v24.24.0"
+  },
+  "tier1Rapier": {
+    "stepsPerRun": 240,
+    "fixedDtSeconds": 0.016666666666666666,
+    "worker": [
+      {
+        "bodyCount": 500,
+        "mode": "worker",
+        "stepsRun": 240,
+        "meanStepMs": 4.962,
+        "p95StepMs": 10.2,
+        "maxStepMs": 128.6,
+        "sleepRatioAt1s": 0.376,
+        "sleepRatioAt2s": 0.922,
+        "sleepRatioAt3s": 0.996,
+        "sleepRatioAtEnd": 1,
+        "settleTimeSeconds": 2.22,
+        "settledCountAtEnd": 500
+      },
+      {
+        "bodyCount": 1000,
+        "mode": "worker",
+        "stepsRun": 240,
+        "meanStepMs": 10.902,
+        "p95StepMs": 16.4,
+        "maxStepMs": 37.1,
+        "sleepRatioAt1s": 0.182,
+        "sleepRatioAt2s": 0.696,
+        "sleepRatioAt3s": 0.891,
+        "sleepRatioAtEnd": 0.974,
+        "settleTimeSeconds": 3.53,
+        "settledCountAtEnd": 974
+      },
+      {
+        "bodyCount": 2000,
+        "mode": "worker",
+        "stepsRun": 240,
+        "meanStepMs": 31.843,
+        "p95StepMs": 58.5,
+        "maxStepMs": 181.4,
+        "sleepRatioAt1s": 0.073,
+        "sleepRatioAt2s": 0.303,
+        "sleepRatioAt3s": 0.635,
+        "sleepRatioAtEnd": 0.84,
+        "settleTimeSeconds": null,
+        "settledCountAtEnd": 1685
+      },
+      {
+        "bodyCount": 3000,
+        "mode": "worker",
+        "stepsRun": 240,
+        "meanStepMs": 63.598,
+        "p95StepMs": 144.7,
+        "maxStepMs": 420.5,
+        "sleepRatioAt1s": 0.038,
+        "sleepRatioAt2s": 0.18,
+        "sleepRatioAt3s": 0.426,
+        "sleepRatioAtEnd": 0.66,
+        "settleTimeSeconds": null,
+        "settledCountAtEnd": 1998
+      }
+    ],
+    "main": [
+      {
+        "bodyCount": 500,
+        "mode": "main",
+        "stepsRun": 240,
+        "meanStepMs": 5.145,
+        "p95StepMs": 11.7,
+        "maxStepMs": 120.7,
+        "sleepRatioAt1s": 0.376,
+        "sleepRatioAt2s": 0.922,
+        "sleepRatioAt3s": 0.996,
+        "sleepRatioAtEnd": 1,
+        "settleTimeSeconds": 2.22,
+        "settledCountAtEnd": 500
+      },
+      {
+        "bodyCount": 1000,
+        "mode": "main",
+        "stepsRun": 240,
+        "meanStepMs": 11.552,
+        "p95StepMs": 19.2,
+        "maxStepMs": 45.4,
+        "sleepRatioAt1s": 0.182,
+        "sleepRatioAt2s": 0.696,
+        "sleepRatioAt3s": 0.891,
+        "sleepRatioAtEnd": 0.974,
+        "settleTimeSeconds": 3.53,
+        "settledCountAtEnd": 974
+      },
+      {
+        "bodyCount": 2000,
+        "mode": "main",
+        "stepsRun": 240,
+        "meanStepMs": 30.034,
+        "p95StepMs": 62.8,
+        "maxStepMs": 186.1,
+        "sleepRatioAt1s": 0.073,
+        "sleepRatioAt2s": 0.303,
+        "sleepRatioAt3s": 0.635,
+        "sleepRatioAtEnd": 0.84,
+        "settleTimeSeconds": null,
+        "settledCountAtEnd": 1685
+      },
+      {
+        "bodyCount": 3000,
+        "mode": "main",
+        "stepsRun": 240,
+        "meanStepMs": 60.12,
+        "p95StepMs": 133.5,
+        "maxStepMs": 395.5,
+        "sleepRatioAt1s": 0.038,
+        "sleepRatioAt2s": 0.18,
+        "sleepRatioAt3s": 0.426,
+        "sleepRatioAtEnd": 0.66,
+        "settleTimeSeconds": null,
+        "settledCountAtEnd": 1998
+      }
+    ]
+  },
+  "tier2Granular": {
+    "stepsPerRun": 60,
+    "fixedDtSeconds": 0.016666666666666666,
+    "results": [
+      {
+        "diceCount": 10000,
+        "stepsRun": 60,
+        "meanStepMs": 1.893,
+        "p95StepMs": 10.6,
+        "maxStepMs": 16.6,
+        "impliedMaxFps": 528,
+        "bakedAtEnd": 0,
+        "activeAtEnd": 10000
+      },
+      {
+        "diceCount": 50000,
+        "stepsRun": 60,
+        "meanStepMs": 4.017,
+        "p95StepMs": 9.3,
+        "maxStepMs": 15.9,
+        "impliedMaxFps": 249,
+        "bakedAtEnd": 0,
+        "activeAtEnd": 50000
+      },
+      {
+        "diceCount": 150000,
+        "stepsRun": 60,
+        "meanStepMs": 9.045,
+        "p95StepMs": 22.3,
+        "maxStepMs": 34.5,
+        "impliedMaxFps": 111,
+        "bakedAtEnd": 0,
+        "activeAtEnd": 150000
+      }
+    ]
+  }
+}

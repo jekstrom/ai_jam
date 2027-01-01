@@ -9,6 +9,7 @@ The jam rules require disclosing substantial reuse of earlier work. The followin
 | `src/engine/stepper.ts` | idea of `src/engine/combatStep.ts` (step-by-step mode) | Rewritten as a game-agnostic pause / step one event / resume controller plus a fixed-timestep helper |
 | `src/engine/save.ts` | `src/engine/save.ts` (localStorage save/load with defaults) | Generalized: versioned envelope, injected storage, recursive defaults for missing fields, migrations |
 | Build setup | `package.json`, `tsconfig.json`, `vite.config.ts` | Same Vite + TypeScript + Vitest setup |
+| Three-tier dice architecture & perf targets (`src/dice/`, `docs/DICE_SPIKE.md`) | Design idea and frame-budget targets from James's pre-jam Pip prototype (Tier 1 Rapier hero dice, Tier 2 SoA heightfield granular sim, Tier 3 baked GPU texture) | Rebuilt from scratch for `ai_jam`; zero code, shaders or prose copied |
 
 Everything else (test scene, HUD, capture, packaging, validation, trailer, evidence, LLM helper, schema core, generic content/effect engine, CLI/MCP tool registry, docs) was written for this repo.
 
@@ -21,6 +22,7 @@ James allowed ideas from his unfinished PIP — the Sword project, including his
 | Package | Use | License |
 | --- | --- | --- |
 | zod | Runtime schema validation and JSON Schema generation | MIT |
+| @dimforge/rapier3d-compat | 3D convex-hull rigid-body physics (WASM, lazy-loaded in worker) | Apache-2.0 |
 | @modelcontextprotocol/sdk | Node-only stdio MCP server (not bundled in browser build) | MIT |
 | vite | Dev server and bundler | MIT |
 | vitest | Tests | MIT |

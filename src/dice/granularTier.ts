@@ -1,0 +1,700 @@
+import { SeededRng } from '../engine/rng.ts';
+import { DIE_TYPE_INDEX, INDEX_TO_DIE_TYPE, type DieType } from '../game/core/diceRoll.ts';
+import { GranularTierConfigSchema, TRANSFORM_STRIDE, type BakeEvent, type CarveEvent, type GranularTierConfig } from './handoff.ts';
+
+const TWO_PI = Math.PI * 2;
+const DIE_HALF_EXTENT = 0.42;
+const DIE_VOLUME_INCREMENT = 0.035;
+const REST_SPEED_SQ_THRESHOLD = 0.12;
+const NEAR_SURFACE_MARGIN = 0.08;
+const WALL_RESTITUTION = -0.35;
+const WALL_TANGENTIAL_DAMP = 0.9;
+const FLOOR_RESTITUTION = -0.22;
+const FLOOR_BOUNCE_CUTOFF = -0.5;
+const HORIZ_FRICTION_RATE = 6.0;
+const ANGULAR_DAMP_RATE = 5.0;
+const AIR_DRAG_RATE = 0.35;
+const AVALANCHE_ACCEL = 14.0;
+const AVALANCHE_SPIN = 1.5;
+const MAX_STEP_DT = 0.1;
+const MAX_BAKE_EVENT_IDS = 64;
+
+function nowMs(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
+export interface GranularStepResult {
+  activeCount: number;
+  newlyBakedCount: number;
+  stepMs: number;
+  bakeEvents: BakeEvent[];
+}
+
+export class GranularDiceTier {
+  readonly config: GranularTierConfig;
+
+  private readonly posX: Float32Array;
+  private readonly posY: Float32Array;
+  private readonly posZ: Float32Array;
+  private readonly velX: Float32Array;
+  private readonly velY: Float32Array;
+  private readonly velZ: Float32Array;
+  private readonly angX: Float32Array;
+  private readonly angY: Float32Array;
+  private readonly angZ: Float32Array;
+  private readonly qx: Float32Array;
+  private readonly qy: Float32Array;
+  private readonly qz: Float32Array;
+  private readonly qw: Float32Array;
+  private readonly restTime: Float32Array;
+  private readonly dieType: Uint8Array;
+  private readonly dieId: Uint32Array;
+
+  private readonly heightfield: Float32Array;
+
+  private readonly newlyBakedTransforms: Float32Array;
+  private readonly newlyBakedTypes: Uint8Array;
+  private readonly newlyBakedIds: Uint32Array;
+
+  private readonly bakeTypeEventIndex: Int32Array;
+
+  private _activeCount = 0;
+  private _totalBakedCount = 0;
+  private _newlyBakedCount = 0;
+  private nextAutoId = 1;
+
+  constructor(config?: Partial<GranularTierConfig>) {
+    this.config = GranularTierConfigSchema.parse(config ?? {});
+    const maxDice = this.config.maxDice;
+    const gridSize = this.config.gridCols * this.config.gridRows;
+
+    this.posX = new Float32Array(maxDice);
+    this.posY = new Float32Array(maxDice);
+    this.posZ = new Float32Array(maxDice);
+    this.velX = new Float32Array(maxDice);
+    this.velY = new Float32Array(maxDice);
+    this.velZ = new Float32Array(maxDice);
+    this.angX = new Float32Array(maxDice);
+    this.angY = new Float32Array(maxDice);
+    this.angZ = new Float32Array(maxDice);
+    this.qx = new Float32Array(maxDice);
+    this.qy = new Float32Array(maxDice);
+    this.qz = new Float32Array(maxDice);
+    this.qw = new Float32Array(maxDice);
+    this.restTime = new Float32Array(maxDice);
+    this.dieType = new Uint8Array(maxDice);
+    this.dieId = new Uint32Array(maxDice);
+
+    this.heightfield = new Float32Array(gridSize);
+
+    this.newlyBakedTransforms = new Float32Array(maxDice * TRANSFORM_STRIDE);
+    this.newlyBakedTypes = new Uint8Array(maxDice);
+    this.newlyBakedIds = new Uint32Array(maxDice);
+
+    this.bakeTypeEventIndex = new Int32Array(INDEX_TO_DIE_TYPE.length);
+  }
+
+  get activeCount(): number {
+    return this._activeCount;
+  }
+
+  get totalBakedCount(): number {
+    return this._totalBakedCount;
+  }
+
+  reset(): void {
+    this._activeCount = 0;
+    this._totalBakedCount = 0;
+    this._newlyBakedCount = 0;
+    this.nextAutoId = 1;
+    this.heightfield.fill(0);
+  }
+
+  spawnBurst(
+    count: number,
+    type: DieType,
+    originX: number,
+    originZ: number,
+    seed: number,
+    startId?: number,
+  ): number {
+    if (count <= 0) {
+      return 0;
+    }
+
+    const cfg = this.config;
+    const capacity = cfg.maxDice - this._activeCount;
+    const requested = count | 0;
+    const toSpawn = requested < capacity ? requested : capacity;
+    if (toSpawn <= 0) {
+      return 0;
+    }
+
+    const typeIndex = DIE_TYPE_INDEX[type];
+    const rng = new SeededRng(seed);
+
+    let currentId = startId !== undefined ? (startId >>> 0) : this.nextAutoId;
+
+    const arenaHalfX = cfg.arenaHalfX;
+    const arenaHalfZ = cfg.arenaHalfZ;
+    const wallInsetX = arenaHalfX > DIE_HALF_EXTENT ? DIE_HALF_EXTENT : 0;
+    const wallInsetZ = arenaHalfZ > DIE_HALF_EXTENT ? DIE_HALF_EXTENT : 0;
+    const minWallX = -arenaHalfX + wallInsetX;
+    const maxWallX = arenaHalfX - wallInsetX;
+    const minWallZ = -arenaHalfZ + wallInsetZ;
+    const maxWallZ = arenaHalfZ - wallInsetZ;
+
+    const gridCols = cfg.gridCols;
+    const gridRows = cfg.gridRows;
+    const maxCol = gridCols - 1;
+    const maxRow = gridRows - 1;
+    const invCellW = gridCols / (arenaHalfX * 2);
+    const invCellD = gridRows / (arenaHalfZ * 2);
+
+    const minHalf = arenaHalfX < arenaHalfZ ? arenaHalfX : arenaHalfZ;
+    const spreadRadius = minHalf * 0.35 < 2.5 ? minHalf * 0.35 : 2.5;
+
+    const posX = this.posX;
+    const posY = this.posY;
+    const posZ = this.posZ;
+    const velX = this.velX;
+    const velY = this.velY;
+    const velZ = this.velZ;
+    const angX = this.angX;
+    const angY = this.angY;
+    const angZ = this.angZ;
+    const qx = this.qx;
+    const qy = this.qy;
+    const qz = this.qz;
+    const qw = this.qw;
+    const restTime = this.restTime;
+    const dieType = this.dieType;
+    const dieId = this.dieId;
+    const heightfield = this.heightfield;
+
+    let idx = this._activeCount;
+    const endIdx = idx + toSpawn;
+
+    while (idx < endIdx) {
+      const theta = rng.nextFloat() * TWO_PI;
+      const radialDist = Math.sqrt(rng.nextFloat()) * spreadRadius;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+
+      let px = originX + cosT * radialDist;
+      let pz = originZ + sinT * radialDist;
+      if (px < minWallX) px = minWallX;
+      else if (px > maxWallX) px = maxWallX;
+      if (pz < minWallZ) pz = minWallZ;
+      else if (pz > maxWallZ) pz = maxWallZ;
+
+      let col = ((px + arenaHalfX) * invCellW) | 0;
+      if (col < 0) col = 0;
+      else if (col > maxCol) col = maxCol;
+      let row = ((pz + arenaHalfZ) * invCellD) | 0;
+      if (row < 0) row = 0;
+      else if (row > maxRow) row = maxRow;
+
+      const baseHeight = heightfield[row * gridCols + col]!;
+      const py = baseHeight + DIE_HALF_EXTENT + 1.0 + rng.nextFloat() * 4.5;
+
+      const horizSpeed = 1.5 + rng.nextFloat() * 5.0;
+      posX[idx] = px;
+      posY[idx] = py;
+      posZ[idx] = pz;
+
+      velX[idx] = cosT * horizSpeed;
+      velY[idx] = 3.0 + rng.nextFloat() * 6.5;
+      velZ[idx] = sinT * horizSpeed;
+
+      angX[idx] = (rng.nextFloat() - 0.5) * 20.0;
+      angY[idx] = (rng.nextFloat() - 0.5) * 20.0;
+      angZ[idx] = (rng.nextFloat() - 0.5) * 20.0;
+
+      const u1 = rng.nextFloat();
+      const u2 = rng.nextFloat() * TWO_PI;
+      const u3 = rng.nextFloat() * TWO_PI;
+      const s1 = Math.sqrt(1 - u1);
+      const s2 = Math.sqrt(u1);
+      qx[idx] = s1 * Math.sin(u2);
+      qy[idx] = s1 * Math.cos(u2);
+      qz[idx] = s2 * Math.sin(u3);
+      qw[idx] = s2 * Math.cos(u3);
+
+      restTime[idx] = 0;
+      dieType[idx] = typeIndex;
+      dieId[idx] = currentId;
+      currentId = (currentId + 1) >>> 0;
+
+      idx++;
+    }
+
+    this._activeCount = endIdx;
+    if (startId === undefined || currentId > this.nextAutoId) {
+      this.nextAutoId = currentId;
+    }
+
+    return toSpawn;
+  }
+
+  carveCrater(
+    centerX: number,
+    centerZ: number,
+    radius: number,
+    burstCount: number,
+    type: DieType,
+    seed: number,
+    startId?: number,
+  ): CarveEvent {
+    const cfg = this.config;
+    const arenaHalfX = cfg.arenaHalfX;
+    const arenaHalfZ = cfg.arenaHalfZ;
+    const gridCols = cfg.gridCols;
+    const gridRows = cfg.gridRows;
+    const maxCol = gridCols - 1;
+    const maxRow = gridRows - 1;
+    const cellW = (arenaHalfX * 2) / gridCols;
+    const cellD = (arenaHalfZ * 2) / gridRows;
+    const invCellW = 1 / cellW;
+    const invCellD = 1 / cellD;
+
+    if (radius > 0) {
+      const radiusSq = radius * radius;
+      const invRadiusSq = 1 / radiusSq;
+      const maxDepth = radius * 0.45 > 0.5 ? radius * 0.45 : 0.5;
+
+      let minCol = ((centerX - radius + arenaHalfX) * invCellW) | 0;
+      let maxColBound = ((centerX + radius + arenaHalfX) * invCellW) | 0;
+      let minRow = ((centerZ - radius + arenaHalfZ) * invCellD) | 0;
+      let maxRowBound = ((centerZ + radius + arenaHalfZ) * invCellD) | 0;
+
+      if (minCol < 0) minCol = 0;
+      if (maxColBound > maxCol) maxColBound = maxCol;
+      if (minRow < 0) minRow = 0;
+      if (maxRowBound > maxRow) maxRowBound = maxRow;
+
+      const heightfield = this.heightfield;
+      for (let row = minRow; row <= maxRowBound; row++) {
+        const cz = -arenaHalfZ + (row + 0.5) * cellD;
+        const dz = cz - centerZ;
+        const dzSq = dz * dz;
+        const rowOffset = row * gridCols;
+        for (let col = minCol; col <= maxColBound; col++) {
+          const cx = -arenaHalfX + (col + 0.5) * cellW;
+          const dx = cx - centerX;
+          const distSq = dx * dx + dzSq;
+          if (distSq <= radiusSq) {
+            const falloff = 1 - distSq * invRadiusSq;
+            const cellIdx = rowOffset + col;
+            const nextH = heightfield[cellIdx]! - maxDepth * falloff;
+            heightfield[cellIdx] = nextH > 0 ? nextH : 0;
+          }
+        }
+      }
+
+      const active = this._activeCount;
+      const posX = this.posX;
+      const posZ = this.posZ;
+      const velX = this.velX;
+      const velY = this.velY;
+      const velZ = this.velZ;
+      const restTime = this.restTime;
+
+      for (let i = 0; i < active; i++) {
+        const dx = posX[i]! - centerX;
+        const dz = posZ[i]! - centerZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq <= radiusSq) {
+          const falloff = 1 - distSq * invRadiusSq;
+          const invDist = distSq > 1e-6 ? 1 / Math.sqrt(distSq) : 0;
+          const push = (4.0 + radius * 1.2) * falloff;
+          velX[i] = velX[i]! + dx * invDist * push;
+          velY[i] = velY[i]! + (5.0 + radius * 1.5) * falloff;
+          velZ[i] = velZ[i]! + dz * invDist * push;
+          restTime[i] = 0;
+        }
+      }
+    }
+
+    this.spawnBurst(burstCount, type, centerX, centerZ, seed, startId);
+
+    return {
+      kind: 'carve',
+      center: [centerX, centerZ],
+      radius,
+    };
+  }
+
+  step(dt: number): GranularStepResult {
+    const t0 = nowMs();
+
+    if (dt <= 0 || !Number.isFinite(dt)) {
+      this._newlyBakedCount = 0;
+      return {
+        activeCount: this._activeCount,
+        newlyBakedCount: 0,
+        stepMs: nowMs() - t0,
+        bakeEvents: [],
+      };
+    }
+
+    const simDt = dt > MAX_STEP_DT ? MAX_STEP_DT : dt;
+    const cfg = this.config;
+
+    const posX = this.posX;
+    const posY = this.posY;
+    const posZ = this.posZ;
+    const velX = this.velX;
+    const velY = this.velY;
+    const velZ = this.velZ;
+    const angX = this.angX;
+    const angY = this.angY;
+    const angZ = this.angZ;
+    const qx = this.qx;
+    const qy = this.qy;
+    const qz = this.qz;
+    const qw = this.qw;
+    const restTime = this.restTime;
+    const dieType = this.dieType;
+    const dieId = this.dieId;
+
+    const heightfield = this.heightfield;
+    const newlyBakedTransforms = this.newlyBakedTransforms;
+    const newlyBakedTypes = this.newlyBakedTypes;
+    const newlyBakedIds = this.newlyBakedIds;
+
+    const arenaHalfX = cfg.arenaHalfX;
+    const arenaHalfZ = cfg.arenaHalfZ;
+    const wallInsetX = arenaHalfX > DIE_HALF_EXTENT ? DIE_HALF_EXTENT : 0;
+    const wallInsetZ = arenaHalfZ > DIE_HALF_EXTENT ? DIE_HALF_EXTENT : 0;
+    const minWallX = -arenaHalfX + wallInsetX;
+    const maxWallX = arenaHalfX - wallInsetX;
+    const minWallZ = -arenaHalfZ + wallInsetZ;
+    const maxWallZ = arenaHalfZ - wallInsetZ;
+
+    const gridCols = cfg.gridCols;
+    const gridRows = cfg.gridRows;
+    const maxCol = gridCols - 1;
+    const maxRow = gridRows - 1;
+    const invCellW = gridCols / (arenaHalfX * 2);
+    const invCellD = gridRows / (arenaHalfZ * 2);
+
+    const gravityY = cfg.gravity > 0 ? -cfg.gravity : cfg.gravity;
+    const gravityDt = gravityY * simDt;
+    const avalancheSlope = cfg.avalancheSlope;
+    const settleTime = cfg.settleTimeSeconds;
+
+    const halfDt = 0.5 * simDt;
+    const horizFriction = Math.exp(-HORIZ_FRICTION_RATE * simDt);
+    const angDamping = Math.exp(-ANGULAR_DAMP_RATE * simDt);
+    const airDrag = Math.exp(-AIR_DRAG_RATE * simDt);
+    const avalancheAccelDt = AVALANCHE_ACCEL * simDt;
+
+    let active = this._activeCount;
+    let bakedThisStep = 0;
+    let i = 0;
+
+    while (i < active) {
+      let vx = velX[i]! * airDrag;
+      let vy = velY[i]! + gravityDt;
+      let vz = velZ[i]! * airDrag;
+
+      let px = posX[i]! + vx * simDt;
+      let py = posY[i]! + vy * simDt;
+      let pz = posZ[i]! + vz * simDt;
+
+      if (px < minWallX) {
+        px = minWallX;
+        if (vx < 0) vx *= WALL_RESTITUTION;
+        vz *= WALL_TANGENTIAL_DAMP;
+      } else if (px > maxWallX) {
+        px = maxWallX;
+        if (vx > 0) vx *= WALL_RESTITUTION;
+        vz *= WALL_TANGENTIAL_DAMP;
+      }
+
+      if (pz < minWallZ) {
+        pz = minWallZ;
+        if (vz < 0) vz *= WALL_RESTITUTION;
+        vx *= WALL_TANGENTIAL_DAMP;
+      } else if (pz > maxWallZ) {
+        pz = maxWallZ;
+        if (vz > 0) vz *= WALL_RESTITUTION;
+        vx *= WALL_TANGENTIAL_DAMP;
+      }
+
+      let col = ((px + arenaHalfX) * invCellW) | 0;
+      if (col < 0) col = 0;
+      else if (col > maxCol) col = maxCol;
+
+      let row = ((pz + arenaHalfZ) * invCellD) | 0;
+      if (row < 0) row = 0;
+      else if (row > maxRow) row = maxRow;
+
+      const cellIdx = row * gridCols + col;
+      const cellHeight = heightfield[cellIdx]!;
+      const surfaceY = cellHeight + DIE_HALF_EXTENT;
+
+      let ax = angX[i]!;
+      let ay = angY[i]!;
+      let az = angZ[i]!;
+
+      let nearSurface = false;
+      let avalanching = false;
+
+      if (py <= surfaceY) {
+        py = surfaceY;
+        nearSurface = true;
+
+        if (vy < 0) {
+          vy = vy < FLOOR_BOUNCE_CUTOFF ? vy * FLOOR_RESTITUTION : 0;
+        }
+
+        const hL = col > 0 ? heightfield[cellIdx - 1]! : cellHeight;
+        const hR = col < maxCol ? heightfield[cellIdx + 1]! : cellHeight;
+        const hD = row > 0 ? heightfield[cellIdx - gridCols]! : cellHeight;
+        const hU = row < maxRow ? heightfield[cellIdx + gridCols]! : cellHeight;
+
+        const slopeL = (cellHeight - hL) * invCellW;
+        const slopeR = (cellHeight - hR) * invCellW;
+        const slopeD = (cellHeight - hD) * invCellD;
+        const slopeU = (cellHeight - hU) * invCellD;
+
+        const maxSlopeX = slopeL > slopeR ? slopeL : slopeR;
+        const maxSlopeZ = slopeD > slopeU ? slopeD : slopeU;
+        const maxSlope = maxSlopeX > maxSlopeZ ? maxSlopeX : maxSlopeZ;
+
+        if (maxSlope > avalancheSlope) {
+          avalanching = true;
+          let dirX = slopeR - slopeL;
+          let dirZ = slopeU - slopeD;
+          if (dirX === 0 && dirZ === 0) {
+            const tie = dieId[i]! & 3;
+            if (tie === 0) dirX = maxSlope;
+            else if (tie === 1) dirX = -maxSlope;
+            else if (tie === 2) dirZ = maxSlope;
+            else dirZ = -maxSlope;
+          }
+          const dirLenSq = dirX * dirX + dirZ * dirZ;
+          const invDirLen = dirLenSq > 1e-8 ? 1 / Math.sqrt(dirLenSq) : 0;
+          const push = (maxSlope - avalancheSlope) * avalancheAccelDt * invDirLen;
+          vx += dirX * push;
+          vz += dirZ * push;
+          ax += dirZ * push * AVALANCHE_SPIN;
+          az -= dirX * push * AVALANCHE_SPIN;
+        }
+
+        vx *= horizFriction;
+        vz *= horizFriction;
+        ax *= angDamping;
+        ay *= angDamping;
+        az *= angDamping;
+      } else if (py <= surfaceY + NEAR_SURFACE_MARGIN) {
+        nearSurface = true;
+      }
+
+      let lx = qx[i]!;
+      let ly = qy[i]!;
+      let lz = qz[i]!;
+      let lw = qw[i]!;
+
+      const dqX = halfDt * (ax * lw + ay * lz - az * ly);
+      const dqY = halfDt * (ay * lw + az * lx - ax * lz);
+      const dqZ = halfDt * (az * lw + ax * ly - ay * lx);
+      const dqW = halfDt * (-ax * lx - ay * ly - az * lz);
+
+      lx += dqX;
+      ly += dqY;
+      lz += dqZ;
+      lw += dqW;
+
+      const qLenSq = lx * lx + ly * ly + lz * lz + lw * lw;
+      if (qLenSq > 1e-12) {
+        const invQLen = 1 / Math.sqrt(qLenSq);
+        lx *= invQLen;
+        ly *= invQLen;
+        lz *= invQLen;
+        lw *= invQLen;
+      } else {
+        lx = 0;
+        ly = 0;
+        lz = 0;
+        lw = 1;
+      }
+
+      const speedSq = vx * vx + vy * vy + vz * vz;
+      let rt = restTime[i]!;
+      if (nearSurface && !avalanching && speedSq < REST_SPEED_SQ_THRESHOLD) {
+        rt += simDt;
+      } else {
+        rt = 0;
+      }
+
+      if (rt >= settleTime) {
+        heightfield[cellIdx] = cellHeight + DIE_VOLUME_INCREMENT;
+
+        const tOff = bakedThisStep * TRANSFORM_STRIDE;
+        newlyBakedTransforms[tOff] = px;
+        newlyBakedTransforms[tOff + 1] = py;
+        newlyBakedTransforms[tOff + 2] = pz;
+        newlyBakedTransforms[tOff + 3] = lx;
+        newlyBakedTransforms[tOff + 4] = ly;
+        newlyBakedTransforms[tOff + 5] = lz;
+        newlyBakedTransforms[tOff + 6] = lw;
+        newlyBakedTypes[bakedThisStep] = dieType[i]!;
+        newlyBakedIds[bakedThisStep] = dieId[i]!;
+        bakedThisStep++;
+
+        active--;
+        if (i < active) {
+          posX[i] = posX[active]!;
+          posY[i] = posY[active]!;
+          posZ[i] = posZ[active]!;
+          velX[i] = velX[active]!;
+          velY[i] = velY[active]!;
+          velZ[i] = velZ[active]!;
+          angX[i] = angX[active]!;
+          angY[i] = angY[active]!;
+          angZ[i] = angZ[active]!;
+          qx[i] = qx[active]!;
+          qy[i] = qy[active]!;
+          qz[i] = qz[active]!;
+          qw[i] = qw[active]!;
+          restTime[i] = restTime[active]!;
+          dieType[i] = dieType[active]!;
+          dieId[i] = dieId[active]!;
+        }
+        continue;
+      }
+
+      posX[i] = px;
+      posY[i] = py;
+      posZ[i] = pz;
+      velX[i] = vx;
+      velY[i] = vy;
+      velZ[i] = vz;
+      angX[i] = ax;
+      angY[i] = ay;
+      angZ[i] = az;
+      qx[i] = lx;
+      qy[i] = ly;
+      qz[i] = lz;
+      qw[i] = lw;
+      restTime[i] = rt;
+
+      i++;
+    }
+
+    this._activeCount = active;
+    this._newlyBakedCount = bakedThisStep;
+    this._totalBakedCount += bakedThisStep;
+
+    const bakeEvents: BakeEvent[] = [];
+    if (bakedThisStep > 0) {
+      const typeCount = INDEX_TO_DIE_TYPE.length;
+      const typeEventIdx = this.bakeTypeEventIndex;
+      for (let t = 0; t < typeCount; t++) {
+        typeEventIdx[t] = -1;
+      }
+
+      for (let b = 0; b < bakedThisStep; b++) {
+        const tIdx = newlyBakedTypes[b]!;
+        let evIdx = typeEventIdx[tIdx]!;
+        if (evIdx === -1) {
+          const dieTypeName = INDEX_TO_DIE_TYPE[tIdx];
+          if (dieTypeName === undefined) {
+            continue;
+          }
+          evIdx = bakeEvents.length;
+          typeEventIdx[tIdx] = evIdx;
+          bakeEvents.push({
+            kind: 'bake',
+            type: dieTypeName,
+            ids: [newlyBakedIds[b]!],
+          });
+        } else {
+          const ev = bakeEvents[evIdx]!;
+          if (ev.ids.length < MAX_BAKE_EVENT_IDS) {
+            ev.ids.push(newlyBakedIds[b]!);
+          }
+        }
+      }
+    }
+
+    return {
+      activeCount: active,
+      newlyBakedCount: bakedThisStep,
+      stepMs: nowMs() - t0,
+      bakeEvents,
+    };
+  }
+
+  packInto(
+    transforms: Float32Array,
+    types: Uint8Array,
+    ids: Uint32Array,
+    settled: Uint8Array,
+    destOffset: number,
+  ): number {
+    if (destOffset < 0) {
+      return 0;
+    }
+
+    const maxByTransforms = Math.floor(transforms.length / TRANSFORM_STRIDE) - destOffset;
+    const maxByTypes = types.length - destOffset;
+    const maxByIds = ids.length - destOffset;
+    const maxBySettled = settled.length - destOffset;
+
+    let maxWrite = maxByTransforms;
+    if (maxByTypes < maxWrite) maxWrite = maxByTypes;
+    if (maxByIds < maxWrite) maxWrite = maxByIds;
+    if (maxBySettled < maxWrite) maxWrite = maxBySettled;
+
+    if (maxWrite <= 0) {
+      return 0;
+    }
+
+    const count = this._activeCount < maxWrite ? this._activeCount : maxWrite;
+    const posX = this.posX;
+    const posY = this.posY;
+    const posZ = this.posZ;
+    const qx = this.qx;
+    const qy = this.qy;
+    const qz = this.qz;
+    const qw = this.qw;
+    const dieType = this.dieType;
+    const dieId = this.dieId;
+
+    for (let i = 0; i < count; i++) {
+      const dstIdx = destOffset + i;
+      const tOff = dstIdx * TRANSFORM_STRIDE;
+      transforms[tOff] = posX[i]!;
+      transforms[tOff + 1] = posY[i]!;
+      transforms[tOff + 2] = posZ[i]!;
+      transforms[tOff + 3] = qx[i]!;
+      transforms[tOff + 4] = qy[i]!;
+      transforms[tOff + 5] = qz[i]!;
+      transforms[tOff + 6] = qw[i]!;
+      types[dstIdx] = dieType[i]!;
+      ids[dstIdx] = dieId[i]!;
+      settled[dstIdx] = 0;
+    }
+
+    return count;
+  }
+
+  copyNewlyBaked(): {
+    transforms: Float32Array;
+    types: Uint8Array;
+    ids: Uint32Array;
+    count: number;
+  } {
+    const count = this._newlyBakedCount;
+    return {
+      transforms: this.newlyBakedTransforms.slice(0, count * TRANSFORM_STRIDE),
+      types: this.newlyBakedTypes.slice(0, count),
+      ids: this.newlyBakedIds.slice(0, count),
+      count,
+    };
+  }
+}

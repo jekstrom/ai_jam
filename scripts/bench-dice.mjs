@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+/**
+ * Repeatable headless Chromium benchmark for Tier 1 (Rapier 3D convex hulls)
+ * and Tier 2 (zero-allocation granular heightfield) dice simulations.
+ *
+ * Usage: npm run bench:dice
+ * Writes JSON results to docs/dice-bench-results.json.
+ */
+import { existsSync, writeFileSync } from 'node:fs';
+import { cpus, platform, arch } from 'node:os';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+const root = resolve(import.meta.dirname, '..');
+const outPath = resolve(root, 'docs/dice-bench-results.json');
+
+function findChrome() {
+  const fromEnv = process.env.CHROME_PATH;
+  if (fromEnv === 'playwright') return chromium.executablePath();
+  if (fromEnv) return fromEnv;
+  for (const p of ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']) {
+    if (existsSync(p)) return p;
+  }
+  return chromium.executablePath();
+}
+
+async function main() {
+  const server = await createServer({
+    root,
+    configFile: resolve(root, 'vite.config.ts'),
+    mode: 'development',
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: 0, strictPort: true },
+  });
+  await server.listen();
+  const addr = server.httpServer.address();
+  const base = `http://127.0.0.1:${addr.port}`;
+
+  const browser = await chromium.launch({
+    executablePath: findChrome(),
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  });
+
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+
+    await page.goto(`${base}/?spike=dicebench&tune=0&fresh=1`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => Boolean(window.__diceBench && window.__diceBench.ready), { timeout: 30000 });
+
+    const tier1Counts = [500, 1000, 2000, 3000];
+    const tier2Counts = [10000, 50000, 150000];
+
+    console.log('Running Tier 1 Rapier benchmark (worker)...');
+    const tier1Worker = await page.evaluate(
+      (counts) => window.__diceBench.runBenchmark(counts, 'worker', 240, 2027),
+      tier1Counts,
+    );
+
+    console.log('Running Tier 1 Rapier benchmark (main thread)...');
+    const tier1Main = await page.evaluate(
+      (counts) => window.__diceBench.runBenchmark(counts, 'main', 240, 2027),
+      tier1Counts,
+    );
+
+    console.log('Running Tier 2 Granular benchmark (10k, 50k, 150k)...');
+    const tier2 = await page.evaluate(
+      (counts) => window.__diceBench.runTier2Benchmark(counts, 60, 2027),
+      tier2Counts,
+    );
+
+    if (errors.length > 0) {
+      throw new Error(`Page errors during benchmark: ${errors.join('; ')}`);
+    }
+
+    const cpuList = cpus();
+    const payload = {
+      schemaVersion: 1,
+      measuredAt: new Date().toISOString(),
+      environment: {
+        platform: platform(),
+        arch: arch(),
+        cpuModel: cpuList[0]?.model ?? 'unknown',
+        cpuCores: cpuList.length,
+        browser: browser.version(),
+        node: process.version,
+      },
+      tier1Rapier: {
+        stepsPerRun: 240,
+        fixedDtSeconds: 1 / 60,
+        worker: tier1Worker,
+        main: tier1Main,
+      },
+      tier2Granular: {
+        stepsPerRun: 60,
+        fixedDtSeconds: 1 / 60,
+        results: tier2,
+      },
+    };
+
+    writeFileSync(outPath, JSON.stringify(payload, null, 2) + '\n');
+    console.log(`Wrote benchmark results to ${outPath}`);
+    console.table(tier1Worker.map((r) => ({
+      mode: r.mode,
+      bodies: r.bodyCount,
+      meanMs: r.meanStepMs,
+      p95Ms: r.p95StepMs,
+      maxMs: r.maxStepMs,
+      sleep1s: r.sleepRatioAt1s,
+      sleep2s: r.sleepRatioAt2s,
+      sleep4s: r.sleepRatioAtEnd,
+      settleS: r.settleTimeSeconds,
+    })));
+    console.table(tier1Main.map((r) => ({
+      mode: r.mode,
+      bodies: r.bodyCount,
+      meanMs: r.meanStepMs,
+      p95Ms: r.p95StepMs,
+      maxMs: r.maxStepMs,
+      sleep1s: r.sleepRatioAt1s,
+      sleep2s: r.sleepRatioAt2s,
+      sleep4s: r.sleepRatioAtEnd,
+      settleS: r.settleTimeSeconds,
+    })));
+    console.table(tier2);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

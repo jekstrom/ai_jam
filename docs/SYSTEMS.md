@@ -65,3 +65,20 @@ Genre-neutral, schema-first game systems built for the starter engine. Every sys
 - Built on `KeyValueStore` from `src/engine/save.ts`.
 - Zod-validated slot metadata, slot index, sequential typed migrations (`runMigrations`), `copySlot`, `deleteSlot`, `exportSlot` / `importSlot`, and `getLatestSlot`.
 - **Bridge ops:** `saves.list`.
+
+## 10. Pure Game Core & ESLint Boundary (`src/game/core/`)
+
+- All game math, rules, big numbers (`bigNum.ts`), seeded dice rolls (`diceRoll.ts`), and hero-die/fluid budget logic (`diceFlow.ts`) live in `src/game/core/`.
+- `eslint.config.js` enforces a strict boundary on `src/game/core/**/*.ts`:
+  - `no-restricted-imports` blocks `@dimforge/rapier3d-compat`, `three`, `lil-gui`, `ws`, `node:*`, and relative imports from `ui/`, `dev/`, `devloop/`, `dice/`, audio/renderer modules, `tools/`, `scripts/`, and `schemas/`.
+  - `no-restricted-globals` blocks browser/DOM globals (`window`, `document`, `Worker`, `AudioContext`, `performance`, `fetch`, etc.).
+  - `no-restricted-properties` blocks `Math.random`; use `SeededRng` from `src/engine/rng.ts`.
+- Headless simulations (`qa.simulate`) import only `src/game/core/` and never pull in Rapier, WASM, or DOM code.
+
+## 11. Three-Tier Dice Physics & Fluid Handoff (`src/dice/handoff.ts`)
+
+- The physics worker sends one flat transferable `DicePhysicsFrame` per step (no `SharedArrayBuffer`, so itch.io works without COOP/COEP headers):
+  - `transforms: Float32Array` (7 floats/die: `px, py, pz, qx, qy, qz, qw`), `types: Uint8Array` (0–5 for d4–d20), `ids: Uint32Array`, `settled: Uint8Array` (1 once face snapped up), `count`, `tier1Count`, `tier2Count`, `tier3BakedCount`.
+  - Per-frame Zod-validated `events`: `spawn`, `merge` (into `'fluid'`), `crystallize`, `bake`, and `carve` (`{ center: [x, z], radius }`), plus cumulative `fluidTotals: { mass, value: BigNum }`.
+  - `setHeroDieCap(n)` and `getHeroDieCap()` clamp the physical Tier 1 cap to `100..3000` (default `2000`); excess dice merge into fluid on the next frame.
+- **Bridge op:** `dice.spikeStats` returns live body counts, step times, sleeping/settled counts, hero-die cap, and fluid mass when `?spike=dicebench` is open.

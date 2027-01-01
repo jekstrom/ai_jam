@@ -9,6 +9,7 @@ export default defineConfig({
   base: './',
   plugins: [devloopPlugin(), levelDevPlugin(), assetHotReloadPlugin(), runtimeAssetManifestPlugin()],
   server: { port: 5173, host: true },
+  worker: { format: 'es' },
   build: { target: 'es2022' },
   test: { include: ['tests/**/*.test.ts'], setupFiles: ['tests/no-network.ts'] },
 });
