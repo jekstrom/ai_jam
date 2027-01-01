@@ -2,7 +2,7 @@
   "$schema": "./schemas/release-config.schema.json",
   "schemaVersion": 1,
   "itchUser": "jekstromjam",
-  "gameSlug": null,
+  "gameSlug": "pip-the-sword",
   "channel": "html5",
   "uploadPolicy": {
     "mode": "single-upload",
