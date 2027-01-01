@@ -5,6 +5,7 @@
       "id": "concept_dark_knight",
       "kind": "image",
       "path": "docs/concepts/picks/dark_knight.png",
+      "preload": false,
       "sha256": "362a625cb645fb92dae5899b1220876c96228cf5d7d638a866cecad1ae05a4c1",
       "tags": [
         "concept",
@@ -34,6 +35,7 @@
       "id": "concept_goblin",
       "kind": "image",
       "path": "docs/concepts/picks/goblin.png",
+      "preload": false,
       "sha256": "6e1d74981fe81a89426bfc9ef273403595e09b9b66c2dc6f8a9a54c34273e9ec",
       "tags": [
         "concept",
@@ -63,6 +65,7 @@
       "id": "concept_lineup",
       "kind": "image",
       "path": "docs/concepts/lineup.png",
+      "preload": false,
       "sha256": "d9151382447425d49f13b188d27b1d4ac350b424982f35395d876a91cdf93292",
       "tags": [
         "concept",
@@ -74,6 +77,7 @@
       "id": "concept_lineup_sheet",
       "kind": "image",
       "path": "docs/concepts/lineup.png",
+      "preload": false,
       "sha256": "1262c23e51b9af24e592008b1c8dc47e43b508895c8d5e66b93bc3a81da24780",
       "tags": [
         "concept",
@@ -85,6 +89,7 @@
       "id": "concept_modular_kit_sheet",
       "kind": "image",
       "path": "docs/concepts/modular_kit_sheet.png",
+      "preload": false,
       "sha256": "1af6622f5de51bb41b362c94bb5abf2257cb424712b3691b8632961f1e6726f7",
       "tags": [
         "concept",
@@ -97,6 +102,7 @@
       "id": "concept_moment_dice_flood",
       "kind": "image",
       "path": "docs/concepts/moments/moment_3_dice_flood.png",
+      "preload": false,
       "sha256": "f647e7cf9b41f60c3ef795e8d2259959fa2469b4b1f099787aeaa78ef0d8ce9a",
       "tags": [
         "concept",
@@ -129,6 +135,7 @@
       "id": "concept_moment_floor_mode",
       "kind": "image",
       "path": "docs/concepts/moments/moment_2_floor_mode.png",
+      "preload": false,
       "sha256": "30460502e4d786662dd125af7813c7cf69158d7d6a4cfd479c77e7b76db6a6fe",
       "tags": [
         "concept",
@@ -160,6 +167,7 @@
       "id": "concept_moment_parry",
       "kind": "image",
       "path": "docs/concepts/moments/moment_1_parry.png",
+      "preload": false,
       "sha256": "5e9d2be7ecd8cf6a51ca6b87ef055f725ebeb59513e6e3c403a6813361540ae4",
       "tags": [
         "concept",
@@ -192,6 +200,7 @@
       "id": "concept_oath_sword",
       "kind": "image",
       "path": "docs/concepts/picks/oath_sword.png",
+      "preload": false,
       "sha256": "a294a72bc495f1f2008dff66f4f94a0fe11758b8884a0c98e8873916eb203687",
       "tags": [
         "concept",
@@ -221,6 +230,7 @@
       "id": "concept_ranger",
       "kind": "image",
       "path": "docs/concepts/picks/ranger.png",
+      "preload": false,
       "sha256": "52021b33a011df58d7f7b182c18c3767acbcee749a36257cca1c4b38d33bce7f",
       "tags": [
         "concept",
@@ -254,6 +264,7 @@
       "id": "concept_sorceress",
       "kind": "image",
       "path": "docs/concepts/picks/sorceress.png",
+      "preload": false,
       "sha256": "c73e72094aca94aff70bf9e7b50aa1aa6bf8e1a2a8b5cc88435bec3708f701da",
       "tags": [
         "concept",
@@ -287,6 +298,7 @@
       "id": "concept_thief",
       "kind": "image",
       "path": "docs/concepts/picks/thief.png",
+      "preload": false,
       "sha256": "c2a735697b8293c0d34715b78a7735db11d1f63a0fbd470c92bd6da5951d41e9",
       "tags": [
         "concept",
@@ -320,6 +332,7 @@
       "id": "concept_warrior",
       "kind": "image",
       "path": "docs/concepts/picks/warrior.png",
+      "preload": false,
       "sha256": "04de61ff7ed19805f43eab6847967661fdecf8ebc5349c23ff3a9b65837460cc",
       "tags": [
         "concept",

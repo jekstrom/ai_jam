@@ -67,6 +67,22 @@ export function writeAssetManifest(contentDir: string, manifest: AssetManifest):
   return path;
 }
 
+/** Reference assets stored under docs/ are not shipped as game files, so boot skips them by default. */
+export function isReferenceAssetPath(repoPath: string): boolean {
+  const normalized = repoPath.replaceAll('\\', '/');
+  return normalized.startsWith('./') ? normalized.slice(2).startsWith('docs/') : normalized.startsWith('docs/');
+}
+
+export function resolvePromotePreload(
+  input: boolean | undefined,
+  previous: AssetManifestEntry | undefined,
+  targetPath: string,
+): boolean | undefined {
+  if (input !== undefined) return input;
+  if (previous?.preload !== undefined) return previous.preload;
+  return isReferenceAssetPath(targetPath) ? false : undefined;
+}
+
 export function upsertAssetManifestEntry(
   manifest: AssetManifest,
   entry: AssetManifestEntry,

@@ -73,9 +73,22 @@ All browsers run the same optimized profile (`simpleHulls`, 2 solver iterations,
 
 ## 5. Zero-GC Accounting: Our Code vs Rapier JS Wrappers
 
-- **Our Tier 2 hot loop (`src/dice/granularTier.ts`) and fixed 60 Hz accumulator (`src/game/core/fixedStep.ts`):** Strictly zero heap allocations per step after TurboFan warmup (reuses pre-allocated SoA typed arrays and a single `stepResult` object; verified in `tests/diceCore.props.test.ts`).
-- **Our Tier 1 buffer packing (`src/dice/physicsCore.ts`):** Pre-allocates pooled typed arrays and event rings (`prevTransformsPool`, `transformsPool`, `faceBucketPool`, `settledTransformsPool`, `eventRings`). For already-settled sleeping bodies, skips calling `body.translation()` and `body.rotation()` completely, eliminating Rapier WASM→JS wrapper allocations once dice rest.
-- **Residual Rapier JS API allocation:** For *actively moving* bodies, `@dimforge/rapier3d-compat` allocates small JS `Vector3` / `Quaternion` wrapper objects on `body.translation()`, `body.rotation()`, `body.linvel()`, and `body.angvel()` (~160–240 bytes per awake body per step, ~300–450 KB/frame when all 2,000 bodies are simultaneously awake, dropping to **0 bytes/frame** once settled).
+The ESLint rule `dice-perf/no-hotpath-allocations` (`tools/lint/noHotpathAllocations.js`) checks functions marked `@hotpath`: the Tier 1 physics step, the Tier 2 step and packing, the fixed-step accumulator, the render-frame driver, and quaternion interpolation. It rejects object and array literals, `new`, closures, destructuring, iterator loops, spreading, and allocating array and view methods. The required functions are listed in `eslint.config.js`, so removing a marker fails lint. Initialization and one-time transitions, such as capturing a die's orientation when it starts to settle, happen in separate functions.
+
+`tests/diceRuntime.props.test.ts` measures allocations in a separate process with `node scripts/bench-dice-alloc.mjs`. V8's sampling heap profiler counts objects even if garbage collection has already removed them. For steady-state paths the script measures three windows and uses the lowest, because V8 can deoptimize and box numbers temporarily.
+
+Measurements with 2,000 bodies in Node are saved in `docs/dice-allocation-results.json`:
+
+| Operation | Allocated bytes per frame |
+| --- | ---: |
+| Rapier `translation()`, `rotation()`, `linvel()`, `angvel()` on 2,000 bodies, default reads | 1,299,818 |
+| The same four Rapier reads, writing into reusable output objects | 543,413 |
+| Whole engine step during early active simulation | 650,085 |
+| Whole engine step after the dice settle | 1,065 |
+| Render-frame driver and interpolation after settling | 1,124 |
+| Tier 2 granular step, including baking | 67–301 |
+
+Rapier 0.21 returns new vector and quaternion objects by default. The engine now passes reusable objects to `translation(out)`, `rotation(out)`, `linvel(out)`, and `angvel(out)`, then copies the numbers into its preallocated `Float32Array` buffers. Settled dice don't read transforms from Rapier at all. Remaining Rapier allocations come mainly from numbers crossing the WASM boundary and from creating timing values with `performance.now()`. Rapier's `World.step()` also rescans every body and collider after each step to synchronize JavaScript wrappers. This engine creates only rigid bodies, which Rapier registers immediately, so the optimized step calls `world.physicsPipeline.step()` directly. The worker still copies each delivered frame into transferable buffers, because the project doesn't use `SharedArrayBuffer`.
 
 ## 6. Gemini 4 Neon Code Generation & Optimization Log
 
@@ -84,3 +97,23 @@ All browsers run the same optimized profile (`simpleHulls`, 2 solver iterations,
   - **Edits:** 3 small interface-name fixes (`rng.next()` → `rng.nextFloat()`, `CarveEvent.center`, `BakeEvent.kind`) plus reusing a pre-allocated `stepResult` object for true zero-GC.
   - **Result:** 2.60 ms mean at 50k dice and 7.18 ms at 150k dice on Xeon vCPU.
 - **Rapier 2k optimization pass** (`simpleHulls`, tuned solver, fast sleep + skip sleeping WASM readback, staggered burst spawns, pooled typed-array contract) was designed and benchmarked across Chromium, Firefox, and WebKit.
+
+## 7. Tail Latency and Settled Dice
+
+Run `npm run bench:dice:latency` to reproduce `docs/dice-latency-results.json`. Each run simulates 240 ticks in a Web Worker with seed 2027. The script records a cold first run, then compares the previous behavior (settled dice remain sleeping dynamic bodies) with the current behavior (settled dice become fixed colliders). Both use the current allocation reductions.
+
+Most slow ticks occurred between ticks 72 and 120, just after the fifth and final burst, when about 1,100 dice were awake. Previously, Rapier still spent 11–15 ms per tick after 180 ticks even though almost every die was asleep. Settled dice are already locked in place, so converting them to fixed bodies preserves their collisions and removes them from the dynamic solver.
+
+| Browser | Previous, 2,000 mean / p95 (ms) | Current, 2,000 mean / p95 (ms) | Current, 2,000 including spawn and packing mean / p95 (ms) | Highest measured count with p95 ≤ 16.7 ms | Mean / p95 at that count (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chromium | 11.32 / 16.60 | 4.61 / 13.00 | 4.98 / 13.50 | 2,250 | 5.30 / 15.50 |
+| Firefox | 13.80 / 22.00 | 4.67 / 13.00 | 5.31 / 15.00 | 2,250 | 5.42 / 16.00 |
+| WebKit | 13.62 / 23.00 | 5.00 / 15.00 | 5.35 / 16.00 | 2,250 | 5.86 / 16.00 |
+
+The capacity search used increments of 250 bodies; 2,500 bodies exceeded the budget in all three browsers. The shared test machine was running other jobs, so individual timings vary. The first tick of a fresh process can take much longer while V8 and WebAssembly compile the code, and individual ticks can still exceed 16.7 ms.
+
+## 8. Fixed-Step Rendering
+
+Call `DicePhysicsClient.advance(frameDtSeconds)` once per rendered frame. `DiceFrameDriver` (`src/dice/frameDriver.ts`) runs zero or more 1/60 s ticks and returns the previous and current transforms with `alpha`. `interpolateDiceFrame()` interpolates positions linearly and rotations spherically into an existing array. If a render frame runs several ticks, it returns all dice that settled during those ticks.
+
+The accumulator clamps one frame's elapsed time to 0.25 s and runs at most 5 ticks per frame. It discards any excess whole ticks and adds the discarded time to `droppedSeconds`. The simulation slows down relative to wall-clock time instead of accumulating an ever-growing backlog.

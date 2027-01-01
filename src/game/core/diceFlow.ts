@@ -125,6 +125,14 @@ export class HeroDieBudget {
     this.config = HeroDieBudgetConfigSchema.parse(config ?? {});
   }
 
+  getFluidMass(): number {
+    return this.fluidMass;
+  }
+
+  getFluidValue(): BigNum {
+    return this.fluidValue;
+  }
+
   getFluidTotals(): FluidTotals {
     return { mass: this.fluidMass, value: this.fluidValue };
   }

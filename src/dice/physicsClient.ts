@@ -1,6 +1,7 @@
 import { DicePhysicsEngine, type PhysicsEngineStats, type PhysicsOptimizationOptions, type SpawnDieSpec } from './physicsCore.ts';
 import type { DicePhysicsFrame } from './handoff.ts';
-import type { WorkerRequest, WorkerResponse } from './physicsWorker.ts';
+import { DiceFrameDriver } from './frameDriver.ts';
+import type { StepTrace, WorkerRequest, WorkerResponse } from './physicsWorker.ts';
 import { setHeroDieCap } from '../game/core/diceFlow.ts';
 
 export type PhysicsMode = 'worker' | 'main';
@@ -8,6 +9,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 type WorkerPayload = DistributiveOmit<WorkerRequest, 'id'>;
 
 export interface StepBatchResult {
+  trace?: StepTrace;
   frame: DicePhysicsFrame;
   stepTimesMs: number[];
   sleepRatios: number[];
@@ -23,6 +25,7 @@ export class DicePhysicsClient {
   readonly mode: PhysicsMode;
   private worker: Worker | null = null;
   private mainEngine: DicePhysicsEngine | null = null;
+  private mainDriver: DiceFrameDriver | null = null;
   private nextReqId = 1;
   private pending = new Map<number, { resolve: (r: WorkerResponse) => void; reject: (e: Error) => void }>();
   private lastFrame: DicePhysicsFrame | null = null;
@@ -57,6 +60,7 @@ export class DicePhysicsClient {
     } else {
       this.mainEngine = new DicePhysicsEngine('main');
       await this.mainEngine.init();
+      this.mainDriver = new DiceFrameDriver(this.mainEngine);
     }
   }
 
@@ -74,6 +78,7 @@ export class DicePhysicsClient {
       await this.send({ kind: 'reset' });
     } else {
       this.mainEngine?.reset();
+      this.mainDriver?.reset();
     }
     this.lastFrame = null;
   }
@@ -126,9 +131,24 @@ export class DicePhysicsClient {
     return frame;
   }
 
+  /** Advances by a rendered frame's elapsed time using fixed 60 Hz ticks and returns interpolation alpha. */
+  async advance(frameDtSeconds: number): Promise<DicePhysicsFrame> {
+    if (this.worker) {
+      const res = await this.send({ kind: 'advance', frameDtSeconds });
+      if (res.ok && res.kind === 'frame') {
+        this.lastFrame = res.frame;
+        return res.frame;
+      }
+      throw new Error('Unexpected worker response for advance');
+    }
+    const frame = this.mainDriver!.advance(frameDtSeconds);
+    this.lastFrame = frame;
+    return frame;
+  }
+
   async stepBatch(
     steps: number,
-    bursts?: { burstSpecs: SpawnDieSpec[][]; burstIntervalSteps: number; seed: number; capOverride?: number },
+    bursts?: { burstSpecs: SpawnDieSpec[][]; burstIntervalSteps: number; seed: number; capOverride?: number; trace?: boolean },
   ): Promise<StepBatchResult> {
     if (this.worker) {
       const res = await this.send({
@@ -143,6 +163,7 @@ export class DicePhysicsClient {
           stepTimesMs: res.stepTimesMs,
           sleepRatios: res.sleepRatios,
           settledCounts: res.settledCounts,
+          ...(res.trace ? { trace: res.trace } : {}),
         };
       }
       throw new Error('Unexpected worker response for stepBatch');

@@ -30,7 +30,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tools/tsconfig.json && tsc --noEmit -p tools/llm/tsconfig.json",
     "qa:sweep:ci": "node tools/qa/sweepGate.ts --profile ci",
     "qa:sweep": "node tools/qa/sweepGate.ts --profile nightly",
-    "bench:dice": "node scripts/bench-dice.mjs"
+    "bench:dice": "node scripts/bench-dice.mjs",
+    "bench:dice:latency": "node scripts/bench-dice-latency.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

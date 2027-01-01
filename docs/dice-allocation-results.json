@@ -1,0 +1,77 @@
+{
+  "bodies": 2000,
+  "settled": 1999,
+  "baked": 2700,
+  "sink": true,
+  "results": [
+    {
+      "label": "rapierReadsDefault",
+      "bytesPerFrame": 1299818
+    },
+    {
+      "label": "rapierReadsIntoTarget",
+      "bytesPerFrame": 543413
+    },
+    {
+      "label": "engineActive",
+      "bytesPerFrame": 650085
+    },
+    {
+      "label": "engineSettled",
+      "bytesPerFrame": 1065,
+      "windows": [
+        1120,
+        1177,
+        1065
+      ]
+    },
+    {
+      "label": "rapierPipelineSettled",
+      "bytesPerFrame": 861
+    },
+    {
+      "label": "driverAndInterpolation",
+      "bytesPerFrame": 1124,
+      "windows": [
+        1124,
+        1211,
+        1144
+      ]
+    },
+    {
+      "label": "movingInterpolation",
+      "bytesPerFrame": 5,
+      "windows": [
+        26,
+        11,
+        5
+      ]
+    },
+    {
+      "label": "accumulator",
+      "bytesPerFrame": 71
+    },
+    {
+      "label": "granular",
+      "bytesPerFrame": 67,
+      "windows": [
+        169,
+        67,
+        109
+      ]
+    },
+    {
+      "label": "granularWithBaking",
+      "bytesPerFrame": 301,
+      "windows": [
+        315,
+        301,
+        308
+      ]
+    },
+    {
+      "label": "allocatingControl",
+      "bytesPerFrame": 187250
+    }
+  ]
+}

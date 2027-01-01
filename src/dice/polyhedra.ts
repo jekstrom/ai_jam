@@ -295,6 +295,55 @@ export function slerpQuat(a: Quat, b: Quat, t: number): Quat {
   ]);
 }
 
+/** @hotpath Spherical interpolation writing into a caller-owned quaternion tuple. */
+export function slerpQuatInto(a: Quat, b: Quat, t: number, out: [number, number, number, number]): void {
+  const clamped = Math.max(0, Math.min(1, t));
+  let bx = b[0];
+  let by = b[1];
+  let bz = b[2];
+  let bw = b[3];
+  let dot = a[0] * bx + a[1] * by + a[2] * bz + a[3] * bw;
+  if (dot < 0) {
+    dot = -dot;
+    bx = -bx;
+    by = -by;
+    bz = -bz;
+    bw = -bw;
+  }
+  let x: number;
+  let y: number;
+  let z: number;
+  let w: number;
+  if (dot > 0.9995) {
+    x = a[0] + clamped * (bx - a[0]);
+    y = a[1] + clamped * (by - a[1]);
+    z = a[2] + clamped * (bz - a[2]);
+    w = a[3] + clamped * (bw - a[3]);
+  } else {
+    const theta0 = Math.acos(Math.min(1, dot));
+    const sinTheta0 = Math.sin(theta0);
+    const theta = theta0 * clamped;
+    const s0 = Math.sin(theta0 - theta) / sinTheta0;
+    const s1 = Math.sin(theta) / sinTheta0;
+    x = s0 * a[0] + s1 * bx;
+    y = s0 * a[1] + s1 * by;
+    z = s0 * a[2] + s1 * bz;
+    w = s0 * a[3] + s1 * bw;
+  }
+  const len = Math.sqrt(x * x + y * y + z * z + w * w);
+  if (len < 1e-9) {
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 1;
+  } else {
+    out[0] = x / len;
+    out[1] = y / len;
+    out[2] = z / len;
+    out[3] = w / len;
+  }
+}
+
 const UP: Vec3 = [0, 1, 0];
 
 /**

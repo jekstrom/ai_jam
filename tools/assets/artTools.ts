@@ -50,6 +50,7 @@ import {
   sha256Text,
   toPosixRelPath,
   upsertAssetManifestEntry,
+  resolvePromotePreload,
   validatePresetFile,
   writeAssetManifest,
   writeProvenanceSidecar,
@@ -902,6 +903,7 @@ export function registerArtTools(registry: ToolRegistry): void {
         targetPath: z.string().min(1).optional(),
         kind: z.enum(['image', 'data']).default('image'),
         tags: z.array(TagSchema).optional().describe('Manifest tags. Omit to use [] for a new asset, or to keep the existing tags when overwriting.'),
+        preload: z.boolean().optional().describe('False skips boot preloading for reference-only assets. Defaults to false for files under docs/, otherwise true. Omit to keep the existing value when overwriting.'),
         overwrite: z.boolean().default(false),
         provenance: ProvenanceEntrySchema.optional(),
         recordAiLog: z.boolean().default(true),
@@ -944,11 +946,15 @@ export function registerArtTools(registry: ToolRegistry): void {
               }
             : undefined);
 
+        const previousEntry = readAssetManifest(ctx.contentDir).assets.find((a) => a.id === input.id);
+        const promotePreload = resolvePromotePreload(input.preload, input.overwrite ? previousEntry : undefined, toPosixRelPath(ctx.repoRoot, targetAbs));
+
         const entry: AssetManifestEntry = {
           id: input.id,
           kind: input.kind,
           path: toPosixRelPath(ctx.repoRoot, targetAbs),
           sha256,
+          ...(promotePreload !== undefined ? { preload: promotePreload } : {}),
           tags: input.tags ?? (input.overwrite ? (readAssetManifest(ctx.contentDir).assets.find((a) => a.id === input.id)?.tags ?? []) : []),
           ...(provenance ? { provenance } : {}),
         };

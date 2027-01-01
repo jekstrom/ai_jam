@@ -573,6 +573,10 @@
                   "pattern": "^[a-z][a-z0-9_-]*$"
                 }
               },
+              "preload": {
+                "description": "False keeps a reference-only asset out of boot preloading. It can still be loaded by id on demand.",
+                "type": "boolean"
+              },
               "provenance": {
                 "type": "object",
                 "properties": {

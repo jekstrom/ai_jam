@@ -5,6 +5,7 @@ import {
   type SpawnDieSpec,
 } from './physicsCore.ts';
 import type { DicePhysicsFrame } from './handoff.ts';
+import { DiceFrameDriver } from './frameDriver.ts';
 
 export type WorkerRequest =
   | { id: number; kind: 'init' }
@@ -14,17 +15,25 @@ export type WorkerRequest =
   | { id: number; kind: 'setHeroDieCap'; cap: number }
   | { id: number; kind: 'spawn'; specs: SpawnDieSpec[]; seed: number; capOverride?: number }
   | { id: number; kind: 'step' }
-  | { id: number; kind: 'stepBatch'; steps: number; burstSpecs?: SpawnDieSpec[][]; burstIntervalSteps?: number; seed?: number; capOverride?: number }
+  | { id: number; kind: 'advance'; frameDtSeconds: number }
+  | { id: number; kind: 'stepBatch'; steps: number; burstSpecs?: SpawnDieSpec[][]; burstIntervalSteps?: number; seed?: number; capOverride?: number; trace?: boolean }
   | { id: number; kind: 'getStats' };
 
 export type WorkerResponse =
   | { id: number; ok: true; kind: 'ack'; value?: number }
   | { id: number; ok: true; kind: 'frame'; frame: DicePhysicsFrame }
-  | { id: number; ok: true; kind: 'batch'; frame: DicePhysicsFrame; stepTimesMs: number[]; sleepRatios: number[]; settledCounts: number[] }
+  | { id: number; ok: true; kind: 'batch'; frame: DicePhysicsFrame; stepTimesMs: number[]; sleepRatios: number[]; settledCounts: number[]; trace?: StepTrace }
   | { id: number; ok: true; kind: 'stats'; stats: PhysicsEngineStats }
   | { id: number; ok: false; error: string };
 
+export interface StepTrace {
+  spawnMs: number[];
+  fullStepMs: number[];
+  spawned: number[];
+}
+
 const engine = new DicePhysicsEngine('worker');
+const driver = new DiceFrameDriver(engine);
 
 /**
  * Clones only the active slices into tightly-sized transferable buffers so the engine's
@@ -83,6 +92,7 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
       }
       case 'reset': {
         engine.reset();
+        driver.reset();
         self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
         break;
       }
@@ -106,6 +116,12 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
         self.postMessage({ id: req.id, ok: true, kind: 'ack' } satisfies WorkerResponse);
         break;
       }
+      case 'advance': {
+        const frame = driver.advance(req.frameDtSeconds);
+        const { cloned, transfer } = cloneForTransfer(frame);
+        self.postMessage({ id: req.id, ok: true, kind: 'frame', frame: cloned } satisfies WorkerResponse, { transfer });
+        break;
+      }
       case 'step': {
         const frame = engine.step();
         const { cloned, transfer } = cloneForTransfer(frame);
@@ -121,13 +137,23 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
         const interval = Math.max(1, Math.trunc(req.burstIntervalSteps ?? 20));
         let nextBurstIdx = 0;
         let lastFrame!: DicePhysicsFrame;
+        const trace: StepTrace | undefined = req.trace ? { spawnMs: [], fullStepMs: [], spawned: [] } : undefined;
 
         for (let i = 0; i < steps; i++) {
+          let spawned = 0;
+          const spawnStart = req.trace ? performance.now() : 0;
           if (nextBurstIdx < bursts.length && i === nextBurstIdx * interval) {
+            spawned = bursts[nextBurstIdx].length;
             engine.spawnDice(bursts[nextBurstIdx], (req.seed ?? 2027) + nextBurstIdx * 97, req.capOverride);
             nextBurstIdx += 1;
           }
+          const stepStart = req.trace ? performance.now() : 0;
           lastFrame = engine.step();
+          if (trace) {
+            trace.spawnMs.push(stepStart - spawnStart);
+            trace.fullStepMs.push(performance.now() - stepStart);
+            trace.spawned.push(spawned);
+          }
           stepTimesMs[i] = lastFrame.stepMs;
           sleepRatios[i] = lastFrame.count > 0 ? lastFrame.sleepingCount / lastFrame.count : 1;
           let sCount = 0;
@@ -146,6 +172,7 @@ self.addEventListener('message', async (ev: MessageEvent<WorkerRequest>) => {
             stepTimesMs,
             sleepRatios,
             settledCounts,
+            ...(trace ? { trace } : {}),
           } satisfies WorkerResponse,
           { transfer },
         );

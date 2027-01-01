@@ -1,7 +1,7 @@
 /** Property tests for boot asset loading: paths, progress, concurrency and failure isolation. */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { BootAssetLoader, BootAssetsConfigSchema, BootAssetsStatusSchema, DEFAULT_BOOT_ASSETS_CONFIG } from '../src/assets/boot.ts';
+import { BootAssetLoader, shouldPreload, BootAssetsConfigSchema, BootAssetsStatusSchema, DEFAULT_BOOT_ASSETS_CONFIG } from '../src/assets/boot.ts';
 import { resolveAssetUrl } from '../src/assets/loader.ts';
 import { check, checkAsync } from './support/params.ts';
 
@@ -207,5 +207,46 @@ describe('boot asset properties', () => {
       expect(BootAssetsConfigSchema.safeParse({ concurrency }).success).toBe(false);
       expect(BootAssetsConfigSchema.safeParse({ timeoutMs }).success).toBe(false);
     }));
+  });
+});
+
+describe('boot preload metadata', () => {
+  it('uses the manifest preload flag independently of the asset id', async () => {
+    await checkAsync('boot.preloadMetadata', fc.asyncProperty(
+      fc.array(fc.tuple(nameArb, fc.constantFrom(true, false, undefined)), { minLength: 1, maxLength: 16 }),
+      async (items) => {
+        const assets = items.map(([name, preload], i) => ({
+          id: name + '_' + String(i),
+          kind: 'image',
+          path: 'assets/' + String(i) + '.png',
+          tags: [],
+          ...(preload === undefined ? {} : { preload }),
+        }));
+        const requested: string[] = [];
+        const boot = new BootAssetLoader({
+          audio: {
+            loadFromManifest() {},
+            async preloadAsset() { return null; },
+          },
+          config: { ...DEFAULT_BOOT_ASSETS_CONFIG, baseUrl: './' },
+          fetchImpl: async () => json({ schemaVersion: 1, assets }),
+          loadImageImpl: async (url) => {
+            requested.push(url);
+            return { src: url } as unknown as HTMLImageElement;
+          },
+        });
+        try {
+          const result = await boot.start();
+          const expected = assets.filter((a) => a.preload !== false);
+          expect([...result.loaded].sort()).toEqual(expected.map((a) => a.id).sort());
+          expect([...result.skipped].sort()).toEqual(assets.filter((a) => a.preload === false).map((a) => a.id).sort());
+          expect(result.failed).toEqual([]);
+          expect(requested.length).toBe(expected.length);
+          for (const a of assets) expect(shouldPreload({ ...a, kind: 'image' })).toBe(a.preload !== false);
+        } finally {
+          boot.dispose();
+        }
+      },
+    ));
   });
 });

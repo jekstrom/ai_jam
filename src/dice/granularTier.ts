@@ -63,6 +63,7 @@ export class GranularDiceTier {
   private readonly newlyBakedIds: Uint32Array;
 
   private readonly bakeTypeEventIndex: Int32Array;
+  private readonly bakeEventPool: GranularBakeEvent[] = INDEX_TO_DIE_TYPE.map((type) => ({ kind: 'bake', type, ids: [] }));
   private readonly stepResult: GranularStepResult = { activeCount: 0, newlyBakedCount: 0, stepMs: 0, bakeEvents: [] };
 
   private _activeCount = 0;
@@ -332,17 +333,18 @@ export class GranularDiceTier {
     };
   }
 
+  /** @hotpath */
   step(dt: number): GranularStepResult {
     const t0 = nowMs();
 
     if (dt <= 0 || !Number.isFinite(dt)) {
       this._newlyBakedCount = 0;
-      return {
-        activeCount: this._activeCount,
-        newlyBakedCount: 0,
-        stepMs: nowMs() - t0,
-        bakeEvents: [],
-      };
+      const result = this.stepResult;
+      result.activeCount = this._activeCount;
+      result.newlyBakedCount = 0;
+      result.stepMs = nowMs() - t0;
+      result.bakeEvents.length = 0;
+      return result;
     }
 
     const simDt = dt > MAX_STEP_DT ? MAX_STEP_DT : dt;
@@ -615,11 +617,10 @@ export class GranularDiceTier {
           }
           evIdx = bakeEvents.length;
           typeEventIdx[tIdx] = evIdx;
-          bakeEvents.push({
-            kind: 'bake',
-            type: dieTypeName,
-            ids: [newlyBakedIds[b]!],
-          });
+          const pooled = this.bakeEventPool[tIdx]!;
+          pooled.ids.length = 0;
+          pooled.ids.push(newlyBakedIds[b]!);
+          bakeEvents[bakeEvents.length] = pooled;
         } else {
           const ev = bakeEvents[evIdx]!;
           if (ev.ids.length < MAX_BAKE_EVENT_IDS) {
@@ -635,6 +636,7 @@ export class GranularDiceTier {
     return this.stepResult;
   }
 
+  /** @hotpath */
   packInto(
     transforms: Float32Array,
     types: Uint8Array,

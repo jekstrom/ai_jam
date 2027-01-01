@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import dicePerf from './tools/lint/noHotpathAllocations.js';
 
 const PURE_CORE_RESTRICTED_GLOBALS = [
   'window',
@@ -72,5 +73,12 @@ export default defineConfig(
   {
     files: ['src/game/core/**/*.ts'],
     rules: PURE_CORE_RULES,
+  },
+  {
+    files: ['src/dice/**/*.ts', 'src/game/core/**/*.ts'],
+    plugins: { 'dice-perf': dicePerf },
+    rules: {
+      'dice-perf/no-hotpath-allocations': ['error', {"required":{"src/dice/physicsCore.ts":["DicePhysicsEngine.step"],"src/dice/granularTier.ts":["GranularDiceTier.step","GranularDiceTier.packInto"],"src/game/core/fixedStep.ts":["FixedStepAccumulator.advance"],"src/dice/polyhedra.ts":["slerpQuatInto"],"src/dice/frameDriver.ts":["DiceFrameDriver.tick","DiceFrameDriver.advance","interpolateDiceFrame"]}}],
+    },
   },
 );

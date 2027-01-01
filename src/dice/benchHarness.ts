@@ -27,6 +27,18 @@ export interface BenchCountResult {
   settledCountAtEnd: number;
 }
 
+export interface LatencyDiagnostics {
+  label: string;
+  bodyCount: number;
+  simulation: { mean: number; p95: number; max: number };
+  fullTickIncludingSpawn: { mean: number; p95: number; max: number };
+  ticksOverBudget: number;
+  phases: Array<{ label: string; fromTick: number; toTick: number; mean: number; p95: number; max: number; meanAwake: number }>;
+  bursts: Array<{ tick: number; spawned: number; spawnMs: number; simulationMs: number }>;
+  slowestTicks: Array<{ tick: number; simulationMs: number; fullStepMs: number; spawnMs: number; awake: number }>;
+  stepTimesMs: number[];
+}
+
 export interface MainThreadReceiveResult {
   bodyCount: number;
   frames: number;
@@ -48,6 +60,7 @@ export interface Tier2BenchResult {
 }
 
 export interface DiceBenchApi {
+  runLatencyDiagnostics(bodyCount: number, freezeSettled?: boolean, seed?: number): Promise<LatencyDiagnostics>;
   readonly ready: boolean;
   init(mode?: PhysicsMode): Promise<void>;
   spawnSeeded(count: number, seed?: number, capOverride?: number): Promise<SpawnDieSpec[]>;
@@ -199,6 +212,66 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
   }
 
   const api: DiceBenchApi = {
+    async runLatencyDiagnostics(bodyCount: number, freezeSettled = true, seed = 2027) {
+      if (!client || client.mode !== 'worker') await api.init('worker');
+      await client!.setAutoTune(false);
+      await client!.setHeroDieCap(3000);
+      await client!.setOptions({ ...OPTIMIZED_PHYSICS_OPTIONS, freezeSettled });
+      await client!.reset();
+      const specs = DicePhysicsEngine.makeSeededSpecs(bodyCount, seed);
+      const result = await client!.stepBatch(240, {
+        burstSpecs: bodyCount >= 1000 ? splitIntoBursts(specs, 5) : [specs],
+        burstIntervalSteps: 18,
+        seed,
+        capOverride: 3000,
+        trace: true,
+      });
+      const trace = result.trace!;
+      const times = result.stepTimesMs;
+      const total = times.map((_, i) => trace.spawnMs[i] + trace.fullStepMs[i]);
+      const round = (v: number) => Number(v.toFixed(3));
+      const summary = (values: number[]) => {
+        const s = summarizeTimes(values);
+        return { mean: round(s.mean), p95: round(s.p95), max: round(s.max) };
+      };
+      let spawnedSoFar = 0;
+      const awake = result.sleepRatios.map((ratio, i) => {
+        spawnedSoFar += trace.spawned[i];
+        return Math.round(spawnedSoFar * (1 - ratio));
+      });
+      const ranges: Array<[string, number, number]> = [
+        ['initial tick', 0, 1],
+        ['remaining spawning ticks', 1, 72],
+        ['peak load after final burst', 72, 120],
+        ['settling', 120, 180],
+        ['mostly settled', 180, 240],
+      ];
+      return {
+        label: freezeSettled ? 'settled dice fixed' : 'settled dice sleeping dynamic',
+        bodyCount,
+        simulation: summary(times),
+        fullTickIncludingSpawn: summary(total),
+        ticksOverBudget: times.filter((t) => t > 1000 / 60).length,
+        phases: ranges.map(([label, fromTick, toTick]) => ({
+          label,
+          fromTick,
+          toTick,
+          ...summary(times.slice(fromTick, toTick)),
+          meanAwake: Math.round(awake.slice(fromTick, toTick).reduce((a, n) => a + n, 0) / (toTick - fromTick)),
+        })),
+        bursts: trace.spawned.flatMap((spawned, tick) => spawned > 0
+          ? [{ tick, spawned, spawnMs: round(trace.spawnMs[tick]), simulationMs: round(times[tick]) }]
+          : []),
+        slowestTicks: times.map((_, i) => i).sort((x, y) => times[y] - times[x]).slice(0, 12).map((tick) => ({
+          tick,
+          simulationMs: round(times[tick]),
+          fullStepMs: round(trace.fullStepMs[tick]),
+          spawnMs: round(trace.spawnMs[tick]),
+          awake: awake[tick],
+        })),
+        stepTimesMs: times.map(round),
+      };
+    },
     get ready() {
       return isReady;
     },
@@ -255,8 +328,9 @@ export async function mountDiceBenchHarness(): Promise<DiceBenchApi> {
         { label: '0-baseline', options: BASELINE_PHYSICS_OPTIONS, bursts: 1 },
         { label: '1-+simpleHulls', options: { ...BASELINE_PHYSICS_OPTIONS, simpleHulls: true }, bursts: 1 },
         { label: '2-+tunedSolver', options: { ...BASELINE_PHYSICS_OPTIONS, simpleHulls: true, solverIterations: 2, frictionIterations: 1 }, bursts: 1 },
-        { label: '3-+fastSleep', options: OPTIMIZED_PHYSICS_OPTIONS, bursts: 1 },
-        { label: '4-+burstSpawn(5x400)', options: OPTIMIZED_PHYSICS_OPTIONS, bursts: 5 },
+        { label: '3-+fastSleep', options: { ...OPTIMIZED_PHYSICS_OPTIONS, freezeSettled: false }, bursts: 1 },
+        { label: '4-+burstSpawn(5x400)', options: { ...OPTIMIZED_PHYSICS_OPTIONS, freezeSettled: false }, bursts: 5 },
+        { label: '5-+freezeSettled', options: OPTIMIZED_PHYSICS_OPTIONS, bursts: 5 },
       ];
       const out: BenchCountResult[] = [];
       for (const cfg of configs) {

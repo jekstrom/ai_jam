@@ -98,6 +98,7 @@ beforeAll(async () => {
     ['art.promote', { id: 'e2e_icon', sourcePath: '.staging/art/icon.png', recordAiLog: false }],
     ['art.promote', { id: 'e2e_atlas_image', sourcePath: '.staging/art/sheet.png', targetPath: 'public/assets/art/sheet.png', recordAiLog: false }],
     ['art.promote', { id: 'e2e_atlas_data', sourcePath: '.staging/art/sheet.json', kind: 'data', recordAiLog: false }],
+    ['art.promote', { id: 'e2e_reference', sourcePath: '.staging/art/icon.png', targetPath: 'docs/e2e-reference/icon.png', recordAiLog: false }],
     ['audio.promote', { id: 'e2e_sound', sourcePath: '.staging/audio/sound.wav', recordAiLog: false }],
   ];
   for (const [name, input] of calls) {
@@ -215,10 +216,22 @@ async function checkAutomaticBoot(page: Page, url: string, destination: 'title' 
     expect(partial.scene).toBe('boot');
     expect(partial.assets.progress).toBeGreaterThan(0);
     expect(partial.assets.progress).toBeLessThan(1);
-    await expect.poll(async () => page.locator('[data-testid="boot-progress"]').evaluate((el) => (el as HTMLProgressElement).value))
-      .toBeCloseTo(partial.assets.progress);
-    expect(await page.locator('[data-testid="boot-progress-text"]').textContent())
-      .toContain(String(partial.assets.completed) + ' / ' + String(partial.assets.total));
+    // Other assets may still be loading. Read the loader state and both UI elements in one browser
+    // task so the comparison never mixes two different moments of the load.
+    await expect.poll(async () => page.evaluate(() => {
+      const st = (window as unknown as StarterWindow).__starter;
+      const bar = document.querySelector<HTMLProgressElement>('[data-testid="boot-progress"]');
+      const text = document.querySelector('[data-testid="boot-progress-text"]');
+      if (!st || !bar || !text) return null;
+      const a = st.assets;
+      const count = String(a.completed) + ' / ' + String(a.total);
+      return {
+        barMatches: Math.abs(bar.value - a.progress) < 0.005,
+        textMatches: (text.textContent ?? '').includes(count),
+        fractionMatches: a.total > 0 && Math.abs(a.progress - a.completed / a.total) < 0.005,
+        stillPartial: st.scene === 'boot' && a.progress > 0 && a.progress < 1,
+      };
+    })).toEqual({ barMatches: true, textMatches: true, fractionMatches: true, stillPartial: true });
 
     audioGate.open();
     const status = await waitForBoot(page);
@@ -228,6 +241,17 @@ async function checkAutomaticBoot(page: Page, url: string, destination: 'title' 
     expect(status.progress).toBe(1);
     expect(status.completed).toBe(status.total);
     expect(status.loaded).toEqual(expect.arrayContaining(['e2e_icon', 'e2e_atlas_image', 'e2e_atlas_data', 'e2e_sound']));
+    const canonical = JSON.parse(readFileSync(join(root, 'content', 'assets', 'manifest.json'), 'utf8')) as {
+      assets: Array<{ id: string; kind: string; preload?: boolean }>;
+    };
+    const referenceIds = canonical.assets.filter((a) => a.preload === false).map((a) => a.id);
+    const expectedGameAssets = canonical.assets
+      .filter((a) => a.preload !== false && (a.kind === 'image' || a.kind === 'audio'))
+      .map((a) => a.id);
+    expect(referenceIds.length).toBeGreaterThan(0);
+    expect(status.skipped).toEqual(expect.arrayContaining(referenceIds));
+    expect(status.loaded).toEqual(expect.arrayContaining(expectedGameAssets));
+    for (const id of referenceIds) expect(status.loaded).not.toContain(id);
     expect(await boot.count()).toBe(0);
     if (destination === 'title') await page.locator('[data-testid="title-screen"]').waitFor({ state: 'visible' });
 

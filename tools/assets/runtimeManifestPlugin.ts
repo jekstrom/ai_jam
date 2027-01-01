@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { isReferenceAssetPath } from './manifestOps.ts';
 
 /**
  * Publishes the canonical asset manifest (content/assets/manifest.json) where the runtime
@@ -25,7 +26,11 @@ export function buildRuntimeManifest(root: string): string | null {
   const file = join(root, 'content', 'assets', 'manifest.json');
   if (!existsSync(file)) return null;
   const raw = JSON.parse(readFileSync(file, 'utf8')) as { assets?: Array<Record<string, unknown>> };
-  const assets = (raw.assets ?? []).map((a) => (typeof a.path === 'string' ? { ...a, path: toSitePath(a.path) } : a));
+  const assets = (raw.assets ?? []).map((a) => {
+    if (typeof a.path !== 'string') return a;
+    const reference = a.preload === undefined && isReferenceAssetPath(a.path);
+    return { ...a, path: toSitePath(a.path), ...(reference ? { preload: false } : {}) };
+  });
   return JSON.stringify({ ...raw, assets }, null, 2) + '\n';
 }
 

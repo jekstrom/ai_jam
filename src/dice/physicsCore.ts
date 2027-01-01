@@ -15,7 +15,7 @@ import {
   POLYHEDRA,
   computeFaceUpQuat,
   normalizeQuat,
-  slerpQuat,
+  slerpQuatInto,
   type Quat,
 } from './polyhedra.ts';
 import {
@@ -43,6 +43,8 @@ export interface PhysicsOptimizationOptions {
   fastSleep: boolean;
   /** Continuous collision detection (always false for dice). */
   ccdEnabled: boolean;
+  /** Turn settled, locked dice into fixed colliders and step only the rigid-body pipeline. */
+  freezeSettled: boolean;
 }
 
 export const OPTIMIZED_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = Object.freeze({
@@ -51,6 +53,7 @@ export const OPTIMIZED_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = O
   frictionIterations: 1,
   fastSleep: true,
   ccdEnabled: false,
+  freezeSettled: true,
 });
 
 export const BASELINE_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = Object.freeze({
@@ -59,6 +62,7 @@ export const BASELINE_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = Ob
   frictionIterations: 1,
   fastSleep: false,
   ccdEnabled: false,
+  freezeSettled: false,
 });
 
 export interface SpawnDieSpec {
@@ -126,6 +130,10 @@ const SETTLED_POOL_CAPACITY = 2048;
  * Three-tier Rapier 3D + Granular Heightfield dice simulation backend.
  * Pre-allocates pooled typed arrays and event rings to minimize per-frame GC pressure.
  */
+function failNotInitialized(): never {
+  throw new Error('DicePhysicsEngine not initialized');
+}
+
 export class DicePhysicsEngine implements DiceSimBackend {
   private rapier: RapierModule | null = null;
   private world: RAPIER_NS.World | null = null;
@@ -152,7 +160,20 @@ export class DicePhysicsEngine implements DiceSimBackend {
   private settledFacesPool = new Uint16Array(SETTLED_POOL_CAPACITY);
   private eventRings: DiceEventRings = createEventRings(512);
 
-  private stepSamples: number[] = [];
+  private readonly posScratch = { x: 0, y: 0, z: 0 };
+  private readonly linvelScratch = { x: 0, y: 0, z: 0 };
+  private readonly angvelScratch = { x: 0, y: 0, z: 0 };
+  private readonly rotScratch = { x: 0, y: 0, z: 0, w: 0 };
+  private readonly zeroVector = { x: 0, y: 0, z: 0 };
+  private readonly slerpScratch: [number, number, number, number] = [0, 0, 0, 1];
+  private cachedFrame: DicePhysicsFrame | null = null;
+  private readonly fluidFrame: FluidTotals = { mass: 0, value: BIG_ZERO };
+  private readonly settledViewCache: Array<Float32Array | undefined> = [];
+  private readonly settledFaceViewCache: Array<Uint16Array | undefined> = [];
+
+  private readonly stepSamples = new Float64Array(MAX_STEP_SAMPLES);
+  private stepSampleCount = 0;
+  private stepSampleCursor = 0;
   private lastStepMs = 0;
   private totalSteps = 0;
   private tier3StampedTotal = 0;
@@ -241,7 +262,8 @@ export class DicePhysicsEngine implements DiceSimBackend {
     this.world = world;
     this.dies = [];
     this.byId.clear();
-    this.stepSamples = [];
+    this.stepSampleCount = 0;
+    this.stepSampleCursor = 0;
     this.lastStepMs = 0;
     this.totalSteps = 0;
     this.tier3StampedTotal = 0;
@@ -482,30 +504,37 @@ export class DicePhysicsEngine implements DiceSimBackend {
    * Advances physics by one fixed step (1/60 s), enforces hero-die cap merges,
    * runs post-sleep face-up slerp alignment, and populates pooled typed arrays.
    */
+  /** @hotpath */
   step(fixedDt = FIXED_DT, alpha = 1): DicePhysicsFrame {
-    if (!this.world) throw new Error('DicePhysicsEngine not initialized');
+    if (!this.world) failNotInitialized();
 
     // Enforce cap if heroDieCap was lowered since the last frame.
     if (this.dies.length > getHeroDieCap()) {
-      const plan = this.budget.planFrame(this.trackedList(), []);
-      if (plan.removeIds.length > 0) {
-        this.removeBodiesById(plan.removeIds);
-      }
-      for (const ev of plan.events) {
-        if (ev.kind === 'merge') {
-          for (let k = 0; k < ev.ids.length && this.eventRings.mergeCount < this.eventRings.capacity; k++) {
-            const idx = this.eventRings.mergeCount++;
-            this.eventRings.mergeIds[idx] = ev.ids[k];
-            this.eventRings.mergeMass[idx] = ev.mass / ev.ids.length;
-            this.eventRings.mergeMantissa[idx] = ev.value.mantissa;
-            this.eventRings.mergeExp10[idx] = ev.value.exp10;
-          }
-        }
-      }
+      this.enforceLoweredCap();
     }
 
     const t0 = performance.now();
-    this.world.step();
+    const world = this.world;
+    if (this.options.freezeSettled) {
+      // This engine creates and removes only rigid bodies itself, and Rapier registers those
+      // synchronously. World.step() would additionally rescan every body and collider to find
+      // wrappers for soft-body fragments, which this simulation never creates.
+      world.physicsPipeline.step(
+        world.gravity,
+        world.integrationParameters,
+        world.islands,
+        world.broadPhase,
+        world.narrowPhase,
+        world.bodies,
+        world.colliders,
+        world.softBodies,
+        world.impulseJoints,
+        world.multibodyJoints,
+        world.ccdSolver,
+      );
+    } else {
+      world.step();
+    }
     const tier1StepMs = performance.now() - t0;
 
     const tier2Res = this.tier2.activeCount > 0 ? this.tier2.step(fixedDt) : null;
@@ -514,10 +543,9 @@ export class DicePhysicsEngine implements DiceSimBackend {
 
     this.lastStepMs = stepMs;
     this.totalSteps += 1;
-    this.stepSamples.push(stepMs);
-    if (this.stepSamples.length > MAX_STEP_SAMPLES) {
-      this.stepSamples.shift();
-    }
+    this.stepSamples[this.stepSampleCursor] = stepMs;
+    this.stepSampleCursor = (this.stepSampleCursor + 1) % MAX_STEP_SAMPLES;
+    if (this.stepSampleCount < MAX_STEP_SAMPLES) this.stepSampleCount += 1;
 
     if (this.autoTuneEnabled) {
       this.budget.recordStepTime(stepMs, this.dies.length);
@@ -572,10 +600,10 @@ export class DicePhysicsEngine implements DiceSimBackend {
         const qz = die.targetQuat[2];
         const qw = die.targetQuat[3];
 
-        if (!isAsleep) {
-          b.setRotation({ x: qx, y: qy, z: qz, w: qw }, false);
-          b.setLinvel({ x: 0, y: 0, z: 0 }, false);
-          b.setAngvel({ x: 0, y: 0, z: 0 }, false);
+        if (!isAsleep && !b.isFixed()) {
+          this.setBodyRotation(b, qx, qy, qz, qw);
+          b.setLinvel(this.zeroVector, false);
+          b.setAngvel(this.zeroVector, false);
           b.sleep();
         }
 
@@ -588,14 +616,14 @@ export class DicePhysicsEngine implements DiceSimBackend {
         currT[base + 6] = qw;
       } else {
         if (isAsleep) sleepingCount += 1;
-        const pos = b.translation();
+        const pos = b.translation(this.posScratch);
         let rx: number;
         let ry: number;
         let rz: number;
         let rw: number;
 
         if (!die.settling) {
-          const rot = b.rotation();
+          const rot = b.rotation(this.rotScratch);
           rx = rot.x;
           ry = rot.y;
           rz = rot.z;
@@ -604,8 +632,8 @@ export class DicePhysicsEngine implements DiceSimBackend {
           if (isAsleep) {
             die.lowSpeedFrames = confirmFrames;
           } else {
-            const lv = b.linvel();
-            const av = b.angvel();
+            const lv = b.linvel(this.linvelScratch);
+            const av = b.angvel(this.angvelScratch);
             const linSq = lv.x * lv.x + lv.y * lv.y + lv.z * lv.z;
             const angSq = av.x * av.x + av.y * av.y + av.z * av.z;
             if (linSq < lowLinSq && angSq < lowAngSq) {
@@ -618,10 +646,10 @@ export class DicePhysicsEngine implements DiceSimBackend {
           if (isAsleep || die.lowSpeedFrames >= confirmFrames) {
             die.settling = true;
             die.slerpT = 0;
-            die.startQuat = normalizeQuat([rx, ry, rz, rw]);
+            die.startQuat = this.startNormalizedQuat(rx, ry, rz, rw);
             die.targetQuat = computeFaceUpQuat(die.typeIndex, die.startQuat, die.targetFace);
-            b.setLinvel({ x: 0, y: 0, z: 0 }, false);
-            b.setAngvel({ x: 0, y: 0, z: 0 }, false);
+            b.setLinvel(this.zeroVector, false);
+            b.setAngvel(this.zeroVector, false);
           }
         } else {
           rx = die.prevQx;
@@ -632,16 +660,22 @@ export class DicePhysicsEngine implements DiceSimBackend {
 
         if (die.settling) {
           die.slerpT = Math.min(1, die.slerpT + slerpStepInc);
-          const q = slerpQuat(die.startQuat, die.targetQuat, die.slerpT);
+          const q = this.slerpScratch;
+          slerpQuatInto(die.startQuat, die.targetQuat, die.slerpT, q);
           rx = q[0];
           ry = q[1];
           rz = q[2];
           rw = q[3];
-          b.setRotation({ x: rx, y: ry, z: rz, w: rw }, false);
+          this.setBodyRotation(b, rx, ry, rz, rw);
           if (die.slerpT >= 1) {
             die.settled = true;
             die.settling = false;
             b.sleep();
+            if (this.options.freezeSettled) {
+              // Settled dice are locked to their result face, so a fixed body behaves the same
+              // toward other dice without keeping the whole pile in the dynamic solver.
+              b.setBodyType(this.rapier!.RigidBodyType.Fixed, false);
+            }
             if (!die.stamped && newlySettledCount < SETTLED_POOL_CAPACITY) {
               die.stamped = true;
               const sBase = newlySettledCount * FLOATS_PER_DIE;
@@ -699,37 +733,164 @@ export class DicePhysicsEngine implements DiceSimBackend {
       }
     }
 
-    const frame: DicePhysicsFrame = {
-      prevTransforms: prevT.subarray(0, count * FLOATS_PER_DIE),
-      transforms: currT.subarray(0, count * FLOATS_PER_DIE),
-      alpha,
-      faceBucket: faceBuckets.subarray(0, count),
-      types: types.subarray(0, count),
-      ids: ids.subarray(0, count),
-      settled: settled.subarray(0, count),
-      resultMantissa: resM.subarray(0, count),
-      resultExp10: resE.subarray(0, count),
-      count,
-      tier1Count,
-      tier2Count,
-      tier3BakedCount: this.tier3StampedTotal + this.tier2.totalBakedCount,
-      newlySettledCount,
-      settledTransforms: this.settledTransformsPool.subarray(0, newlySettledCount * FLOATS_PER_DIE),
-      settledFaces: this.settledFacesPool.subarray(0, newlySettledCount),
-      eventRings: this.eventRings,
-      fluidTotals: this.budget.getFluidTotals(),
-      stepMs,
-      tier1StepMs,
-      tier2StepMs,
-      sleepingCount,
-      heroDieCap: getHeroDieCap(),
-    };
-
+    let frame = this.cachedFrame;
+    if (!frame) {
+      frame = this.createCachedFrame();
+      this.resizeFrameViews(frame, count);
+      this.resizeSettledViews(frame, newlySettledCount);
+    } else {
+      if (
+        frame.transforms.length !== count * FLOATS_PER_DIE ||
+        frame.transforms.buffer !== currT.buffer ||
+        frame.prevTransforms.buffer !== prevT.buffer ||
+        frame.ids.buffer !== ids.buffer
+      ) {
+        this.resizeFrameViews(frame, count);
+      }
+      // Always restore the engine's own views: the render driver aggregates several ticks
+      // and may have attached its own settled-dice buffer to the previous frame.
+      this.resizeSettledViews(frame, newlySettledCount);
+    }
+    const fluid = this.budget.getFluidMass();
+    this.fluidFrame.mass = fluid;
+    this.fluidFrame.value = this.budget.getFluidValue();
+    frame.alpha = alpha;
+    frame.count = count;
+    frame.tier1Count = tier1Count;
+    frame.tier2Count = tier2Count;
+    frame.tier3BakedCount = this.tier3StampedTotal + this.tier2.totalBakedCount;
+    frame.newlySettledCount = newlySettledCount;
+    frame.fluidTotals = this.fluidFrame;
+    frame.stepMs = stepMs;
+    frame.tier1StepMs = tier1StepMs;
+    frame.tier2StepMs = tier2StepMs;
+    frame.sleepingCount = sleepingCount;
+    frame.heroDieCap = getHeroDieCap();
     return frame;
   }
 
+  /** @hotpath */
+  private setBodyRotation(b: RAPIER_NS.RigidBody, x: number, y: number, z: number, w: number): void {
+    const q = this.rotScratch;
+    q.x = x;
+    q.y = y;
+    q.z = z;
+    q.w = w;
+    b.setRotation(q, false);
+  }
+
+  // Called once per die when it begins settling; each die stores its own starting quaternion.
+  private startNormalizedQuat(x: number, y: number, z: number, w: number): Quat {
+    return normalizeQuat([x, y, z, w]);
+  }
+
+  private enforceLoweredCap(): void {
+    const plan = this.budget.planFrame(this.trackedList(), []);
+    if (plan.removeIds.length > 0) {
+      this.removeBodiesById(plan.removeIds);
+    }
+    for (const ev of plan.events) {
+      if (ev.kind === 'merge') {
+        for (let k = 0; k < ev.ids.length && this.eventRings.mergeCount < this.eventRings.capacity; k++) {
+          const idx = this.eventRings.mergeCount++;
+          this.eventRings.mergeIds[idx] = ev.ids[k];
+          this.eventRings.mergeMass[idx] = ev.mass / ev.ids.length;
+          this.eventRings.mergeMantissa[idx] = ev.value.mantissa;
+          this.eventRings.mergeExp10[idx] = ev.value.exp10;
+        }
+      }
+    }
+  }
+
+  /** Initial render state before any simulation tick. Does not advance physics. */
+  snapshotBeforeFirstTick(): DicePhysicsFrame {
+    const existing = this.cachedFrame;
+    if (existing && this.totalSteps > 0) return existing;
+    const frame = existing ?? this.createCachedFrame();
+    this.ensurePoolCapacity(this.dies.length);
+    const count = this.dies.length;
+    for (let i = 0; i < count; i++) {
+      const d = this.dies[i];
+      const b = i * FLOATS_PER_DIE;
+      this.transformsPool[b] = this.prevTransformsPool[b] = d.prevX;
+      this.transformsPool[b + 1] = this.prevTransformsPool[b + 1] = d.prevY;
+      this.transformsPool[b + 2] = this.prevTransformsPool[b + 2] = d.prevZ;
+      this.transformsPool[b + 3] = this.prevTransformsPool[b + 3] = d.prevQx;
+      this.transformsPool[b + 4] = this.prevTransformsPool[b + 4] = d.prevQy;
+      this.transformsPool[b + 5] = this.prevTransformsPool[b + 5] = d.prevQz;
+      this.transformsPool[b + 6] = this.prevTransformsPool[b + 6] = d.prevQw;
+      this.faceBucketPool[i] = d.faceBucket;
+      this.typesPool[i] = d.typeIndex;
+      this.idsPool[i] = d.id;
+      this.settledPool[i] = d.settled ? 1 : 0;
+      this.resultMantissaPool[i] = d.value.mantissa;
+      this.resultExp10Pool[i] = d.value.exp10;
+    }
+    this.resizeFrameViews(frame, count);
+    frame.count = count;
+    frame.tier1Count = count;
+    frame.tier2Count = 0;
+    frame.newlySettledCount = 0;
+    this.resizeSettledViews(frame, 0);
+    return frame;
+  }
+
+  private createCachedFrame(): DicePhysicsFrame {
+    const frame: DicePhysicsFrame = {
+      prevTransforms: this.prevTransformsPool.subarray(0, 0),
+      transforms: this.transformsPool.subarray(0, 0),
+      alpha: 1,
+      faceBucket: this.faceBucketPool.subarray(0, 0),
+      types: this.typesPool.subarray(0, 0),
+      ids: this.idsPool.subarray(0, 0),
+      settled: this.settledPool.subarray(0, 0),
+      resultMantissa: this.resultMantissaPool.subarray(0, 0),
+      resultExp10: this.resultExp10Pool.subarray(0, 0),
+      count: 0,
+      tier1Count: 0,
+      tier2Count: 0,
+      tier3BakedCount: 0,
+      newlySettledCount: 0,
+      settledTransforms: this.settledTransformsPool.subarray(0, 0),
+      settledFaces: this.settledFacesPool.subarray(0, 0),
+      eventRings: this.eventRings,
+      fluidTotals: this.fluidFrame,
+      stepMs: 0,
+      tier1StepMs: 0,
+      tier2StepMs: 0,
+      sleepingCount: 0,
+      heroDieCap: getHeroDieCap(),
+    };
+    this.cachedFrame = frame;
+    return frame;
+  }
+
+  private resizeFrameViews(frame: DicePhysicsFrame, count: number): void {
+    frame.prevTransforms = this.prevTransformsPool.subarray(0, count * FLOATS_PER_DIE);
+    frame.transforms = this.transformsPool.subarray(0, count * FLOATS_PER_DIE);
+    frame.faceBucket = this.faceBucketPool.subarray(0, count);
+    frame.types = this.typesPool.subarray(0, count);
+    frame.ids = this.idsPool.subarray(0, count);
+    frame.settled = this.settledPool.subarray(0, count);
+    frame.resultMantissa = this.resultMantissaPool.subarray(0, count);
+    frame.resultExp10 = this.resultExp10Pool.subarray(0, count);
+  }
+
+  private resizeSettledViews(frame: DicePhysicsFrame, n: number): void {
+    let transforms = this.settledViewCache[n];
+    let faces = this.settledFaceViewCache[n];
+    if (!transforms || !faces) {
+      transforms = this.settledTransformsPool.subarray(0, n * FLOATS_PER_DIE);
+      faces = this.settledFacesPool.subarray(0, n);
+      this.settledViewCache[n] = transforms;
+      this.settledFaceViewCache[n] = faces;
+    }
+    frame.settledTransforms = transforms;
+    frame.settledFaces = faces;
+  }
+
   getStats(): PhysicsEngineStats {
-    const samples = this.stepSamples;
+    const samples = Array.from(this.stepSamples.subarray(0, this.stepSampleCount));
     let mean = 0;
     let p95 = 0;
     let max = 0;

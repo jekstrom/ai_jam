@@ -112,7 +112,7 @@ The `model3d.*` tools can generate a 3D model with Tripo and render it with Blen
 
 ## Loading assets at boot
 
-`Runtime.mount()` starts the boot loader, which creates `runtime.assets` and preloads images, audio and JSON data from the published manifest. Sprite atlases also load their sheet. The loader skips the starter's placeholder entry and GLB models. In dev, the runtime enables hot reload for textures and atlases after the first load.
+`Runtime.mount()` starts the boot loader, which creates `runtime.assets` and preloads images, audio and JSON data from the published manifest. Sprite atlases also load their sheet. The loader skips the starter's placeholder entry and GLB models. A manifest entry with `preload: false` is also skipped at boot and remains available to load by id on demand. `art.promote` and `audio.promote` accept `preload` and set it to false by default for reference files stored under `docs/`, such as concept art, because the game build does not ship those files. In dev, the runtime enables hot reload for textures and atlases after the first load.
 
 Configure the number of concurrent loads and the timeout with the strict `BootAssetsConfigSchema` (`src/assets/bootSchemas.ts`). By default the loader loads six assets at a time and gives each load 15 seconds. See `docs/SYSTEMS.md` for lookup methods and the status operation.
 

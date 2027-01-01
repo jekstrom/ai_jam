@@ -99,6 +99,7 @@ export const AssetManifestEntrySchema = z.strictObject({
   path: z.string().min(1),
   sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   tags: z.array(TagSchema).default([]),
+  preload: z.boolean().optional().describe('False keeps a reference-only asset out of boot preloading. It can still be loaded by id on demand.'),
   provenance: ProvenanceEntrySchema.optional(),
 });
 
