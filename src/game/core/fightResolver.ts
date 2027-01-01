@@ -132,6 +132,10 @@ export const FightStateSchema = z.strictObject({
   nextDieId: z.number().int().min(1),
   rerollUsed: z.boolean(),
   rerollLimit: z.number().int().min(0),
+  edgeRuneId: z.string().min(1).nullable().optional(),
+  whetstoneFacesPerHit: z.number().int().min(1).optional(),
+  whetstoneGainsUsed: z.number().int().min(0).optional(),
+  whetstoneGainsLimit: z.number().int().min(0).optional(),
 });
 export type FightState = z.infer<typeof FightStateSchema>;
 
@@ -153,6 +157,7 @@ export const TurnResolutionSchema = z.strictObject({
   bladeHeatAfter: BigNumSchema,
   diceAdded: BigNumSchema,
   outcome: FightOutcomeSchema,
+  whetstoneFaceGains: z.number().int().min(0).optional(),
 });
 export type TurnResolution = z.infer<typeof TurnResolutionSchema>;
 
@@ -288,9 +293,13 @@ export function createFightState(options: {
   enemy: FightEnemyConfig;
   startingDiceCount?: BigNum | number;
   startingDieFaces?: BigNum | number;
+  existingDice?: readonly FightDie[];
   startingSteel?: BigNum | number;
   maxSteel?: BigNum | number;
   startingHeat?: BigNum | number;
+  edgeRuneId?: string | null;
+  whetstoneFacesPerHit?: number;
+  whetstoneGainsLimit?: number;
 }): FightState {
   const { host, enemy } = options;
 
@@ -333,7 +342,15 @@ export function createFightState(options: {
   let bulkPool: BulkDicePool | null = null;
   let nextDieId = 1;
 
-  if (compareBigNum(startingDiceCount, STATISTICAL_POOL_THRESHOLD_BIG) <= 0) {
+  if (options.existingDice && options.existingDice.length > 0) {
+    dice = options.existingDice.map((die) => ({
+      id: die.id,
+      faces: maxBigNum(BIG_ONE, floorBigNum(die.faces)),
+      rolledValue: null,
+      tray: 'attack',
+    }));
+    nextDieId = dice.reduce((max, d) => Math.max(max, d.id), 0) + 1;
+  } else if (compareBigNum(startingDiceCount, STATISTICAL_POOL_THRESHOLD_BIG) <= 0) {
     const exactCount = Math.floor(toNumber(startingDiceCount));
     dice = [];
     for (let i = 0; i < exactCount; i += 1) {
@@ -359,7 +376,7 @@ export function createFightState(options: {
   const rerollLimit = host.trayBonus === 'tray_thief_quick_hands' ? 3 : 2;
   const intent: EnemyIntent = getEnemyIntentForTurn(enemy, 1);
 
-  return {
+  const baseState: FightState = {
     schemaVersion: 1,
     turn: 1,
     phase: 'awaiting_roll',
@@ -380,6 +397,17 @@ export function createFightState(options: {
     rerollUsed: false,
     rerollLimit,
   };
+
+  if (options.edgeRuneId) {
+    baseState.edgeRuneId = options.edgeRuneId;
+    if (options.edgeRuneId === 'rune_warrior_whetstone') {
+      baseState.whetstoneFacesPerHit = Math.max(1, Math.trunc(options.whetstoneFacesPerHit ?? 1));
+      baseState.whetstoneGainsUsed = 0;
+      baseState.whetstoneGainsLimit = Math.max(0, Math.trunc(options.whetstoneGainsLimit ?? 6));
+    }
+  }
+
+  return baseState;
 }
 
 /**
@@ -696,11 +724,53 @@ export function confirmFightTurn(state: FightState): {
   const enemyHpAfter = intSubNonNegBigNum(state.enemyHp, attackDamage);
   const enemyDied = compareBigNum(enemyHpAfter, BIG_ZERO) <= 0;
 
+  // ENG-S4 Whetstone: after the attack resolves with damage > 0, each attack die
+  // left-to-right gains +facesPerHit faces up to the per-fight cap (default 6).
+  const hasWhetstone = state.edgeRuneId === 'rune_warrior_whetstone';
+  let diceAfterWhetstone: FightDie[] = state.dice;
+  let bulkAfterWhetstone: BulkDicePool | null = state.bulkPool;
+  let whetstoneGainsThisTurn = 0;
+  let whetstoneGainsUsedAfter = state.whetstoneGainsUsed ?? 0;
+
+  if (hasWhetstone && compareBigNum(attackDamage, BIG_ZERO) > 0) {
+    const facesPerHit = fromNumber(Math.max(1, Math.trunc(state.whetstoneFacesPerHit ?? 1)));
+    const gainsLimit = Math.max(0, Math.trunc(state.whetstoneGainsLimit ?? 6));
+    let remaining = Math.max(0, gainsLimit - whetstoneGainsUsedAfter);
+    if (remaining > 0) {
+      diceAfterWhetstone = state.dice.map((die) => {
+        if (die.tray === 'attack' && remaining > 0) {
+          remaining -= 1;
+          whetstoneGainsThisTurn += 1;
+          return {
+            ...die,
+            faces: intAddBigNum(die.faces, facesPerHit),
+          };
+        }
+        return die;
+      });
+      if (
+        bulkAfterWhetstone !== null &&
+        remaining > 0 &&
+        compareBigNum(bulkAfterWhetstone.attackCount, BIG_ZERO) > 0 &&
+        compareBigNum(bulkAfterWhetstone.attackCount, fromNumber(remaining)) <= 0
+      ) {
+        const bulkGains = Math.floor(toNumber(bulkAfterWhetstone.attackCount));
+        remaining -= bulkGains;
+        whetstoneGainsThisTurn += bulkGains;
+        bulkAfterWhetstone = {
+          ...bulkAfterWhetstone,
+          faces: intAddBigNum(bulkAfterWhetstone.faces, facesPerHit),
+        };
+      }
+      whetstoneGainsUsedAfter += whetstoneGainsThisTurn;
+    }
+  }
+
   if (enemyDied) {
     const diceAdded = BIG_ONE;
     const updatedPool = addDiceToPool(
-      state.dice,
-      state.bulkPool,
+      diceAfterWhetstone,
+      bulkAfterWhetstone,
       state.nextDieId,
       diceAdded,
       fromNumber(DEFAULT_STARTING_DIE_FACES),
@@ -724,6 +794,7 @@ export function confirmFightTurn(state: FightState): {
       bladeHeatAfter: BIG_ZERO,
       diceAdded,
       outcome: 'victory',
+      ...(hasWhetstone ? { whetstoneFaceGains: whetstoneGainsThisTurn } : {}),
     };
 
     const nextState: FightState = {
@@ -736,44 +807,58 @@ export function confirmFightTurn(state: FightState): {
       bulkPool: updatedPool.bulkPool,
       pendingNewDice: BIG_ZERO,
       nextDieId: updatedPool.nextDieId,
+      ...(hasWhetstone ? { whetstoneGainsUsed: whetstoneGainsUsedAfter } : {}),
     };
 
     return { state: nextState, resolution };
   }
 
-  // Enemy survived: resolve parry and incoming strike.
-  const bulkParrySum = state.bulkPool
-    ? state.bulkPool.parryRolledTotal
-    : BIG_ZERO;
-  const bulkParryCount = state.bulkPool ? state.bulkPool.parryCount : BIG_ZERO;
-
-  const parryDieCount = addBigNum(fromNumber(exactParryCount), bulkParryCount);
-  let rawParry = addBigNum(exactParrySum, bulkParrySum);
-
-  if (
-    state.host.traits.includes('trait_steady_hand') &&
-    compareBigNum(parryDieCount, BIG_ZERO) > 0
-  ) {
-    rawParry = addBigNum(rawParry, parryDieCount);
-  }
-
-  const parryTotal = maxBigNum(BIG_ZERO, rawParry);
+  // Enemy survived: resolve incoming strike (either 'host' with parry or 'steel' unblockable acid).
+  const enemyTarget = state.enemy.target ?? 'host';
   const intentAmount = maxBigNum(BIG_ZERO, state.intent.amount);
-  const absorbed = minBigNum(parryTotal, intentAmount);
-  const fullParry =
-    compareBigNum(intentAmount, BIG_ZERO) > 0 &&
-    compareBigNum(parryTotal, intentAmount) >= 0;
 
-  let steelDamage = absorbed;
-  if (state.host.parryStyle === 'parry_slip' && fullParry) {
-    steelDamage = intHalfFloorBigNum(absorbed);
-  } else if (state.host.parryStyle === 'parry_ward') {
-    steelDamage = intSubNonNegBigNum(absorbed, BIG_ONE);
+  let parryTotal = BIG_ZERO;
+  let absorbed = BIG_ZERO;
+  let overflow = BIG_ZERO;
+  let fullParry = false;
+  let steelDamage = BIG_ZERO;
+
+  if (enemyTarget === 'steel') {
+    // ENG-S1: Acid targets Pip's steel directly, ignores the parry tray, and still adds Blade Heat.
+    steelDamage = intentAmount;
+  } else {
+    const bulkParrySum = bulkAfterWhetstone
+      ? bulkAfterWhetstone.parryRolledTotal
+      : BIG_ZERO;
+    const bulkParryCount = bulkAfterWhetstone ? bulkAfterWhetstone.parryCount : BIG_ZERO;
+
+    const parryDieCount = addBigNum(fromNumber(exactParryCount), bulkParryCount);
+    let rawParry = addBigNum(exactParrySum, bulkParrySum);
+
+    if (
+      state.host.traits.includes('trait_steady_hand') &&
+      compareBigNum(parryDieCount, BIG_ZERO) > 0
+    ) {
+      rawParry = addBigNum(rawParry, parryDieCount);
+    }
+
+    parryTotal = maxBigNum(BIG_ZERO, rawParry);
+    absorbed = minBigNum(parryTotal, intentAmount);
+    fullParry =
+      compareBigNum(intentAmount, BIG_ZERO) > 0 &&
+      compareBigNum(parryTotal, intentAmount) >= 0;
+
+    steelDamage = absorbed;
+    if (state.host.parryStyle === 'parry_slip' && fullParry) {
+      steelDamage = intHalfFloorBigNum(absorbed);
+    } else if (state.host.parryStyle === 'parry_ward') {
+      steelDamage = intSubNonNegBigNum(absorbed, BIG_ONE);
+    }
+    overflow = intSubNonNegBigNum(intentAmount, absorbed);
   }
 
   const steelAfter = intSubNonNegBigNum(state.steel, steelDamage);
   const steelLost = intSubNonNegBigNum(state.steel, steelAfter);
-  const overflow = intSubNonNegBigNum(intentAmount, absorbed);
   const hostHpAfter = intSubNonNegBigNum(state.hostHp, overflow);
   const diceAdded = fullParry ? BIG_ONE : BIG_ZERO;
   const bladeHeatAfter = steelLost;
@@ -814,6 +899,7 @@ export function confirmFightTurn(state: FightState): {
     bladeHeatAfter,
     diceAdded,
     outcome,
+    ...(hasWhetstone ? { whetstoneFaceGains: whetstoneGainsThisTurn } : {}),
   };
 
   const nextState: FightState = {
@@ -826,7 +912,10 @@ export function confirmFightTurn(state: FightState): {
     hostHp: hostHpAfter,
     enemyHp: enemyHpAfter,
     intent: nextIntent,
+    dice: diceAfterWhetstone,
+    bulkPool: bulkAfterWhetstone,
     pendingNewDice: nextPendingNewDice,
+    ...(hasWhetstone ? { whetstoneGainsUsed: whetstoneGainsUsedAfter } : {}),
   };
 
   return { state: nextState, resolution };

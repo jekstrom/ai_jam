@@ -52,13 +52,24 @@ export const FightHostConfigSchema = z.strictObject({
 });
 export type FightHostConfig = z.infer<typeof FightHostConfigSchema>;
 
+export const FightEnemyTargetSchema = z.enum(['host', 'steel']);
+export type FightEnemyTarget = z.infer<typeof FightEnemyTargetSchema>;
+
 export const FightEnemyConfigSchema = z.strictObject({
   id: z.string().min(1),
   name: z.string().min(1),
   maxHp: BigNumSchema,
+  target: FightEnemyTargetSchema.optional(),
   intentCycle: z.array(EnemyIntentSchema).min(1),
 });
 export type FightEnemyConfig = z.infer<typeof FightEnemyConfigSchema>;
+
+export const WhetstoneConfigSchema = z.strictObject({
+  runeId: z.literal('rune_warrior_whetstone'),
+  facesPerHit: z.number().int().min(1),
+  maxGainsPerFight: z.number().int().min(0),
+});
+export type WhetstoneConfig = z.infer<typeof WhetstoneConfigSchema>;
 
 export interface ContentEntryLike {
   id: string;
@@ -136,6 +147,7 @@ export const DEFAULT_GRAVE_GOBLIN: FightEnemyConfig = {
   id: 'enemy_grave_goblin',
   name: 'Grave Goblin',
   maxHp: fromNumber(45),
+  target: 'host',
   intentCycle: [
     { name: 'Stab', amount: fromNumber(4), telegraph: 'twirl', warning: null },
     { name: 'Feint', amount: fromNumber(3), telegraph: 'crouch', warning: 'LUNGE NEXT' },
@@ -147,10 +159,27 @@ export const DEFAULT_BARROW_THRALL_ROOM_1: FightEnemyConfig = {
   id: 'enemy_barrow_thrall',
   name: 'Barrow Thrall',
   maxHp: fromNumber(36),
+  target: 'host',
   intentCycle: [
     { name: 'Strike', amount: fromNumber(4), telegraph: 'strike', warning: null },
     { name: 'Heavy Strike', amount: fromNumber(6), telegraph: 'heavy', warning: null },
   ],
+};
+
+export const DEFAULT_ACID_OOZE: FightEnemyConfig = {
+  id: 'enemy_acid_ooze',
+  name: 'Acid Ooze',
+  maxHp: fromNumber(30),
+  target: 'steel',
+  intentCycle: [
+    { name: 'Acid', amount: fromNumber(3), telegraph: 'hiss', warning: 'HITS STEEL' },
+  ],
+};
+
+export const DEFAULT_WHETSTONE_CONFIG: WhetstoneConfig = {
+  runeId: 'rune_warrior_whetstone',
+  facesPerHit: 1,
+  maxGainsPerFight: 6,
 };
 
 // --- Internal Helpers ---
@@ -239,6 +268,7 @@ export function getGraveGoblinConfig(
       id: entry.id,
       name: entry.name && entry.name.length > 0 ? entry.name : DEFAULT_GRAVE_GOBLIN.name,
       maxHp: isFinitePositive(entry.enemy.hp) ? fromNumber(entry.enemy.hp) : DEFAULT_GRAVE_GOBLIN.maxHp,
+      target: entry.enemy.target ?? 'host',
       intentCycle,
     });
   }
@@ -261,7 +291,53 @@ export function getGraveGoblinConfig(
     id: DEFAULT_GRAVE_GOBLIN.id,
     name: DEFAULT_GRAVE_GOBLIN.name,
     maxHp: isFinitePositive(hpStat) ? fromNumber(hpStat) : DEFAULT_GRAVE_GOBLIN.maxHp,
+    target: 'host',
     intentCycle,
+  });
+}
+
+// Returns a validated Acid Ooze config (ENG-S1), reading structured `enemy` from `enemy_acid_ooze`.
+export function getAcidOozeConfig(
+  entriesById?: Readonly<Record<string, ContentEntryLike>>,
+): FightEnemyConfig {
+  const entry = entriesById?.['enemy_acid_ooze'];
+  if (entry?.enemy && entry.enemy.intents.length > 0) {
+    const intentCycle = entry.enemy.intents.map((intent, index) => {
+      const fallback = DEFAULT_ACID_OOZE.intentCycle[index];
+      const telegraph = intent.telegraph && intent.telegraph.length > 0
+        ? intent.telegraph
+        : (fallback?.telegraph ?? intent.name.toLowerCase());
+      return {
+        name: intent.name,
+        amount: fromNumber(Math.max(0, Math.trunc(intent.amount))),
+        telegraph,
+        warning: intent.warning ?? fallback?.warning ?? null,
+      };
+    });
+    return FightEnemyConfigSchema.parse({
+      id: entry.id,
+      name: entry.name && entry.name.length > 0 ? entry.name : DEFAULT_ACID_OOZE.name,
+      maxHp: isFinitePositive(entry.enemy.hp) ? fromNumber(entry.enemy.hp) : DEFAULT_ACID_OOZE.maxHp,
+      target: entry.enemy.target ?? 'steel',
+      intentCycle,
+    });
+  }
+  return FightEnemyConfigSchema.parse(DEFAULT_ACID_OOZE);
+}
+
+// Returns the Whetstone edge-socket rune parameters from `rune_warrior_whetstone` (ENG-S4).
+export function getWhetstoneConfig(
+  entriesById?: Readonly<Record<string, ContentEntryLike>>,
+): WhetstoneConfig {
+  const entry = entriesById?.['rune_warrior_whetstone'];
+  const facesPerHit = entry?.stats?.['faces_per_hit'];
+  const maxGainsPerFight = entry?.stats?.['face_gains_per_fight'];
+  return WhetstoneConfigSchema.parse({
+    runeId: 'rune_warrior_whetstone',
+    facesPerHit: isFinitePositive(facesPerHit) ? Math.trunc(facesPerHit) : DEFAULT_WHETSTONE_CONFIG.facesPerHit,
+    maxGainsPerFight: isFiniteNonNegative(maxGainsPerFight)
+      ? Math.trunc(maxGainsPerFight)
+      : DEFAULT_WHETSTONE_CONFIG.maxGainsPerFight,
   });
 }
 

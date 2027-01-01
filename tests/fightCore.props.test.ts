@@ -28,12 +28,15 @@ import {
   type RunStreamName,
 } from '../src/game/core/runStreams.ts';
 import {
+  DEFAULT_ACID_OOZE,
   DEFAULT_BARROW_THRALL_ROOM_1,
   DEFAULT_GRAVE_GOBLIN,
+  getAcidOozeConfig,
   getEnemyIntentForTurn,
   getFixedHostByClass,
   getGraveGoblinConfig,
   getStartingDieFaces,
+  getWhetstoneConfig,
   listFixedHosts,
   type ContentEntryLike,
   type HostClassId,
@@ -528,6 +531,162 @@ describe('ENG-04: fightContentAdapter and fightResolver', () => {
         expect(toNumber(cfg.maxHp)).toBe(hp);
         expect(toNumber(cfg.intentCycle[0]!.amount)).toBe(dmg);
         expect(compareBigNum(getStartingDieFaces(overridden), floorBigNum(hugeFaces))).toBe(0);
+      },
+    ));
+  });
+
+  it('ENG-S1: Acid Ooze ignores parry tray, damages Pip steel directly, adds Blade Heat, and shatters at 0 steel', async () => {
+    const entriesDir = resolve(import.meta.dirname, '..', 'content', 'entries');
+    const acidEntry = JSON.parse(readFileSync(resolve(entriesDir, 'enemy_acid_ooze.json'), 'utf8')) as ContentEntryLike;
+    const acid = getAcidOozeConfig({ enemy_acid_ooze: acidEntry });
+    expect(acid.id).toBe('enemy_acid_ooze');
+    expect(acid.target).toBe('steel');
+    expect(toNumber(acid.maxHp)).toBe(30);
+    expect(acid.intentCycle[0]!.name).toBe('Acid');
+    expect(toNumber(acid.intentCycle[0]!.amount)).toBe(3);
+
+    await check('fight.acidEnemyUnblockableSteelDamage', fc.property(
+      fc.integer({ min: 1, max: 10_000 }),
+      fc.constantFrom<HostClassId>('warrior', 'thief', 'sorceress'),
+      fc.integer({ min: 0, max: 7 }),
+      fc.integer({ min: 1, max: 40 }),
+      (seed, hostClass, parryMask, startingSteel) => {
+        const streams = createRunStreams(seed);
+        let state = createFightState({
+          host: getFixedHostByClass(hostClass),
+          enemy: acid,
+          startingSteel,
+          maxSteel: 40,
+        });
+        state = rollFightTurn(state, streams.dice);
+
+        // Place arbitrary dice into parry tray (including all dice!) — Acid must ignore them all.
+        const parryIndices: number[] = [];
+        for (let i = 0; i < state.dice.length; i += 1) {
+          if ((parryMask & (1 << i)) !== 0) parryIndices.push(i);
+        }
+        state = setFightTrays(state, parryIndices);
+        const hostHpBefore = toNumber(state.hostHp);
+        const { state: next, resolution } = confirmFightTurn(state);
+
+        if (!resolution.enemyDied) {
+          const expectedSteelLost = Math.min(startingSteel, 3);
+          expect(toNumber(resolution.absorbed)).toBe(0);
+          expect(toNumber(resolution.overflow)).toBe(0);
+          expect(resolution.fullParry).toBe(false);
+          expect(toNumber(resolution.diceAdded)).toBe(0);
+          expect(toNumber(resolution.steelLost)).toBe(expectedSteelLost);
+          expect(toNumber(resolution.steelAfter)).toBe(startingSteel - expectedSteelLost);
+          expect(toNumber(resolution.bladeHeatAfter)).toBe(expectedSteelLost);
+          expect(toNumber(resolution.hostHpAfter)).toBe(hostHpBefore);
+          if (startingSteel <= 3) {
+            expect(resolution.outcome).toBe('shattered');
+            expect(next.phase).toBe('finished');
+          } else {
+            expect(resolution.outcome).toBe('ongoing');
+          }
+        }
+      },
+    ));
+    expect(DEFAULT_ACID_OOZE.target).toBe('steel');
+  });
+
+  it('ENG-S4: Whetstone grows attack dice +1 face left-to-right up to 6 gains/fight, leaves parry & kill dice intact, and persists across fights', async () => {
+    const entriesDir = resolve(import.meta.dirname, '..', 'content', 'entries');
+    const whetstoneEntry = JSON.parse(readFileSync(resolve(entriesDir, 'rune_warrior_whetstone.json'), 'utf8')) as ContentEntryLike;
+    const cfg = getWhetstoneConfig({ rune_warrior_whetstone: whetstoneEntry });
+    expect(cfg).toEqual({ runeId: 'rune_warrior_whetstone', facesPerHit: 1, maxGainsPerFight: 6 });
+
+    // Exact §3.9 Whetstone worked example replay:
+    // Turn 1: 3 attack dice hit -> +3 gains (3/6 used) -> [7, 7, 7]
+    // Turn 2: 2 attack dice + 1 parry die -> +2 gains (5/6 used) -> [8, 8, 7] (parry die untouched)
+    // Turn 3: 2 attack dice kill -> +1 gain (6/6 limit reached on leftmost die) -> [9, 8, 7] + kill die [6]
+    const rawRng = new SeededRng(7);
+    const rollExact = (_die: unknown, rng: SeededRng) => fromNumber(rng.intRange(1, 6));
+    let state = createFightState({
+      host: getFixedHostByClass('warrior'),
+      enemy: DEFAULT_BARROW_THRALL_ROOM_1,
+      edgeRuneId: cfg.runeId,
+      whetstoneFacesPerHit: cfg.facesPerHit,
+      whetstoneGainsLimit: cfg.maxGainsPerFight,
+    });
+
+    // Turn 1: all 3 in attack
+    state = rollFightTurn(state, rawRng, { rollDie: rollExact });
+    state = rerollFightDice(state, [0, 1], rawRng, { rollDie: rollExact });
+    state = setFightTrays(state, []);
+    let confirmed = confirmFightTurn(state);
+    state = confirmed.state;
+    expect(confirmed.resolution.whetstoneFaceGains).toBe(3);
+    expect(state.whetstoneGainsUsed).toBe(3);
+    expect(state.dice.map((d) => toNumber(d.faces))).toEqual([7, 7, 7]);
+
+    // Turn 2: die 2 in parry, dice 0 and 1 in attack
+    state = rollFightTurn(state, rawRng, { rollDie: rollExact });
+    state = setFightTrays(state, [2]);
+    confirmed = confirmFightTurn(state);
+    state = confirmed.state;
+    expect(confirmed.resolution.whetstoneFaceGains).toBe(2);
+    expect(state.whetstoneGainsUsed).toBe(5);
+    expect(state.dice.map((d) => toNumber(d.faces))).toEqual([8, 8, 7]);
+
+    // Turn 3: dice 0 and 1 attack and kill (enemy has <= 10 HP, force roll 5, 5 to guarantee kill)
+    state = rollFightTurn(state, rawRng, { rollDie: () => fromNumber(5) });
+    state = setFightTrays(state, [2]);
+    confirmed = confirmFightTurn(state);
+    state = confirmed.state;
+    expect(confirmed.resolution.enemyDied).toBe(true);
+    expect(confirmed.resolution.whetstoneFaceGains).toBe(1);
+    expect(state.whetstoneGainsUsed).toBe(6);
+    // Leftmost attack die grew 8->9, second attack die capped at 8, parry die stayed 7, kill die joined at 6!
+    expect(state.dice.map((d) => toNumber(d.faces))).toEqual([9, 8, 7, 6]);
+
+    // Next fight carries over face counts and resets per-fight cap to 0!
+    const nextFight = createFightState({
+      host: getFixedHostByClass('warrior'),
+      enemy: DEFAULT_GRAVE_GOBLIN,
+      existingDice: state.dice,
+      edgeRuneId: cfg.runeId,
+      whetstoneFacesPerHit: cfg.facesPerHit,
+      whetstoneGainsLimit: cfg.maxGainsPerFight,
+    });
+    expect(nextFight.whetstoneGainsUsed).toBe(0);
+    expect(nextFight.dice.map((d) => toNumber(d.faces))).toEqual([9, 8, 7, 6]);
+
+    // Property test: across arbitrary fights with Whetstone, total face gains per fight never exceed 6,
+    // faces never decrease, and max face count stays <= 6 + 6 = 12 (SLICE.md §10 floor 1 band).
+    await check('fight.whetstoneBandAndCap', fc.property(
+      fc.integer({ min: 1, max: 10_000 }),
+      fc.array(fc.integer({ min: 0, max: 15 }), { minLength: 1, maxLength: 10 }),
+      (seed, parryMasks) => {
+        const streams = createRunStreams(seed);
+        let s = createFightState({
+          host: getFixedHostByClass('warrior'),
+          enemy: DEFAULT_GRAVE_GOBLIN,
+          edgeRuneId: 'rune_warrior_whetstone',
+          whetstoneFacesPerHit: 1,
+          whetstoneGainsLimit: 6,
+        });
+        let totalGains = 0;
+        for (const mask of parryMasks) {
+          if (s.outcome !== 'ongoing') break;
+          s = rollFightTurn(s, streams.dice);
+          const facesBefore = s.dice.map((d) => toNumber(d.faces));
+          const parryIndices: number[] = [];
+          for (let i = 0; i < s.dice.length; i += 1) {
+            if ((mask & (1 << (i % 4))) !== 0) parryIndices.push(i);
+          }
+          s = setFightTrays(s, parryIndices);
+          const res = confirmFightTurn(s);
+          totalGains += res.resolution.whetstoneFaceGains ?? 0;
+          s = res.state;
+          expect(s.whetstoneGainsUsed).toBe(totalGains);
+          expect(totalGains).toBeLessThanOrEqual(6);
+          for (let i = 0; i < facesBefore.length; i += 1) {
+            expect(toNumber(s.dice[i]!.faces)).toBeGreaterThanOrEqual(facesBefore[i]!);
+            expect(toNumber(s.dice[i]!.faces)).toBeLessThanOrEqual(12);
+          }
+        }
       },
     ));
   });

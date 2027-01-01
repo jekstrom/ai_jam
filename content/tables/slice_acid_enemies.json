@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "slice_acid_enemies",
+  "tags": [
+    "slice",
+    "enemy",
+    "acid"
+  ],
+  "entries": [
+    {
+      "refId": "enemy_acid_ooze",
+      "weight": 1,
+      "cost": 0
+    }
+  ]
+}

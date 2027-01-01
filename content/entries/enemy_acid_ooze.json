@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "enemy_acid_ooze",
+  "kind": "entity",
+  "name": "Acid Ooze",
+  "tags": [
+    "slice",
+    "enemy",
+    "acid"
+  ],
+  "enemy": {
+    "hp": 30,
+    "intents": [
+      {
+        "name": "Acid",
+        "amount": 3,
+        "telegraph": "hiss",
+        "warning": "HITS STEEL"
+      }
+    ],
+    "target": "steel"
+  },
+  "stats": {},
+  "effects": [],
+  "refs": []
+}
