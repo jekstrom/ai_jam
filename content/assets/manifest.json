@@ -3649,6 +3649,699 @@
         ],
         "notes": "Packed 20 sprite(s) into atlas warrior_parts_atlas"
       }
+    },
+    {
+      "id": "dark_knight_part_belt",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/belt.png",
+      "preload": false,
+      "sha256": "67b8123f77d76cab80cb493d7ee810b5471ea2bc94f824c6b45c150a16a2145c",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:22.880Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "d99d7ec1477efe23efa158ed3d62f2ef4383d2b38f14fd7dd9782c9151acfc54",
+        "seed": 8101,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_core_belt_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/belt.png"
+        ],
+        "notes": "Processed (resize:181x78) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_cape",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/cape.png",
+      "preload": false,
+      "sha256": "304cf9ec4d4e281c9236295290ba5d50b8d79631554767fcbbcce1da290c0277",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:44.030Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a388dddee36367e9f56cd728d3a447c61fc4f9d23a50ab742bd590eb0808091c",
+        "seed": 8104,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_kit_cape_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/cape.png"
+        ],
+        "notes": "Processed (resize:212x420) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_foot_l",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/foot_l.png",
+      "preload": false,
+      "sha256": "d60d288bd8eb4e4d11bb6d6ecc41b39a4f91edb67467e1988e874afb43c3f61e",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:41.482Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "6a3ba6fd991f41bb31b3b0a83e49eee9ddf706113fd66764b8fb259d6ea59cb9",
+        "seed": 8103,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_legs_foot_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/foot_l.png"
+        ],
+        "notes": "Processed (resize:104x59) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_foot_r",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/foot_r.png",
+      "preload": false,
+      "sha256": "b1849fd118542b6b97eecbf2f885ebd7afdbeae3d51291a15277d68464340ee8",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:40.595Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "6a3ba6fd991f41bb31b3b0a83e49eee9ddf706113fd66764b8fb259d6ea59cb9",
+        "seed": 8103,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_legs_foot_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/foot_r.png"
+        ],
+        "notes": "Processed (resize:109x65) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_forearm_l",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/forearm_l.png",
+      "preload": false,
+      "sha256": "96b85b111ebd1896c37430fd0250697f98abcaf92e3532ab31f62ced8d3469d8",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:31.622Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a976db625e0d28e712c2bd865195f2eceb53066cad58b765b8f2c256b68d6c00",
+        "seed": 8102,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_arms_forearm_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/forearm_l.png"
+        ],
+        "notes": "Processed (resize:54x144) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_forearm_r",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/forearm_r.png",
+      "preload": false,
+      "sha256": "ef0d1ea682d2a66357f1a855d190b6a745c24e77d6a845d6c8b461ade7057079",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:26.095Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a976db625e0d28e712c2bd865195f2eceb53066cad58b765b8f2c256b68d6c00",
+        "seed": 8102,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_arms_forearm_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/forearm_r.png"
+        ],
+        "notes": "Processed (resize:62x152) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_hand_l",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/hand_l.png",
+      "preload": false,
+      "sha256": "ba8ad8b49a053bb1f3cbb27d7839928728bd1cbbeccef86c3c53bbb428617e88",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:33.191Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a976db625e0d28e712c2bd865195f2eceb53066cad58b765b8f2c256b68d6c00",
+        "seed": 8102,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_arms_hand_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/hand_l.png"
+        ],
+        "notes": "Processed (resize:59x92) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_hand_r",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/hand_r.png",
+      "preload": false,
+      "sha256": "a50b3f1d0c99901faf8270405613957d53dc00913c77ca1a5af27cc049324299",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:27.890Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a976db625e0d28e712c2bd865195f2eceb53066cad58b765b8f2c256b68d6c00",
+        "seed": 8102,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_arms_hand_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/hand_r.png"
+        ],
+        "notes": "Processed (resize:67x92) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_head",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/head.png",
+      "preload": false,
+      "sha256": "48fb10a7e1f7099f3df29f4fcba9dcbb977a0788948fbe5ab3a5240d650f862f",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:16.498Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "d99d7ec1477efe23efa158ed3d62f2ef4383d2b38f14fd7dd9782c9151acfc54",
+        "seed": 8101,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_core_head_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/head.png"
+        ],
+        "notes": "Processed (resize:148x132) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_oath",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/oath.png",
+      "preload": false,
+      "sha256": "62ba19b9d6250bb0764360b38750f27e366f71607f1d7c8c92ae3af054e46b02",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:11:44.845Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "725fcd6e95e0614744904dcfa6a638ac5732736a5a85218f2dcc7e6557724f87",
+        "seed": 7204,
+        "inputs": [
+          ".staging/art/warrior_raw/warrior_sheet_kit_oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/oath.png"
+        ],
+        "notes": "Processed (resize:128x410) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_pauldron_l",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/pauldron_l.png",
+      "preload": false,
+      "sha256": "bb4679de53b9b0d294443e0047bd75e01c12b4595620a7d4916b2b5edc5ce831",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:43.146Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a388dddee36367e9f56cd728d3a447c61fc4f9d23a50ab742bd590eb0808091c",
+        "seed": 8104,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_kit_pauldron_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/pauldron_l.png"
+        ],
+        "notes": "Processed (resize:95x140) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_pauldron_r",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/pauldron_r.png",
+      "preload": false,
+      "sha256": "4aa7c33d8a8276d3c6c718ff644f6f77baf2c298de75103c04036abeb15b25e9",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:42.336Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a388dddee36367e9f56cd728d3a447c61fc4f9d23a50ab742bd590eb0808091c",
+        "seed": 8104,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_kit_pauldron_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/pauldron_r.png"
+        ],
+        "notes": "Processed (resize:122x164) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_pelvis",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/pelvis.png",
+      "preload": false,
+      "sha256": "d6d83d111d55fddb800f026942d633a0bbccda1046b0a8c771fdf6740b77e6e1",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:21.236Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "d99d7ec1477efe23efa158ed3d62f2ef4383d2b38f14fd7dd9782c9151acfc54",
+        "seed": 8101,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_core_pelvis_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/pelvis.png"
+        ],
+        "notes": "Processed (resize:207x176) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_shin_l",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/shin_l.png",
+      "preload": false,
+      "sha256": "74a42f66c0aa093f2d81fc0f81872126abd8d4fce83510708785a88421d7a179",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:37.939Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "6a3ba6fd991f41bb31b3b0a83e49eee9ddf706113fd66764b8fb259d6ea59cb9",
+        "seed": 8103,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_legs_shin_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/shin_l.png"
+        ],
+        "notes": "Processed (resize:71x178) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_shin_r",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/shin_r.png",
+      "preload": false,
+      "sha256": "d2055affa319092d08c19f498359348e6f911f1f8e1306e9c301cf5fc74c6dd3",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:36.342Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "6a3ba6fd991f41bb31b3b0a83e49eee9ddf706113fd66764b8fb259d6ea59cb9",
+        "seed": 8103,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_legs_shin_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/shin_r.png"
+        ],
+        "notes": "Processed (resize:70x182) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_thigh_l",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/thigh_l.png",
+      "preload": false,
+      "sha256": "cd79c094b8ee6b32f9cb8679d680946b3ba928c567ca08f6f885c813891e175d",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:39.446Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "6a3ba6fd991f41bb31b3b0a83e49eee9ddf706113fd66764b8fb259d6ea59cb9",
+        "seed": 8103,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_legs_thigh_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/thigh_l.png"
+        ],
+        "notes": "Processed (resize:90x172) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_thigh_r",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/thigh_r.png",
+      "preload": false,
+      "sha256": "2b74c3232d17d0fb429f1a949268ee0e1757b7888b4a4f3a567ef7ff640f1dea",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:34.673Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "6a3ba6fd991f41bb31b3b0a83e49eee9ddf706113fd66764b8fb259d6ea59cb9",
+        "seed": 8103,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_legs_thigh_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/thigh_r.png"
+        ],
+        "notes": "Processed (resize:95x176) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_torso",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/torso.png",
+      "preload": false,
+      "sha256": "f21df0a3e384ef3b7bbdc8d28aa27e967af8e36510c5970987d9c17a5940b65c",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:18.882Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "d99d7ec1477efe23efa158ed3d62f2ef4383d2b38f14fd7dd9782c9151acfc54",
+        "seed": 8101,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_core_torso_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/torso.png"
+        ],
+        "notes": "Processed (resize:187x186) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_upper_arm_l",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/upper_arm_l.png",
+      "preload": false,
+      "sha256": "4982fb04176c7fd324bc7e42f55a7a906f555222493d1ca16bc029a00a15123e",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:30.069Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a976db625e0d28e712c2bd865195f2eceb53066cad58b765b8f2c256b68d6c00",
+        "seed": 8102,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_arms_upper_arm_l_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/upper_arm_l.png"
+        ],
+        "notes": "Processed (resize:93x156) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_part_upper_arm_r",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/upper_arm_r.png",
+      "preload": false,
+      "sha256": "3fb908784e631e95624fa50d458de495f04f59e2d6d25ce1413d42aef4bd4037",
+      "tags": [
+        "dark_knight",
+        "rig_part"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:41:24.275Z",
+        "tool": "art.process",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "promptHash": "a976db625e0d28e712c2bd865195f2eceb53066cad58b765b8f2c256b68d6c00",
+        "seed": 8102,
+        "inputs": [
+          ".staging/art/dk_split/dark_knight_sheet_arms_upper_arm_r_iso.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/upper_arm_r.png"
+        ],
+        "notes": "Processed (resize:110x168) | prior: Generated sprite via openai (dark_pulp_parts); driver=gpt-6.3-astra, image=gpt-image-2.6-sunburst"
+      }
+    },
+    {
+      "id": "dark_knight_parts_atlas",
+      "kind": "data",
+      "path": "public/assets/art/dark_knight/dark_knight_atlas.json",
+      "sha256": "dfe4158f044a461637d87393f401026375a8e2d1f26bf236decbb2b0cfb992d9",
+      "tags": [
+        "dark_knight",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:44:26.547Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/dk_parts/pelvis.png",
+          ".staging/art/dk_parts/belt.png",
+          ".staging/art/dk_parts/torso.png",
+          ".staging/art/dk_parts/head.png",
+          ".staging/art/dk_parts/upper_arm_r.png",
+          ".staging/art/dk_parts/forearm_r.png",
+          ".staging/art/dk_parts/hand_r.png",
+          ".staging/art/dk_parts/upper_arm_l.png",
+          ".staging/art/dk_parts/forearm_l.png",
+          ".staging/art/dk_parts/hand_l.png",
+          ".staging/art/dk_parts/thigh_r.png",
+          ".staging/art/dk_parts/shin_r.png",
+          ".staging/art/dk_parts/foot_r.png",
+          ".staging/art/dk_parts/thigh_l.png",
+          ".staging/art/dk_parts/shin_l.png",
+          ".staging/art/dk_parts/foot_l.png",
+          ".staging/art/dk_parts/pauldron_r.png",
+          ".staging/art/dk_parts/pauldron_l.png",
+          ".staging/art/dk_parts/cape.png",
+          ".staging/art/dk_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/dark_knight_atlas.json"
+        ],
+        "notes": "Packed 20 sprite(s) into atlas dark_knight_parts_atlas"
+      }
+    },
+    {
+      "id": "dark_knight_parts_atlas_image",
+      "kind": "image",
+      "path": "public/assets/art/dark_knight/dark_knight_atlas.png",
+      "sha256": "c766cb59a08a4ee03d02ce7379b58391a72483b934ac2f4214078d7d555fcf12",
+      "tags": [
+        "dark_knight",
+        "atlas"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:44:26.547Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/dk_parts/pelvis.png",
+          ".staging/art/dk_parts/belt.png",
+          ".staging/art/dk_parts/torso.png",
+          ".staging/art/dk_parts/head.png",
+          ".staging/art/dk_parts/upper_arm_r.png",
+          ".staging/art/dk_parts/forearm_r.png",
+          ".staging/art/dk_parts/hand_r.png",
+          ".staging/art/dk_parts/upper_arm_l.png",
+          ".staging/art/dk_parts/forearm_l.png",
+          ".staging/art/dk_parts/hand_l.png",
+          ".staging/art/dk_parts/thigh_r.png",
+          ".staging/art/dk_parts/shin_r.png",
+          ".staging/art/dk_parts/foot_r.png",
+          ".staging/art/dk_parts/thigh_l.png",
+          ".staging/art/dk_parts/shin_l.png",
+          ".staging/art/dk_parts/foot_l.png",
+          ".staging/art/dk_parts/pauldron_r.png",
+          ".staging/art/dk_parts/pauldron_l.png",
+          ".staging/art/dk_parts/cape.png",
+          ".staging/art/dk_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/dark_knight_atlas.png"
+        ],
+        "notes": "Packed 20 sprite(s) into atlas dark_knight_parts_atlas"
+      }
+    },
+    {
+      "id": "dark_knight_parts_sidecar",
+      "kind": "data",
+      "path": "public/assets/art/dark_knight/dark_knight.parts.json",
+      "preload": false,
+      "sha256": "906a11ed44f824e9b2ba2c7d4fb57c06fc9b2d953bfc279a8ef94184a494fcaa",
+      "tags": [
+        "dark_knight",
+        "rig_sidecar"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-01T08:44:26.547Z",
+        "tool": "art.pack",
+        "discipline": "art",
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "inputs": [
+          ".staging/art/dk_parts/pelvis.png",
+          ".staging/art/dk_parts/belt.png",
+          ".staging/art/dk_parts/torso.png",
+          ".staging/art/dk_parts/head.png",
+          ".staging/art/dk_parts/upper_arm_r.png",
+          ".staging/art/dk_parts/forearm_r.png",
+          ".staging/art/dk_parts/hand_r.png",
+          ".staging/art/dk_parts/upper_arm_l.png",
+          ".staging/art/dk_parts/forearm_l.png",
+          ".staging/art/dk_parts/hand_l.png",
+          ".staging/art/dk_parts/thigh_r.png",
+          ".staging/art/dk_parts/shin_r.png",
+          ".staging/art/dk_parts/foot_r.png",
+          ".staging/art/dk_parts/thigh_l.png",
+          ".staging/art/dk_parts/shin_l.png",
+          ".staging/art/dk_parts/foot_l.png",
+          ".staging/art/dk_parts/pauldron_r.png",
+          ".staging/art/dk_parts/pauldron_l.png",
+          ".staging/art/dk_parts/cape.png",
+          ".staging/art/dk_parts/oath.png"
+        ],
+        "outputs": [
+          "public/assets/art/dark_knight/dark_knight.parts.json"
+        ],
+        "notes": "Packed 20 sprite(s) into atlas dark_knight_parts_atlas"
+      }
     }
   ]
 }

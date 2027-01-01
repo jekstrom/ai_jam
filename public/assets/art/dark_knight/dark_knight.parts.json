@@ -1,0 +1,490 @@
+{
+  "schemaVersion": 1,
+  "characterId": "dark_knight",
+  "bodyType": "heavy_male",
+  "facing": "right_3q",
+  "units": "painted_pixels",
+  "rigSpaceConventions": {
+    "yAxis": "up",
+    "angles": "degrees_ccw",
+    "imagePixelOrigin": "top_left_x_right_y_down",
+    "atlasPivotFields": "pivotX and pivotY (normalized 0..1 from top-left in SpriteAtlasFrameSchema)"
+  },
+  "atlasId": "dark_knight_parts_atlas",
+  "drawOrder": [
+    "cape",
+    "upper_arm_l",
+    "hand_l",
+    "forearm_l",
+    "thigh_l",
+    "foot_l",
+    "shin_l",
+    "thigh_r",
+    "foot_r",
+    "shin_r",
+    "pelvis",
+    "torso",
+    "belt",
+    "head",
+    "pauldron_l",
+    "upper_arm_r",
+    "pauldron_r",
+    "oath",
+    "hand_r",
+    "forearm_r"
+  ],
+  "parts": {
+    "pelvis": {
+      "partTag": "dark_knight/pelvis",
+      "imagePath": "public/assets/art/dark_knight/pelvis.png",
+      "width": 207,
+      "height": 176,
+      "pivotPx": {
+        "x": 104,
+        "y": 26
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5024,
+        "pivotY": 0.1477
+      },
+      "childJoints": {
+        "waist": {
+          "x": 104,
+          "y": 18,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": 8
+          }
+        },
+        "hip_r": {
+          "x": 66,
+          "y": 84,
+          "offsetFromPivotYUp": {
+            "x": -38,
+            "y": -58
+          }
+        },
+        "hip_l": {
+          "x": 142,
+          "y": 84,
+          "offsetFromPivotYUp": {
+            "x": 38,
+            "y": -58
+          }
+        }
+      }
+    },
+    "belt": {
+      "partTag": "dark_knight/belt",
+      "imagePath": "public/assets/art/dark_knight/belt.png",
+      "width": 181,
+      "height": 78,
+      "pivotPx": {
+        "x": 92,
+        "y": 34
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5083,
+        "pivotY": 0.4359
+      },
+      "childJoints": {}
+    },
+    "torso": {
+      "partTag": "dark_knight/torso",
+      "imagePath": "public/assets/art/dark_knight/torso.png",
+      "width": 187,
+      "height": 186,
+      "pivotPx": {
+        "x": 92,
+        "y": 168
+      },
+      "pivotNormalized": {
+        "pivotX": 0.492,
+        "pivotY": 0.9032
+      },
+      "childJoints": {
+        "neck": {
+          "x": 98,
+          "y": 22,
+          "offsetFromPivotYUp": {
+            "x": 6,
+            "y": 146
+          }
+        },
+        "shoulder_r": {
+          "x": 30,
+          "y": 50,
+          "offsetFromPivotYUp": {
+            "x": -62,
+            "y": 118
+          }
+        },
+        "shoulder_l": {
+          "x": 156,
+          "y": 52,
+          "offsetFromPivotYUp": {
+            "x": 64,
+            "y": 116
+          }
+        },
+        "cape_anchor": {
+          "x": 124,
+          "y": 26,
+          "offsetFromPivotYUp": {
+            "x": 32,
+            "y": 142
+          }
+        }
+      }
+    },
+    "head": {
+      "partTag": "dark_knight/head",
+      "imagePath": "public/assets/art/dark_knight/head.png",
+      "width": 148,
+      "height": 132,
+      "pivotPx": {
+        "x": 80,
+        "y": 118
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5405,
+        "pivotY": 0.8939
+      },
+      "childJoints": {}
+    },
+    "upper_arm_r": {
+      "partTag": "dark_knight/upper_arm_r",
+      "imagePath": "public/assets/art/dark_knight/upper_arm_r.png",
+      "width": 110,
+      "height": 168,
+      "pivotPx": {
+        "x": 56,
+        "y": 26
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5091,
+        "pivotY": 0.1548
+      },
+      "childJoints": {
+        "elbow_r": {
+          "x": 50,
+          "y": 146,
+          "offsetFromPivotYUp": {
+            "x": -6,
+            "y": -120
+          }
+        }
+      }
+    },
+    "forearm_r": {
+      "partTag": "dark_knight/forearm_r",
+      "imagePath": "public/assets/art/dark_knight/forearm_r.png",
+      "width": 62,
+      "height": 152,
+      "pivotPx": {
+        "x": 31,
+        "y": 22
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1447
+      },
+      "childJoints": {
+        "wrist_r": {
+          "x": 31,
+          "y": 134,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -112
+          }
+        }
+      }
+    },
+    "hand_r": {
+      "partTag": "dark_knight/hand_r",
+      "imagePath": "public/assets/art/dark_knight/hand_r.png",
+      "width": 67,
+      "height": 92,
+      "pivotPx": {
+        "x": 34,
+        "y": 15
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5075,
+        "pivotY": 0.163
+      },
+      "childJoints": {},
+      "sockets": {
+        "sword_r": {
+          "x": 36,
+          "y": 56,
+          "offsetFromPivotYUp": {
+            "x": 2,
+            "y": -41
+          },
+          "bladeAngleDeg": 16
+        }
+      }
+    },
+    "upper_arm_l": {
+      "partTag": "dark_knight/upper_arm_l",
+      "imagePath": "public/assets/art/dark_knight/upper_arm_l.png",
+      "width": 93,
+      "height": 156,
+      "pivotPx": {
+        "x": 48,
+        "y": 24
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5161,
+        "pivotY": 0.1538
+      },
+      "childJoints": {
+        "elbow_l": {
+          "x": 44,
+          "y": 136,
+          "offsetFromPivotYUp": {
+            "x": -4,
+            "y": -112
+          }
+        }
+      }
+    },
+    "forearm_l": {
+      "partTag": "dark_knight/forearm_l",
+      "imagePath": "public/assets/art/dark_knight/forearm_l.png",
+      "width": 54,
+      "height": 144,
+      "pivotPx": {
+        "x": 27,
+        "y": 21
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1458
+      },
+      "childJoints": {
+        "wrist_l": {
+          "x": 27,
+          "y": 126,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -105
+          }
+        }
+      }
+    },
+    "hand_l": {
+      "partTag": "dark_knight/hand_l",
+      "imagePath": "public/assets/art/dark_knight/hand_l.png",
+      "width": 59,
+      "height": 92,
+      "pivotPx": {
+        "x": 28,
+        "y": 15
+      },
+      "pivotNormalized": {
+        "pivotX": 0.4746,
+        "pivotY": 0.163
+      },
+      "childJoints": {},
+      "sockets": {
+        "prop_l": {
+          "x": 30,
+          "y": 56,
+          "offsetFromPivotYUp": {
+            "x": 2,
+            "y": -41
+          },
+          "angleDeg": 0
+        }
+      }
+    },
+    "thigh_r": {
+      "partTag": "dark_knight/thigh_r",
+      "imagePath": "public/assets/art/dark_knight/thigh_r.png",
+      "width": 95,
+      "height": 176,
+      "pivotPx": {
+        "x": 48,
+        "y": 26
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5053,
+        "pivotY": 0.1477
+      },
+      "childJoints": {
+        "knee_r": {
+          "x": 46,
+          "y": 154,
+          "offsetFromPivotYUp": {
+            "x": -2,
+            "y": -128
+          }
+        }
+      }
+    },
+    "shin_r": {
+      "partTag": "dark_knight/shin_r",
+      "imagePath": "public/assets/art/dark_knight/shin_r.png",
+      "width": 70,
+      "height": 182,
+      "pivotPx": {
+        "x": 35,
+        "y": 27
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.1484
+      },
+      "childJoints": {
+        "ankle_r": {
+          "x": 35,
+          "y": 160,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -133
+          }
+        }
+      }
+    },
+    "foot_r": {
+      "partTag": "dark_knight/foot_r",
+      "imagePath": "public/assets/art/dark_knight/foot_r.png",
+      "width": 109,
+      "height": 65,
+      "pivotPx": {
+        "x": 34,
+        "y": 17
+      },
+      "pivotNormalized": {
+        "pivotX": 0.3119,
+        "pivotY": 0.2615
+      },
+      "childJoints": {}
+    },
+    "thigh_l": {
+      "partTag": "dark_knight/thigh_l",
+      "imagePath": "public/assets/art/dark_knight/thigh_l.png",
+      "width": 90,
+      "height": 172,
+      "pivotPx": {
+        "x": 46,
+        "y": 26
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5111,
+        "pivotY": 0.1512
+      },
+      "childJoints": {
+        "knee_l": {
+          "x": 44,
+          "y": 150,
+          "offsetFromPivotYUp": {
+            "x": -2,
+            "y": -124
+          }
+        }
+      }
+    },
+    "shin_l": {
+      "partTag": "dark_knight/shin_l",
+      "imagePath": "public/assets/art/dark_knight/shin_l.png",
+      "width": 71,
+      "height": 178,
+      "pivotPx": {
+        "x": 36,
+        "y": 27
+      },
+      "pivotNormalized": {
+        "pivotX": 0.507,
+        "pivotY": 0.1517
+      },
+      "childJoints": {
+        "ankle_l": {
+          "x": 36,
+          "y": 156,
+          "offsetFromPivotYUp": {
+            "x": 0,
+            "y": -129
+          }
+        }
+      }
+    },
+    "foot_l": {
+      "partTag": "dark_knight/foot_l",
+      "imagePath": "public/assets/art/dark_knight/foot_l.png",
+      "width": 104,
+      "height": 59,
+      "pivotPx": {
+        "x": 32,
+        "y": 15
+      },
+      "pivotNormalized": {
+        "pivotX": 0.3077,
+        "pivotY": 0.2542
+      },
+      "childJoints": {}
+    },
+    "pauldron_r": {
+      "partTag": "dark_knight/pauldron_r",
+      "imagePath": "public/assets/art/dark_knight/pauldron_r.png",
+      "width": 122,
+      "height": 164,
+      "pivotPx": {
+        "x": 62,
+        "y": 70
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5082,
+        "pivotY": 0.4268
+      },
+      "childJoints": {}
+    },
+    "pauldron_l": {
+      "partTag": "dark_knight/pauldron_l",
+      "imagePath": "public/assets/art/dark_knight/pauldron_l.png",
+      "width": 95,
+      "height": 140,
+      "pivotPx": {
+        "x": 58,
+        "y": 30
+      },
+      "pivotNormalized": {
+        "pivotX": 0.6105,
+        "pivotY": 0.2143
+      },
+      "childJoints": {}
+    },
+    "cape": {
+      "partTag": "dark_knight/cape",
+      "imagePath": "public/assets/art/dark_knight/cape.png",
+      "width": 212,
+      "height": 420,
+      "pivotPx": {
+        "x": 100,
+        "y": 24
+      },
+      "pivotNormalized": {
+        "pivotX": 0.4717,
+        "pivotY": 0.0571
+      },
+      "childJoints": {}
+    },
+    "oath": {
+      "partTag": "dark_knight/oath",
+      "imagePath": "public/assets/art/dark_knight/oath.png",
+      "width": 128,
+      "height": 410,
+      "pivotPx": {
+        "x": 64,
+        "y": 77.9
+      },
+      "pivotNormalized": {
+        "pivotX": 0.5,
+        "pivotY": 0.19
+      },
+      "childJoints": {}
+    }
+  }
+}
