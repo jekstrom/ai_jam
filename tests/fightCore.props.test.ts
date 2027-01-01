@@ -1,0 +1,456 @@
+import { describe, it, expect } from 'vitest';
+import * as fc from 'fast-check';
+import { check } from './support/params.ts';
+import { SeededRng } from '../src/engine/rng.ts';
+import {
+  BIG_ONE,
+  BIG_ZERO,
+  addBigNum,
+  compareBigNum,
+  floorBigNum,
+  fromNumber,
+  isValidBigNum,
+  mulBigNum,
+  normalizeBigNum,
+  toNumber,
+  type BigNum,
+} from '../src/game/core/bigNum.ts';
+import {
+  RUN_STREAM_NAMES,
+  createRunStreams,
+  deriveStreamSeed,
+  forkRunStream,
+  restoreRunStreams,
+  snapshotRunStreams,
+  type RunSeed,
+  type RunStreamName,
+} from '../src/game/core/runStreams.ts';
+import {
+  DEFAULT_BARROW_THRALL_ROOM_1,
+  DEFAULT_GRAVE_GOBLIN,
+  getEnemyIntentForTurn,
+  getFixedHostByClass,
+  getGraveGoblinConfig,
+  listFixedHosts,
+  type HostClassId,
+  type HostTraitId,
+} from '../src/game/core/fightContentAdapter.ts';
+import {
+  STATISTICAL_POOL_THRESHOLD,
+  confirmFightTurn,
+  createFightState,
+  getTotalPoolCount,
+  rerollFightDice,
+  rollFightTurn,
+  setFightTrays,
+  type FightState,
+} from '../src/game/core/fightResolver.ts';
+
+const arbRunSeed: fc.Arbitrary<RunSeed> = fc.oneof(
+  fc.integer({ min: -1_000_000, max: 1_000_000 }),
+  fc.string({ minLength: 1, maxLength: 24 }),
+);
+
+const arbStreamName: fc.Arbitrary<RunStreamName> = fc.constantFrom(...RUN_STREAM_NAMES);
+const arbHostClass: fc.Arbitrary<HostClassId> = fc.constantFrom('warrior', 'thief', 'sorceress');
+const arbTraits: fc.Arbitrary<HostTraitId[]> = fc.uniqueArray(
+  fc.constantFrom<HostTraitId>('trait_hardy', 'trait_steady_hand', 'trait_blooded'),
+  { minLength: 0, maxLength: 3 },
+);
+
+const arbHugePositiveBigNum: fc.Arbitrary<BigNum> = fc.record({
+  mantissa: fc.double({ min: 1, max: 9.999999, noNaN: true, noDefaultInfinity: true }),
+  exp10: fc.integer({ min: 100, max: 100_000 }),
+}).map(({ mantissa, exp10 }) => normalizeBigNum(mantissa, exp10));
+
+function assertValidNonNegBigNum(v: BigNum): void {
+  expect(isValidBigNum(v)).toBe(true);
+  expect(compareBigNum(v, BIG_ZERO)).toBeGreaterThanOrEqual(0);
+}
+
+describe('ENG-02: runStreams and BigNum past 1e100', () => {
+  it('supports add, multiply, compare and floor past 1e100 without NaN or Infinity', () => {
+    check('runStreams.bigNumPast1e100', fc.property(
+      arbHugePositiveBigNum,
+      arbHugePositiveBigNum,
+      (a, b) => {
+        const sumAB = addBigNum(a, b);
+        const sumBA = addBigNum(b, a);
+        const prodAB = mulBigNum(a, b);
+        const prodBA = mulBigNum(b, a);
+        const floorA = floorBigNum(a);
+
+        expect(isValidBigNum(sumAB)).toBe(true);
+        expect(isValidBigNum(prodAB)).toBe(true);
+        expect(isValidBigNum(floorA)).toBe(true);
+
+        expect(compareBigNum(sumAB, sumBA)).toBe(0);
+        expect(compareBigNum(prodAB, prodBA)).toBe(0);
+        expect(compareBigNum(sumAB, a)).toBeGreaterThanOrEqual(0);
+        expect(compareBigNum(sumAB, b)).toBeGreaterThanOrEqual(0);
+        expect(compareBigNum(prodAB, a)).toBeGreaterThan(0);
+        expect(compareBigNum(floorA, a)).toBeLessThanOrEqual(0);
+      },
+    ));
+  });
+
+  it('derives identical streams for the same run seed and keeps streams independent', async () => {
+    await check('runStreams.determinismAndIndependence', fc.property(
+      arbRunSeed,
+      arbStreamName,
+      fc.integer({ min: 1, max: 40 }),
+      (seed, targetStream, advanceSteps) => {
+        const a = createRunStreams(seed);
+        const b = createRunStreams(seed);
+
+        for (const name of RUN_STREAM_NAMES) {
+          expect(deriveStreamSeed(seed, name)).toBeGreaterThan(0);
+          expect(a.get(name).state).toBe(b.get(name).state);
+        }
+
+        // Advance only targetStream on 'a' and confirm all other streams stay identical to 'b'.
+        for (let i = 0; i < advanceSteps; i += 1) {
+          a.get(targetStream).nextFloat();
+        }
+        for (const name of RUN_STREAM_NAMES) {
+          if (name !== targetStream) {
+            expect(a.get(name).state).toBe(b.get(name).state);
+            expect(a.get(name).nextFloat()).toBe(b.get(name).nextFloat());
+          }
+        }
+      },
+    ));
+  });
+
+  it('round-trips snapshot/restore with exact continuity and forkRunStream does not advance source', async () => {
+    await check('runStreams.snapshotAndFork', fc.property(
+      arbRunSeed,
+      fc.integer({ min: 0, max: 15 }),
+      fc.string({ minLength: 1, maxLength: 16 }),
+      (seed, steps, salt) => {
+        const streams = createRunStreams(seed);
+        for (let i = 0; i < steps; i += 1) {
+          streams.dice.nextFloat();
+          streams.hosts.nextFloat();
+        }
+
+        const stateBeforeFork = streams.dice.state;
+        const forkA = forkRunStream(streams, 'dice', salt);
+        const forkB = forkRunStream(streams, 'dice', salt);
+        expect(streams.dice.state).toBe(stateBeforeFork);
+        expect(forkA.nextFloat()).toBe(forkB.nextFloat());
+
+        const snap = snapshotRunStreams(streams);
+        const restored = restoreRunStreams(snap);
+        for (const name of RUN_STREAM_NAMES) {
+          expect(restored.get(name).nextFloat()).toBe(streams.get(name).nextFloat());
+        }
+      },
+    ));
+  });
+});
+
+describe('ENG-04: fightContentAdapter and fightResolver', () => {
+  it('provides deterministic fixed hosts and repeating 3-turn Grave Goblin intent cycle', async () => {
+    await check('fight.contentAdapter', fc.property(
+      fc.integer({ min: 1, max: 200 }),
+      (turn) => {
+        const hosts = listFixedHosts();
+        expect(hosts.map((h) => h.classId)).toEqual(['warrior', 'thief', 'sorceress']);
+        const goblin = getGraveGoblinConfig();
+        expect(toNumber(goblin.maxHp)).toBe(45);
+        const intent = getEnemyIntentForTurn(goblin, turn);
+        const cycleIdx = (turn - 1) % 3;
+        if (cycleIdx === 0) {
+          expect(intent.name).toBe('Stab');
+          expect(toNumber(intent.amount)).toBe(4);
+          expect(intent.telegraph).toBe('twirl');
+        } else if (cycleIdx === 1) {
+          expect(intent.name).toBe('Feint');
+          expect(toNumber(intent.amount)).toBe(3);
+          expect(intent.telegraph).toBe('crouch');
+          expect(intent.warning).toBe('LUNGE NEXT');
+        } else {
+          expect(intent.name).toBe('Lunge');
+          expect(toNumber(intent.amount)).toBe(8);
+          expect(intent.telegraph).toBe('leap');
+        }
+      },
+    ));
+  });
+
+  it('maintains all Section 10 invariants and determinism across arbitrary fights', async () => {
+    await check('fight.invariantsAndDeterminism', fc.property(
+      fc.integer({ min: 1, max: 100_000 }),
+      arbHostClass,
+      arbTraits,
+      fc.array(fc.record({
+        rerollMask: fc.integer({ min: 0, max: 7 }),
+        parryMask: fc.integer({ min: 0, max: 63 }),
+      }), { minLength: 1, maxLength: 12 }),
+      (seed, hostClass, traits, turnPlans) => {
+        const baseHost = getFixedHostByClass(hostClass);
+        const host = { ...baseHost, traits };
+
+        const runOnce = (): FightState => {
+          const streams = createRunStreams(seed);
+          let state = createFightState({ host, enemy: DEFAULT_GRAVE_GOBLIN });
+          let prevPoolCount = getTotalPoolCount(state);
+
+          for (const plan of turnPlans) {
+            if (state.outcome !== 'ongoing') break;
+
+            state = rollFightTurn(state, streams.dice);
+            const poolAfterRoll = getTotalPoolCount(state);
+            expect(compareBigNum(poolAfterRoll, prevPoolCount)).toBeGreaterThanOrEqual(0);
+            prevPoolCount = poolAfterRoll;
+
+            // Every rolled die is an integer in [1, faces].
+            for (const die of state.dice) {
+              expect(die.rolledValue).not.toBeNull();
+              const rv = die.rolledValue!;
+              expect(isValidBigNum(rv)).toBe(true);
+              expect(compareBigNum(rv, BIG_ONE)).toBeGreaterThanOrEqual(0);
+              expect(compareBigNum(rv, die.faces)).toBeLessThanOrEqual(0);
+              expect(compareBigNum(floorBigNum(rv), rv)).toBe(0);
+            }
+
+            // Optional reroll within rerollLimit.
+            const rerollIndices: number[] = [];
+            for (let i = 0; i < state.dice.length && rerollIndices.length < state.rerollLimit; i += 1) {
+              if ((plan.rerollMask & (1 << (i % 3))) !== 0) rerollIndices.push(i);
+            }
+            if (rerollIndices.length > 0) {
+              state = rerollFightDice(state, rerollIndices, streams.dice);
+            }
+
+            // Split trays.
+            const parryIndices: number[] = [];
+            for (let i = 0; i < state.dice.length; i += 1) {
+              if ((plan.parryMask & (1 << (i % 6))) !== 0) parryIndices.push(i);
+            }
+            state = setFightTrays(state, parryIndices);
+
+            const { state: next, resolution } = confirmFightTurn(state);
+            assertValidNonNegBigNum(resolution.baseAttack);
+            assertValidNonNegBigNum(resolution.attackDamage);
+            assertValidNonNegBigNum(resolution.parryTotal);
+            assertValidNonNegBigNum(resolution.absorbed);
+            assertValidNonNegBigNum(resolution.overflow);
+            assertValidNonNegBigNum(resolution.steelLost);
+            assertValidNonNegBigNum(next.steel);
+            assertValidNonNegBigNum(next.hostHp);
+            assertValidNonNegBigNum(next.enemyHp);
+            assertValidNonNegBigNum(next.bladeHeat);
+
+            expect(compareBigNum(next.steel, next.maxSteel)).toBeLessThanOrEqual(0);
+            expect(compareBigNum(next.hostHp, next.hostMaxHp)).toBeLessThanOrEqual(0);
+
+            // Heat invariant: 0 after victory, else equals steel actually lost this turn.
+            if (resolution.enemyDied) {
+              expect(compareBigNum(next.bladeHeat, BIG_ZERO)).toBe(0);
+            } else {
+              expect(compareBigNum(next.bladeHeat, resolution.steelLost)).toBe(0);
+            }
+
+            // Pool never shrinks.
+            expect(compareBigNum(getTotalPoolCount(next), prevPoolCount)).toBeGreaterThanOrEqual(0);
+
+            state = next;
+          }
+          return state;
+        };
+
+        const runA = runOnce();
+        const runB = runOnce();
+        expect(runA).toEqual(runB);
+      },
+    ));
+  });
+
+  it('resolves shatter before host_fell when steel and host HP both reach 0 on the same strike', async () => {
+    await check('fight.shatterWinsTie', fc.property(
+      fc.integer({ min: 1, max: 10_000 }),
+      (seed) => {
+        const streams = createRunStreams(seed);
+        const host = { ...getFixedHostByClass('warrior'), maxHp: fromNumber(2) };
+        const enemy = {
+          ...DEFAULT_GRAVE_GOBLIN,
+          maxHp: fromNumber(1000),
+          intentCycle: [{ name: 'Crush', amount: fromNumber(6), telegraph: 'leap', warning: null }],
+        };
+        let state = createFightState({
+          host,
+          enemy,
+          startingSteel: 3,
+          maxSteel: 40,
+          startingDiceCount: 1,
+          startingDieFaces: 6,
+        });
+        // Force rolled die = 3 in parry tray: absorbed = 3 (steel 3 -> 0), overflow = 3 (host HP 2 -> 0).
+        state = rollFightTurn(state, streams.dice, { rollDie: () => fromNumber(3) });
+        state = setFightTrays(state, [0]);
+        const { state: next, resolution } = confirmFightTurn(state);
+        expect(toNumber(resolution.steelAfter)).toBe(0);
+        expect(toNumber(resolution.hostHpAfter)).toBe(0);
+        expect(next.outcome).toBe('shattered');
+      },
+    ));
+  });
+
+  it('rolls big-number face counts and large statistical pools (>256) in O(1) without NaN', async () => {
+    await check('fight.bigFacesAndLargePoolsO1', fc.property(
+      fc.integer({ min: 1, max: 50_000 }),
+      arbHugePositiveBigNum,
+      fc.double({ min: 0, max: 1, noNaN: true, noDefaultInfinity: true }),
+      (seed, hugeCount, parryFrac) => {
+        const streamsA = createRunStreams(seed);
+        const streamsB = createRunStreams(seed);
+        const host = getFixedHostByClass('sorceress');
+        const faces = normalizeBigNum(5, 100); // 5e100 faces!
+
+        const runBulk = (rng: SeededRng) => {
+          let s = createFightState({
+            host,
+            enemy: DEFAULT_GRAVE_GOBLIN,
+            startingDiceCount: hugeCount,
+            startingDieFaces: faces,
+          });
+          expect(s.dice.length).toBe(0);
+          expect(s.bulkPool).not.toBeNull();
+          expect(compareBigNum(getTotalPoolCount(s), fromNumber(STATISTICAL_POOL_THRESHOLD))).toBeGreaterThan(0);
+
+          s = rollFightTurn(s, rng);
+          s = setFightTrays(s, [], parryFrac);
+          return confirmFightTurn(s);
+        };
+
+        const resA = runBulk(streamsA.dice);
+        const resB = runBulk(streamsB.dice);
+        expect(resA).toEqual(resB);
+        assertValidNonNegBigNum(resA.resolution.attackDamage);
+        assertValidNonNegBigNum(resA.resolution.parryTotal);
+        expect(resA.state.outcome).toBe('victory');
+      },
+    ));
+  });
+
+  it('matches SLICE section 3.9 seed-7 warrior worked example verbatim under SeededRng(7).intRange replay', async () => {
+    await check('fight.section39WorkedExampleReplay', fc.property(
+      fc.constant(7),
+      (seed) => {
+        const replayRng = new SeededRng(seed);
+        const rollDie = () => fromNumber(replayRng.intRange(1, 6));
+        const host = getFixedHostByClass('warrior');
+        let state = createFightState({ host, enemy: DEFAULT_BARROW_THRALL_ROOM_1 });
+
+        // Turn 1: rolls 1, 1, 6 -> reroll indices [0, 1] -> 5, 4, 6 -> all attack -> 18 dmg
+        state = rollFightTurn(state, replayRng, { rollDie });
+        expect(state.dice.map((d) => toNumber(d.rolledValue!))).toEqual([1, 1, 6]);
+        state = rerollFightDice(state, [0, 1], replayRng, { rollDie });
+        expect(state.dice.map((d) => toNumber(d.rolledValue!))).toEqual([5, 4, 6]);
+        state = setFightTrays(state, []);
+        const t1 = confirmFightTurn(state);
+        expect(toNumber(t1.resolution.attackDamage)).toBe(18);
+        expect(toNumber(t1.state.enemyHp)).toBe(18);
+        expect(toNumber(t1.state.hostHp)).toBe(8);
+        expect(toNumber(t1.state.steel)).toBe(40);
+        expect(toNumber(t1.state.bladeHeat)).toBe(0);
+
+        // Turn 2: rolls 3, 3, 2 -> reroll [2] -> 3, 3, 4 -> parry [2] -> 8 dmg, absorbed 4, overflow 2, heat 4
+        state = rollFightTurn(t1.state, replayRng, { rollDie });
+        expect(state.dice.map((d) => toNumber(d.rolledValue!))).toEqual([3, 3, 2]);
+        state = rerollFightDice(state, [2], replayRng, { rollDie });
+        expect(state.dice.map((d) => toNumber(d.rolledValue!))).toEqual([3, 3, 4]);
+        state = setFightTrays(state, [2]);
+        const t2 = confirmFightTurn(state);
+        expect(toNumber(t2.resolution.attackDamage)).toBe(8);
+        expect(toNumber(t2.state.enemyHp)).toBe(10);
+        expect(toNumber(t2.state.steel)).toBe(36);
+        expect(toNumber(t2.state.hostHp)).toBe(6);
+        expect(toNumber(t2.state.bladeHeat)).toBe(4);
+
+        // Turn 3: rolls 5, 2, 1 -> reroll [2, 1] -> 5, 4, 5 -> parry [0] (the 5) -> attack 4,5 (+1 each = 11) * 1.4 = floor(15.4) = 15
+        state = rollFightTurn(t2.state, replayRng, { rollDie });
+        expect(state.dice.map((d) => toNumber(d.rolledValue!))).toEqual([5, 2, 1]);
+        state = rerollFightDice(state, [2, 1], replayRng, { rollDie });
+        expect(state.dice.map((d) => toNumber(d.rolledValue!))).toEqual([5, 4, 5]);
+        state = setFightTrays(state, [0]);
+        const t3 = confirmFightTurn(state);
+        expect(toNumber(t3.resolution.attackDamage)).toBe(15);
+        expect(t3.state.outcome).toBe('victory');
+        expect(toNumber(t3.state.steel)).toBe(36);
+        expect(toNumber(t3.state.hostHp)).toBe(6);
+        expect(toNumber(getTotalPoolCount(t3.state))).toBe(4);
+      },
+    ), { numRuns: 1 });
+  });
+
+  it('matches Grave Goblin sanity pacing: sensible parry policy wins quickly while always-attack risks host death', async () => {
+    await check('fight.graveGoblinSanity', fc.property(
+      fc.integer({ min: 1, max: 500 }),
+      (baseSeed) => {
+        const sampleCount = 30;
+        let parryWins = 0;
+        let parryTurnsTotal = 0;
+        let alwaysAttackHostDeaths = 0;
+
+        for (let i = 0; i < sampleCount; i += 1) {
+          const seed = baseSeed + i;
+
+          // Sensible parry policy (Warrior): parry enough to survive incoming intent.
+          {
+            const streams = createRunStreams(seed);
+            let s = createFightState({ host: getFixedHostByClass('warrior'), enemy: DEFAULT_GRAVE_GOBLIN });
+            let turns = 0;
+            while (s.outcome === 'ongoing' && turns < 30) {
+              turns += 1;
+              s = rollFightTurn(s, streams.dice);
+              const intentAmt = toNumber(s.intent.amount);
+              const hp = toNumber(s.hostHp);
+              const parryIndices: number[] = [];
+              if (hp <= intentAmt + 2) {
+                let sum = 0;
+                const sorted = s.dice.map((d, idx) => ({ idx, val: toNumber(d.rolledValue!) }))
+                  .sort((a, b) => b.val - a.val);
+                for (const item of sorted) {
+                  if (sum >= intentAmt) break;
+                  parryIndices.push(item.idx);
+                  sum += item.val;
+                }
+              }
+              s = setFightTrays(s, parryIndices);
+              s = confirmFightTurn(s).state;
+            }
+            if (s.outcome === 'victory') {
+              parryWins += 1;
+              parryTurnsTotal += turns;
+            }
+          }
+
+          // Always-attack policy (Sorceress, 8 HP): never parry.
+          {
+            const streams = createRunStreams(seed);
+            let s = createFightState({ host: getFixedHostByClass('sorceress'), enemy: DEFAULT_GRAVE_GOBLIN });
+            let turns = 0;
+            while (s.outcome === 'ongoing' && turns < 30) {
+              turns += 1;
+              s = rollFightTurn(s, streams.dice);
+              s = setFightTrays(s, []);
+              s = confirmFightTurn(s).state;
+            }
+            if (s.outcome === 'host_fell') {
+              alwaysAttackHostDeaths += 1;
+            }
+          }
+        }
+
+        expect(parryWins / sampleCount).toBeGreaterThanOrEqual(0.7);
+        const avgTurns = parryTurnsTotal / Math.max(1, parryWins);
+        expect(avgTurns).toBeGreaterThanOrEqual(2);
+        expect(avgTurns).toBeLessThanOrEqual(8);
+        expect(alwaysAttackHostDeaths).toBeGreaterThan(0);
+      },
+    ), { numRuns: 5 });
+  });
+});

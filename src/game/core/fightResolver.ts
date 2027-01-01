@@ -1,0 +1,833 @@
+import { z } from 'zod';
+import type { SeededRng } from '../../engine/rng.ts';
+import {
+  BIG_ONE,
+  BIG_ZERO,
+  BigNumSchema,
+  addBigNum,
+  compareBigNum,
+  divBigNum,
+  floorBigNum,
+  fromNumber,
+  maxBigNum,
+  minBigNum,
+  mulBigNum,
+  subBigNum,
+  toNumber,
+  type BigNum,
+} from './bigNum.ts';
+import { rollDicePool, rollUniform } from './diceRoll.ts';
+import {
+  DEFAULT_STARTING_DICE_COUNT,
+  DEFAULT_STARTING_DIE_FACES,
+  DEFAULT_STARTING_STEEL,
+  EnemyIntentSchema,
+  FightEnemyConfigSchema,
+  FightHostConfigSchema,
+  getEnemyIntentForTurn,
+  type EnemyIntent,
+  type FightEnemyConfig,
+  type FightHostConfig,
+} from './fightContentAdapter.ts';
+
+/**
+ * Maximum number of dice tracked individually in `FightState.dice`.
+ * Any dice beyond this count are stored in `bulkPool` and rolled in O(1).
+ */
+export const STATISTICAL_POOL_THRESHOLD = 256;
+
+const STATISTICAL_POOL_THRESHOLD_BIG = fromNumber(STATISTICAL_POOL_THRESHOLD);
+const BIG_TWO = fromNumber(2);
+const BIG_THREE = fromNumber(3);
+const BIG_TEN = fromNumber(10);
+
+const SAFE_INT_EXP10 = 14;
+const SAFE_MUL_EXP10 = 7;
+
+function intAddBigNum(a: BigNum, b: BigNum): BigNum {
+  if (a.exp10 <= SAFE_INT_EXP10 && b.exp10 <= SAFE_INT_EXP10) {
+    return fromNumber(Math.round(toNumber(a)) + Math.round(toNumber(b)));
+  }
+  return addBigNum(a, b);
+}
+
+function intSubNonNegBigNum(a: BigNum, b: BigNum): BigNum {
+  if (a.exp10 <= SAFE_INT_EXP10 && b.exp10 <= SAFE_INT_EXP10) {
+    return fromNumber(Math.max(0, Math.round(toNumber(a)) - Math.round(toNumber(b))));
+  }
+  return maxBigNum(BIG_ZERO, subBigNum(a, b));
+}
+
+function applyBladeHeatDamage(baseAttack: BigNum, heat: BigNum): BigNum {
+  if (baseAttack.exp10 <= SAFE_MUL_EXP10 && heat.exp10 <= SAFE_MUL_EXP10) {
+    const b = Math.max(0, Math.round(toNumber(baseAttack)));
+    const h = Math.max(0, Math.round(toNumber(heat)));
+    return fromNumber(Math.floor((b * (10 + h)) / 10));
+  }
+  return floorBigNum(
+    divBigNum(mulBigNum(baseAttack, addBigNum(BIG_TEN, heat)), BIG_TEN),
+  );
+}
+
+function intHalfFloorBigNum(a: BigNum): BigNum {
+  if (a.exp10 <= SAFE_INT_EXP10) {
+    return fromNumber(Math.floor(Math.max(0, Math.round(toNumber(a))) / 2));
+  }
+  return floorBigNum(divBigNum(a, BIG_TWO));
+}
+
+export const DieTraySchema = z.enum(['attack', 'parry']);
+export type DieTray = z.infer<typeof DieTraySchema>;
+
+export const FightPhaseSchema = z.enum([
+  'awaiting_roll',
+  'player_turn',
+  'finished',
+]);
+export type FightPhase = z.infer<typeof FightPhaseSchema>;
+
+export const FightOutcomeSchema = z.enum([
+  'ongoing',
+  'victory',
+  'shattered',
+  'host_fell',
+]);
+export type FightOutcome = z.infer<typeof FightOutcomeSchema>;
+
+export const FightDieSchema = z.strictObject({
+  id: z.number().int().min(1),
+  faces: BigNumSchema,
+  rolledValue: BigNumSchema.nullable(),
+  tray: DieTraySchema,
+});
+export type FightDie = z.infer<typeof FightDieSchema>;
+
+export const BulkDicePoolSchema = z.strictObject({
+  count: BigNumSchema,
+  faces: BigNumSchema,
+  attackCount: BigNumSchema,
+  parryCount: BigNumSchema,
+  attackRolledTotal: BigNumSchema,
+  parryRolledTotal: BigNumSchema,
+});
+export type BulkDicePool = z.infer<typeof BulkDicePoolSchema>;
+
+export const FightStateSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  turn: z.number().int().min(1),
+  phase: FightPhaseSchema,
+  outcome: FightOutcomeSchema,
+  steel: BigNumSchema,
+  maxSteel: BigNumSchema,
+  bladeHeat: BigNumSchema,
+  host: FightHostConfigSchema,
+  hostHp: BigNumSchema,
+  hostMaxHp: BigNumSchema,
+  enemy: FightEnemyConfigSchema,
+  enemyHp: BigNumSchema,
+  intent: EnemyIntentSchema,
+  dice: z.array(FightDieSchema),
+  bulkPool: BulkDicePoolSchema.nullable(),
+  pendingNewDice: BigNumSchema,
+  nextDieId: z.number().int().min(1),
+  rerollUsed: z.boolean(),
+  rerollLimit: z.number().int().min(0),
+});
+export type FightState = z.infer<typeof FightStateSchema>;
+
+export const TurnResolutionSchema = z.strictObject({
+  turn: z.number().int().min(1),
+  intent: EnemyIntentSchema,
+  baseAttack: BigNumSchema,
+  heatUsed: BigNumSchema,
+  attackDamage: BigNumSchema,
+  enemyHpAfter: BigNumSchema,
+  enemyDied: z.boolean(),
+  parryTotal: BigNumSchema,
+  absorbed: BigNumSchema,
+  overflow: BigNumSchema,
+  fullParry: z.boolean(),
+  steelLost: BigNumSchema,
+  steelAfter: BigNumSchema,
+  hostHpAfter: BigNumSchema,
+  bladeHeatAfter: BigNumSchema,
+  diceAdded: BigNumSchema,
+  outcome: FightOutcomeSchema,
+});
+export type TurnResolution = z.infer<typeof TurnResolutionSchema>;
+
+export type DieRollOverride = (die: FightDie, rng: SeededRng) => BigNum;
+
+/**
+ * Converts an optional number or BigNum input into a finite BigNum.
+ */
+function resolveBigNumOption(
+  value: BigNum | number | undefined,
+  fallback: BigNum,
+): BigNum {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      return fallback;
+    }
+    return fromNumber(value);
+  }
+  return value;
+}
+
+/**
+ * Rolls one exact die and clamps the floored integer result to [1, die.faces].
+ */
+function rollSingleDie(
+  die: FightDie,
+  diceRng: SeededRng,
+  rollDie?: DieRollOverride,
+): BigNum {
+  const maxFace = maxBigNum(BIG_ONE, floorBigNum(die.faces));
+  const raw = rollDie ? rollDie(die, diceRng) : rollUniform(diceRng, maxFace);
+  return minBigNum(maxFace, maxBigNum(BIG_ONE, floorBigNum(raw)));
+}
+
+/**
+ * Adds newly earned Memory Dice to the pool.
+ * Appends exact FightDie entries while the pool stays within STATISTICAL_POOL_THRESHOLD,
+ * otherwise folds the entire count into `bulkPool` in O(1).
+ */
+function addDiceToPool(
+  dice: readonly FightDie[],
+  bulkPool: BulkDicePool | null,
+  nextDieId: number,
+  countToAdd: BigNum,
+  faces: BigNum,
+): {
+  dice: FightDie[];
+  bulkPool: BulkDicePool | null;
+  nextDieId: number;
+} {
+  const normalizedCount = maxBigNum(BIG_ZERO, floorBigNum(countToAdd));
+  if (compareBigNum(normalizedCount, BIG_ZERO) <= 0) {
+    return {
+      dice: dice.slice(),
+      bulkPool: bulkPool ? { ...bulkPool } : null,
+      nextDieId,
+    };
+  }
+
+  const normalizedFaces = maxBigNum(BIG_ONE, floorBigNum(faces));
+  const projectedExactCount = addBigNum(fromNumber(dice.length), normalizedCount);
+
+  if (
+    bulkPool === null &&
+    compareBigNum(projectedExactCount, STATISTICAL_POOL_THRESHOLD_BIG) <= 0
+  ) {
+    // Safe small integer <= STATISTICAL_POOL_THRESHOLD (256).
+    const smallAddCount = Math.floor(toNumber(normalizedCount));
+    const nextDice = dice.slice();
+    let currentNextId = nextDieId;
+
+    for (let i = 0; i < smallAddCount; i += 1) {
+      nextDice.push({
+        id: currentNextId,
+        faces: normalizedFaces,
+        rolledValue: null,
+        tray: 'attack',
+      });
+      currentNextId += 1;
+    }
+
+    return {
+      dice: nextDice,
+      bulkPool: null,
+      nextDieId: currentNextId,
+    };
+  }
+
+  if (bulkPool === null) {
+    return {
+      dice: dice.slice(),
+      bulkPool: {
+        count: normalizedCount,
+        faces: normalizedFaces,
+        attackCount: normalizedCount,
+        parryCount: BIG_ZERO,
+        attackRolledTotal: BIG_ZERO,
+        parryRolledTotal: BIG_ZERO,
+      },
+      nextDieId,
+    };
+  }
+
+  return {
+    dice: dice.slice(),
+    bulkPool: {
+      ...bulkPool,
+      count: addBigNum(bulkPool.count, normalizedCount),
+      attackCount: addBigNum(bulkPool.attackCount, normalizedCount),
+    },
+    nextDieId,
+  };
+}
+
+/**
+ * Returns the total number of active dice across both exact dice and bulk pool.
+ */
+export function getTotalPoolCount(state: FightState): BigNum {
+  return addBigNum(
+    fromNumber(state.dice.length),
+    state.bulkPool ? state.bulkPool.count : BIG_ZERO,
+  );
+}
+
+/**
+ * Creates a fresh fight state ready for the opening roll on turn 1.
+ */
+export function createFightState(options: {
+  host: FightHostConfig;
+  enemy: FightEnemyConfig;
+  startingDiceCount?: BigNum | number;
+  startingDieFaces?: BigNum | number;
+  startingSteel?: BigNum | number;
+  maxSteel?: BigNum | number;
+  startingHeat?: BigNum | number;
+}): FightState {
+  const { host, enemy } = options;
+
+  const hardyBonus = host.traits.includes('trait_hardy') ? BIG_THREE : BIG_ZERO;
+  const hostMaxHp = maxBigNum(BIG_ONE, addBigNum(host.maxHp, hardyBonus));
+
+  const maxSteel = maxBigNum(
+    BIG_ZERO,
+    resolveBigNumOption(options.maxSteel, fromNumber(DEFAULT_STARTING_STEEL)),
+  );
+  const steel = minBigNum(
+    maxSteel,
+    maxBigNum(BIG_ZERO, resolveBigNumOption(options.startingSteel, maxSteel)),
+  );
+  const bladeHeat = maxBigNum(
+    BIG_ZERO,
+    resolveBigNumOption(options.startingHeat, BIG_ZERO),
+  );
+
+  const startingDieFaces = maxBigNum(
+    BIG_ONE,
+    floorBigNum(
+      resolveBigNumOption(
+        options.startingDieFaces,
+        fromNumber(DEFAULT_STARTING_DIE_FACES),
+      ),
+    ),
+  );
+  const startingDiceCount = maxBigNum(
+    BIG_ONE,
+    floorBigNum(
+      resolveBigNumOption(
+        options.startingDiceCount,
+        fromNumber(DEFAULT_STARTING_DICE_COUNT),
+      ),
+    ),
+  );
+
+  let dice: FightDie[] = [];
+  let bulkPool: BulkDicePool | null = null;
+  let nextDieId = 1;
+
+  if (compareBigNum(startingDiceCount, STATISTICAL_POOL_THRESHOLD_BIG) <= 0) {
+    const exactCount = Math.floor(toNumber(startingDiceCount));
+    dice = [];
+    for (let i = 0; i < exactCount; i += 1) {
+      dice.push({
+        id: i + 1,
+        faces: startingDieFaces,
+        rolledValue: null,
+        tray: 'attack',
+      });
+    }
+    nextDieId = exactCount + 1;
+  } else {
+    bulkPool = {
+      count: startingDiceCount,
+      faces: startingDieFaces,
+      attackCount: startingDiceCount,
+      parryCount: BIG_ZERO,
+      attackRolledTotal: BIG_ZERO,
+      parryRolledTotal: BIG_ZERO,
+    };
+  }
+
+  const rerollLimit = host.trayBonus === 'tray_thief_quick_hands' ? 3 : 2;
+  const intent: EnemyIntent = getEnemyIntentForTurn(enemy, 1);
+
+  return {
+    schemaVersion: 1,
+    turn: 1,
+    phase: 'awaiting_roll',
+    outcome: 'ongoing',
+    steel,
+    maxSteel,
+    bladeHeat,
+    host,
+    hostHp: hostMaxHp,
+    hostMaxHp,
+    enemy,
+    enemyHp: maxBigNum(BIG_ONE, enemy.maxHp),
+    intent,
+    dice,
+    bulkPool,
+    pendingNewDice: BIG_ZERO,
+    nextDieId,
+    rerollUsed: false,
+    rerollLimit,
+  };
+}
+
+/**
+ * Materializes any pending Memory Dice, rolls the entire pool for the current turn,
+ * and transitions the fight into the player tray-assignment phase.
+ */
+export function rollFightTurn(
+  state: FightState,
+  diceRng: SeededRng,
+  options?: { rollDie?: DieRollOverride },
+): FightState {
+  if (state.phase !== 'awaiting_roll' || state.outcome !== 'ongoing') {
+    throw new Error(
+      `Cannot roll turn while phase is "${state.phase}" and outcome is "${state.outcome}".`,
+    );
+  }
+
+  const materialized = addDiceToPool(
+    state.dice,
+    state.bulkPool,
+    state.nextDieId,
+    state.pendingNewDice,
+    fromNumber(DEFAULT_STARTING_DIE_FACES),
+  );
+
+  const rolledDice: FightDie[] = materialized.dice.map((die) => ({
+    ...die,
+    rolledValue: rollSingleDie(die, diceRng, options?.rollDie),
+    tray: 'attack',
+  }));
+
+  let rolledBulkPool: BulkDicePool | null = null;
+  if (materialized.bulkPool !== null) {
+    if (compareBigNum(materialized.bulkPool.count, BIG_ZERO) > 0) {
+      const bulkRoll = rollDicePool(
+        materialized.bulkPool.faces,
+        materialized.bulkPool.count,
+        diceRng,
+        { exactThreshold: 0 },
+      );
+      rolledBulkPool = {
+        count: materialized.bulkPool.count,
+        faces: materialized.bulkPool.faces,
+        attackCount: materialized.bulkPool.count,
+        parryCount: BIG_ZERO,
+        attackRolledTotal: bulkRoll.total,
+        parryRolledTotal: BIG_ZERO,
+      };
+    } else {
+      rolledBulkPool = {
+        ...materialized.bulkPool,
+        attackCount: BIG_ZERO,
+        parryCount: BIG_ZERO,
+        attackRolledTotal: BIG_ZERO,
+        parryRolledTotal: BIG_ZERO,
+      };
+    }
+  }
+
+  const intent: EnemyIntent = getEnemyIntentForTurn(state.enemy, state.turn);
+
+  return {
+    ...state,
+    phase: 'player_turn',
+    intent,
+    dice: rolledDice,
+    bulkPool: rolledBulkPool,
+    pendingNewDice: BIG_ZERO,
+    nextDieId: materialized.nextDieId,
+    rerollUsed: false,
+  };
+}
+
+/**
+ * Rerolls a selected subset of exact dice once per turn during the player phase.
+ */
+export function rerollFightDice(
+  state: FightState,
+  dieIndices: readonly number[],
+  diceRng: SeededRng,
+  options?: { rollDie?: DieRollOverride },
+): FightState {
+  if (state.phase !== 'player_turn') {
+    throw new Error(`Cannot reroll dice while phase is "${state.phase}".`);
+  }
+  if (state.rerollUsed) {
+    throw new Error('Reroll has already been used this turn.');
+  }
+
+  const uniqueIndices: number[] = [];
+  const seen = new Set<number>();
+
+  for (const index of dieIndices) {
+    if (!Number.isInteger(index) || index < 0 || index >= state.dice.length) {
+      throw new Error(`Die index ${String(index)} is out of bounds.`);
+    }
+    if (!seen.has(index)) {
+      seen.add(index);
+      uniqueIndices.push(index);
+    }
+  }
+
+  if (uniqueIndices.length > state.rerollLimit) {
+    throw new Error(
+      `Cannot reroll ${String(uniqueIndices.length)} dice; limit is ${String(state.rerollLimit)}.`,
+    );
+  }
+
+  const nextDice = state.dice.slice();
+  for (const index of uniqueIndices) {
+    const die = nextDice[index];
+    if (die === undefined) {
+      throw new Error(`Die index ${String(index)} is out of bounds.`);
+    }
+    nextDice[index] = {
+      ...die,
+      rolledValue: rollSingleDie(die, diceRng, options?.rollDie),
+    };
+  }
+
+  return {
+    ...state,
+    dice: nextDice,
+    rerollUsed: true,
+  };
+}
+
+/**
+ * Moves a single exact die into either the attack or parry tray.
+ */
+export function setDieTray(
+  state: FightState,
+  dieIndex: number,
+  tray: DieTray,
+): FightState {
+  if (state.phase !== 'player_turn') {
+    throw new Error(`Cannot change die tray while phase is "${state.phase}".`);
+  }
+  if (!Number.isInteger(dieIndex) || dieIndex < 0 || dieIndex >= state.dice.length) {
+    throw new Error(`Die index ${String(dieIndex)} is out of bounds.`);
+  }
+
+  const nextDice = state.dice.map((die, index) =>
+    index === dieIndex ? { ...die, tray } : die,
+  );
+
+  return {
+    ...state,
+    dice: nextDice,
+  };
+}
+
+/**
+ * Assigns exact dice to the parry or attack tray and optionally splits bulk dice
+ * between parry and attack in O(1) while preserving the rolled total.
+ */
+export function setFightTrays(
+  state: FightState,
+  parryIndices: readonly number[],
+  bulkParryFraction?: number,
+): FightState {
+  if (state.phase !== 'player_turn') {
+    throw new Error(`Cannot assign trays while phase is "${state.phase}".`);
+  }
+
+  const parrySet = new Set<number>();
+  for (const index of parryIndices) {
+    if (!Number.isInteger(index) || index < 0 || index >= state.dice.length) {
+      throw new Error(`Die index ${String(index)} is out of bounds.`);
+    }
+    parrySet.add(index);
+  }
+
+  const nextDice: FightDie[] = state.dice.map((die, index) => ({
+    ...die,
+    tray: parrySet.has(index) ? 'parry' : 'attack',
+  }));
+
+  let nextBulkPool: BulkDicePool | null = state.bulkPool
+    ? { ...state.bulkPool }
+    : null;
+
+  if (nextBulkPool !== null && bulkParryFraction !== undefined) {
+    let clampedFraction = 0;
+    if (Number.isFinite(bulkParryFraction)) {
+      clampedFraction = Math.min(1, Math.max(0, bulkParryFraction));
+    } else if (bulkParryFraction === Number.POSITIVE_INFINITY) {
+      clampedFraction = 1;
+    }
+
+    const totalRoll = addBigNum(
+      nextBulkPool.attackRolledTotal,
+      nextBulkPool.parryRolledTotal,
+    );
+
+    if (
+      compareBigNum(nextBulkPool.count, BIG_ZERO) <= 0 ||
+      clampedFraction === 0
+    ) {
+      nextBulkPool = {
+        ...nextBulkPool,
+        attackCount: nextBulkPool.count,
+        parryCount: BIG_ZERO,
+        attackRolledTotal: totalRoll,
+        parryRolledTotal: BIG_ZERO,
+      };
+    } else if (clampedFraction === 1) {
+      nextBulkPool = {
+        ...nextBulkPool,
+        attackCount: BIG_ZERO,
+        parryCount: nextBulkPool.count,
+        attackRolledTotal: BIG_ZERO,
+        parryRolledTotal: totalRoll,
+      };
+    } else {
+      const parryCount = minBigNum(
+        nextBulkPool.count,
+        maxBigNum(
+          BIG_ZERO,
+          floorBigNum(mulBigNum(nextBulkPool.count, fromNumber(clampedFraction))),
+        ),
+      );
+      const attackCount = subBigNum(nextBulkPool.count, parryCount);
+      const parryRolledTotal = minBigNum(
+        totalRoll,
+        maxBigNum(
+          BIG_ZERO,
+          floorBigNum(
+            divBigNum(mulBigNum(totalRoll, parryCount), nextBulkPool.count),
+          ),
+        ),
+      );
+      const attackRolledTotal = subBigNum(totalRoll, parryRolledTotal);
+
+      nextBulkPool = {
+        ...nextBulkPool,
+        attackCount,
+        parryCount,
+        attackRolledTotal,
+        parryRolledTotal,
+      };
+    }
+  }
+
+  return {
+    ...state,
+    dice: nextDice,
+    bulkPool: nextBulkPool,
+  };
+}
+
+/**
+ * Resolves the player's attack, Blade Heat consumption, enemy strike, parry absorption,
+ * steel wear, Memory Die awards, and end-of-turn outcome deterministically with no RNG.
+ */
+export function confirmFightTurn(state: FightState): {
+  state: FightState;
+  resolution: TurnResolution;
+} {
+  if (state.phase !== 'player_turn' || state.outcome !== 'ongoing') {
+    throw new Error(
+      `Cannot confirm turn while phase is "${state.phase}" and outcome is "${state.outcome}".`,
+    );
+  }
+
+  // Sum exact dice left-to-right in join order.
+  let exactAttackSum = BIG_ZERO;
+  let exactAttackCount = 0;
+  let exactParrySum = BIG_ZERO;
+  let exactParryCount = 0;
+
+  for (const die of state.dice) {
+    if (die.rolledValue === null) {
+      throw new Error(`Die #${String(die.id)} has no rolled value.`);
+    }
+    if (die.tray === 'attack') {
+      exactAttackSum = intAddBigNum(exactAttackSum, die.rolledValue);
+      exactAttackCount += 1;
+    } else {
+      exactParrySum = intAddBigNum(exactParrySum, die.rolledValue);
+      exactParryCount += 1;
+    }
+  }
+
+  const bulkAttackSum = state.bulkPool
+    ? state.bulkPool.attackRolledTotal
+    : BIG_ZERO;
+  const bulkAttackCount = state.bulkPool ? state.bulkPool.attackCount : BIG_ZERO;
+
+  const attackDieCount = addBigNum(fromNumber(exactAttackCount), bulkAttackCount);
+  let rawAttack = addBigNum(exactAttackSum, bulkAttackSum);
+
+  const perAttackDieBonus =
+    (state.host.trayBonus === 'tray_warrior_heavy_swing' ? 1 : 0) +
+    (state.host.traits.includes('trait_blooded') ? 1 : 0);
+  if (perAttackDieBonus > 0 && compareBigNum(attackDieCount, BIG_ZERO) > 0) {
+    rawAttack = addBigNum(
+      rawAttack,
+      mulBigNum(attackDieCount, fromNumber(perAttackDieBonus)),
+    );
+  }
+
+  if (
+    state.host.trayBonus === 'tray_sorceress_spell_edge' &&
+    compareBigNum(attackDieCount, BIG_ZERO) > 0
+  ) {
+    rawAttack = intAddBigNum(rawAttack, BIG_TWO);
+  }
+
+  const baseAttack = maxBigNum(BIG_ZERO, rawAttack);
+  const heatUsed = maxBigNum(BIG_ZERO, state.bladeHeat);
+  const attackDamage = applyBladeHeatDamage(baseAttack, heatUsed);
+
+  const enemyHpAfter = intSubNonNegBigNum(state.enemyHp, attackDamage);
+  const enemyDied = compareBigNum(enemyHpAfter, BIG_ZERO) <= 0;
+
+  if (enemyDied) {
+    const diceAdded = BIG_ONE;
+    const updatedPool = addDiceToPool(
+      state.dice,
+      state.bulkPool,
+      state.nextDieId,
+      diceAdded,
+      fromNumber(DEFAULT_STARTING_DIE_FACES),
+    );
+
+    const resolution: TurnResolution = {
+      turn: state.turn,
+      intent: state.intent,
+      baseAttack,
+      heatUsed,
+      attackDamage,
+      enemyHpAfter,
+      enemyDied: true,
+      parryTotal: BIG_ZERO,
+      absorbed: BIG_ZERO,
+      overflow: BIG_ZERO,
+      fullParry: false,
+      steelLost: BIG_ZERO,
+      steelAfter: state.steel,
+      hostHpAfter: state.hostHp,
+      bladeHeatAfter: BIG_ZERO,
+      diceAdded,
+      outcome: 'victory',
+    };
+
+    const nextState: FightState = {
+      ...state,
+      phase: 'finished',
+      outcome: 'victory',
+      bladeHeat: BIG_ZERO,
+      enemyHp: enemyHpAfter,
+      dice: updatedPool.dice,
+      bulkPool: updatedPool.bulkPool,
+      pendingNewDice: BIG_ZERO,
+      nextDieId: updatedPool.nextDieId,
+    };
+
+    return { state: nextState, resolution };
+  }
+
+  // Enemy survived: resolve parry and incoming strike.
+  const bulkParrySum = state.bulkPool
+    ? state.bulkPool.parryRolledTotal
+    : BIG_ZERO;
+  const bulkParryCount = state.bulkPool ? state.bulkPool.parryCount : BIG_ZERO;
+
+  const parryDieCount = addBigNum(fromNumber(exactParryCount), bulkParryCount);
+  let rawParry = addBigNum(exactParrySum, bulkParrySum);
+
+  if (
+    state.host.traits.includes('trait_steady_hand') &&
+    compareBigNum(parryDieCount, BIG_ZERO) > 0
+  ) {
+    rawParry = addBigNum(rawParry, parryDieCount);
+  }
+
+  const parryTotal = maxBigNum(BIG_ZERO, rawParry);
+  const intentAmount = maxBigNum(BIG_ZERO, state.intent.amount);
+  const absorbed = minBigNum(parryTotal, intentAmount);
+  const fullParry =
+    compareBigNum(intentAmount, BIG_ZERO) > 0 &&
+    compareBigNum(parryTotal, intentAmount) >= 0;
+
+  let steelDamage = absorbed;
+  if (state.host.parryStyle === 'parry_slip' && fullParry) {
+    steelDamage = intHalfFloorBigNum(absorbed);
+  } else if (state.host.parryStyle === 'parry_ward') {
+    steelDamage = intSubNonNegBigNum(absorbed, BIG_ONE);
+  }
+
+  const steelAfter = intSubNonNegBigNum(state.steel, steelDamage);
+  const steelLost = intSubNonNegBigNum(state.steel, steelAfter);
+  const overflow = intSubNonNegBigNum(intentAmount, absorbed);
+  const hostHpAfter = intSubNonNegBigNum(state.hostHp, overflow);
+  const diceAdded = fullParry ? BIG_ONE : BIG_ZERO;
+  const bladeHeatAfter = steelLost;
+
+  let outcome: FightOutcome = 'ongoing';
+  let phase: FightPhase = 'awaiting_roll';
+  let nextTurn = state.turn;
+  let nextPendingNewDice = state.pendingNewDice;
+  let nextIntent: EnemyIntent = state.intent;
+
+  if (compareBigNum(steelAfter, BIG_ZERO) <= 0) {
+    outcome = 'shattered';
+    phase = 'finished';
+  } else if (compareBigNum(hostHpAfter, BIG_ZERO) <= 0) {
+    outcome = 'host_fell';
+    phase = 'finished';
+  } else {
+    nextTurn = state.turn + 1;
+    nextPendingNewDice = addBigNum(state.pendingNewDice, diceAdded);
+    nextIntent = getEnemyIntentForTurn(state.enemy, nextTurn);
+  }
+
+  const resolution: TurnResolution = {
+    turn: state.turn,
+    intent: state.intent,
+    baseAttack,
+    heatUsed,
+    attackDamage,
+    enemyHpAfter,
+    enemyDied: false,
+    parryTotal,
+    absorbed,
+    overflow,
+    fullParry,
+    steelLost,
+    steelAfter,
+    hostHpAfter,
+    bladeHeatAfter,
+    diceAdded,
+    outcome,
+  };
+
+  const nextState: FightState = {
+    ...state,
+    turn: nextTurn,
+    phase,
+    outcome,
+    steel: steelAfter,
+    bladeHeat: bladeHeatAfter,
+    hostHp: hostHpAfter,
+    enemyHp: enemyHpAfter,
+    intent: nextIntent,
+    pendingNewDice: nextPendingNewDice,
+  };
+
+  return { state: nextState, resolution };
+}
