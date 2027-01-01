@@ -220,6 +220,8 @@ export type DiceTierRanges = z.infer<typeof DiceTierRangesSchema>;
  */
 export interface DiceEventRings {
   readonly capacity: number;
+  /** Number of events dropped because a ring was full (never silent). */
+  overflowCount: number;
   spawnCount: number;
   spawnIds: Uint32Array;
   spawnBuckets: Uint16Array;
@@ -247,10 +249,11 @@ export interface DiceEventRings {
   reshapeToBucket: Uint16Array;
 }
 
-export function createEventRings(capacity = 512): DiceEventRings {
+export function createEventRings(capacity = HERO_DIE_CAP_MAX): DiceEventRings {
   const cap = Math.max(16, Math.trunc(capacity));
   return {
     capacity: cap,
+    overflowCount: 0,
     spawnCount: 0,
     spawnIds: new Uint32Array(cap),
     spawnBuckets: new Uint16Array(cap),
@@ -280,6 +283,7 @@ export function createEventRings(capacity = 512): DiceEventRings {
 }
 
 export function resetEventRings(rings: DiceEventRings): void {
+  rings.overflowCount = 0;
   rings.spawnCount = 0;
   rings.mergeCount = 0;
   rings.crystallizeCount = 0;
@@ -357,6 +361,20 @@ export interface DicePhysicsFrame {
   tier2StepMs: number;
   sleepingCount: number;
   heroDieCap: number;
+  /** Rolling 1-second mean worker step time in ms. */
+  workerMeanStepMs?: number;
+  /** Rolling 1-second p95 worker step time in ms. */
+  workerP95StepMs?: number;
+  /** Measured simulation ticks per second over the last second. */
+  ticksPerSec?: number;
+  /** Cumulative dropped wall-clock seconds when worker catch-up hit MAX_CATCHUP_TICKS. */
+  droppedSeconds?: number;
+  /** Cumulative event ring overflow count (never silent). */
+  eventRingOverflows?: number;
+  /** Current frontend render-guard cap limit. */
+  renderCapLimit?: number;
+  /** Current engine auto-tune cap before min(autoTune, renderCapLimit). */
+  engineAutoTuneCap?: number;
 }
 
 export function createFrameBuffers(capacity: number, settledCapacity = 1024): DiceFrameTransforms {
@@ -448,6 +466,7 @@ export interface DiceSimBackend {
   init(): Promise<void>;
   reset(): void;
   setHeroDieCap(cap: number): number;
+  setRenderCapLimit?(limit: number): number;
   getHeroDieCap(): number;
   setAutoTune(enabled: boolean): void;
   spawnTier2Burst(count: number, type: DieType, originX: number, originZ: number, seed: number): number;
@@ -459,6 +478,7 @@ export interface DiceSimBackend {
 export interface DiceFeed {
   step(dtSeconds: number): DiceHandoffFrame;
   setHeroDieCap(n: number): number;
+  setRenderCapLimit?(n: number): number;
   getHeroDieCap(): number;
   setTargetCounts?(tier1Count: number, tier2Count: number): void;
   triggerCrater?(x: number, y: number, z: number, radius: number): void;

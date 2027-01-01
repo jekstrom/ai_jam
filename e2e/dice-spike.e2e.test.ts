@@ -114,14 +114,14 @@ describe('Dice physics spike e2e (?spike=dicebench)', () => {
     expect(bridgeStats.meanStepMs).toBeGreaterThanOrEqual(0);
   }, 30000);
 
-  it('merges excess physical dice into fluid totals when hero-die cap is lowered', async () => {
-    const afterMerge = await page.evaluate(async () => {
+  it('demotes excess physical dice into Tier 2 when hero-die cap is lowered and promotes them back when raised', async () => {
+    const res = await page.evaluate(async () => {
       const bench = (window as unknown as {
         __diceBench: {
           setHeroDieCap: (cap: number) => Promise<number>;
           spawnSeeded: (count: number, seed: number) => Promise<unknown[]>;
           stepBatch: (steps: number) => Promise<{ count: number }>;
-          getStats: () => Promise<{ bodyCount: number; heroDieCap: number; fluidMass: number }>;
+          getStats: () => Promise<{ bodyCount: number; tier2ActiveCount: number; heroDieCap: number }>;
         };
       }).__diceBench;
       await bench.setHeroDieCap(200);
@@ -129,13 +129,18 @@ describe('Dice physics spike e2e (?spike=dicebench)', () => {
       await bench.stepBatch(5);
       await bench.setHeroDieCap(100);
       await bench.stepBatch(1);
-      const stats = await bench.getStats();
+      const lowered = await bench.getStats();
+      await bench.setHeroDieCap(200);
+      await bench.stepBatch(2);
+      const raised = await bench.getStats();
       await bench.setHeroDieCap(2000);
-      return stats;
+      return { lowered, raised };
     });
 
-    expect(afterMerge.heroDieCap).toBe(100);
-    expect(afterMerge.bodyCount).toBeLessThanOrEqual(100);
-    expect(afterMerge.fluidMass).toBeGreaterThan(0);
+    expect(res.lowered.heroDieCap).toBe(100);
+    expect(res.lowered.bodyCount).toBeLessThanOrEqual(100);
+    expect(res.lowered.tier2ActiveCount).toBeGreaterThan(0);
+    expect(res.raised.heroDieCap).toBe(200);
+    expect(res.raised.bodyCount).toBeGreaterThan(100);
   }, 30000);
 });

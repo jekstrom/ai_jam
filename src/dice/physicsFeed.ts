@@ -5,6 +5,8 @@ import {
   BIG_NUM_ZERO,
   DIE_SIDES,
   DIE_TYPES,
+  FLOATS_PER_DIE,
+  HERO_DIE_CAP_MAX,
   bigNumFromNumber,
   createEventRings,
   createFrameBuffers,
@@ -15,6 +17,8 @@ import {
   type DicePhysicsFrame,
 } from './handoff.ts';
 import { writeStubCrystallize } from './stubFeed.ts';
+
+const SIM_STEP_MS = 1000 / 60;
 
 export interface PhysicsFeedOptions {
   seed?: number;
@@ -31,8 +35,13 @@ export interface PhysicsFeedStatus {
   workerMeanMs: number;
   workerP95Ms: number;
   workerRoundTripMs: number;
+  ticksPerSec: number;
+  droppedSeconds: number;
+  eventRingOverflows: number;
   sleeping: number;
   workerHeroCap: number;
+  renderCapLimit: number;
+  engineAutoTuneCap: number;
   backendHeroCap: number;
   spawnEvents: number;
   mergeEvents: number;
@@ -42,7 +51,11 @@ export interface PhysicsFeedStatus {
   error: string | null;
 }
 
-/** Adapts the Rapier worker to the renderer's pooled handoff packet. The worker owns the only accumulator. */
+/**
+ * Adapts the autonomous 60 Hz Rapier worker to the renderer's pooled handoff packet.
+ * The worker runs its own fixed-timestep loop independent of render frames; the main thread
+ * interpolates between the latest two transforms using its own clock.
+ */
 export class PhysicsDiceFeed {
   private readonly client = new DicePhysicsClient('worker');
   private readonly rng: SeededRng;
@@ -52,21 +65,23 @@ export class PhysicsDiceFeed {
   private nextId = 1;
   private commands = 0;
   private queue: Promise<void> = Promise.resolve();
-  private inFlight = false;
-  private consumed = true;
   private disposed = false;
-  private pendingSeconds = 0;
-  private sentAt = 0;
   private generation = 0;
   private lastRawTick = 0;
   private lastPacketTick = 0;
+  private lastSnapshotAtMs = 0;
   private forceTick = true;
-  private sentCap = -1;
+  private sentRenderLimit = HERO_DIE_CAP_MAX;
   private overflowRate = 0;
   private overflowDice = 0;
 
-  private readonly stats = {
-    mode: 'worker' as 'worker' | 'main' | 'stub',
+  // Main-thread staging buffer so settled dice are never dropped even if multiple worker snapshots arrive during a render stall.
+  private readonly stagedSettledTransforms = new Float32Array(HERO_DIE_CAP_MAX * FLOATS_PER_DIE);
+  private readonly stagedSettledFaces = new Uint16Array(HERO_DIE_CAP_MAX);
+  private stagedSettledCount = 0;
+
+  private readonly stats: PhysicsFeedStatus = {
+    mode: 'worker',
     tick: 0,
     alpha: 0,
     receivedFrames: 0,
@@ -74,34 +89,39 @@ export class PhysicsDiceFeed {
     workerMeanMs: 0,
     workerP95Ms: 0,
     workerRoundTripMs: 0,
+    ticksPerSec: 60,
+    droppedSeconds: 0,
+    eventRingOverflows: 0,
     sleeping: 0,
     workerHeroCap: getHeroDieCap(),
+    renderCapLimit: HERO_DIE_CAP_MAX,
+    engineAutoTuneCap: getHeroDieCap(),
     backendHeroCap: getHeroDieCap(),
     spawnEvents: 0,
     mergeEvents: 0,
     crystallizeEvents: 0,
     carveEvents: 0,
     pendingElapsedMs: 0,
-    error: null as string | null,
+    error: null,
   };
 
   private readonly packet: DiceHandoffFrame = {
     tick: 0,
     frame: createFrameBuffers(0, 0),
-    eventRings: createEventRings(512),
+    eventRings: createEventRings(HERO_DIE_CAP_MAX),
     events: [],
     fluid: { mass: 0, value: { ...BIG_NUM_ZERO } },
     heroCap: getHeroDieCap(),
   };
 
-  private readonly onFrame = (f: DicePhysicsFrame): void => {
-    this.inFlight = false;
+  private readonly onSnapshot = (f: DicePhysicsFrame, sentAtMs: number): void => {
     if (this.disposed) return;
+    const now = performance.now();
     const p = this.packet;
     const t = p.frame;
     t.prevTransforms = f.prevTransforms;
     t.transforms = f.transforms;
-    t.alpha = f.alpha;
+    t.alpha = 0;
     t.faceBucket = f.faceBucket;
     t.types = f.types;
     t.ids = f.ids;
@@ -109,9 +129,27 @@ export class PhysicsDiceFeed {
     t.resultMantissa = f.resultMantissa;
     t.resultExp10 = f.resultExp10;
     t.count = f.count;
-    t.newlySettledCount = f.newlySettledCount;
-    t.settledTransforms = f.settledTransforms;
-    t.settledFaces = f.settledFaces;
+
+    // Accumulate newly settled dice so a slow render frame never loses a dune stamp.
+    if (f.newlySettledCount > 0) {
+      const room = Math.max(0, HERO_DIE_CAP_MAX - this.stagedSettledCount);
+      const copyCount = Math.min(room, f.newlySettledCount);
+      if (copyCount > 0) {
+        const dstOffset = this.stagedSettledCount * FLOATS_PER_DIE;
+        const floatCount = copyCount * FLOATS_PER_DIE;
+        for (let i = 0; i < floatCount; i++) {
+          this.stagedSettledTransforms[dstOffset + i] = f.settledTransforms[i];
+        }
+        for (let i = 0; i < copyCount; i++) {
+          this.stagedSettledFaces[this.stagedSettledCount + i] = f.settledFaces[i];
+        }
+        this.stagedSettledCount += copyCount;
+      }
+    }
+    t.newlySettledCount = this.stagedSettledCount;
+    t.settledTransforms = this.stagedSettledTransforms.subarray(0, this.stagedSettledCount * FLOATS_PER_DIE);
+    t.settledFaces = this.stagedSettledFaces.subarray(0, this.stagedSettledCount);
+
     const tiers = t.tiers!;
     tiers.tier1.count = f.tier1Count;
     tiers.tier2.offset = f.tier1Count;
@@ -126,30 +164,36 @@ export class PhysicsDiceFeed {
       this.forceTick = false;
     }
     this.lastRawTick = rawTick;
+    this.lastSnapshotAtMs = now;
     p.tick = this.lastPacketTick;
 
     const e = f.eventRings;
-    // The engine does not emit crystallize events yet; keep the stub's crystallize events for carves.
     if (e.crystallizeCount === 0) {
       for (let i = 0; i < e.carveCount; i++) writeStubCrystallize(e, e.carveRadii[i], this.rng);
     }
+
     const s = this.stats;
     s.tick = rawTick;
-    s.alpha = f.alpha;
+    s.alpha = 0;
     s.receivedFrames += 1;
     s.workerStepMs = f.stepMs;
-    s.workerRoundTripMs = performance.now() - this.sentAt;
+    s.workerMeanMs = f.workerMeanStepMs ?? s.workerMeanMs;
+    s.workerP95Ms = f.workerP95StepMs ?? s.workerP95Ms;
+    s.workerRoundTripMs = Math.max(0, now - sentAtMs);
+    s.ticksPerSec = f.ticksPerSec ?? s.ticksPerSec;
+    s.droppedSeconds = f.droppedSeconds ?? s.droppedSeconds;
+    s.eventRingOverflows = f.eventRingOverflows ?? s.eventRingOverflows;
     s.sleeping = f.sleepingCount;
     s.workerHeroCap = f.heroDieCap;
+    s.renderCapLimit = f.renderCapLimit ?? this.sentRenderLimit;
+    s.engineAutoTuneCap = f.engineAutoTuneCap ?? f.heroDieCap;
     s.spawnEvents += e.spawnCount;
     s.mergeEvents += e.mergeCount;
     s.crystallizeEvents += e.crystallizeCount;
     s.carveEvents += e.carveCount;
-    this.consumed = false;
   };
 
   private readonly onError = (err: unknown): void => {
-    this.inFlight = false;
     if (this.disposed) return;
     this.stats.error = err instanceof Error ? err.message : String(err);
     console.error('[dice-spike] physics worker failed', err);
@@ -170,22 +214,21 @@ export class PhysicsDiceFeed {
     try {
       await this.client.init();
       this.stats.mode = this.client.mode;
-      // The perf guard controls the hero cap; don't let the engine's own auto-tune change it.
-      await this.client.setAutoTune(false);
-      await this.syncNow();
+      // Engine budget owns auto-tuning; frontend guard sets upper bound via setRenderCapLimit(n).
+      await this.client.setAutoTune(true);
+      await this.syncRenderCapLimitNow();
       await this.fill(this.initialTier1, this.initialTier2);
-      this.sentAt = performance.now();
-      this.onFrame(await this.client.advance(0));
+      await this.client.startLoop(this.onSnapshot);
     } catch (err) {
       this.client.dispose();
       throw err;
     }
   }
 
-  private async syncNow(): Promise<void> {
+  private async syncRenderCapLimitNow(): Promise<void> {
     const cap = getHeroDieCap();
-    this.sentCap = cap;
-    await this.client.setHeroDieCap(cap);
+    this.sentRenderLimit = cap;
+    await this.client.setRenderCapLimit(cap);
   }
 
   private specs(count: number, low = false): SpawnDieSpec[] {
@@ -230,6 +273,7 @@ export class PhysicsDiceFeed {
 
   private discardPending(): void {
     const p = this.packet;
+    this.stagedSettledCount = 0;
     p.frame.newlySettledCount = 0;
     resetEventRings(p.eventRings);
     p.frame.count = 0;
@@ -243,68 +287,66 @@ export class PhysicsDiceFeed {
     return this.packet;
   }
 
-  /** Sends elapsed render time to the worker. At most one advance is in flight, and each result is rendered once. */
+  /**
+   * Computes main-thread render interpolation alpha between the latest two worker transforms.
+   * Does NOT drive the worker — the worker ticks autonomously at 60 Hz regardless of render stalls.
+   */
   /** @hotpath */
   advance(frameDtSeconds: number): DiceHandoffFrame {
     if (this.disposed) return this.packet;
-    this.pendingSeconds += frameDtSeconds;
-    this.dispatch();
-    return this.packet;
-  }
 
-  /** @hotpath */
-  private dispatch(): void {
-    if (this.disposed || this.commands > 0 || this.inFlight || !this.consumed || this.stats.error !== null || this.pendingSeconds <= 0) return;
-
-    const cap = getHeroDieCap();
-    if (cap !== this.sentCap) {
-      this.sentCap = cap;
-      this.queueCapChange(cap);
-      return;
+    // Forward any frontend PerfGuard cap limit change via setRenderCapLimit(n).
+    const guardCap = getHeroDieCap();
+    if (guardCap !== this.sentRenderLimit && this.commands === 0) {
+      this.sentRenderLimit = guardCap;
+      this.queueRenderCapLimit(guardCap);
     }
 
-    const dt = this.pendingSeconds;
-    this.pendingSeconds = 0;
-    if (this.overflowRate > 0) {
-      this.overflowDice += this.overflowRate * dt;
+    if (this.overflowRate > 0 && this.commands === 0) {
+      this.overflowDice += this.overflowRate * frameDtSeconds;
       if (this.overflowDice >= 40) {
         const n = Math.min(200, Math.floor(this.overflowDice));
         this.overflowDice -= n;
         this.queueOverflow(n);
-        this.pendingSeconds += dt;
-        return;
       }
     }
-    this.inFlight = true;
-    this.sentAt = performance.now();
-    this.client.advance(dt).then(this.onFrame, this.onError);
+
+    const elapsedMs = this.lastSnapshotAtMs > 0 ? performance.now() - this.lastSnapshotAtMs : SIM_STEP_MS;
+    const alpha = Math.max(0, Math.min(1, elapsedMs / SIM_STEP_MS));
+    this.packet.frame.alpha = alpha;
+    this.stats.alpha = alpha;
+    return this.packet;
   }
 
-  private queueCapChange(cap: number): void {
-    this.enqueue(async () => { await this.client.setHeroDieCap(cap); });
+  private queueRenderCapLimit(limit: number): void {
+    this.enqueue(async () => { await this.client.setRenderCapLimit(limit); });
   }
 
   private queueOverflow(n: number): void {
     this.enqueue(async () => { await this.client.spawn(this.specs(n, true), this.seed); });
   }
 
-  /** Marks the current packet consumed, then starts the next worker step without losing a frame. */
+  /** Marks the current packet's one-shot events and settled stamps as consumed by the renderer. */
   /** @hotpath */
   markRendered(): void {
-    if (!this.consumed) {
-      this.packet.frame.newlySettledCount = 0;
-      resetEventRings(this.packet.eventRings);
-      this.consumed = true;
-    }
-    this.dispatch();
+    this.stagedSettledCount = 0;
+    this.packet.frame.newlySettledCount = 0;
+    resetEventRings(this.packet.eventRings);
+  }
+
+  setRenderCapLimit(n: number): number {
+    const clamped = setHeroDieCap(n);
+    this.sentRenderLimit = clamped;
+    this.queueRenderCapLimit(clamped);
+    return clamped;
   }
 
   setHeroDieCap(n: number): number {
-    return setHeroDieCap(n);
+    return this.setRenderCapLimit(n);
   }
 
   getHeroDieCap(): number {
-    return getHeroDieCap();
+    return this.packet.heroCap;
   }
 
   setTargetCounts(tier1Count: number, tier2Count: number): void {
@@ -321,7 +363,7 @@ export class PhysicsDiceFeed {
   /** Drops more real dice when the cap allows it, so they settle and stamp into the dune. */
   triggerNewlySettled(count = 360): void {
     this.enqueue(async () => {
-      const room = Math.max(0, getHeroDieCap() - this.packet.frame.tiers!.tier1.count);
+      const room = Math.max(0, this.packet.heroCap - this.packet.frame.tiers!.tier1.count);
       const n = Math.min(room, Math.max(1, Math.trunc(count)));
       if (n > 0) await this.client.spawn(this.specs(n, true), this.seed + this.generation);
     });
@@ -335,39 +377,35 @@ export class PhysicsDiceFeed {
     const t1 = this.initialTier1;
     const t2 = this.initialTier2;
     this.enqueue(async () => {
-      // Wait for an in-flight advance so its result cannot reappear after the reset.
-      while (this.inFlight && !this.disposed) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 1));
-      }
       if (this.disposed) return;
       this.discardPending();
-      this.consumed = true;
-      this.pendingSeconds = 0;
       await this.client.reset();
-      await this.syncNow();
+      await this.syncRenderCapLimitNow();
       await this.fill(t1, t2);
       this.lastRawTick = 0;
       this.forceTick = true;
-      this.sentAt = performance.now();
-      this.onFrame(await this.client.advance(0));
     });
   }
 
   getStatus(): PhysicsFeedStatus {
-    this.stats.backendHeroCap = getHeroDieCap();
-    this.stats.pendingElapsedMs = this.pendingSeconds * 1000;
+    this.stats.backendHeroCap = this.packet.heroCap;
+    this.stats.pendingElapsedMs = this.lastSnapshotAtMs > 0 ? Math.max(0, performance.now() - this.lastSnapshotAtMs) : 0;
     return this.stats;
   }
 
   async refreshWorkerStats(): Promise<PhysicsEngineStats> {
     const st = await this.client.getStats();
-    this.stats.workerMeanMs = st.meanStepMs;
-    this.stats.workerP95Ms = st.p95StepMs;
+    this.stats.workerMeanMs = st.workerMeanStepMs;
+    this.stats.workerP95Ms = st.workerP95StepMs;
+    this.stats.ticksPerSec = st.ticksPerSec;
+    this.stats.droppedSeconds = st.droppedSeconds;
+    this.stats.eventRingOverflows = st.eventRingOverflows;
     return st;
   }
 
   dispose(): void {
     this.disposed = true;
+    void this.client.stopLoop().catch(() => {});
     this.client.dispose();
   }
 }

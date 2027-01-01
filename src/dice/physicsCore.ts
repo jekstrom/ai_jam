@@ -1,15 +1,16 @@
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { SeededRng } from '../engine/rng.ts';
 import { DIE_SIDES, DIE_TYPE_INDEX, INDEX_TO_DIE_TYPE, type DieType } from '../game/core/diceRoll.ts';
-import { BIG_ZERO, type BigNum } from '../game/core/bigNum.ts';
+import { BIG_ZERO, addBigNum, normalizeBigNum, type BigNum } from '../game/core/bigNum.ts';
 import {
+  HERO_DIE_CAP_DEFAULT,
+  HERO_DIE_CAP_MAX,
+  HERO_DIE_CAP_MIN,
   HeroDieBudget,
   defaultDieMass,
   getHeroDieCap,
   setHeroDieCap,
   type FluidTotals,
-  type IncomingDieRequest,
-  type TrackedPhysicalDie,
 } from '../game/core/diceFlow.ts';
 import {
   POLYHEDRA,
@@ -28,7 +29,7 @@ import {
   type DicePhysicsFrame,
   type DiceSimBackend,
 } from './handoff.ts';
-import { GranularDiceTier } from './granularTier.ts';
+import { GranularDiceTier, type Tier2PromotedDie } from './granularTier.ts';
 
 type RapierModule = typeof RAPIER_NS;
 
@@ -45,7 +46,11 @@ export interface PhysicsOptimizationOptions {
   ccdEnabled: boolean;
   /** Turn settled, locked dice into fixed colliders and step only the rigid-body pipeline. */
   freezeSettled: boolean;
+  /** Max new Rapier bodies created per simulation tick (0 = unthrottled). */
+  spawnThrottlePerTick: number;
 }
+
+export const DEFAULT_SPAWN_THROTTLE_PER_TICK = 80;
 
 export const OPTIMIZED_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = Object.freeze({
   simpleHulls: true,
@@ -54,6 +59,7 @@ export const OPTIMIZED_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = O
   fastSleep: true,
   ccdEnabled: false,
   freezeSettled: true,
+  spawnThrottlePerTick: DEFAULT_SPAWN_THROTTLE_PER_TICK,
 });
 
 export const BASELINE_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = Object.freeze({
@@ -63,6 +69,7 @@ export const BASELINE_PHYSICS_OPTIONS: Readonly<PhysicsOptimizationOptions> = Ob
   fastSleep: false,
   ccdEnabled: false,
   freezeSettled: false,
+  spawnThrottlePerTick: DEFAULT_SPAWN_THROTTLE_PER_TICK,
 });
 
 export interface SpawnDieSpec {
@@ -80,13 +87,22 @@ export interface PhysicsEngineStats {
   active: boolean;
   mode: 'worker' | 'main';
   bodyCount: number;
+  tier2ActiveCount: number;
+  pendingSpawnCount: number;
   sleepingCount: number;
   settledCount: number;
   heroDieCap: number;
+  engineAutoTuneCap: number;
+  renderCapLimit: number;
   lastStepMs: number;
   meanStepMs: number;
   p95StepMs: number;
   maxStepMs: number;
+  workerMeanStepMs: number;
+  workerP95StepMs: number;
+  ticksPerSec: number;
+  droppedSeconds: number;
+  eventRingOverflows: number;
   totalSteps: number;
   fluidMass: number;
   fluidValue: BigNum;
@@ -123,8 +139,32 @@ const TRAY_HALF_X = 16;
 const TRAY_HALF_Z = 11;
 const TRAY_WALL_HEIGHT = 14;
 const MAX_STEP_SAMPLES = 360;
+const RECENT_WINDOW_TICKS = 60;
 const POOL_CAPACITY = 3072;
-const SETTLED_POOL_CAPACITY = 2048;
+const SETTLED_POOL_CAPACITY = HERO_DIE_CAP_MAX;
+
+interface PendingSpawn {
+  id: number;
+  type: DieType;
+  typeIndex: number;
+  faceBucket: number;
+  targetFace: number;
+  value: BigNum;
+  mass: number;
+  px: number;
+  py: number;
+  pz: number;
+  qx: number;
+  qy: number;
+  qz: number;
+  qw: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  ax: number;
+  ay: number;
+  az: number;
+}
 
 /**
  * Three-tier Rapier 3D + Granular Heightfield dice simulation backend.
@@ -144,6 +184,25 @@ export class DicePhysicsEngine implements DiceSimBackend {
   private readonly mode: 'worker' | 'main';
   private options: PhysicsOptimizationOptions = { ...OPTIMIZED_PHYSICS_OPTIONS };
   private autoTuneEnabled = true;
+  private engineAutoTuneCap = HERO_DIE_CAP_DEFAULT;
+  private renderCapLimit = HERO_DIE_CAP_MAX;
+  private lastEffectiveCap = HERO_DIE_CAP_DEFAULT;
+  private promotePendingCount = 0;
+  private readonly recentSteps = new Float64Array(RECENT_WINDOW_TICKS);
+  private readonly recentStepsScratch = new Float64Array(RECENT_WINDOW_TICKS);
+  private recentStepCount = 0;
+  private recentStepCursor = 0;
+  private workerMeanStepMs = 0;
+  private workerP95StepMs = 0;
+  private ticksPerSec = 60;
+  private droppedSeconds = 0;
+  private totalEventRingOverflows = 0;
+  private pendingSpawns: PendingSpawn[] = [];
+  private pendingSpawnHead = 0;
+  private readonly promoteScratch: Tier2PromotedDie = {
+    id: 0, typeIndex: 0, targetFace: 1, valueMantissa: 1, valueExp10: 0, mass: 1,
+    px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, qx: 0, qy: 0, qz: 0, qw: 1, angx: 0, angy: 0, angz: 0,
+  };
 
   // Pre-allocated pooled frame buffers (zero per-frame allocation in hot step).
   private poolCapacity = POOL_CAPACITY;
@@ -158,7 +217,9 @@ export class DicePhysicsEngine implements DiceSimBackend {
 
   private settledTransformsPool = new Float32Array(SETTLED_POOL_CAPACITY * FLOATS_PER_DIE);
   private settledFacesPool = new Uint16Array(SETTLED_POOL_CAPACITY);
-  private eventRings: DiceEventRings = createEventRings(512);
+  private readonly ringsA: DiceEventRings = createEventRings(HERO_DIE_CAP_MAX);
+  private readonly ringsB: DiceEventRings = createEventRings(HERO_DIE_CAP_MAX);
+  private eventRings: DiceEventRings = this.ringsA;
 
   private readonly posScratch = { x: 0, y: 0, z: 0 };
   private readonly linvelScratch = { x: 0, y: 0, z: 0 };
@@ -210,9 +271,64 @@ export class DicePhysicsEngine implements DiceSimBackend {
     this.autoTuneEnabled = enabled;
   }
 
+  private computeEffectiveCap(): number {
+    const prevCap = this.lastEffectiveCap;
+    const raw = Math.min(this.engineAutoTuneCap, this.renderCapLimit);
+    const clamped = Math.max(HERO_DIE_CAP_MIN, Math.min(HERO_DIE_CAP_MAX, Math.round(raw)));
+    this.lastEffectiveCap = setHeroDieCap(clamped);
+    if (this.lastEffectiveCap > prevCap && this.tier2.activeCount > 0) {
+      const delta = this.lastEffectiveCap - prevCap;
+      this.promotePendingCount = Math.min(this.tier2.activeCount, this.promotePendingCount + delta);
+    } else if (this.lastEffectiveCap < prevCap) {
+      this.promotePendingCount = 0;
+    }
+    return this.lastEffectiveCap;
+  }
+
+  getEffectiveCap(): number {
+    return this.lastEffectiveCap;
+  }
+
+  getRenderCapLimit(): number {
+    return this.renderCapLimit;
+  }
+
+  getEngineAutoTuneCap(): number {
+    return this.engineAutoTuneCap;
+  }
+
+  /** Frontend render guard cap limit; effectiveCap = min(engineAutoTuneCap, renderCapLimit). */
+  setRenderCapLimit(limit: number): number {
+    if (!Number.isFinite(limit)) return this.lastEffectiveCap;
+    this.renderCapLimit = Math.max(HERO_DIE_CAP_MIN, Math.min(HERO_DIE_CAP_MAX, Math.round(limit)));
+    return this.computeEffectiveCap();
+  }
+
   setHeroDieCap(cap: number): number {
     this.budget.resetCooldown();
-    return setHeroDieCap(cap);
+    if (Number.isFinite(cap)) {
+      this.engineAutoTuneCap = Math.max(HERO_DIE_CAP_MIN, Math.min(HERO_DIE_CAP_MAX, Math.round(cap)));
+    }
+    return this.computeEffectiveCap();
+  }
+
+  /** Updates worker loop telemetry (called by the autonomous 60 Hz worker loop). */
+  setLoopTelemetry(ticksPerSec: number, droppedSeconds: number): void {
+    this.ticksPerSec = ticksPerSec;
+    this.droppedSeconds = droppedSeconds;
+  }
+
+  /**
+   * Swaps the double-buffered event rings, returning the filled ring for delivery
+   * and switching the engine to a freshly cleared ring so no event is ever repeated.
+   */
+  /** @hotpath */
+  consumeEventRings(): DiceEventRings {
+    const filled = this.eventRings;
+    const next = filled === this.ringsA ? this.ringsB : this.ringsA;
+    resetEventRings(next);
+    this.eventRings = next;
+    return filled;
   }
 
   getHeroDieCap(): number {
@@ -236,6 +352,9 @@ export class DicePhysicsEngine implements DiceSimBackend {
       this.eventRings.carveCentersX[idx] = centerX;
       this.eventRings.carveCentersZ[idx] = centerZ;
       this.eventRings.carveRadii[idx] = radius;
+    } else {
+      this.eventRings.overflowCount += 1;
+      this.totalEventRingOverflows += 1;
     }
     return ev;
   }
@@ -270,12 +389,22 @@ export class DicePhysicsEngine implements DiceSimBackend {
     this.byId.clear();
     this.stepSampleCount = 0;
     this.stepSampleCursor = 0;
+    this.recentStepCount = 0;
+    this.recentStepCursor = 0;
+    this.workerMeanStepMs = 0;
+    this.workerP95StepMs = 0;
     this.lastStepMs = 0;
     this.totalSteps = 0;
     this.tier3StampedTotal = 0;
+    this.totalEventRingOverflows = 0;
+    this.pendingSpawns = [];
+    this.pendingSpawnHead = 0;
+    this.promotePendingCount = 0;
     this.budget.resetFluidTotals();
     this.tier2.reset();
-    resetEventRings(this.eventRings);
+    resetEventRings(this.ringsA);
+    resetEventRings(this.ringsB);
+    this.eventRings = this.ringsA;
 
     // Static walled tray: floor + 4 walls.
     const floorBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
@@ -341,79 +470,167 @@ export class DicePhysicsEngine implements DiceSimBackend {
     return finalDesc.setRestitution(0.28).setFriction(0.6).setDensity(1.0);
   }
 
-  private trackedList(): TrackedPhysicalDie[] {
-    return this.dies.map((d) => ({
-      id: d.id,
-      type: d.type,
-      value: d.value,
-      mass: d.mass,
-      settled: d.settled,
-    }));
+
+
+  private recordSpawnEvent(id: number, faceBucket: number, value: BigNum): void {
+    if (this.eventRings.spawnCount < this.eventRings.capacity) {
+      const idx = this.eventRings.spawnCount++;
+      this.eventRings.spawnIds[idx] = id;
+      this.eventRings.spawnBuckets[idx] = faceBucket;
+      this.eventRings.spawnMantissa[idx] = value.mantissa;
+      this.eventRings.spawnExp10[idx] = value.exp10;
+    } else {
+      this.eventRings.overflowCount += 1;
+      this.totalEventRingOverflows += 1;
+    }
   }
 
-  private removeBodiesById(ids: readonly number[]): void {
-    if (!this.world || ids.length === 0) return;
-    const removeSet = new Set(ids);
-    for (const id of removeSet) {
-      const die = this.byId.get(id);
-      if (die) {
-        this.world.removeRigidBody(die.body);
-        this.byId.delete(id);
-      }
+  private recordMergeEvent(id: number, mass: number, value: BigNum): void {
+    if (this.eventRings.mergeCount < this.eventRings.capacity) {
+      const idx = this.eventRings.mergeCount++;
+      this.eventRings.mergeIds[idx] = id;
+      this.eventRings.mergeMass[idx] = mass;
+      this.eventRings.mergeMantissa[idx] = value.mantissa;
+      this.eventRings.mergeExp10[idx] = value.exp10;
+    } else {
+      this.eventRings.overflowCount += 1;
+      this.totalEventRingOverflows += 1;
     }
-    this.dies = this.dies.filter((d) => !removeSet.has(d.id));
   }
 
-  /**
-   * Spawns dice subject to the active hero-die cap; overflow merges into fluid rings.
-   */
-  spawnDice(specs: readonly SpawnDieSpec[], seed = 1337, capOverride?: number): void {
-    if (!this.rapier || !this.world) throw new Error('DicePhysicsEngine not initialized');
-    const RAPIER = this.rapier;
-    const rng = new SeededRng(seed);
-
-    const incoming: IncomingDieRequest[] = specs.map((s) => ({
-      id: s.id,
-      type: s.type,
-      value: s.value,
-      mass: s.mass ?? defaultDieMass(s.type),
-    }));
-    const specById = new Map<number, SpawnDieSpec>();
-    for (const s of specs) specById.set(s.id, s);
-
-    const plan = this.budget.planFrame(this.trackedList(), incoming, capOverride);
-    if (plan.removeIds.length > 0) {
-      this.removeBodiesById(plan.removeIds);
+  private recordCrystallizeEvent(count: number, faceBucket: number): void {
+    if (count <= 0) return;
+    if (this.eventRings.crystallizeCount < this.eventRings.capacity) {
+      const idx = this.eventRings.crystallizeCount++;
+      this.eventRings.crystallizeCounts[idx] = count;
+      this.eventRings.crystallizeBuckets[idx] = faceBucket;
+    } else {
+      this.eventRings.overflowCount += 1;
+      this.totalEventRingOverflows += 1;
     }
+  }
 
-    // Record spawn / merge events in typed-array rings
-    for (const ev of plan.events) {
-      if (ev.kind === 'spawn' && this.eventRings.spawnCount < this.eventRings.capacity) {
-        const idx = this.eventRings.spawnCount++;
-        this.eventRings.spawnIds[idx] = ev.id;
-        this.eventRings.spawnBuckets[idx] = DIE_SIDES[ev.type];
-        this.eventRings.spawnMantissa[idx] = ev.value.mantissa;
-        this.eventRings.spawnExp10[idx] = ev.value.exp10;
-      } else if (ev.kind === 'merge') {
-        for (let k = 0; k < ev.ids.length && this.eventRings.mergeCount < this.eventRings.capacity; k++) {
-          const idx = this.eventRings.mergeCount++;
-          this.eventRings.mergeIds[idx] = ev.ids[k];
-          this.eventRings.mergeMass[idx] = ev.mass / ev.ids.length;
-          this.eventRings.mergeMantissa[idx] = ev.value.mantissa;
-          this.eventRings.mergeExp10[idx] = ev.value.exp10;
+  private materializeBody(item: PendingSpawn): void {
+    const RAPIER = this.rapier!;
+    const world = this.world!;
+    const rbDesc = RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(item.px, item.py, item.pz)
+      .setRotation({ x: item.qx, y: item.qy, z: item.qz, w: item.qw })
+      .setLinearDamping(this.options.fastSleep ? 0.45 : 0.25)
+      .setAngularDamping(this.options.simpleHulls && item.typeIndex >= 4 ? 1.4 : (this.options.fastSleep ? 0.65 : 0.35))
+      .setCcdEnabled(this.options.ccdEnabled)
+      .setCanSleep(true);
+
+    const body = world.createRigidBody(rbDesc);
+    const colDesc = this.createColliderDesc(item.typeIndex);
+    world.createCollider(colDesc, body);
+
+    body.setLinvel({ x: item.vx, y: item.vy, z: item.vz }, true);
+    body.setAngvel({ x: item.ax, y: item.ay, z: item.az }, true);
+
+    const activeDie: ActiveDieBody = {
+      id: item.id,
+      type: item.type,
+      typeIndex: item.typeIndex,
+      faceBucket: item.faceBucket,
+      targetFace: item.targetFace,
+      value: item.value,
+      mass: item.mass,
+      body,
+      lowSpeedFrames: 0,
+      settling: false,
+      settled: false,
+      stamped: false,
+      slerpT: 0,
+      startQuat: [item.qx, item.qy, item.qz, item.qw],
+      targetQuat: [item.qx, item.qy, item.qz, item.qw],
+      prevX: item.px,
+      prevY: item.py,
+      prevZ: item.pz,
+      prevQx: item.qx,
+      prevQy: item.qy,
+      prevQz: item.qz,
+      prevQw: item.qw,
+    };
+    this.dies.push(activeDie);
+    this.byId.set(activeDie.id, activeDie);
+    this.recordSpawnEvent(item.id, item.faceBucket, item.value);
+  }
+
+  private drainSpawnQueue(budgetLimit: number, capOverride?: number): number {
+    const cap = capOverride !== undefined
+      ? Math.max(HERO_DIE_CAP_MIN, Math.min(HERO_DIE_CAP_MAX, Math.round(capOverride)))
+      : this.lastEffectiveCap;
+
+    let created = 0;
+    const maxCreate = budgetLimit > 0 ? budgetLimit : Number.MAX_SAFE_INTEGER;
+
+    while (this.pendingSpawnHead < this.pendingSpawns.length && created < maxCreate) {
+      const item = this.pendingSpawns[this.pendingSpawnHead];
+      if (this.dies.length < cap) {
+        this.pendingSpawnHead += 1;
+        this.materializeBody(item);
+        created += 1;
+      } else {
+        // Hero cap is full: route excess into Tier 2 (preserving position, velocity, value) or fluid if Tier 2 is full.
+        this.pendingSpawnHead += 1;
+        const addedToTier2 = this.tier2.addDie(
+          item.id,
+          item.typeIndex,
+          item.targetFace,
+          item.value.mantissa,
+          item.value.exp10,
+          item.mass,
+          item.px,
+          item.py,
+          item.pz,
+          item.vx,
+          item.vy,
+          item.vz,
+          item.qx,
+          item.qy,
+          item.qz,
+          item.qw,
+          item.ax,
+          item.ay,
+          item.az,
+        );
+        if (!addedToTier2) {
+          this.budget.addFluidOverflow(item.mass, item.value);
+          this.recordMergeEvent(item.id, item.mass, item.value);
         }
       }
     }
 
-    const totalNew = plan.spawnPhysical.length;
-    const cols = Math.max(1, Math.ceil(Math.sqrt(totalNew * (TRAY_HALF_X / TRAY_HALF_Z))));
-    const spacing = 1.2;
+    if (this.pendingSpawnHead > 0 && this.pendingSpawnHead >= this.pendingSpawns.length) {
+      this.pendingSpawns.length = 0;
+      this.pendingSpawnHead = 0;
+    } else if (this.pendingSpawnHead >= 512) {
+      this.pendingSpawns = this.pendingSpawns.slice(this.pendingSpawnHead);
+      this.pendingSpawnHead = 0;
+    }
 
-    for (let i = 0; i < totalNew; i++) {
-      const req = plan.spawnPhysical[i];
-      const spec = specById.get(req.id)!;
+    return created;
+  }
+
+  /**
+   * Spawns dice subject to the active hero-die cap and per-tick spawn throttle.
+   * Excess dice beyond the throttle are queued and drained at spawnThrottlePerTick per tick.
+   * Overflow beyond the hero cap routes into Tier 2 (or fluid if Tier 2 is full) with values conserved.
+   */
+  spawnDice(specs: readonly SpawnDieSpec[], seed = 1337, capOverride?: number): void {
+    if (!this.rapier || !this.world) throw new Error('DicePhysicsEngine not initialized');
+    const rng = new SeededRng(seed);
+
+    const spacing = 1.15;
+    const cols = Math.max(1, Math.floor((TRAY_HALF_X * 1.75) / spacing));
+    const layerSize = Math.max(1, cols * Math.max(1, Math.floor((TRAY_HALF_Z * 1.75) / spacing)));
+
+    for (let i = 0; i < specs.length; i++) {
+      const spec = specs[i];
       const typeIndex = DIE_TYPE_INDEX[spec.type];
-      const faceBucket = dieTypeIndexToFaceBucket(typeIndex);
+      const faceBucket = DIE_SIDES[spec.type];
+      const mass = spec.mass ?? defaultDieMass(spec.type);
 
       let px: number;
       let py: number;
@@ -421,7 +638,6 @@ export class DicePhysicsEngine implements DiceSimBackend {
       if (spec.position) {
         [px, py, pz] = spec.position;
       } else {
-        const layerSize = Math.max(1, cols * Math.max(1, Math.floor((TRAY_HALF_Z * 1.75) / spacing)));
         const layer = Math.floor(i / layerSize);
         const idxInLayer = i % layerSize;
         const col = idxInLayer % cols;
@@ -440,70 +656,95 @@ export class DicePhysicsEngine implements DiceSimBackend {
         rng.nextFloat() * 2 - 1,
       ]);
 
-      const rbDesc = RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(px, py, pz)
-        .setRotation({ x: qx, y: qy, z: qz, w: qw })
-        .setLinearDamping(this.options.fastSleep ? 0.45 : 0.25)
-        .setAngularDamping(this.options.simpleHulls && typeIndex >= 4 ? 1.4 : (this.options.fastSleep ? 0.65 : 0.35))
-        .setCcdEnabled(this.options.ccdEnabled)
-        .setCanSleep(true);
+      const vx = spec.linvel ? spec.linvel[0] : (rng.nextFloat() - 0.5) * 5;
+      const vy = spec.linvel ? spec.linvel[1] : -2 - rng.nextFloat() * 3.5;
+      const vz = spec.linvel ? spec.linvel[2] : (rng.nextFloat() - 0.5) * 5;
+      const ax = spec.angvel ? spec.angvel[0] : (rng.nextFloat() - 0.5) * 12;
+      const ay = spec.angvel ? spec.angvel[1] : (rng.nextFloat() - 0.5) * 12;
+      const az = spec.angvel ? spec.angvel[2] : (rng.nextFloat() - 0.5) * 12;
 
-      const body = this.world.createRigidBody(rbDesc);
-      const colDesc = this.createColliderDesc(typeIndex);
-      this.world.createCollider(colDesc, body);
-
-      if (spec.linvel) {
-        body.setLinvel({ x: spec.linvel[0], y: spec.linvel[1], z: spec.linvel[2] }, true);
-      } else {
-        body.setLinvel(
-          {
-            x: (rng.nextFloat() - 0.5) * 5,
-            y: -2 - rng.nextFloat() * 3.5,
-            z: (rng.nextFloat() - 0.5) * 5,
-          },
-          true,
-        );
-      }
-      if (spec.angvel) {
-        body.setAngvel({ x: spec.angvel[0], y: spec.angvel[1], z: spec.angvel[2] }, true);
-      } else {
-        body.setAngvel(
-          {
-            x: (rng.nextFloat() - 0.5) * 12,
-            y: (rng.nextFloat() - 0.5) * 12,
-            z: (rng.nextFloat() - 0.5) * 12,
-          },
-          true,
-        );
-      }
-
-      const activeDie: ActiveDieBody = {
+      this.pendingSpawns.push({
         id: spec.id,
         type: spec.type,
         typeIndex,
         faceBucket,
         targetFace: spec.targetFace,
         value: spec.value,
-        mass: req.mass ?? defaultDieMass(spec.type),
-        body,
-        lowSpeedFrames: 0,
-        settling: false,
-        settled: false,
-        stamped: false,
-        slerpT: 0,
-        startQuat: [qx, qy, qz, qw],
-        targetQuat: [qx, qy, qz, qw],
-        prevX: px,
-        prevY: py,
-        prevZ: pz,
-        prevQx: qx,
-        prevQy: qy,
-        prevQz: qz,
-        prevQw: qw,
-      };
-      this.dies.push(activeDie);
-      this.byId.set(activeDie.id, activeDie);
+        mass,
+        px, py, pz,
+        qx, qy, qz, qw,
+        vx, vy, vz,
+        ax, ay, az,
+      });
     }
+
+    const throttle = this.options.spawnThrottlePerTick;
+    this.drainSpawnQueue(throttle, capOverride);
+  }
+
+  private promoteFromTier2(maxPromote: number): number {
+    if (maxPromote <= 0 || this.tier2.activeCount <= 0) return 0;
+    const room = this.lastEffectiveCap - this.dies.length;
+    if (room <= 0) return 0;
+    const toPromote = Math.min(room, maxPromote, this.tier2.activeCount);
+    const scratch = this.promoteScratch;
+    let promoted = 0;
+
+    // Track per-bucket counts in small fixed local counters to emit compact crystallize events.
+    const countsByType = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < toPromote; i++) {
+      if (!this.tier2.popMovingDie(scratch)) break;
+      const typeName = INDEX_TO_DIE_TYPE[scratch.typeIndex] ?? 'd6';
+      const faceBucket = DIE_SIDES[typeName];
+      const item: PendingSpawn = {
+        id: scratch.id,
+        type: typeName,
+        typeIndex: scratch.typeIndex,
+        faceBucket,
+        targetFace: scratch.targetFace,
+        value: normalizeBigNum(scratch.valueMantissa, scratch.valueExp10),
+        mass: scratch.mass,
+        px: scratch.px,
+        py: scratch.py,
+        pz: scratch.pz,
+        qx: scratch.qx,
+        qy: scratch.qy,
+        qz: scratch.qz,
+        qw: scratch.qw,
+        vx: scratch.vx,
+        vy: scratch.vy,
+        vz: scratch.vz,
+        ax: scratch.angx,
+        ay: scratch.angy,
+        az: scratch.angz,
+      };
+      this.materializeBody(item);
+      if (scratch.typeIndex >= 0 && scratch.typeIndex < countsByType.length) {
+        countsByType[scratch.typeIndex] += 1;
+      }
+      promoted += 1;
+    }
+
+    for (let t = 0; t < countsByType.length; t++) {
+      if (countsByType[t] > 0) {
+        this.recordCrystallizeEvent(countsByType[t], dieTypeIndexToFaceBucket(t));
+      }
+    }
+    return promoted;
+  }
+
+  /** Total value conserved across Tier 1 active + queued spawns + Tier 2 active + Tier 2 baked + fluid. */
+  getTotalConservedValue(): BigNum {
+    let total: BigNum = this.budget.getFluidValue();
+    for (const d of this.dies) {
+      total = addBigNum(total, d.value);
+    }
+    for (let i = this.pendingSpawnHead; i < this.pendingSpawns.length; i++) {
+      total = addBigNum(total, this.pendingSpawns[i].value);
+    }
+    total = addBigNum(total, this.tier2.getActiveValueTotal());
+    total = addBigNum(total, this.tier2.getBakedValueTotal());
+    return total;
   }
 
   /**
@@ -514,9 +755,31 @@ export class DicePhysicsEngine implements DiceSimBackend {
   step(fixedDt = FIXED_DT, alpha = 1): DicePhysicsFrame {
     if (!this.world) failNotInitialized();
 
-    // Enforce cap if heroDieCap was lowered since the last frame.
-    if (this.dies.length > getHeroDieCap()) {
+    // Honor any direct setHeroDieCap() call from tests or legacy callers.
+    const sharedCap = getHeroDieCap();
+    if (sharedCap !== this.lastEffectiveCap) {
+      this.engineAutoTuneCap = sharedCap;
+      this.computeEffectiveCap();
+    }
+
+    // Enforce cap if effectiveCap was lowered: demote excess hero dice into Tier 2 (never delete).
+    if (this.dies.length > this.lastEffectiveCap) {
       this.enforceLoweredCap();
+    }
+
+    // Drain throttled spawn queue, then promote moving Tier 2 dice if cap has headroom.
+    const throttle = this.options.spawnThrottlePerTick;
+    let spawnedThisTick = 0;
+    if (this.pendingSpawnHead < this.pendingSpawns.length) {
+      spawnedThisTick = this.drainSpawnQueue(throttle);
+    }
+    if (this.promotePendingCount > 0 && this.dies.length < this.lastEffectiveCap && this.tier2.activeCount > 0 && this.pendingSpawnHead >= this.pendingSpawns.length) {
+      const throttleBudget = throttle > 0 ? Math.max(0, throttle - spawnedThisTick) : this.promotePendingCount;
+      const promoteBudget = Math.min(this.promotePendingCount, throttleBudget);
+      if (promoteBudget > 0) {
+        const promoted = this.promoteFromTier2(promoteBudget);
+        this.promotePendingCount = Math.max(0, this.promotePendingCount - promoted);
+      }
     }
 
     const t0 = performance.now();
@@ -553,8 +816,12 @@ export class DicePhysicsEngine implements DiceSimBackend {
     this.stepSampleCursor = (this.stepSampleCursor + 1) % MAX_STEP_SAMPLES;
     if (this.stepSampleCount < MAX_STEP_SAMPLES) this.stepSampleCount += 1;
 
+    this.recordRecentStep(stepMs);
+
     if (this.autoTuneEnabled) {
-      this.budget.recordStepTime(stepMs, this.dies.length);
+      setHeroDieCap(this.engineAutoTuneCap);
+      this.engineAutoTuneCap = this.budget.recordStepTime(stepMs, this.dies.length);
+      this.computeEffectiveCap();
     }
 
     const tier1Count = this.dies.length;
@@ -726,16 +993,10 @@ export class DicePhysicsEngine implements DiceSimBackend {
 
     if (tier2Count > 0) {
       this.tier2.packInto(currT, types, ids, settled, tier1Count);
+      this.tier2.packPrevInto(prevT, tier1Count);
+      this.tier2.packValuesInto(resM, resE, tier1Count);
       for (let i = tier1Count; i < count; i++) {
         faceBuckets[i] = dieTypeIndexToFaceBucket(types[i]);
-        const b7 = i * FLOATS_PER_DIE;
-        prevT[b7] = currT[b7];
-        prevT[b7 + 1] = currT[b7 + 1];
-        prevT[b7 + 2] = currT[b7 + 2];
-        prevT[b7 + 3] = currT[b7 + 3];
-        prevT[b7 + 4] = currT[b7 + 4];
-        prevT[b7 + 5] = currT[b7 + 5];
-        prevT[b7 + 6] = currT[b7 + 6];
       }
     }
 
@@ -772,7 +1033,14 @@ export class DicePhysicsEngine implements DiceSimBackend {
     frame.tier1StepMs = tier1StepMs;
     frame.tier2StepMs = tier2StepMs;
     frame.sleepingCount = sleepingCount;
-    frame.heroDieCap = getHeroDieCap();
+    frame.heroDieCap = this.lastEffectiveCap;
+    frame.workerMeanStepMs = this.workerMeanStepMs;
+    frame.workerP95StepMs = this.workerP95StepMs;
+    frame.ticksPerSec = this.ticksPerSec;
+    frame.droppedSeconds = this.droppedSeconds;
+    frame.eventRingOverflows = this.totalEventRingOverflows;
+    frame.renderCapLimit = this.renderCapLimit;
+    frame.engineAutoTuneCap = this.engineAutoTuneCap;
     return frame;
   }
 
@@ -791,21 +1059,79 @@ export class DicePhysicsEngine implements DiceSimBackend {
     return normalizeQuat([x, y, z, w]);
   }
 
-  private enforceLoweredCap(): void {
-    const plan = this.budget.planFrame(this.trackedList(), []);
-    if (plan.removeIds.length > 0) {
-      this.removeBodiesById(plan.removeIds);
-    }
-    for (const ev of plan.events) {
-      if (ev.kind === 'merge') {
-        for (let k = 0; k < ev.ids.length && this.eventRings.mergeCount < this.eventRings.capacity; k++) {
-          const idx = this.eventRings.mergeCount++;
-          this.eventRings.mergeIds[idx] = ev.ids[k];
-          this.eventRings.mergeMass[idx] = ev.mass / ev.ids.length;
-          this.eventRings.mergeMantissa[idx] = ev.value.mantissa;
-          this.eventRings.mergeExp10[idx] = ev.value.exp10;
-        }
+  /** @hotpath */
+  private recordRecentStep(stepMs: number): void {
+    this.recentSteps[this.recentStepCursor] = stepMs;
+    this.recentStepCursor = (this.recentStepCursor + 1) % RECENT_WINDOW_TICKS;
+    if (this.recentStepCount < RECENT_WINDOW_TICKS) this.recentStepCount += 1;
+
+    const n = this.recentStepCount;
+    const scratch = this.recentStepsScratch;
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const v = this.recentSteps[i];
+      sum += v;
+      // Insertion sort into scratch (n <= 60, zero allocation).
+      let j = i - 1;
+      while (j >= 0 && scratch[j] > v) {
+        scratch[j + 1] = scratch[j];
+        j -= 1;
       }
+      scratch[j + 1] = v;
+    }
+    this.workerMeanStepMs = n > 0 ? sum / n : 0;
+    const p95Idx = n > 0 ? Math.min(n - 1, Math.floor(n * 0.95)) : 0;
+    this.workerP95StepMs = n > 0 ? scratch[p95Idx] : 0;
+  }
+
+  /**
+   * Lowering the hero cap demotes excess hero dice into Tier 2 (keeping position, velocity,
+   * orientation, angular velocity, id, and value) instead of deleting them. Only overflows into
+   * fluid if Tier 2 itself is full.
+   */
+  private enforceLoweredCap(): void {
+    if (!this.world) return;
+    const cap = this.lastEffectiveCap;
+    const excess = this.dies.length - cap;
+    if (excess <= 0) return;
+
+    // Prefer demoting active moving dice or oldest excess dice from the tail; preserve settled dice first or demote tail cleanly.
+    let remaining = excess;
+    while (remaining > 0 && this.dies.length > cap) {
+      const die = this.dies.pop()!;
+      this.byId.delete(die.id);
+      const b = die.body;
+      const pos = b.translation(this.posScratch);
+      const rot = b.rotation(this.rotScratch);
+      const lv = b.linvel(this.linvelScratch);
+      const av = b.angvel(this.angvelScratch);
+      const added = this.tier2.addDie(
+        die.id,
+        die.typeIndex,
+        die.targetFace,
+        die.value.mantissa,
+        die.value.exp10,
+        die.mass,
+        pos.x,
+        pos.y,
+        pos.z,
+        lv.x,
+        lv.y,
+        lv.z,
+        rot.x,
+        rot.y,
+        rot.z,
+        rot.w,
+        av.x,
+        av.y,
+        av.z,
+      );
+      this.world.removeRigidBody(b);
+      if (!added) {
+        this.budget.addFluidOverflow(die.mass, die.value);
+        this.recordMergeEvent(die.id, die.mass, die.value);
+      }
+      remaining -= 1;
     }
   }
 
@@ -814,9 +1140,11 @@ export class DicePhysicsEngine implements DiceSimBackend {
     const existing = this.cachedFrame;
     if (existing && this.totalSteps > 0) return existing;
     const frame = existing ?? this.createCachedFrame();
-    this.ensurePoolCapacity(this.dies.length);
-    const count = this.dies.length;
-    for (let i = 0; i < count; i++) {
+    const tier1Count = this.dies.length;
+    const tier2Count = this.tier2.activeCount;
+    const count = tier1Count + tier2Count;
+    this.ensurePoolCapacity(count);
+    for (let i = 0; i < tier1Count; i++) {
       const d = this.dies[i];
       const b = i * FLOATS_PER_DIE;
       this.transformsPool[b] = this.prevTransformsPool[b] = d.prevX;
@@ -833,12 +1161,28 @@ export class DicePhysicsEngine implements DiceSimBackend {
       this.resultMantissaPool[i] = d.value.mantissa;
       this.resultExp10Pool[i] = d.value.exp10;
     }
+    if (tier2Count > 0) {
+      this.tier2.packInto(this.transformsPool, this.typesPool, this.idsPool, this.settledPool, tier1Count);
+      this.tier2.packPrevInto(this.prevTransformsPool, tier1Count);
+      this.tier2.packValuesInto(this.resultMantissaPool, this.resultExp10Pool, tier1Count);
+      for (let i = tier1Count; i < count; i++) {
+        this.faceBucketPool[i] = dieTypeIndexToFaceBucket(this.typesPool[i]);
+      }
+    }
     this.resizeFrameViews(frame, count);
     frame.eventRings = this.eventRings;
     frame.count = count;
-    frame.tier1Count = count;
-    frame.tier2Count = 0;
+    frame.tier1Count = tier1Count;
+    frame.tier2Count = tier2Count;
     frame.newlySettledCount = 0;
+    frame.heroDieCap = this.lastEffectiveCap;
+    frame.workerMeanStepMs = this.workerMeanStepMs;
+    frame.workerP95StepMs = this.workerP95StepMs;
+    frame.ticksPerSec = this.ticksPerSec;
+    frame.droppedSeconds = this.droppedSeconds;
+    frame.eventRingOverflows = this.totalEventRingOverflows;
+    frame.renderCapLimit = this.renderCapLimit;
+    frame.engineAutoTuneCap = this.engineAutoTuneCap;
     this.resizeSettledViews(frame, 0);
     return frame;
   }
@@ -923,13 +1267,22 @@ export class DicePhysicsEngine implements DiceSimBackend {
       active: this.world !== null,
       mode: this.mode,
       bodyCount: this.dies.length,
+      tier2ActiveCount: this.tier2.activeCount,
+      pendingSpawnCount: Math.max(0, this.pendingSpawns.length - this.pendingSpawnHead),
       sleepingCount,
       settledCount,
-      heroDieCap: getHeroDieCap(),
+      heroDieCap: this.lastEffectiveCap,
+      engineAutoTuneCap: this.engineAutoTuneCap,
+      renderCapLimit: this.renderCapLimit,
       lastStepMs: this.lastStepMs,
       meanStepMs: mean,
       p95StepMs: p95,
       maxStepMs: max,
+      workerMeanStepMs: this.workerMeanStepMs,
+      workerP95StepMs: this.workerP95StepMs,
+      ticksPerSec: this.ticksPerSec,
+      droppedSeconds: this.droppedSeconds,
+      eventRingOverflows: this.totalEventRingOverflows,
       totalSteps: this.totalSteps,
       fluidMass: fluid.mass,
       fluidValue: fluid.value ?? BIG_ZERO,

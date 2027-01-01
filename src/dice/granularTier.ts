@@ -1,5 +1,6 @@
 import { SeededRng } from '../engine/rng.ts';
 import { DIE_TYPE_INDEX, INDEX_TO_DIE_TYPE, type DieType } from '../game/core/diceRoll.ts';
+import { BIG_ZERO, addBigNum, normalizeBigNum, type BigNum } from '../game/core/bigNum.ts';
 import { GranularTierConfigSchema, TRANSFORM_STRIDE, type CarveEvent, type GranularTierConfig } from './handoff.ts';
 
 const TWO_PI = Math.PI * 2;
@@ -29,6 +30,28 @@ export interface GranularBakeEvent {
   ids: number[];
 }
 
+export interface Tier2PromotedDie {
+  id: number;
+  typeIndex: number;
+  targetFace: number;
+  valueMantissa: number;
+  valueExp10: number;
+  mass: number;
+  px: number;
+  py: number;
+  pz: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  qx: number;
+  qy: number;
+  qz: number;
+  qw: number;
+  angx: number;
+  angy: number;
+  angz: number;
+}
+
 export interface GranularStepResult {
   activeCount: number;
   newlyBakedCount: number;
@@ -42,6 +65,9 @@ export class GranularDiceTier {
   private readonly posX: Float32Array;
   private readonly posY: Float32Array;
   private readonly posZ: Float32Array;
+  private readonly prevPosX: Float32Array;
+  private readonly prevPosY: Float32Array;
+  private readonly prevPosZ: Float32Array;
   private readonly velX: Float32Array;
   private readonly velY: Float32Array;
   private readonly velZ: Float32Array;
@@ -52,9 +78,19 @@ export class GranularDiceTier {
   private readonly qy: Float32Array;
   private readonly qz: Float32Array;
   private readonly qw: Float32Array;
+  private readonly prevQx: Float32Array;
+  private readonly prevQy: Float32Array;
+  private readonly prevQz: Float32Array;
+  private readonly prevQw: Float32Array;
   private readonly restTime: Float32Array;
   private readonly dieType: Uint8Array;
   private readonly dieId: Uint32Array;
+  private readonly targetFace: Uint16Array;
+  private readonly valueMantissa: Float64Array;
+  private readonly valueExp10: Float64Array;
+  private readonly dieMass: Float32Array;
+  private _bakedValue: BigNum = BIG_ZERO;
+  private readonly bakeScratchVal: { mantissa: number; exp10: number } = { mantissa: 0, exp10: 0 };
 
   private readonly heightfield: Float32Array;
 
@@ -79,6 +115,9 @@ export class GranularDiceTier {
     this.posX = new Float32Array(maxDice);
     this.posY = new Float32Array(maxDice);
     this.posZ = new Float32Array(maxDice);
+    this.prevPosX = new Float32Array(maxDice);
+    this.prevPosY = new Float32Array(maxDice);
+    this.prevPosZ = new Float32Array(maxDice);
     this.velX = new Float32Array(maxDice);
     this.velY = new Float32Array(maxDice);
     this.velZ = new Float32Array(maxDice);
@@ -89,9 +128,17 @@ export class GranularDiceTier {
     this.qy = new Float32Array(maxDice);
     this.qz = new Float32Array(maxDice);
     this.qw = new Float32Array(maxDice);
+    this.prevQx = new Float32Array(maxDice);
+    this.prevQy = new Float32Array(maxDice);
+    this.prevQz = new Float32Array(maxDice);
+    this.prevQw = new Float32Array(maxDice);
     this.restTime = new Float32Array(maxDice);
     this.dieType = new Uint8Array(maxDice);
     this.dieId = new Uint32Array(maxDice);
+    this.targetFace = new Uint16Array(maxDice);
+    this.valueMantissa = new Float64Array(maxDice);
+    this.valueExp10 = new Float64Array(maxDice);
+    this.dieMass = new Float32Array(maxDice);
 
     this.heightfield = new Float32Array(gridSize);
 
@@ -115,7 +162,108 @@ export class GranularDiceTier {
     this._totalBakedCount = 0;
     this._newlyBakedCount = 0;
     this.nextAutoId = 1;
+    this._bakedValue = BIG_ZERO;
     this.heightfield.fill(0);
+  }
+
+  /** Demotes an active hero die into Tier 2, preserving position, velocity, orientation and value. */
+  /** @hotpath */
+  addDie(
+    id: number,
+    typeIndex: number,
+    targetFace: number,
+    valueMantissa: number,
+    valueExp10: number,
+    mass: number,
+    px: number,
+    py: number,
+    pz: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    qx: number,
+    qy: number,
+    qz: number,
+    qw: number,
+    angx: number,
+    angy: number,
+    angz: number,
+  ): boolean {
+    const idx = this._activeCount;
+    if (idx >= this.config.maxDice) return false;
+    this.posX[idx] = px;
+    this.posY[idx] = py;
+    this.posZ[idx] = pz;
+    this.prevPosX[idx] = px;
+    this.prevPosY[idx] = py;
+    this.prevPosZ[idx] = pz;
+    this.velX[idx] = vx;
+    this.velY[idx] = vy;
+    this.velZ[idx] = vz;
+    this.angX[idx] = angx;
+    this.angY[idx] = angy;
+    this.angZ[idx] = angz;
+    this.qx[idx] = qx;
+    this.qy[idx] = qy;
+    this.qz[idx] = qz;
+    this.qw[idx] = qw;
+    this.prevQx[idx] = qx;
+    this.prevQy[idx] = qy;
+    this.prevQz[idx] = qz;
+    this.prevQw[idx] = qw;
+    this.restTime[idx] = 0;
+    this.dieType[idx] = typeIndex;
+    this.dieId[idx] = id >>> 0;
+    this.targetFace[idx] = targetFace;
+    this.valueMantissa[idx] = valueMantissa;
+    this.valueExp10[idx] = valueExp10;
+    this.dieMass[idx] = mass;
+    this._activeCount = idx + 1;
+    return true;
+  }
+
+  /** Pops one moving Tier 2 die into the caller's scratch object for promotion back to Rapier. */
+  /** @hotpath */
+  popMovingDie(out: Tier2PromotedDie): boolean {
+    if (this._activeCount <= 0) return false;
+    const idx = this._activeCount - 1;
+    out.id = this.dieId[idx]!;
+    out.typeIndex = this.dieType[idx]!;
+    out.targetFace = this.targetFace[idx] || 1;
+    out.valueMantissa = this.valueMantissa[idx]!;
+    out.valueExp10 = this.valueExp10[idx]!;
+    out.mass = this.dieMass[idx] || 1;
+    out.px = this.posX[idx]!;
+    out.py = this.posY[idx]!;
+    out.pz = this.posZ[idx]!;
+    out.vx = this.velX[idx]!;
+    out.vy = this.velY[idx]!;
+    out.vz = this.velZ[idx]!;
+    out.qx = this.qx[idx]!;
+    out.qy = this.qy[idx]!;
+    out.qz = this.qz[idx]!;
+    out.qw = this.qw[idx]!;
+    out.angx = this.angX[idx]!;
+    out.angy = this.angY[idx]!;
+    out.angz = this.angZ[idx]!;
+    this._activeCount = idx;
+    return true;
+  }
+
+  getActiveValueTotal(): BigNum {
+    let total: BigNum = BIG_ZERO;
+    for (let i = 0; i < this._activeCount; i++) {
+      const m = this.valueMantissa[i]!;
+      const e = this.valueExp10[i]!;
+      if (m > 0) {
+        total = addBigNum(total, normalizeBigNum(m, e));
+      }
+    }
+    return total;
+  }
+
+  getBakedValueTotal(): BigNum {
+    return this._bakedValue;
   }
 
   spawnBurst(
@@ -229,9 +377,20 @@ export class GranularDiceTier {
       qz[idx] = s2 * Math.sin(u3);
       qw[idx] = s2 * Math.cos(u3);
 
+      this.prevPosX[idx] = px;
+      this.prevPosY[idx] = py;
+      this.prevPosZ[idx] = pz;
+      this.prevQx[idx] = qx[idx]!;
+      this.prevQy[idx] = qy[idx]!;
+      this.prevQz[idx] = qz[idx]!;
+      this.prevQw[idx] = qw[idx]!;
       restTime[idx] = 0;
       dieType[idx] = typeIndex;
       dieId[idx] = currentId;
+      this.targetFace[idx] = 1;
+      this.valueMantissa[idx] = 1;
+      this.valueExp10[idx] = 0;
+      this.dieMass[idx] = 1;
       currentId = (currentId + 1) >>> 0;
 
       idx++;
@@ -403,7 +562,26 @@ export class GranularDiceTier {
     let bakedThisStep = 0;
     let i = 0;
 
+    const prevPosX = this.prevPosX;
+    const prevPosY = this.prevPosY;
+    const prevPosZ = this.prevPosZ;
+    const prevQx = this.prevQx;
+    const prevQy = this.prevQy;
+    const prevQz = this.prevQz;
+    const prevQw = this.prevQw;
+    const targetFace = this.targetFace;
+    const valueMantissa = this.valueMantissa;
+    const valueExp10 = this.valueExp10;
+    const dieMass = this.dieMass;
+
     while (i < active) {
+      prevPosX[i] = posX[i]!;
+      prevPosY[i] = posY[i]!;
+      prevPosZ[i] = posZ[i]!;
+      prevQx[i] = qx[i]!;
+      prevQy[i] = qy[i]!;
+      prevQz[i] = qz[i]!;
+      prevQw[i] = qw[i]!;
       let vx = velX[i]! * airDrag;
       let vy = velY[i]! + gravityDt;
       let vz = velZ[i]! * airDrag;
@@ -552,6 +730,12 @@ export class GranularDiceTier {
         newlyBakedTransforms[tOff + 6] = lw;
         newlyBakedTypes[bakedThisStep] = dieType[i]!;
         newlyBakedIds[bakedThisStep] = dieId[i]!;
+        const bm = valueMantissa[i]!;
+        if (bm > 0) {
+          this.bakeScratchVal.mantissa = bm;
+          this.bakeScratchVal.exp10 = valueExp10[i]!;
+          this._bakedValue = addBigNum(this._bakedValue, this.bakeScratchVal);
+        }
         bakedThisStep++;
 
         active--;
@@ -559,6 +743,9 @@ export class GranularDiceTier {
           posX[i] = posX[active]!;
           posY[i] = posY[active]!;
           posZ[i] = posZ[active]!;
+          prevPosX[i] = prevPosX[active]!;
+          prevPosY[i] = prevPosY[active]!;
+          prevPosZ[i] = prevPosZ[active]!;
           velX[i] = velX[active]!;
           velY[i] = velY[active]!;
           velZ[i] = velZ[active]!;
@@ -569,9 +756,17 @@ export class GranularDiceTier {
           qy[i] = qy[active]!;
           qz[i] = qz[active]!;
           qw[i] = qw[active]!;
+          prevQx[i] = prevQx[active]!;
+          prevQy[i] = prevQy[active]!;
+          prevQz[i] = prevQz[active]!;
+          prevQw[i] = prevQw[active]!;
           restTime[i] = restTime[active]!;
           dieType[i] = dieType[active]!;
           dieId[i] = dieId[active]!;
+          targetFace[i] = targetFace[active]!;
+          valueMantissa[i] = valueMantissa[active]!;
+          valueExp10[i] = valueExp10[active]!;
+          dieMass[i] = dieMass[active]!;
         }
         continue;
       }
@@ -727,5 +922,49 @@ export class GranularDiceTier {
       ids: this.newlyBakedIds.slice(0, count),
       count,
     };
+  }
+
+  /** Writes previous-step transforms for all active Tier 2 dice for smooth interpolation. */
+  /** @hotpath */
+  packPrevInto(prevTransforms: Float32Array, destOffset: number): number {
+    if (destOffset < 0) return 0;
+    const maxWrite = Math.floor(prevTransforms.length / TRANSFORM_STRIDE) - destOffset;
+    if (maxWrite <= 0) return 0;
+    const count = this._activeCount < maxWrite ? this._activeCount : maxWrite;
+    const ppx = this.prevPosX;
+    const ppy = this.prevPosY;
+    const ppz = this.prevPosZ;
+    const pqx = this.prevQx;
+    const pqy = this.prevQy;
+    const pqz = this.prevQz;
+    const pqw = this.prevQw;
+    for (let i = 0; i < count; i++) {
+      const tOff = (destOffset + i) * TRANSFORM_STRIDE;
+      prevTransforms[tOff] = ppx[i]!;
+      prevTransforms[tOff + 1] = ppy[i]!;
+      prevTransforms[tOff + 2] = ppz[i]!;
+      prevTransforms[tOff + 3] = pqx[i]!;
+      prevTransforms[tOff + 4] = pqy[i]!;
+      prevTransforms[tOff + 5] = pqz[i]!;
+      prevTransforms[tOff + 6] = pqw[i]!;
+    }
+    return count;
+  }
+
+  /** Writes per-die BigNum values for all active Tier 2 dice. */
+  /** @hotpath */
+  packValuesInto(outMantissa: Float64Array, outExp10: Float64Array, destOffset: number): number {
+    if (destOffset < 0) return 0;
+    const maxWrite = Math.min(outMantissa.length, outExp10.length) - destOffset;
+    if (maxWrite <= 0) return 0;
+    const count = this._activeCount < maxWrite ? this._activeCount : maxWrite;
+    const vm = this.valueMantissa;
+    const ve = this.valueExp10;
+    for (let i = 0; i < count; i++) {
+      const dst = destOffset + i;
+      outMantissa[dst] = vm[i]!;
+      outExp10[dst] = ve[i]!;
+    }
+    return count;
   }
 }

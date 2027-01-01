@@ -133,6 +133,11 @@ export class HeroDieBudget {
     return this.fluidValue;
   }
 
+  addFluidOverflow(mass: number, value: BigNum): void {
+    this.fluidMass += Math.max(0, mass);
+    this.fluidValue = addBigNum(this.fluidValue, value);
+  }
+
   getFluidTotals(): FluidTotals {
     return { mass: this.fluidMass, value: this.fluidValue };
   }

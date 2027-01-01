@@ -1,14 +1,19 @@
 import { FIXED_SIM_DT, FixedStepAccumulator } from '../game/core/fixedStep.ts';
-import { FLOATS_PER_DIE, createEventRings, dieTypeIndexToFaceBucket, resetEventRings, type DiceEventRings, type DicePhysicsFrame } from './handoff.ts';
+import {
+  FLOATS_PER_DIE,
+  HERO_DIE_CAP_MAX,
+  dieTypeIndexToFaceBucket,
+  type DicePhysicsFrame,
+} from './handoff.ts';
 import type { DicePhysicsEngine } from './physicsCore.ts';
 import { slerpQuatInto } from './polyhedra.ts';
 
-const SETTLED_CAPACITY = 2048;
+const SETTLED_CAPACITY = HERO_DIE_CAP_MAX;
 
 /**
- * Drives the physics engine from variable render-frame times.
- * Every simulation tick is 1/60 s. On render frames with no tick, the previous
- * tick's transforms are returned again with the new interpolation alpha.
+ * Drives the physics engine in fixed 1/60 s simulation ticks.
+ * Supports both variable render-frame driving (advance) and autonomous worker ticks (stepTicks).
+ * Aggregates Tier 1 settled dice and Tier 2 bakes, and delivers double-buffered events once.
  */
 export class DiceFrameDriver {
   readonly accumulator = new FixedStepAccumulator();
@@ -17,6 +22,7 @@ export class DiceFrameDriver {
   private settledFaces = new Uint16Array(SETTLED_CAPACITY);
   private tier2BakedTotal = 0;
   private settledCount = 0;
+  private manualTotalTicks = 0;
   private outputTransforms = this.settledTransforms.subarray(0, 0);
   private outputFaces = this.settledFaces.subarray(0, 0);
 
@@ -77,71 +83,20 @@ export class DiceFrameDriver {
     this.outputTransforms = this.settledTransforms.subarray(0, 0);
   }
 
-  private engineEvents: DiceEventRings | null = null;
-  private readonly deliveredEvents: DiceEventRings = createEventRings(512);
-
   reset(): void {
-    resetEventRings(this.deliveredEvents);
     this.accumulator.reset();
     this.frame = null;
     this.settledCount = 0;
+    this.manualTotalTicks = 0;
     this.tier2BakedTotal = this.engine.getTier2Bakes().total;
   }
 
   /** @hotpath */
-  advance(frameDtSeconds: number): DicePhysicsFrame {
-    this.settledCount = 0;
-    this.accumulator.advance(frameDtSeconds, this.tick);
-    let f = this.frame;
-    if (!f || this.accumulator.totalTicks === 0) {
-      // Render the spawn positions until the first simulation tick.
-      f = this.ensureInitialFrame();
-    }
-    f.alpha = this.accumulator.alpha;
-    f.tick = this.accumulator.totalTicks;
-    const engineEvents = this.engineEvents ?? f.eventRings;
-    this.engineEvents = engineEvents;
-    if (
-      engineEvents.spawnCount > 0 || engineEvents.mergeCount > 0 || engineEvents.crystallizeCount > 0 ||
-      engineEvents.carveCount > 0 || engineEvents.reshapeCount > 0
-    ) {
-      const out = this.deliveredEvents;
-      out.spawnCount = engineEvents.spawnCount;
-      for (let i = 0; i < out.spawnCount; i++) {
-        out.spawnIds[i] = engineEvents.spawnIds[i];
-        out.spawnBuckets[i] = engineEvents.spawnBuckets[i];
-        out.spawnMantissa[i] = engineEvents.spawnMantissa[i];
-        out.spawnExp10[i] = engineEvents.spawnExp10[i];
-      }
-      out.mergeCount = engineEvents.mergeCount;
-      for (let i = 0; i < out.mergeCount; i++) {
-        out.mergeIds[i] = engineEvents.mergeIds[i];
-        out.mergeMass[i] = engineEvents.mergeMass[i];
-        out.mergeMantissa[i] = engineEvents.mergeMantissa[i];
-        out.mergeExp10[i] = engineEvents.mergeExp10[i];
-      }
-      out.crystallizeCount = engineEvents.crystallizeCount;
-      for (let i = 0; i < out.crystallizeCount; i++) {
-        out.crystallizeCounts[i] = engineEvents.crystallizeCounts[i];
-        out.crystallizeBuckets[i] = engineEvents.crystallizeBuckets[i];
-      }
-      out.carveCount = engineEvents.carveCount;
-      for (let i = 0; i < out.carveCount; i++) {
-        out.carveCentersX[i] = engineEvents.carveCentersX[i];
-        out.carveCentersZ[i] = engineEvents.carveCentersZ[i];
-        out.carveRadii[i] = engineEvents.carveRadii[i];
-      }
-      out.reshapeCount = engineEvents.reshapeCount;
-      for (let i = 0; i < out.reshapeCount; i++) {
-        out.reshapeIds[i] = engineEvents.reshapeIds[i];
-        out.reshapeFromBucket[i] = engineEvents.reshapeFromBucket[i];
-        out.reshapeToBucket[i] = engineEvents.reshapeToBucket[i];
-      }
-      resetEventRings(engineEvents);
-    } else {
-      resetEventRings(this.deliveredEvents);
-    }
-    f.eventRings = this.deliveredEvents;
+  private finalizeFrame(f: DicePhysicsFrame, alpha: number, tickNumber: number): DicePhysicsFrame {
+    f.alpha = alpha;
+    f.tick = tickNumber;
+    // Double-buffered swap: deliver accumulated events once and switch engine to a fresh ring.
+    f.eventRings = this.engine.consumeEventRings();
     if (this.outputTransforms.length !== this.settledCount * FLOATS_PER_DIE) {
       const cachedT = this.cachedTransforms[this.settledCount];
       const cachedF = this.cachedFaces[this.settledCount];
@@ -156,6 +111,33 @@ export class DiceFrameDriver {
     f.settledTransforms = this.outputTransforms;
     f.settledFaces = this.outputFaces;
     return f;
+  }
+
+  /** Runs an exact number of 1/60 s simulation ticks (used by the autonomous worker loop). */
+  /** @hotpath */
+  stepTicks(ticks: number, alpha = 1): DicePhysicsFrame {
+    this.settledCount = 0;
+    for (let i = 0; i < ticks; i++) {
+      this.tick(FIXED_SIM_DT);
+      this.manualTotalTicks += 1;
+    }
+    let f = this.frame;
+    if (!f || this.manualTotalTicks === 0) {
+      f = this.ensureInitialFrame();
+    }
+    return this.finalizeFrame(f, alpha, this.manualTotalTicks);
+  }
+
+  /** @hotpath */
+  advance(frameDtSeconds: number): DicePhysicsFrame {
+    this.settledCount = 0;
+    this.accumulator.advance(frameDtSeconds, this.tick);
+    let f = this.frame;
+    if (!f || this.accumulator.totalTicks === 0) {
+      // Render the spawn positions until the first simulation tick.
+      f = this.ensureInitialFrame();
+    }
+    return this.finalizeFrame(f, this.accumulator.alpha, this.accumulator.totalTicks);
   }
 
   private readonly cachedTransforms: Array<Float32Array<ArrayBuffer> | undefined> = [];

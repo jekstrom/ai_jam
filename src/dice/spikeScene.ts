@@ -354,7 +354,9 @@ export async function mountDiceSpikeScene(options: DiceSpikeOptions): Promise<Di
       return {
         mode: 'stub', tick: packet.tick, alpha: packet.frame.alpha, receivedFrames: 0,
         workerStepMs: 0, workerMeanMs: 0, workerP95Ms: 0, workerRoundTripMs: 0,
-        sleeping: 0, workerHeroCap: feed.getHeroDieCap(), backendHeroCap: feed.getHeroDieCap(),
+        ticksPerSec: 60, droppedSeconds: 0, eventRingOverflows: 0,
+        sleeping: 0, workerHeroCap: feed.getHeroDieCap(), renderCapLimit: feed.getHeroDieCap(),
+        engineAutoTuneCap: feed.getHeroDieCap(), backendHeroCap: feed.getHeroDieCap(),
         spawnEvents: 0, mergeEvents: 0, crystallizeEvents: 0, carveEvents: 0,
         pendingElapsedMs: 0, error: null,
       };

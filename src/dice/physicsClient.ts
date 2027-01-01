@@ -1,33 +1,52 @@
 import { DicePhysicsEngine, type PhysicsEngineStats, type PhysicsOptimizationOptions, type SpawnDieSpec } from './physicsCore.ts';
 import type { DicePhysicsFrame, DieType } from './handoff.ts';
 import { DiceFrameDriver } from './frameDriver.ts';
-import type { StepTrace, WorkerRequest, WorkerResponse } from './physicsWorker.ts';
+import {
+  getSlotTransferList,
+  type StepTrace,
+  type TransferBufferSlot,
+  type WorkerRequest,
+  type WorkerResponse,
+} from './physicsWorker.ts';
 import { setHeroDieCap } from '../game/core/diceFlow.ts';
 
 export type PhysicsMode = 'worker' | 'main';
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-type WorkerPayload = DistributiveOmit<WorkerRequest, 'id'>;
 
 export interface StepBatchResult {
-  trace?: StepTrace;
   frame: DicePhysicsFrame;
   stepTimesMs: number[];
   sleepRatios: number[];
   settledCounts: number[];
+  trace?: StepTrace;
 }
 
+type PendingResolver = {
+  resolve: (res: WorkerResponse) => void;
+  reject: (err: Error) => void;
+};
+
+type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
+
 /**
- * Main-thread client for Rapier dice physics.
- * Defaults to a Web Worker using transferable ArrayBuffers (no SharedArrayBuffer),
- * with a direct main-thread fallback for comparison benchmarks or restricted environments.
+ * Unified async client for Rapier dice physics.
+ * Uses a dedicated Web Worker with an autonomous 60 Hz loop and zero-copy pooled
+ * transfer buffers by default, with a deterministic main-thread fallback.
  */
 export class DicePhysicsClient {
   readonly mode: PhysicsMode;
   private worker: Worker | null = null;
   private mainEngine: DicePhysicsEngine | null = null;
   private mainDriver: DiceFrameDriver | null = null;
-  private nextReqId = 1;
-  private pending = new Map<number, { resolve: (r: WorkerResponse) => void; reject: (e: Error) => void }>();
+  private mainLoopTimer: ReturnType<typeof setTimeout> | null = null;
+  private mainLoopRunning = false;
+  private mainLastWakeMs = 0;
+  private mainAccSec = 0;
+  private mainDroppedSec = 0;
+  private nextId = 1;
+  private pending = new Map<number, PendingResolver>();
+  private initialized = false;
+  private onSnapshot: ((frame: DicePhysicsFrame, sentAtMs: number) => void) | null = null;
+  private activeSlot: TransferBufferSlot | null = null;
   private lastFrame: DicePhysicsFrame | null = null;
   private lastStats: PhysicsEngineStats | null = null;
 
@@ -35,42 +54,124 @@ export class DicePhysicsClient {
     this.mode = mode;
   }
 
+  private recycleSlot(slot: TransferBufferSlot | null): void {
+    if (!slot || !this.worker) return;
+    if (slot.prevTransforms.buffer.byteLength === 0) return;
+    const transfer = getSlotTransferList(slot);
+    this.worker.postMessage({ id: 0, kind: 'recycleBuffers', slot } satisfies WorkerRequest, transfer);
+  }
+
+  private adoptSlot(slot?: TransferBufferSlot): void {
+    if (!slot) return;
+    const prev = this.activeSlot;
+    this.activeSlot = slot;
+    if (prev && prev !== slot) {
+      this.recycleSlot(prev);
+    }
+  }
+
   async init(): Promise<void> {
+    if (this.initialized) return;
     if (this.mode === 'worker' && typeof Worker !== 'undefined') {
-      this.worker = new Worker(new URL('./physicsWorker.ts', import.meta.url), { type: 'module' });
-      this.worker.addEventListener('message', (ev: MessageEvent<WorkerResponse>) => {
+      const worker = new Worker(new URL('./physicsWorker.ts', import.meta.url), { type: 'module' });
+      worker.addEventListener('message', (ev: MessageEvent<WorkerResponse>) => {
         const res = ev.data;
-        const slot = this.pending.get(res.id);
-        if (!slot) return;
+        if (res.ok && res.kind === 'snapshot') {
+          this.adoptSlot(res.slot);
+          this.lastFrame = res.frame;
+          this.onSnapshot?.(res.frame, res.sentAtMs);
+          return;
+        }
+        if (res.ok && (res.kind === 'frame' || res.kind === 'batch')) {
+          this.adoptSlot(res.slot);
+          this.lastFrame = res.frame;
+        }
+        if (res.ok && res.kind === 'stats') {
+          this.lastStats = res.stats;
+        }
+        const entry = this.pending.get(res.id);
+        if (!entry) return;
         this.pending.delete(res.id);
-        if (res.ok) {
-          slot.resolve(res);
+        if (!res.ok) {
+          entry.reject(new Error(res.error));
         } else {
-          slot.reject(new Error(res.error));
+          entry.resolve(res);
         }
       });
-      this.worker.addEventListener('error', (ev) => {
+      worker.addEventListener('error', (ev: ErrorEvent) => {
         const err = new Error(ev.message || 'Physics worker error');
-        for (const [, slot] of this.pending) {
-          slot.reject(err);
-        }
+        for (const [, p] of this.pending) p.reject(err);
         this.pending.clear();
       });
+      this.worker = worker;
       await this.send({ kind: 'init' });
     } else {
       this.mainEngine = new DicePhysicsEngine('main');
       await this.mainEngine.init();
       this.mainDriver = new DiceFrameDriver(this.mainEngine);
     }
+    this.initialized = true;
   }
 
-  private send(req: WorkerPayload): Promise<WorkerResponse> {
-    if (!this.worker) return Promise.reject(new Error('Worker not initialized'));
-    const id = this.nextReqId++;
-    return new Promise((resolve, reject) => {
+  private send(req: DistributiveOmit<WorkerRequest, 'id'>): Promise<WorkerResponse> {
+    if (!this.worker) throw new Error('Worker not initialized');
+    const id = this.nextId++;
+    return new Promise<WorkerResponse>((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.worker!.postMessage({ ...req, id });
+      this.worker!.postMessage({ ...req, id } as WorkerRequest);
     });
+  }
+
+  async startLoop(onSnapshot: (frame: DicePhysicsFrame, sentAtMs: number) => void): Promise<void> {
+    this.onSnapshot = onSnapshot;
+    if (this.worker) {
+      await this.send({ kind: 'startLoop' });
+      return;
+    }
+    if (!this.mainEngine || !this.mainDriver) return;
+    if (this.mainLoopRunning) return;
+    this.mainLoopRunning = true;
+    this.mainLastWakeMs = performance.now();
+    this.mainAccSec = 0;
+    this.mainDroppedSec = 0;
+    onSnapshot(this.mainDriver.stepTicks(0, 1), performance.now());
+    const FIXED_DT = 1 / 60;
+    const wake = () => {
+      this.mainLoopTimer = null;
+      if (!this.mainLoopRunning || !this.mainDriver || !this.mainEngine) return;
+      const now = performance.now();
+      this.mainAccSec += Math.max(0, (now - this.mainLastWakeMs) / 1000);
+      this.mainLastWakeMs = now;
+      let ticks = 0;
+      while (this.mainAccSec >= FIXED_DT && ticks < 4) {
+        this.mainAccSec -= FIXED_DT;
+        ticks += 1;
+      }
+      if (this.mainAccSec >= FIXED_DT) {
+        const drop = Math.floor(this.mainAccSec / FIXED_DT) * FIXED_DT;
+        this.mainDroppedSec += drop;
+        this.mainAccSec -= drop;
+      }
+      this.mainEngine.setLoopTelemetry(60, this.mainDroppedSec);
+      if (ticks > 0) {
+        this.onSnapshot?.(this.mainDriver.stepTicks(ticks, 1), performance.now());
+      }
+      this.mainLoopTimer = setTimeout(wake, Math.max(1, Math.round((FIXED_DT - this.mainAccSec) * 1000)));
+    };
+    this.mainLoopTimer = setTimeout(wake, 16);
+  }
+
+  async stopLoop(): Promise<void> {
+    this.onSnapshot = null;
+    if (this.worker) {
+      await this.send({ kind: 'stopLoop' });
+      return;
+    }
+    this.mainLoopRunning = false;
+    if (this.mainLoopTimer !== null) {
+      clearTimeout(this.mainLoopTimer);
+      this.mainLoopTimer = null;
+    }
   }
 
   async reset(): Promise<void> {
@@ -80,7 +181,6 @@ export class DicePhysicsClient {
       this.mainEngine?.reset();
       this.mainDriver?.reset();
     }
-    this.lastFrame = null;
   }
 
   async setOptions(options: Partial<PhysicsOptimizationOptions>): Promise<void> {
@@ -102,11 +202,28 @@ export class DicePhysicsClient {
   async setHeroDieCap(cap: number): Promise<number> {
     const clamped = setHeroDieCap(cap);
     if (this.worker) {
-      await this.send({ kind: 'setHeroDieCap', cap: clamped });
-    } else {
-      this.mainEngine?.setHeroDieCap(clamped);
+      const res = await this.send({ kind: 'setHeroDieCap', cap: clamped });
+      if (res.ok && res.kind === 'ack' && typeof res.value === 'number') {
+        return setHeroDieCap(res.value);
+      }
+    } else if (this.mainEngine) {
+      return this.mainEngine.setHeroDieCap(clamped);
     }
     return clamped;
+  }
+
+  async setRenderCapLimit(limit: number): Promise<number> {
+    if (this.worker) {
+      const res = await this.send({ kind: 'setRenderCapLimit', limit });
+      if (res.ok && res.kind === 'ack' && typeof res.value === 'number') {
+        return setHeroDieCap(res.value);
+      }
+      return limit;
+    }
+    if (this.mainEngine) {
+      return this.mainEngine.setRenderCapLimit(limit);
+    }
+    return setHeroDieCap(limit);
   }
 
   async spawn(specs: SpawnDieSpec[], seed = 1337, capOverride?: number): Promise<void> {
@@ -136,30 +253,21 @@ export class DicePhysicsClient {
   async step(): Promise<DicePhysicsFrame> {
     if (this.worker) {
       const res = await this.send({ kind: 'step' });
-      if (res.ok && res.kind === 'frame') {
-        this.lastFrame = res.frame;
-        return res.frame;
-      }
+      if (res.ok && res.kind === 'frame') return res.frame;
       throw new Error('Unexpected worker response for step');
     }
-    const frame = this.mainEngine!.step();
-    this.lastFrame = frame;
-    return frame;
+    if (!this.mainEngine) throw new Error('Main engine not initialized');
+    return this.mainEngine.step();
   }
 
-  /** Advances by a rendered frame's elapsed time using fixed 60 Hz ticks and returns interpolation alpha. */
   async advance(frameDtSeconds: number): Promise<DicePhysicsFrame> {
     if (this.worker) {
       const res = await this.send({ kind: 'advance', frameDtSeconds });
-      if (res.ok && res.kind === 'frame') {
-        this.lastFrame = res.frame;
-        return res.frame;
-      }
+      if (res.ok && res.kind === 'frame') return res.frame;
       throw new Error('Unexpected worker response for advance');
     }
-    const frame = this.mainDriver!.advance(frameDtSeconds);
-    this.lastFrame = frame;
-    return frame;
+    if (!this.mainDriver) throw new Error('Main driver not initialized');
+    return this.mainDriver.advance(frameDtSeconds);
   }
 
   async stepBatch(
@@ -234,10 +342,23 @@ export class DicePhysicsClient {
   }
 
   dispose(): void {
+    this.onSnapshot = null;
+    this.activeSlot = null;
+    if (this.mainLoopTimer !== null) {
+      clearTimeout(this.mainLoopTimer);
+      this.mainLoopTimer = null;
+    }
+    this.mainLoopRunning = false;
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
     }
+    if (this.mainEngine) {
+      this.mainEngine.reset();
+      this.mainEngine = null;
+    }
+    this.mainDriver = null;
     this.pending.clear();
+    this.initialized = false;
   }
 }
