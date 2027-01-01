@@ -17,36 +17,43 @@ Choose the right technique for each animation beat:
 
 | Animation Beat | Studio Pattern | How to Execute |
 | :--- | :--- | :--- |
-| **`idle` (breathing loop)** | **Slay the Spire / Spine 2D** | Keep bone rotations subtle (**±4° to ±15°**). Drive life through rhythmic chest/torso rise (`2–5px`), staggered head/shoulder phase lag (`0.3–0.5 rad`), gentle weapon bob, and cloth/cape wave (mesh FFD or multi-segment chain). |
-| **`attack` (strike/cleave)** | **Hybrid: Slay the Spire Lunge + Darkest Dungeon Key-Pose Swap** | **Do NOT bend rigid limbs 130°.** Instead: (1) brief `80–120ms` root coil-back (tiny skeletal anticipation within `±15°`), (2) **swap to a unified painted Attack Key Pose** (or smear pose) on impact frame + explosive root lunge (`+60–110px`), (3) spawn a bold painted **Slash / Spell VFX arc** + `60ms` hitstop freeze + micro camera shake, (4) spring smoothly back to `idle`. |
-| **`hurt` (hit reaction)** | **Slay the Spire / Darkest Dungeon** | Instant `1-frame` root knockback (`-25 to -45px`), brief white/crimson **shader flash** (`60–90ms`), optional **painted Hurt Recoil Key Pose** held `120–180ms`, subtle squash-and-stretch + damped spring recovery back to `idle`. |
-| **`die` (collapse)** | **Darkest Dungeon Key-Pose + Separate Prop Physics** | Brief stagger -> swap to **painted Fallen/Collapse Key Pose** (or 2-pose sequence: Stagger -> Fallen on floor) so anatomy, cape drape, and lighting stay 100% cohesive on the ground. Detach persistent props (e.g., **Pip the Sword**) onto an independent parabolic drop + bounce track so the weapon clatters and remains on the floor. |
-| **`pickup` (wield weapon)** | **2-Pose Swap + Prop Socket Handoff** | Empty-handed `idle` -> brief painted **Kneel/Reach Key Pose** anchored to the floor weapon (`grab` event + `parry_clang` SFX) -> spring rise into weapon-equipped `idle` (`one-hand` or `two-hand`). |
-| **Weapon Stances (`empty`, `one-hand`, `two-hand`)** | **Stance-Specific Base Art / Slot Swaps** | Never force a `one-hand` rigid arm across the torso with IK to fake `two-hand`. Author clean stance-matched arm/hand attachments (or stance base poses) so shoulders, elbows, bracers, and grip angles are anatomically true in every stance. |
+| **`idle` (breathing loop)** | **Darkest Dungeon Multi-Layer Puppet Sliced From Unified Painting** | **Never squish the whole sprite as one flat image.** Slice **5–6 overlapping layers** directly from ONE unified idle painting (`hair_back`, `cloak_skirt`, `arm_offhand`, `arm_lead`, `legs`, `torso_head`) with `12–16px` feathered inward bleed tucked behind natural occluders (shoulders, pauldron, waist belt, collar). Animate each layer on **staggered sine phase lags** (`0.0`, `0.15`, `0.35`, `0.65`, `0.85`, `1.25 rad`) within strict **`±1°–5.5°`** rotation bounds while keeping `legs` grounded (`< 1px` foot slide) so **hair, cloak, arms, torso, and legs visibly breathe independently with ZERO seams**. |
+| **`walk` (stride)** | **Multi-Layer Puppet + Rhythmic Stride Bob** | Reuse the multi-layer idle puppet at faster phase speed so hair, cloak, and arms swing dynamically while the root translates/bobs cleanly. |
+| **`attack` (strike/cleave)** | **Hybrid: Slay the Spire Lunge + Darkest Dungeon Key-Pose Swap** | **Do NOT bend rigid limbs 130°.** Instead: (1) brief `80–120ms` root coil-back, (2) **swap to a unified painted Attack Key Pose** (`attack_one_hand`, `attack_two_hand`, `attack_empty`) on impact frame + explosive root lunge (`+60–110px`), (3) spawn a **tapered razor-edge Slash Crescent / Arcane Blast VFX** + `60ms` hitstop hold, (4) spring smoothly back to layered `idle`. |
+| **`hurt` (hit reaction)** | **Slay the Spire / Darkest Dungeon** | Instant `1-frame` root knockback (`-25 to -45px`), silhouette-masked offscreen (`source-in`) white→crimson **hit flash** (`60–120ms`), **painted Hurt Recoil Key Pose**, and damped spring recovery back to `idle`. |
+| **`die` (collapse)** | **Darkest Dungeon Key-Pose Swap** | Brief hurt stagger → swap to **painted Fallen/Collapse Key Pose** lying horizontally on the floor plane with weapon resting beside the limp hand ("the host fell, Pip remains"). |
+| **`pickup` (wield weapon)** | **2-Pose Swap + Glint VFX** | Empty-handed `idle` → painted **Kneel/Reach Key Pose** reaching for the floor weapon + cross-glint VFX → spring rise into weapon-equipped layered `idle` (`one-hand` or `two-hand`). |
+| **Weapon Stances (`empty`, `one-hand`, `two-hand`)** | **Stance-Specific Unified Key Poses + Layered Idle Puppets** | Never force a `one-hand` rigid arm across the torso with IK to fake `two-hand`. Generate stance-specific unified idle & attack key poses (`idle_{one_hand,two_hand,empty}`, `attack_{one_hand,two_hand,empty}`) and slice a dedicated multi-layer idle puppet for each idle stance. |
 
 ---
 
-## 2. Art Preparation & Slicing Rules (Zero "AI Part-Sheet Syndrome")
+## 2. Art Preparation & Multi-Layer Slicing Rules (Zero "AI Part-Sheet Syndrome")
 
 Never generate 18 disconnected body parts on separate canvases. Disconnected part sheets cause mismatched lighting, inconsistent skin tones, giraffe necks, and closed "sausage" end-caps.
 
-### Step-by-Step Asset Pipeline
-1. **Lock One Master Full-Body Painting First**:
-   - Paint/generate the character in their **exact in-game neutral combat stance** (facing right, grounded boots, unified lighting, approved silhouette).
-2. **Slice From the Unified Painting (Not Separate Part Sheets)**:
-   - Extract layers from that single painting so lighting, brushwork, and skin tone match 100% across every seam.
-   - **Paint hidden overlap bleed under every seam**—never paint closed rounded caps that protrude past cuffs/joints.
-3. **Hide Seams Under Hardware & Clothing**:
-   - Place pivots under natural occluders: **gold bracers** at wrists, **pauldron/strap** at shoulders, **collar/necklace/hair** at neck (never paste a long neck cylinder on top of the chest!), **belt/skirt** at hips, **boot cuffs** at knees/ankles.
-4. **Separate the Weapon Socket Cleanly**:
-   - Keep the weapon (`oath`/Pip) on a dedicated socket layer with a clean **front-fingers overlay (`hand_r_front`)** drawn *over* the hilt so the hand truly wraps around the grip rather than pasting the sword on top of or behind a flat fist.
-5. **For Extreme Poses, Generate Unified Pose-Swap Sprites From the Master**:
-   - Using the Master Idle painting as image-to-image / character reference, generate cohesive full-body Key Poses (`attack_strike`, `hurt_recoil`, `die_fallen`, `pickup_kneel`) with identical lighting, palette, and scale, matching ground baseline pixel-for-pixel.
-6. **If Upgrading the Engine to True Continuous Bending (Vanillaware / Spine Pro)**:
-   - Replace rigid quads on bare-skin limbs and cloth (cape, skirt, hair) with **triangulated 2D skinned meshes**:
-     - Place a dense vertex loop across each elbow/knee crease with **50% parent / 50% child** smooth weight falloff (never 100/0).
-     - Use an FFD lattice or 3–5 bone wave chain for flowing capes/hair.
-     - Keep specular highlights diffuse near creases so brushwork never smears.
+### Step-by-Step Production Pipeline
+1. **Lock ONE Master Full-Body Idle Anchor Painting First (`idle_one_hand`)**:
+   - Generate on a **flat uniform `#CCCCCC` light neutral gray background** with generous empty margins, zero ground shadow, and zero scenery.
+   - **Silhouette Separation Rule**: Pose the anchor so **trailing hair**, **billowing cloak/skirt**, **offhand arm**, and **lead weapon arm** extend cleanly away from the torso and boots. Clean silhouette separation makes multi-layer slicing surgical with zero ghosting!
+   - **Physique Hygiene**: If changing a character's physique (e.g., making a character slimmer), **do NOT pass the old bulky turnaround as `extraReferenceImages`** — image-to-image models inherit the reference's muscle bulk. Generate a clean text-anchored master first, inspect at 1:1, and derive all other 8 poses from THAT approved master.
+2. **Generate All 8 Remaining Unified Key Poses From the Master Anchor**:
+   - Pass the approved `idle_one_hand` anchor as `extraReferenceImages` for `idle_two_hand`, `idle_empty`, `attack_one_hand`, `attack_two_hand`, `attack_empty`, `hurt`, `pickup`, and `die` (for `die`, specify `"ONLY ONE SINGLE FIGURE lying collapsed horizontally"` so the model never superimposes a standing copy).
+   - Extract clean transparent PNGs via **border flood-fill (`dist < 28 & chroma < 18`) + interior `#CCCCCC` pocket removal (`size >= 60px, diff < 16, chroma < 10`) + 2px gray-fringe un-premultiply despill**.
+   - Normalize standing height (`480px`, `die` ~`244–280px`, `pickup` ~`420px`) and compute grounded `anchorX` from the median opaque pixels in the bottom 12% of the sprite (`anchorY = 0.985`).
+3. **Render a Labeled 40px Pixel-Coordinate Grid Before Slicing**:
+   - Never guess polygon masks or joint pivots! Render a 40px cyan/yellow coordinate grid over `idle_one_hand.png`, `idle_two_hand.png`, and `idle_empty.png` and inspect it at 1:1 to read exact pixel coordinates of neck nape, shoulders/pauldron, waist belt, hip cloak pin, and planted boots.
+4. **Slice 5–6 Overlapping Darkest-Dungeon Idle Layers Directly From Each Unified Idle PNG**:
+   - **Z-Order & Inward Bleed Rule (Mathematically Zero-Seam)**:
+     - `hair_back` (`z=0`, behind torso): bleed `12–16px` inward behind neck/shoulders; pivot at nape of neck.
+     - `cloak_skirt` (`z=1`, behind legs): bleed `14–16px` inward behind hip/belt/pauldron; pivot at cloak clasp or hip belt.
+     - `arm_offhand` (`z=2`, behind torso when emerging from side): bleed `12–14px` behind shoulder; pivot at shoulder joint.
+     - `arm_lead` (`z=3` behind torso if extended outward, or `z=5` on top if crossing chest in `two-hand`): bleed `12–14px` under shoulder cap/pauldron; pivot at shoulder joint.
+     - `legs` (`z=4` or `z=2`, grounded below waist belt): bleed `10–14px` upward behind belt; pivot at planted feet `(anchorX * w, h * 0.985)`.
+     - `torso_head` (`z=5` or `z=3`, on top of hair/cloak/legs/side-arms): keeps the full opaque belt/shoulders on top so breathing (`±3.4px` Y, `±1.6°`) and limb rotations (`±3°–5.5°`) can **never** expose a gap!
+   - Keep each layer cropped to its tight opaque bounding box and store `{ id, relPath, z, x, y, w, h, pivotX, pivotY }` in `hybridPosePlayer.ts`.
+   - Always promote via `node tools/cli.ts art.promote --input '{"id":"...","sourcePath":"...","targetPath":"...","overwrite":true,"recordAiLog":false}'` with `set -e` so every asset is verified and registered in `content/assets/manifest.json`.
+5. **Render a 1:1 4-Frame Layered Idle Strip + 3-Stance Peak Excursion Strip**:
+   - Composite the sliced layers at `t = 0.0s, 0.65s, 1.31s, 1.96s` over the real dark crypt backdrop (`crypt_bg.png`) and inspect at **1:1 full resolution** to confirm visible independent motion of hair, cloak, arms, torso, and grounded legs with ZERO seam splits or double-vision edges.
 
 ---
 

@@ -10,6 +10,8 @@ import {
   HYBRID_CLIP_DURATIONS,
   SORCERESS_HYBRID_POSES,
   SORCERESS_IDLE_LAYERS,
+  WARRIOR_HYBRID_POSES,
+  WARRIOR_IDLE_LAYERS,
   type HybridClipId,
 } from '../src/anim/hybridPosePlayer.ts';
 import { RigSchema } from '../src/anim/rigSchema.ts';
@@ -214,6 +216,17 @@ describe('sorceress Slay-the-Spire animations & equipment stances', () => {
       for (const layer of layers) {
         const fullPath = join(repoRoot, 'public', layer.relPath);
         expect(existsSync(fullPath), `Missing promoted idle layer sprite: ${fullPath}`).toBe(true);
+      }
+    }
+    // Warrior hybrid key poses (9) and multi-layer Darkest-Dungeon idle puppets (17)
+    for (const meta of Object.values(WARRIOR_HYBRID_POSES)) {
+      const fullPath = join(repoRoot, 'public', meta.relPath);
+      expect(existsSync(fullPath), `Missing promoted warrior hybrid pose sprite: ${fullPath}`).toBe(true);
+    }
+    for (const layers of Object.values(WARRIOR_IDLE_LAYERS)) {
+      for (const layer of layers) {
+        const fullPath = join(repoRoot, 'public', layer.relPath);
+        expect(existsSync(fullPath), `Missing promoted warrior idle layer sprite: ${fullPath}`).toBe(true);
       }
     }
     const idleSample = evaluateHybridPose('idle', 0.7, 'one-hand', false);

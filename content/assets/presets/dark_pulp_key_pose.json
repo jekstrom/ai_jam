@@ -33,7 +33,7 @@
     }
   },
   "referenceImages": [],
-  "promptTemplate": "Single complete unified full-body 2D game character key-pose sprite, matching the supplied character reference's face, crown, hair, crimson velvet bodice, bronze chain belt, crimson slit skirt, brown fur-cuffed boots, and rune-gemmed sword, but painted with a SLENDER, LITHE, GRACEFUL FEMININE physique (slim toned arms, slender waist, smooth soft feminine thighs, delicate wrists and hands — NOT muscular or bodybuilder-like). {subject}. {pose}. Paint the entire character as ONE seamless, fully connected anatomical body (never cut apart or dismembered) in the classic 1970s Frank Frazetta / Heavy Metal magazine oil painting style, with smooth warm feminine skin, deep crimson velvet, worn bronze, dark leather, and visible oil brushwork ({palette_focus}). Place the single full-body figure centered with generous empty margin on all sides on a completely flat uniform light gray #CCCCCC background for clean alpha extraction. Zero floor shadows, zero ground plane, zero background scenery, zero text, zero labels, zero extra figures.",
+  "promptTemplate": "Single complete unified full-body 2D game character key-pose sprite. {subject}. {pose}. Paint the entire character as ONE seamless, fully connected anatomical body (never cut apart or dismembered) in the classic 1970s Frank Frazetta / Heavy Metal magazine oil painting style, with rich tactile materials, worn bronze, dark leather, and visible oil brushwork ({palette_focus}). Place the single full-body figure centered with generous empty margin on all sides on a completely flat uniform light gray #CCCCCC background for clean alpha extraction. Zero floor shadows, zero ground plane, zero background scenery, zero text, zero labels, zero extra figures.",
   "requiredSlots": [
     "subject",
     "pose",
@@ -46,7 +46,6 @@
     "background scenery, floor, cast shadows, smoke, or fog",
     "polished digital airbrushing, glossy 3D CG render, or anime style",
     "extra fingers, extra limbs, or extra swords",
-    "bulky muscles, bodybuilder arms, thick muscular biceps, striated quads, or masculine musculature",
     "nudity or exposed genitals"
   ],
   "backgroundMode": "opaque",

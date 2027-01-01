@@ -6,9 +6,10 @@ import { ClipSchema } from './clipSchema.ts';
 import type { RigPlayer, AudioCueSink } from './player.ts';
 import { createCharacterPlayer, EquipmentRigPlayer, EQUIPMENT_MODES, type EquipmentMode } from './equipment.ts';
 import {
-  drawSorceressHybridTo2D,
+  drawHybridCharacterTo2D,
   evaluateHybridPose,
-  preloadSorceressHybridPoses,
+  preloadHybridCharacterPoses,
+  type HybridCharacterId,
   type HybridClipId,
 } from './hybridPosePlayer.ts';
 import { CanvasRigRenderer } from './canvasRigRenderer.ts';
@@ -93,17 +94,14 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   canvas.setAttribute('aria-label', 'Animated character preview');
   viewport.appendChild(canvas);
 
-  let useHybrid = options.character === 'sorceress';
-  let hybridCanvas: HTMLCanvasElement | null = null;
-  let hybridCtx: CanvasRenderingContext2D | null = null;
-  if (options.character === 'sorceress') {
-    preloadSorceressHybridPoses();
-    hybridCanvas = document.createElement('canvas');
-    hybridCanvas.id = 'rig-spike-hybrid-canvas';
-    hybridCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
-    hybridCtx = hybridCanvas.getContext('2d');
-    viewport.appendChild(hybridCanvas);
-  }
+  const hybridCharId: HybridCharacterId = options.character === 'sorceress' ? 'sorceress' : 'warrior';
+  let useHybrid = true;
+  preloadHybridCharacterPoses(hybridCharId);
+  const hybridCanvas = document.createElement('canvas');
+  hybridCanvas.id = 'rig-spike-hybrid-canvas';
+  hybridCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+  const hybridCtx = hybridCanvas.getContext('2d');
+  viewport.appendChild(hybridCanvas);
   const hud = document.createElement('div');
   hud.id = 'rig-spike-hud';
   hud.style.cssText = 'position:relative;z-index:1101;flex:none;background:#100e18;border-top:1px solid #59445a;padding:12px 16px;font-size:12px;max-height:52dvh;overflow:auto;';
@@ -257,15 +255,12 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     player.play('idle', 0.06);
   };
   skinRow.appendChild(makeButton('Blend Demo', triggerBlendDemo));
-  let modeToggleBtn: HTMLButtonElement | null = null;
-  if (options.character === 'sorceress') {
-    modeToggleBtn = makeButton('Mode: Hybrid', () => {
-      useHybrid = !useHybrid;
-      if (hybridCanvas) hybridCanvas.hidden = !useHybrid;
-      if (modeToggleBtn) modeToggleBtn.textContent = useHybrid ? 'Mode: Hybrid' : 'Mode: Skeletal';
-    });
-    skinRow.appendChild(modeToggleBtn);
-  }
+  const modeToggleBtn = makeButton('Mode: Hybrid', () => {
+    useHybrid = !useHybrid;
+    hybridCanvas.hidden = !useHybrid;
+    modeToggleBtn.textContent = useHybrid ? 'Mode: Hybrid' : 'Mode: Skeletal';
+  });
+  skinRow.appendChild(modeToggleBtn);
   const stats = document.createElement('div');
   stats.style.cssText = 'font-family:monospace;font-size:11px;color:#bfb6d6;line-height:1.5;';
   hud.appendChild(stats);
@@ -333,7 +328,7 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
       const clipId = (player.currentClipId ?? 'idle') as HybridClipId;
       const eqMode = equipment?.selectedEquipment ?? 'one-hand';
       const sample = evaluateHybridPose(clipId, player.time, eqMode, reducedMotion());
-      drawSorceressHybridTo2D(hybridCtx, sample, vw * 0.5, groundY, Math.min(vh * 0.72, vw * 0.56), entry.flipX);
+      drawHybridCharacterTo2D(hybridCtx, hybridCharId, sample, vw * 0.5, groundY, Math.min(vh * 0.72, vw * 0.56), entry.flipX);
     }
     for (const [id, button] of clipButtons) button.setAttribute('aria-pressed', String(player.currentClipId === id));
     for (const [mode, button] of equipmentButtons) button.setAttribute('aria-pressed', String(equipment?.selectedEquipment === mode));

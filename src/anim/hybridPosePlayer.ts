@@ -8,6 +8,8 @@
  */
 import type { EquipmentMode } from './equipment.ts';
 
+export type HybridCharacterId = 'sorceress' | 'warrior';
+
 export type HybridClipId = 'idle' | 'walk' | 'attack' | 'hurt' | 'die' | 'pickup';
 
 export type SorceressPoseId =
@@ -162,6 +164,126 @@ export const SORCERESS_IDLE_LAYERS: Readonly<Record<SorceressIdlePoseId, readonl
     { id: 'legs', relPath: 'assets/art/sorceress/idle_layers/idle_empty_legs.png', z: 4, x: 141, y: 183, w: 114, h: 297, pivotX: 204, pivotY: 473 },
     { id: 'torso_head', relPath: 'assets/art/sorceress/idle_layers/idle_empty_torso_head.png', z: 5, x: 143, y: 0, w: 106, h: 234, pivotX: 202, pivotY: 202 },
   ],
+};
+
+export const WARRIOR_HYBRID_POSES: Readonly<Record<SorceressPoseId, HybridPoseMeta>> = {
+  idle_one_hand: {
+    id: 'idle_one_hand',
+    relPath: 'assets/art/warrior/poses/idle_one_hand.png',
+    w: 338,
+    h: 480,
+    anchorX: 0.5175,
+    anchorY: 0.985,
+  },
+  idle_two_hand: {
+    id: 'idle_two_hand',
+    relPath: 'assets/art/warrior/poses/idle_two_hand.png',
+    w: 414,
+    h: 480,
+    anchorX: 0.3927,
+    anchorY: 0.985,
+  },
+  idle_empty: {
+    id: 'idle_empty',
+    relPath: 'assets/art/warrior/poses/idle_empty.png',
+    w: 314,
+    h: 480,
+    anchorX: 0.4809,
+    anchorY: 0.985,
+  },
+  attack_one_hand: {
+    id: 'attack_one_hand',
+    relPath: 'assets/art/warrior/poses/attack_one_hand.png',
+    w: 353,
+    h: 480,
+    anchorX: 0.5367,
+    anchorY: 0.985,
+  },
+  attack_two_hand: {
+    id: 'attack_two_hand',
+    relPath: 'assets/art/warrior/poses/attack_two_hand.png',
+    w: 508,
+    h: 480,
+    anchorX: 0.3517,
+    anchorY: 0.985,
+  },
+  attack_empty: {
+    id: 'attack_empty',
+    relPath: 'assets/art/warrior/poses/attack_empty.png',
+    w: 309,
+    h: 480,
+    anchorX: 0.4843,
+    anchorY: 0.985,
+  },
+  hurt: {
+    id: 'hurt',
+    relPath: 'assets/art/warrior/poses/hurt.png',
+    w: 340,
+    h: 480,
+    anchorX: 0.5147,
+    anchorY: 0.985,
+  },
+  die: {
+    id: 'die',
+    relPath: 'assets/art/warrior/poses/die.png',
+    w: 549,
+    h: 260,
+    anchorX: 0.6982,
+    anchorY: 0.985,
+  },
+  pickup: {
+    id: 'pickup',
+    relPath: 'assets/art/warrior/poses/pickup.png',
+    w: 386,
+    h: 420,
+    anchorX: 0.7465,
+    anchorY: 0.985,
+  },
+};
+
+export const WARRIOR_IDLE_LAYERS: Readonly<Record<SorceressIdlePoseId, readonly IdleLayerMeta[]>> = {
+  idle_one_hand: [
+    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_hair_back.png', z: 0, x: 77, y: 0, w: 108, h: 101, pivotX: 166, pivotY: 46 },
+    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_skirt_cloak.png', z: 1, x: 195, y: 55, w: 143, h: 288, pivotX: 218, pivotY: 86 },
+    { id: 'arm_offhand', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_arm_offhand.png', z: 2, x: 225, y: 63, w: 95, h: 113, pivotX: 244, pivotY: 118 },
+    { id: 'legs', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_legs.png', z: 3, x: 23, y: 171, w: 292, h: 309, pivotX: 175, pivotY: 473 },
+    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_arm_lead.png', z: 4, x: 0, y: 84, w: 143, h: 341, pivotX: 100, pivotY: 104 },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_one_hand_torso_head.png', z: 5, x: 61, y: 0, w: 214, h: 214, pivotX: 180, pivotY: 180 },
+  ],
+  idle_two_hand: [
+    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_hair_back.png', z: 0, x: 56, y: 0, w: 115, h: 105, pivotX: 150, pivotY: 46 },
+    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_skirt_cloak.png', z: 1, x: 24, y: 109, w: 331, h: 234, pivotX: 184, pivotY: 92 },
+    { id: 'legs', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_legs.png', z: 2, x: 11, y: 179, w: 310, h: 301, pivotX: 163, pivotY: 473 },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_torso_head.png', z: 3, x: 32, y: 0, w: 230, h: 222, pivotX: 166, pivotY: 186 },
+    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_two_hand_arm_lead.png', z: 4, x: 62, y: 2, w: 352, h: 241, pivotX: 145, pivotY: 140 },
+  ],
+  idle_empty: [
+    { id: 'hair_back', relPath: 'assets/art/warrior/idle_layers/idle_empty_hair_back.png', z: 0, x: 54, y: 0, w: 108, h: 101, pivotX: 144, pivotY: 46 },
+    { id: 'skirt_cloak', relPath: 'assets/art/warrior/idle_layers/idle_empty_skirt_cloak.png', z: 1, x: 174, y: 55, w: 140, h: 288, pivotX: 196, pivotY: 86 },
+    { id: 'arm_offhand', relPath: 'assets/art/warrior/idle_layers/idle_empty_arm_offhand.png', z: 2, x: 205, y: 63, w: 91, h: 113, pivotX: 222, pivotY: 118 },
+    { id: 'legs', relPath: 'assets/art/warrior/idle_layers/idle_empty_legs.png', z: 3, x: 9, y: 171, w: 286, h: 309, pivotX: 151, pivotY: 473 },
+    { id: 'arm_lead', relPath: 'assets/art/warrior/idle_layers/idle_empty_arm_lead.png', z: 4, x: 0, y: 84, w: 111, h: 164, pivotX: 78, pivotY: 104 },
+    { id: 'torso_head', relPath: 'assets/art/warrior/idle_layers/idle_empty_torso_head.png', z: 5, x: 36, y: 0, w: 216, h: 214, pivotX: 158, pivotY: 180 },
+  ],
+};
+
+interface HybridCharacterCatalogEntry {
+  readonly poses: Readonly<Record<SorceressPoseId, HybridPoseMeta>>;
+  readonly idleLayers: Readonly<Record<SorceressIdlePoseId, readonly IdleLayerMeta[]>>;
+  readonly hasArcaneHandAura: boolean;
+}
+
+const HYBRID_CHARACTER_CATALOG: Readonly<Record<HybridCharacterId, HybridCharacterCatalogEntry>> = {
+  sorceress: {
+    poses: SORCERESS_HYBRID_POSES,
+    idleLayers: SORCERESS_IDLE_LAYERS,
+    hasArcaneHandAura: true,
+  },
+  warrior: {
+    poses: WARRIOR_HYBRID_POSES,
+    idleLayers: WARRIOR_IDLE_LAYERS,
+    hasArcaneHandAura: false,
+  },
 };
 
 const DEG2RAD = Math.PI / 180;
@@ -487,19 +609,27 @@ function getCachedImage(relPath: string): HTMLImageElement {
   return img;
 }
 
-export function getHybridPoseImage(poseId: SorceressPoseId): HTMLImageElement {
-  return getCachedImage(SORCERESS_HYBRID_POSES[poseId].relPath);
+export function getHybridPoseImage(
+  poseId: SorceressPoseId,
+  character: HybridCharacterId = 'sorceress',
+): HTMLImageElement {
+  return getCachedImage(HYBRID_CHARACTER_CATALOG[character].poses[poseId].relPath);
 }
 
-export function preloadSorceressHybridPoses(): void {
-  for (const id of Object.keys(SORCERESS_HYBRID_POSES) as SorceressPoseId[]) {
-    getHybridPoseImage(id);
+export function preloadHybridCharacterPoses(character: HybridCharacterId): void {
+  const entry = HYBRID_CHARACTER_CATALOG[character];
+  for (const id of Object.keys(entry.poses) as SorceressPoseId[]) {
+    getCachedImage(entry.poses[id].relPath);
   }
-  for (const idleId of Object.keys(SORCERESS_IDLE_LAYERS) as SorceressIdlePoseId[]) {
-    for (const layer of SORCERESS_IDLE_LAYERS[idleId]) {
+  for (const idleId of Object.keys(entry.idleLayers) as SorceressIdlePoseId[]) {
+    for (const layer of entry.idleLayers[idleId]) {
       getCachedImage(layer.relPath);
     }
   }
+}
+
+export function preloadSorceressHybridPoses(): void {
+  preloadHybridCharacterPoses('sorceress');
 }
 
 function isIdlePoseId(id: SorceressPoseId): id is SorceressIdlePoseId {
@@ -508,13 +638,14 @@ function isIdlePoseId(id: SorceressPoseId): id is SorceressIdlePoseId {
 
 function drawLayeredIdleTo2D(
   ctx: CanvasRenderingContext2D,
+  character: HybridCharacterId,
   poseId: SorceressIdlePoseId,
   phaseRad: number,
   dx: number,
   dy: number,
   scale: number,
 ): boolean {
-  const layers = SORCERESS_IDLE_LAYERS[poseId];
+  const layers = HYBRID_CHARACTER_CATALOG[character].idleLayers[poseId];
   const images: HTMLImageElement[] = [];
   for (const layer of layers) {
     const img = getCachedImage(layer.relPath);
@@ -544,22 +675,24 @@ function drawLayeredIdleTo2D(
 }
 
 /**
- * Draws a live Slay-the-Spire × Darkest-Dungeon painted key pose + dynamic slash/arcane VFX
- * anchored cleanly on the stone floor at `(rootX, groundY)`.
+ * Draws a live Slay-the-Spire × Darkest-Dungeon painted key pose + multi-layer idle puppet
+ * and dynamic slash/arcane VFX anchored cleanly on the stone floor at `(rootX, groundY)`.
  */
-export function drawSorceressHybridTo2D(
+export function drawHybridCharacterTo2D(
   ctx: CanvasRenderingContext2D,
+  character: HybridCharacterId,
   sample: HybridPoseSample,
   rootX: number,
   groundY: number,
   standingHeightPx: number,
   flipX = false,
 ): boolean {
-  const meta = SORCERESS_HYBRID_POSES[sample.poseId];
-  const img = getHybridPoseImage(meta.id);
+  const entry = HYBRID_CHARACTER_CATALOG[character];
+  const meta = entry.poses[sample.poseId];
+  const img = getCachedImage(meta.relPath);
   if (!img.complete || img.naturalWidth === 0) return false;
 
-  const scale = standingHeightPx / SORCERESS_HYBRID_POSES.idle_one_hand.h;
+  const scale = standingHeightPx / entry.poses.idle_one_hand.h;
   const drawW = meta.w * scale;
   const drawH = meta.h * scale;
   const sign = flipX ? -1 : 1;
@@ -573,8 +706,11 @@ export function drawSorceressHybridTo2D(
   ctx.rotate(sample.rotationRad);
   ctx.scale(sample.scaleX, sample.scaleY);
 
-  // Subtle ambient violet arcane rim aura behind/around casting hand
-  if (sample.poseId === 'idle_one_hand' || sample.poseId === 'idle_empty' || sample.poseId === 'attack_empty') {
+  // Subtle ambient violet arcane rim aura behind/around casting hand (Sorceress only)
+  if (
+    entry.hasArcaneHandAura &&
+    (sample.poseId === 'idle_one_hand' || sample.poseId === 'idle_empty' || sample.poseId === 'attack_empty')
+  ) {
     const glowAlpha = 0.14 + 0.1 * sample.ambientPulse;
     const gx = drawW * (sample.poseId === 'attack_empty' ? 0.44 : -0.22);
     const gy = -drawH * 0.78;
@@ -590,7 +726,7 @@ export function drawSorceressHybridTo2D(
   const drewLayered =
     sample.useLayeredIdle &&
     isIdlePoseId(sample.poseId) &&
-    drawLayeredIdleTo2D(ctx, sample.poseId, sample.idlePhaseRad, dx, dy, scale);
+    drawLayeredIdleTo2D(ctx, character, sample.poseId, sample.idlePhaseRad, dx, dy, scale);
   if (!drewLayered) {
     ctx.drawImage(img, dx, dy, drawW, drawH);
   }
@@ -624,6 +760,17 @@ export function drawSorceressHybridTo2D(
     drawHybridVfx(ctx, sample.vfxKind, sample.vfxProgress, posX, posY, standingHeightPx, sign);
   }
   return true;
+}
+
+export function drawSorceressHybridTo2D(
+  ctx: CanvasRenderingContext2D,
+  sample: HybridPoseSample,
+  rootX: number,
+  groundY: number,
+  standingHeightPx: number,
+  flipX = false,
+): boolean {
+  return drawHybridCharacterTo2D(ctx, 'sorceress', sample, rootX, groundY, standingHeightPx, flipX);
 }
 
 function drawHybridVfx(

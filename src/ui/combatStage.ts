@@ -11,9 +11,9 @@ import { ClipSchema } from '../anim/clipSchema.ts';
 import { RigPlayer } from '../anim/player.ts';
 import { createCharacterPlayer, EquipmentRigPlayer } from '../anim/equipment.ts';
 import {
-  drawSorceressHybridTo2D,
+  drawHybridCharacterTo2D,
   evaluateHybridPose,
-  preloadSorceressHybridPoses,
+  preloadHybridCharacterPoses,
   type HybridClipId,
 } from '../anim/hybridPosePlayer.ts';
 import { RigSchema } from '../anim/rigSchema.ts';
@@ -389,7 +389,9 @@ export class CombatStage {
   /** Sets the active host & enemy rigs on the crypt floor. */
   setCombatants(hostClass: AllHostClassId, options?: { enemyId?: string; resetFloorDice?: boolean; playPickup?: boolean }): void {
     if (!this.hostActor || this.hostActor.id !== hostClass) {
-      if (hostClass === 'sorceress') preloadSorceressHybridPoses();
+      if (hostClass === 'sorceress' || hostClass === 'warrior') {
+        preloadHybridCharacterPoses(hostClass);
+      }
       this.hostActor = this.createActor(hostClass);
       if (options?.playPickup && this.hostActor.player.getClip('pickup')) {
         this.queueClips(this.hostActor, ['pickup']);
@@ -685,13 +687,14 @@ export class CombatStage {
 
     if (this.hostActor && !this.suppressHostDraw) {
       let drewHybrid = false;
-      if (this.hostActor.id === 'sorceress') {
+      if (this.hostActor.id === 'sorceress' || this.hostActor.id === 'warrior') {
         const clipId = (this.hostActor.player.currentClipId ?? 'idle') as HybridClipId;
         const eqMode = this.hostActor.player instanceof EquipmentRigPlayer
           ? this.hostActor.player.selectedEquipment
           : 'one-hand';
         const sample = evaluateHybridPose(clipId, this.hostActor.player.time, eqMode, this.reducedMotion);
-        drewHybrid = drawSorceressHybridTo2D(ctx, sample, hostX, groundY + 4, cssH * 0.40, false);
+        const heightScale = this.hostActor.id === 'warrior' ? 0.43 : 0.40;
+        drewHybrid = drawHybridCharacterTo2D(ctx, this.hostActor.id, sample, hostX, groundY + 4, cssH * heightScale, false);
       }
       if (!drewHybrid) {
         const img = getCachedImage(this.hostActor.bundle.imageUrl);
