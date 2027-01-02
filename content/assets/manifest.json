@@ -6310,7 +6310,7 @@
       "id": "warrior_godmode_attack",
       "kind": "image",
       "path": "public/assets/art/warrior_godmode/attack.png",
-      "sha256": "c7227b5ae2819b2c731c7d0894ad84e2cb78a1a335ed94d61e19a6b29555c056",
+      "sha256": "136080bcef2d7a1c6f1bd912fd6424510c614966347284765c49cba4075710b9",
       "tags": [
         "warrior",
         "godmode",
@@ -6365,7 +6365,7 @@
       "id": "warrior_godmode_manifest",
       "kind": "data",
       "path": "public/assets/art/warrior_godmode/warrior_godmode.json",
-      "sha256": "a489d6d7c33b8de7ba7f44afd66c9abf0b786dd541bf58bd963ef3d9cc1fd544",
+      "sha256": "a3b15553ba157b99813b53678ceaa01113da5f158e3472c6aa33a04233b438d9",
       "tags": [
         "warrior",
         "godmode",
