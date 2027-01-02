@@ -677,7 +677,8 @@ export class CombatDuneEngine {
         let maxH = FLOOR_Y;
         for (let l = 0; l < LAYERS; l += 1) {
           const h = this.pileHeight[l * COLS + c];
-          if (h > maxH) maxH = h;
+          // Only draw interior dune fill where dice have genuinely stacked into a mound above that layer's floor
+          if (h > LAYER_FLOOR_Y[l] + 2.2 && h > maxH) maxH = h;
         }
         const norm = Math.max(0, Math.min(1, (maxH + WORLD_H * 0.5) / WORLD_H));
         this.heightTexData[c * 4] = Math.round(norm * 255);
