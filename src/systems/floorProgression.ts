@@ -10,6 +10,7 @@ import {
   DEFAULT_BARROW_THRALL_ROOM_1,
   DEFAULT_GRAVE_GOBLIN,
 } from '../game/core/fightContentAdapter.ts';
+import type { GuardId } from '../game/core/guards.ts';
 import {
   awardHostXp,
   ghostTraitTierForLevel,
@@ -168,11 +169,32 @@ export interface LevelUpNotice {
   readonly handSizeBonus: boolean;
 }
 
+export const MAX_RUN_FLOORS = 9;
+
+export interface GuardForgeNotice {
+  readonly floor: number;
+  readonly guardId: GuardId;
+  readonly title: string;
+  readonly effect: string;
+  readonly steelRepaired: number;
+}
+
+export interface RunEndingInfo {
+  readonly kind: 'good' | 'mixed' | 'evil';
+  readonly title: string;
+  readonly narration: string;
+  readonly guardTitle: string;
+}
+
 export interface FloorRunProgress {
-  floor: number;
+  floor: number; // 1..9 (Act 1: 1-3, Act 2: 4-6, Act 3: 7-9)
   currentRoomIndex: number; // 1..5
   clearedRooms: number[];
   sockets: Record<BladeSocketId, BladeRuneDef | null>;
+  guardId: GuardId;
+  lastGuardForge: GuardForgeNotice | null;
+  monolithUnlocked: boolean;
+  jackpotAvailableThisFloor: boolean;
   willpower: number;
   maxWillpower: number;
   suspicion: number;
@@ -189,7 +211,73 @@ export interface FloorRunProgress {
   lastFallenTrait: InheritedGhostTrait | null;
   lastLevelUp: LevelUpNotice | null;
   offeredRunes: BladeRuneDef[];
-  activeOverlay: 'none' | 'rune_reward' | 'floor_map' | 'campfire' | 'shrine' | 'floor_mode' | 'floor_clear';
+  activeOverlay:
+    | 'none'
+    | 'rune_reward'
+    | 'floor_map'
+    | 'campfire'
+    | 'shrine'
+    | 'floor_mode'
+    | 'guard_forge'
+    | 'floor_clear'
+    | 'run_ending';
+}
+
+export function getActForFloor(floor: number): { act: 1 | 2 | 3; name: string } {
+  if (floor <= 3) return { act: 1, name: 'Rust & Spark' };
+  if (floor <= 6) return { act: 2, name: 'The Forge' };
+  return { act: 3, name: 'Singularity' };
+}
+
+export function getGuardDisplay(guardId: GuardId): { title: string; effect: string; icon: string } {
+  switch (guardId) {
+    case 'guard_chapel_cross':
+      return {
+        title: 'Chapel Cross',
+        effect: 'Vow Guard: each parry puts 1 less damage on Pip’s Steel (min 0).',
+        icon: '✝',
+      };
+    case 'guard_coiled_serpents':
+      return {
+        title: 'Coiled Serpents',
+        effect: 'Devour Guard: damage reaching Pip’s Steel builds 2× Blade Heat.',
+        icon: '🐍',
+      };
+    case 'guard_nightbird_wings':
+      return {
+        title: 'Night-Bird Wings',
+        effect: 'Twilight Guard: Floor Mode offers 4 candidate vessels instead of 3.',
+        icon: '🪽',
+      };
+    default:
+      return {
+        title: 'Plain Guard',
+        effect: 'Unforged iron crossguard (transforms at Floor 4 & Floor 7 Forges).',
+        icon: '⚔',
+      };
+  }
+}
+
+function scaleEnemyForFloor(base: FightEnemyConfig, floor: number, nameOverride?: string): FightEnemyConfig {
+  const f = Math.max(1, Math.trunc(floor));
+  if (f === 1 && !nameOverride) return base;
+  // Smooth exponential HP & linear-plus intent scaling across Floors 1..9
+  const hpMult = Math.pow(1.42, f - 1);
+  const dmgAdd = Math.floor((f - 1) * 1.6);
+  const scaledHp = Math.max(1, Math.round(Number(base.maxHp.mantissa * Math.pow(10, base.maxHp.exp10)) * hpMult));
+  return {
+    ...base,
+    id: `${base.id}_f${f}`,
+    name: nameOverride ?? base.name,
+    maxHp: fromNumber(scaledHp),
+    intentCycle: base.intentCycle.map((it) => {
+      const rawAmt = Math.round(it.amount.mantissa * Math.pow(10, it.amount.exp10));
+      return {
+        ...it,
+        amount: fromNumber(rawAmt + dmgAdd),
+      };
+    }),
+  };
 }
 
 const ELITE_RAIDER_CONFIG: FightEnemyConfig = {
@@ -216,34 +304,57 @@ const FLOOR1_BOSS_CONFIG: FightEnemyConfig = {
   ],
 };
 
-/** Returns the 1 or 2 branching room choices for the given roomIndex (1..5). */
-export function getRoomOptionsForStep(roomIndex: number): readonly FloorMapOption[] {
+/** Returns the 1 or 2 branching room choices for the given roomIndex (1..5) and floor (1..9). */
+export function getRoomOptionsForStep(roomIndex: number, floor = 1): readonly FloorMapOption[] {
+  const act = getActForFloor(floor).act;
+  const f1Name = act === 1 ? 'Dark Forest Pathway' : act === 2 ? 'Slag-Iron Causeway' : 'Rift-Torn Approach';
+  const f1EnemyName = act === 1 ? 'Grave Goblin' : act === 2 ? 'Cinder Hound' : 'Void Stalker';
+  const f2EnemyName = act === 1 ? 'Barrow Thrall' : act === 2 ? 'Molten Marauder' : 'Oathbreaker Shade';
+  const f3AcidName = act === 1 ? 'Acid Ooze' : act === 2 ? 'Crucible Slime' : 'Blight Ooze';
+  const f4EliteName = act === 1 ? 'Barrow Captain' : act === 2 ? 'Forge Sentinel' : 'Throne Harbinger';
+  const bossName =
+    floor === 9
+      ? 'The Sealed Sovereign'
+      : floor === 6
+        ? 'The Crucible Warden'
+        : floor === 3
+          ? 'Act I Barrow Lord'
+          : `Floor ${floor} Keeper`;
+
+  const e1 = scaleEnemyForFloor(DEFAULT_GRAVE_GOBLIN, floor, f1EnemyName);
+  const e2 = scaleEnemyForFloor(DEFAULT_BARROW_THRALL_ROOM_1, floor, f2EnemyName);
+  const e3 = scaleEnemyForFloor(DEFAULT_ACID_OOZE, floor, f3AcidName);
+  const e4 = scaleEnemyForFloor(ELITE_RAIDER_CONFIG, floor, f4EliteName);
+  const e5 = scaleEnemyForFloor(FLOOR1_BOSS_CONFIG, floor, bossName);
+
+  const hpOf = (e: FightEnemyConfig) => Math.round(e.maxHp.mantissa * Math.pow(10, e.maxHp.exp10));
+
   switch (roomIndex) {
     case 1:
       return [
         {
-          id: 'r1_forest',
+          id: `f${floor}_r1`,
           roomIndex: 1,
           branch: 'A',
           kind: 'fight',
-          title: 'Dark Forest Pathway',
-          subtitle: 'Grave Goblin · 45 HP',
-          enemyConfig: DEFAULT_GRAVE_GOBLIN,
+          title: f1Name,
+          subtitle: `${e1.name} · ${hpOf(e1)} HP`,
+          enemyConfig: e1,
         },
       ];
     case 2:
       return [
         {
-          id: 'r2_thrall',
+          id: `f${floor}_r2_fight`,
           roomIndex: 2,
           branch: 'A',
           kind: 'fight',
-          title: 'Barrow Ambush',
-          subtitle: 'Barrow Thrall · 36 HP · +Rune & XP',
-          enemyConfig: DEFAULT_BARROW_THRALL_ROOM_1,
+          title: act === 1 ? 'Barrow Ambush' : act === 2 ? 'Anvil Choke' : 'Shattered Hall',
+          subtitle: `${e2.name} · ${hpOf(e2)} HP · +Rune & XP`,
+          enemyConfig: e2,
         },
         {
-          id: 'r2_campfire',
+          id: `f${floor}_r2_campfire`,
           roomIndex: 2,
           branch: 'B',
           kind: 'campfire',
@@ -254,16 +365,16 @@ export function getRoomOptionsForStep(roomIndex: number): readonly FloorMapOptio
     case 3:
       return [
         {
-          id: 'r3_acid',
+          id: `f${floor}_r3_acid`,
           roomIndex: 3,
           branch: 'A',
           kind: 'fight',
           title: 'Oozing Crossroads',
-          subtitle: 'Acid Ooze · 30 HP · HITS PIP STEEL!',
-          enemyConfig: DEFAULT_ACID_OOZE,
+          subtitle: `${e3.name} · ${hpOf(e3)} HP · HITS PIP STEEL!`,
+          enemyConfig: e3,
         },
         {
-          id: 'r3_shrine',
+          id: `f${floor}_r3_shrine`,
           roomIndex: 3,
           branch: 'B',
           kind: 'shrine',
@@ -274,33 +385,33 @@ export function getRoomOptionsForStep(roomIndex: number): readonly FloorMapOptio
     case 4:
       return [
         {
-          id: 'r4_elite',
+          id: `f${floor}_r4_elite`,
           roomIndex: 4,
           branch: 'A',
           kind: 'elite',
-          title: 'Crypt Watchpost',
-          subtitle: 'Barrow Captain · 68 HP · Elite Rune Reward',
-          enemyConfig: ELITE_RAIDER_CONFIG,
+          title: act === 1 ? 'Crypt Watchpost' : act === 2 ? 'Furnace Bastion' : 'Sanctum Antechamber',
+          subtitle: `${e4.name} · ${hpOf(e4)} HP · Elite 2× XP`,
+          enemyConfig: e4,
         },
         {
-          id: 'r4_campfire',
+          id: `f${floor}_r4_campfire`,
           roomIndex: 4,
           branch: 'B',
           kind: 'campfire',
           title: 'Ashen Hollow',
-          subtitle: 'Rest before the Barrow Keeper',
+          subtitle: `Rest before ${bossName}`,
         },
       ];
     default:
       return [
         {
-          id: 'r5_boss',
+          id: `f${floor}_r5_boss`,
           roomIndex: 5,
           branch: 'A',
           kind: 'boss',
-          title: 'Barrow Keeper’s Gate',
-          subtitle: 'FLOOR 1 BOSS · 95 HP',
-          enemyConfig: FLOOR1_BOSS_CONFIG,
+          title: floor === 9 ? 'The Sealed Throne' : `${bossName}’s Gate`,
+          subtitle: `FLOOR ${floor} BOSS · ${hpOf(e5)} HP · 3× XP`,
+          enemyConfig: e5,
         },
       ];
   }
@@ -340,6 +451,10 @@ export function createInitialFloorProgress(): FloorRunProgress {
       edge: null,
       tip: null,
     },
+    guardId: 'guard_plain',
+    lastGuardForge: null,
+    monolithUnlocked: false,
+    jackpotAvailableThisFloor: false,
     willpower: 2,
     maxWillpower: 3,
     suspicion: 0,
@@ -357,6 +472,79 @@ export function createInitialFloorProgress(): FloorRunProgress {
     lastLevelUp: null,
     offeredRunes: [],
     activeOverlay: 'none',
+  };
+}
+
+/**
+ * Advances to the next floor (2..9):
+ * - Refills +1 Willpower, resets room progress to Room 1
+ * - Unlocks Monolith Die after clearing Floor 5 & enables Jackpot Spill from Floor 5+
+ * - Triggers canonical Guard Forges at the start of Floor 4 (±3) and Floor 7 (±4)!
+ */
+export function advanceToNextFloorProgress(fp: FloorRunProgress): {
+  guardForge: GuardForgeNotice | null;
+} {
+  if (fp.floor >= 5) {
+    fp.monolithUnlocked = true;
+  }
+  fp.floor = Math.min(MAX_RUN_FLOORS, fp.floor + 1);
+  fp.currentRoomIndex = 1;
+  fp.clearedRooms = [];
+  fp.willpower = Math.min(fp.maxWillpower, fp.willpower + 1);
+  fp.jackpotAvailableThisFloor = fp.floor >= 5;
+  fp.lastLevelUp = null;
+
+  if (fp.floor === 4 || fp.floor === 7) {
+    const band = fp.floor === 4 ? 3 : 4;
+    const nextGuard: GuardId =
+      fp.alignment >= band
+        ? 'guard_chapel_cross'
+        : fp.alignment <= -band
+          ? 'guard_coiled_serpents'
+          : 'guard_nightbird_wings';
+    fp.guardId = nextGuard;
+    const disp = getGuardDisplay(nextGuard);
+    const notice: GuardForgeNotice = {
+      floor: fp.floor,
+      guardId: nextGuard,
+      title: disp.title,
+      effect: disp.effect,
+      steelRepaired: 4,
+    };
+    fp.lastGuardForge = notice;
+    fp.activeOverlay = 'guard_forge';
+    return { guardForge: notice };
+  }
+
+  fp.lastGuardForge = null;
+  fp.activeOverlay = 'floor_map';
+  return { guardForge: null };
+}
+
+/** Evaluates the canonical 3 Alignment Endings after defeating the Floor 9 Final Boss. */
+export function evaluateRunEnding(fp: FloorRunProgress): RunEndingInfo {
+  const guardTitle = getGuardDisplay(fp.guardId).title;
+  if (fp.alignment >= 4) {
+    return {
+      kind: 'good',
+      title: 'VOW FULFILLED — THE SEALED THRONE',
+      narration: 'Pip seals the throne in cold silver light, breaks the barrow’s hunger, and lets the last vessel walk free into the dawn.',
+      guardTitle,
+    };
+  }
+  if (fp.alignment <= -4) {
+    return {
+      kind: 'evil',
+      title: 'DEVOURER ASCENDANT — THE FLOOD OF DICE',
+      narration: 'Pip claims the throne through its vessel’s grip. Millions of carved bone dice spill across the realm, drowning all who stand against the blade.',
+      guardTitle,
+    };
+  }
+  return {
+    kind: 'mixed',
+    title: 'THE WAITING CYCLE — MIXED OATH',
+    narration: 'Pip is sealed into the throne beside the fallen king. Neither saint nor devourer, the blade sleeps until another stranger reaches for the hilt.',
+    guardTitle,
   };
 }
 

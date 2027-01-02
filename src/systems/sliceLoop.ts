@@ -39,6 +39,7 @@ import {
   type GhostPassiveId,
   type HostClassId,
 } from '../game/core/fightContentAdapter.ts';
+import type { GuardId } from '../game/core/guards.ts';
 import {
   DEFAULT_HAND_SIZE,
   DieTraySchema,
@@ -150,6 +151,7 @@ export class SliceLoop {
   private currentTick = 0;
   private currentHandSize = DEFAULT_HAND_SIZE;
   private currentGhostPassives: GhostPassiveId[] = [];
+  private currentGuardId: GuardId = 'guard_plain';
 
   constructor(options: SliceLoopOptions = {}) {
     this.machine = new StateMachine<SliceLoopStateId>('host_pick', SLICE_LOOP_TRANSITIONS);
@@ -608,7 +610,19 @@ export class SliceLoop {
     this.emit();
   }
 
-  /** Starts the next room fight on the current floor, carrying over Pip's Bag, Steel, Host HP, Ghost Traits & Edge Rune! */
+  /** Sets Pip's forged guard (Chapel Cross / Coiled Serpents / Night-Bird Wings) for the remainder of the run. */
+  setGuardId(guardId: GuardId): void {
+    this.currentGuardId = guardId;
+    if (this.currentFight) {
+      this.currentFight = {
+        ...this.currentFight,
+        guardId,
+      };
+    }
+    this.emit();
+  }
+
+  /** Starts the next room fight on the current floor, carrying over Pip's Bag, Steel, Host HP, Ghost Traits, Guard & Edge Rune! */
   startNextRoomFight(enemy: FightEnemyConfig, options?: { edgeRuneId?: string | null }): {
     sliceState: SliceLoopStateId;
     state: FightState;
@@ -634,6 +648,7 @@ export class SliceLoop {
       startingHeat: prev.bladeHeat,
       existingDice: bagDice,
       edgeRuneId: options?.edgeRuneId !== undefined ? options.edgeRuneId : prev.edgeRuneId,
+      guardId: this.currentGuardId,
       ...(this.currentGhostPassives.length > 0 ? { ghostTraitPassives: [...this.currentGhostPassives] } : {}),
     });
 
@@ -667,6 +682,7 @@ export class SliceLoop {
     this.currentTick = 0;
     this.currentHandSize = DEFAULT_HAND_SIZE;
     this.currentGhostPassives = [];
+    this.currentGuardId = 'guard_plain';
 
     const trans = this.machine.transition('host_pick');
     if (!trans.ok) {

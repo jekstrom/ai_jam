@@ -17,12 +17,17 @@ import type { SliceLoop, SliceSnapshot } from '../systems/sliceLoop.ts';
 import { registerWoff2Fonts } from './uiKitHelpers.ts';
 import { CombatStage } from './combatStage.ts';
 import {
+  MAX_RUN_FLOORS,
+  advanceToNextFloorProgress,
   alignmentLabel,
   computeHandSizeForProgress,
   createInitialFloorProgress,
   draftThreeRunes,
   enterFloorModeForProgress,
+  evaluateRunEnding,
   flattenGhostPassives,
+  getActForFloor,
+  getGuardDisplay,
   getRoomOptionsForStep,
   grantFightXpToProgress,
   preferredBranchForHost,
@@ -819,8 +824,11 @@ export class SliceView {
     const poolNote = document.createElement('div');
     poolNote.className = 'diegetic-unit-sub';
     poolNote.dataset.testid = 'hud-dice-pool';
+    const actInfo = getActForFloor(this.floorProgress.floor);
+    const guardInfo = getGuardDisplay(this.floorProgress.guardId);
     const notchTag = this.floorProgress.deathNotches > 0 ? ` · ☠${this.floorProgress.deathNotches}` : '';
-    poolNote.textContent = `F${this.floorProgress.floor}·R${this.floorProgress.currentRoomIndex}/5 · WP ${this.floorProgress.willpower}/${this.floorProgress.maxWillpower} · Susp ${this.floorProgress.suspicion}/${this.floorProgress.maxSuspicion}${notchTag}`;
+    const guardTag = this.floorProgress.guardId !== 'guard_plain' ? ` · ${guardInfo.icon}${guardInfo.title}` : '';
+    poolNote.textContent = `A${actInfo.act} F${this.floorProgress.floor}·R${this.floorProgress.currentRoomIndex}/5 · WP ${this.floorProgress.willpower}/${this.floorProgress.maxWillpower} · Susp ${this.floorProgress.suspicion}/${this.floorProgress.maxSuspicion}${notchTag}${guardTag}`;
 
     // Compact 4-Socket Blade Strip (Pommel -> Crossguard -> Edge -> Tip) + Ghost Traits
     const socketStrip = document.createElement('div');
@@ -1451,7 +1459,7 @@ export class SliceView {
       }
       // Award Host XP & apply any level-up Max HP / Hand Size gains!
       if (snap.fight) {
-        const roomOpts = getRoomOptionsForStep(fp.currentRoomIndex);
+        const roomOpts = getRoomOptionsForStep(fp.currentRoomIndex, fp.floor);
         const roomKind = roomOpts[0]?.kind ?? 'fight';
         const notice = grantFightXpToProgress(
           fp,
@@ -1469,9 +1477,9 @@ export class SliceView {
         }
       }
       if (fp.currentRoomIndex >= 5) {
-        fp.activeOverlay = 'floor_clear';
+        fp.activeOverlay = fp.floor >= MAX_RUN_FLOORS ? 'run_ending' : 'floor_clear';
       } else {
-        fp.offeredRunes = draftThreeRunes(snap.seed, fp.currentRoomIndex, fp.sockets);
+        fp.offeredRunes = draftThreeRunes(snap.seed + fp.floor * 31, fp.currentRoomIndex, fp.sockets);
         fp.activeOverlay = 'rune_reward';
       }
     }
@@ -1488,6 +1496,15 @@ export class SliceView {
         break;
       case 'shrine':
         this.renderShrine(snap);
+        break;
+      case 'guard_forge':
+        this.renderGuardForge(snap);
+        break;
+      case 'floor_clear':
+        this.renderFloorClear(snap);
+        break;
+      case 'run_ending':
+        this.renderRunEnding(snap);
         break;
       default:
         this.renderOutcome(snap, 'win');
@@ -1598,9 +1615,10 @@ export class SliceView {
     const fight = snap.fight;
     const hostClass = fight?.host.classId ?? 'warrior';
     const hostName = fight?.host.name ?? 'Your Host';
-    const nextOptions = getRoomOptionsForStep(fp.currentRoomIndex);
+    const nextOptions = getRoomOptionsForStep(fp.currentRoomIndex, fp.floor);
     const preferredBranch = preferredBranchForHost(hostClass, nextOptions);
     const preferredOpt = nextOptions.find((o) => o.branch === preferredBranch) ?? nextOptions[0];
+    const act = getActForFloor(fp.floor);
 
     const panel = document.createElement('section');
     panel.className = 'run-overlay-panel run-overlay-panel--map';
@@ -1608,7 +1626,7 @@ export class SliceView {
 
     const title = document.createElement('h2');
     title.className = 'run-overlay-title';
-    title.textContent = `FLOOR ${fp.floor} MAP — ROOM ${fp.currentRoomIndex} OF 5`;
+    title.textContent = `ACT ${act.act}: ${act.name.toUpperCase()} — FLOOR ${fp.floor} · ROOM ${fp.currentRoomIndex}/5`;
 
     const metaBar = document.createElement('div');
     metaBar.className = 'run-map-meta';
@@ -1799,6 +1817,128 @@ export class SliceView {
     fp.currentRoomIndex += 1;
     fp.activeOverlay = 'floor_map';
     this.renderImmediate(this.deps.slice.snapshot());
+  }
+
+  private renderFloorClear(snap: SliceSnapshot): void {
+    const fp = this.floorProgress;
+    const act = getActForFloor(fp.floor);
+    const nextFloor = fp.floor + 1;
+    const nextAct = getActForFloor(nextFloor);
+
+    const panel = document.createElement('section');
+    panel.className = 'run-overlay-panel';
+    panel.dataset.testid = 'floor-clear-screen';
+
+    const title = document.createElement('h2');
+    title.className = 'run-overlay-title';
+    title.textContent = `👑 FLOOR ${fp.floor} CLEARED — ${act.name.toUpperCase()}`;
+
+    const sub = document.createElement('p');
+    sub.className = 'run-overlay-sub';
+    sub.textContent =
+      fp.floor === 5
+        ? 'The Forge yields Pip’s Monolith Die! Jackpot Spills & Act II–III escalation awaken.'
+        : nextFloor === 4 || nextFloor === 7
+          ? `A Guard Forge awaits at the threshold of Floor ${nextFloor} (${nextAct.name})!`
+          : `Descending to Floor ${nextFloor} of 9 (${nextAct.name}). +1 Willpower restored.`;
+
+    const stats = document.createElement('div');
+    stats.className = 'run-map-meta';
+    stats.innerHTML =
+      `<span>⚔ Guard: <strong>${getGuardDisplay(fp.guardId).title}</strong></span>` +
+      `<span>⚖ ${alignmentLabel(fp.alignment)}</span>` +
+      `<span>☠ Notches: <strong>${fp.deathNotches}</strong></span>` +
+      `<span>👻 Ghost Traits: <strong>${fp.ghostTraits.length}</strong></span>`;
+
+    const descendBtn = this.makeButton(`Descend to Floor ${nextFloor} (${nextAct.name}) →`, 'btn-next-floor', () => {
+      const { guardForge } = advanceToNextFloorProgress(fp);
+      if (guardForge) {
+        this.deps.slice.setGuardId(guardForge.guardId);
+        this.deps.slice.applyRunBonuses({ steelRepair: guardForge.steelRepaired });
+      }
+      this.renderImmediate(this.deps.slice.snapshot());
+    }, 'primary');
+    descendBtn.classList.add('diegetic-btn--hero');
+
+    panel.append(title, sub, stats, this.renderBladeSocketsBar(), descendBtn);
+    void snap;
+    this.uiRoot.appendChild(panel);
+  }
+
+  private renderGuardForge(snap: SliceSnapshot): void {
+    const fp = this.floorProgress;
+    const forge = fp.lastGuardForge;
+    const guardInfo = getGuardDisplay(fp.guardId);
+
+    const panel = document.createElement('section');
+    panel.className = 'run-overlay-panel';
+    panel.dataset.testid = 'guard-forge-screen';
+
+    const title = document.createElement('h2');
+    title.className = 'run-overlay-title';
+    title.textContent = `⚒ FLOOR ${fp.floor} GUARD FORGE`;
+
+    const sub = document.createElement('p');
+    sub.className = 'run-overlay-sub';
+    sub.textContent = 'The old crossguard cracks away in white heat. Pip’s alignment reshapes the steel:';
+
+    const card = document.createElement('div');
+    card.className = 'run-choice-card run-choice-card--drive';
+    card.style.maxWidth = '460px';
+    card.innerHTML =
+      `<span class="run-choice-tag">${alignmentLabel(fp.alignment).toUpperCase()}</span>` +
+      `<span class="run-choice-icon">${guardInfo.icon}</span>` +
+      `<span class="run-choice-name">${guardInfo.title}</span>` +
+      `<span class="run-choice-desc">${guardInfo.effect}<br/>⚒ +${forge?.steelRepaired ?? 4} Pip Steel Repaired!</span>`;
+
+    const contBtn = this.makeButton(`Enter Floor ${fp.floor} Map →`, 'btn-forge-continue', () => {
+      fp.activeOverlay = 'floor_map';
+      this.renderImmediate(this.deps.slice.snapshot());
+    }, 'primary');
+    contBtn.classList.add('diegetic-btn--hero');
+
+    panel.append(title, sub, card, contBtn);
+    void snap;
+    this.uiRoot.appendChild(panel);
+  }
+
+  private renderRunEnding(snap: SliceSnapshot): void {
+    const fp = this.floorProgress;
+    const ending = evaluateRunEnding(fp);
+
+    const panel = document.createElement('section');
+    panel.className = 'run-overlay-panel';
+    panel.dataset.testid = 'run-ending-screen';
+
+    const title = document.createElement('h2');
+    title.className = 'run-overlay-title';
+    title.textContent = ending.title;
+
+    const sub = document.createElement('p');
+    sub.className = 'run-overlay-sub';
+    sub.textContent = ending.narration;
+
+    const stats = document.createElement('div');
+    stats.className = 'run-map-meta';
+    stats.innerHTML =
+      `<span>👑 All 9 Floors Cleared</span>` +
+      `<span>⚔ Final Guard: <strong>${ending.guardTitle}</strong></span>` +
+      `<span>⚖ ${alignmentLabel(fp.alignment)}</span>` +
+      `<span>☠ Death Notches: <strong>${fp.deathNotches}</strong></span>`;
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;margin-top:6px;';
+    const againBtn = this.makeButton('Play New Run', 'btn-ending-restart', () => {
+      this.deps.slice.restart();
+    }, 'primary');
+    const titleBtn = this.makeButton('Return to Title', 'btn-ending-title', () => {
+      this.deps.onReturnTitle();
+    });
+    row.append(againBtn, titleBtn);
+
+    panel.append(title, sub, stats, this.renderBladeSocketsBar(), row);
+    void snap;
+    this.uiRoot.appendChild(panel);
   }
 
   private renderOutcome(snap: SliceSnapshot, kind: 'win' | 'shatter' | 'host_fell'): void {
