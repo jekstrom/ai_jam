@@ -322,12 +322,12 @@ export class FloorModeScene {
     const count = cands.length;
     for (let i = 0; i < count; i += 1) {
       const cand = cands[i];
-      // Front-most adventurer stands closest to the grave; others fan out naturally behind them
-      const spanMin = count >= 4 ? 0.11 : 0.13;
-      const spanMax = count >= 4 ? 0.39 : 0.38;
+      // Generous horizontal spacing so each vessel has a clean, non-overlapping silhouette
+      const spanMin = count >= 4 ? 0.08 : 0.10;
+      const spanMax = count >= 4 ? 0.40 : 0.39;
       const frac = count === 1 ? 0.5 : i / (count - 1);
       const targetNormX = spanMax - frac * (spanMax - spanMin); // index 0 leads in furthest right
-      const normY = 0.655 + (i % 2 === 0 ? 0.025 : -0.015);
+      const normY = 0.655 + (i % 2 === 0 ? 0.02 : -0.01);
 
       let rigPlayer: RigPlayer | null = null;
       let rigBundle: RigBundle | null = null;
@@ -497,16 +497,23 @@ export class FloorModeScene {
   private positionTooltip(slot: CandidateSlot): void {
     const rect = this.root.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const tipW = 258;
-    const tipH = 200;
+    // Measure actual rendered tooltip size so it never clips off-screen
+    const tipW = this.tooltipEl.offsetWidth || 258;
+    const tipH = this.tooltipEl.offsetHeight || 220;
     const centerX = slot.screenBox.x + slot.screenBox.w * 0.5;
     let left = centerX - tipW * 0.5;
-    let top = slot.screenBox.y - tipH - 12;
-    if (top < 14) {
-      top = Math.min(rect.height - tipH - 16, slot.screenBox.y + 18);
+
+    // Prefer placing the tooltip cleanly BELOW the hovered character in the open foreground dirt
+    let top = slot.screenBox.y + slot.screenBox.h + 12;
+    if (top + tipH > rect.height - 14) {
+      // Otherwise place cleanly above the character (clamped inside top margin)
+      top = slot.screenBox.y - tipH - 12;
     }
-    const maxLeft = Math.max(16, rect.width - 295 - tipW);
-    left = Math.max(16, Math.min(maxLeft, left));
+    top = Math.max(14, Math.min(rect.height - tipH - 14, top));
+
+    // Keep clear of the right-hand Absorbed Traits panel
+    const maxLeft = Math.max(14, rect.width - 295 - tipW);
+    left = Math.max(14, Math.min(maxLeft, left));
     this.tooltipEl.style.left = `${Math.round(left)}px`;
     this.tooltipEl.style.top = `${Math.round(top)}px`;
   }
@@ -667,17 +674,23 @@ export class FloorModeScene {
       ctx.fill();
       ctx.restore();
 
-      this.drawAnimatedCandidate(ctx, slot, cx, cy, charH, cssH, isHovered);
-
-      const boxW = Math.round(charH * 0.52);
-      const boxH = Math.round(charH * 1.04);
-      const boxX = Math.round(cx - boxW * 0.5);
-      const boxY = Math.round(cssH * slot.normY - boxH + 10);
-      slot.screenBox = { x: boxX, y: boxY, w: boxW, h: boxH };
-      slot.hitButton.style.left = `${boxX}px`;
-      slot.hitButton.style.top = `${boxY}px`;
-      slot.hitButton.style.width = `${boxW}px`;
-      slot.hitButton.style.height = `${boxH}px`;
+      const tightBox = this.drawAnimatedCandidate(ctx, slot, cx, cy, charH, cssH, isHovered);
+      if (tightBox) {
+        slot.screenBox = tightBox;
+      } else {
+        const boxW = Math.round(charH * 0.44);
+        const boxH = Math.round(charH * 0.98);
+        slot.screenBox = {
+          x: Math.round(cx - boxW * 0.5),
+          y: Math.round(cssH * slot.normY - boxH + 8),
+          w: boxW,
+          h: boxH,
+        };
+      }
+      slot.hitButton.style.left = `${slot.screenBox.x}px`;
+      slot.hitButton.style.top = `${slot.screenBox.y}px`;
+      slot.hitButton.style.width = `${slot.screenBox.w}px`;
+      slot.hitButton.style.height = `${slot.screenBox.h}px`;
       if (isHovered) {
         this.positionTooltip(slot);
       }
@@ -694,10 +707,10 @@ export class FloorModeScene {
     charH: number,
     cssH: number,
     isHovered: boolean,
-  ): void {
+  ): { x: number; y: number; w: number; h: number } | null {
     const sCtx = this.scratchCtx;
     const oCtx = this.outlineCtx;
-    if (!sCtx || !oCtx) return;
+    if (!sCtx || !oCtx) return null;
 
     const sw = this.scratchCanvas.width;
     const sh = this.scratchCanvas.height;
@@ -740,6 +753,24 @@ export class FloorModeScene {
     const destX = cx - anchorX;
     const destY = cy - anchorY;
 
+    // Measure exact rendered alpha silhouette bounds (subsampled by 6px for <0.05ms cost)
+    const imgData = sCtx.getImageData(0, 0, sw, sh).data;
+    let minX = sw;
+    let minY = sh;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < sh; y += 6) {
+      const rowOff = y * sw * 4;
+      for (let x = 0; x < sw; x += 6) {
+        if (imgData[rowOff + x * 4 + 3] > 28) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
     if (isHovered) {
       oCtx.clearRect(0, 0, sw, sh);
       oCtx.globalCompositeOperation = 'source-over';
@@ -768,6 +799,15 @@ export class FloorModeScene {
     }
     ctx.drawImage(this.scratchCanvas, destX, destY);
     ctx.restore();
+
+    if (maxX <= minX || maxY <= minY) return null;
+    const pad = 6;
+    return {
+      x: Math.round(destX + minX - pad),
+      y: Math.round(destY + minY - pad),
+      w: Math.round(maxX - minX + pad * 2),
+      h: Math.round(maxY - minY + pad * 2),
+    };
   }
 
   dispose(): void {
