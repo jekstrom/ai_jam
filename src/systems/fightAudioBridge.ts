@@ -119,7 +119,7 @@ export function sliceAudioTransition(prev: SliceSnapshot, next: SliceSnapshot): 
   ];
   const count = Math.min(MAX_RESOLVE_TICKS, ordered.length);
   for (let i = 0; i < count; i++) {
-    ticks.push({ t: 'die_resolve', index: i, tray: ordered[i]!.tray });
+    ticks.push({ t: 'die_resolve', index: i, tray: ordered[i]!.tray === 'parry' ? 'parry' : 'attack' });
   }
 
   if (positive(resolution.heatUsed)) {
@@ -204,7 +204,8 @@ export function attachFightAudioBridge(loop: SliceLoop, options: FightAudioBridg
   let previous = loop.snapshot();
   let previousEpoch = loop.audioEpoch;
 
-  const release = loop.claimAudioForBridge((tray: FightTray) => {
+  const release = loop.claimAudioForBridge((rawTray) => {
+    const tray: FightTray = rawTray === 'parry' ? 'parry' : 'attack';
     // Keep placement audible for the current slice view until its UI calls the shared adapter.
     if (uiOwnsPlacement) return;
     placementCancel?.();

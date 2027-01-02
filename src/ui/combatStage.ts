@@ -33,6 +33,7 @@ import {
 } from '../anim/solver.ts';
 import type { AllHostClassId, CastDieTrigger } from '../game/core/index.ts';
 import { ForestRoomRenderer } from './forestRoomRenderer.ts';
+import { CombatDuneEngine, type CombatDieTint, type HeroDieThrowSpec } from '../dice/combatDuneEngine.ts';
 
 // Static JSON imports for rigs & clips (zero runtime fetch race in dev & release ZIP).
 import warriorRigJson from '../../content/rigs/warrior_spine.rig.json';
@@ -253,6 +254,7 @@ export class CombatStage {
   private readonly bgImg: HTMLImageElement;
   private readonly dieImgs: HTMLImageElement[];
   private forestBg: ForestRoomRenderer | null = null;
+  private duneEngine: CombatDuneEngine | null = null;
   private lastDt = 0.016;
 
   private hostActor: ActiveActor | null = null;
@@ -295,10 +297,16 @@ export class CombatStage {
       this.forestBg = null;
     }
 
-    // Transparent floor arena overlay reserved for 3D hero dice & fluid sand simulation.
+    // Transparent floor arena overlay hosting the 3-Tier Polyhedral Dune & Physics Hero Dice engine!
     this.diceArena = document.createElement('div');
     this.diceArena.className = 'dice-floor-arena';
     this.diceArena.dataset.testid = 'dice-floor-arena';
+    try {
+      this.duneEngine = new CombatDuneEngine();
+      this.diceArena.appendChild(this.duneEngine.canvas);
+    } catch {
+      this.duneEngine = null;
+    }
 
     this.root.append(this.canvas, this.diceArena);
 
@@ -348,6 +356,7 @@ export class CombatStage {
     if (options?.resetFloorDice) {
       this.sequenceToken += 1;
       this.floorDice = [];
+      this.duneEngine?.clear();
       this.callouts = [];
       this.shockwaves = [];
       this.sparks = [];
@@ -452,18 +461,18 @@ export class CombatStage {
     const token = ++this.sequenceToken;
     const isStale = () => this.disposed || token !== this.sequenceToken;
 
-    // 1. Throw all placed (non-clone) cast dice onto the stone floor with realistic 2.5D rigid-body physics!
+    // 1. Throw all placed (non-clone) Hero Dice into the 3D WebGL2 Polyhedral Physics Engine!
     const particleByDieId = new Map<number, FloorDieParticle>();
     const baseTriggers = options.triggers.filter((t) => !t.isClone);
     const n = Math.max(1, baseTriggers.length);
+    const heroSpecs: HeroDieThrowSpec[] = [];
     for (let i = 0; i < baseTriggers.length; i += 1) {
       const trig = baseTriggers[i];
       const frac = n === 1 ? 0.5 : i / (n - 1);
-      const startX = 0.28 + frac * 0.44;
-      const startY = 0.72;
-      const targetY = 0.59 + (i % 3) * 0.032;
+      const startX = 0.30 + frac * 0.40;
+      const targetY = 0.62 + (i % 3) * 0.025;
       const face = Math.max(1, Math.min(6, ((Math.trunc(trig.rolledValue) - 1) % 6 + 6) % 6 + 1));
-      const tint: FloorDieParticle['tint'] =
+      const tint: CombatDieTint =
         trig.kind === 'hydra'
           ? 'hydra'
           : trig.tray === 'parry'
@@ -471,29 +480,34 @@ export class CombatStage {
             : (options.bladeHeat ?? 0) > 0
               ? 'ember'
               : 'bone';
+
+      heroSpecs.push({
+        faces: trig.faces,
+        tint,
+        targetNormX: startX,
+        scaleBoost: trig.kind === 'hydra' ? 1.18 : 1.0,
+      });
+
       const p: FloorDieParticle = {
         id: trig.dieId,
-        x: this.reducedMotion ? 0.30 + frac * 0.40 : startX,
-        y: this.reducedMotion ? targetY : startY,
-        z: this.reducedMotion ? 0 : 0.14 + (i % 3) * 0.03,
-        vx: this.reducedMotion ? 0 : (0.5 - frac) * 0.14 + ((i % 2 === 0 ? 1 : -1) * 0.06),
-        vy: this.reducedMotion ? 0 : (targetY - startY) * 2.2,
-        vz: this.reducedMotion ? 0 : 0.48 + (i % 3) * 0.09,
-        rot: (i - n * 0.5) * 0.6,
-        vrot: this.reducedMotion ? 0 : (i % 2 === 0 ? 11 : -11),
+        x: startX,
+        y: targetY,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        rot: 0,
+        vrot: 0,
         face,
         displayFace: face,
         tumbleClock: 0,
         size: trig.kind === 'hydra' ? 25 : 22,
-        settled: this.reducedMotion,
-        tint,
+        settled: true,
+        tint: tint === 'bone' || tint === 'ember' || tint === 'steel' || tint === 'hydra' ? tint : 'bone',
       };
-      this.floorDice.push(p);
       particleByDieId.set(trig.dieId, p);
     }
-    if (this.floorDice.length > 260) {
-      this.floorDice.splice(0, this.floorDice.length - 260);
-    }
+    this.duneEngine?.throwHeroDice(heroSpecs);
 
     // Wait for thrown dice to arc, bounce, collide, and visibly settle on the flagstones
     await this.waitMs(680, token);
@@ -513,6 +527,11 @@ export class CombatStage {
         const cloneBatch: CastDieTrigger[] = [];
         for (let k = i + 1; k < options.triggers.length && options.triggers[k].isClone; k += 1) {
           cloneBatch.push(options.triggers[k]);
+        }
+        if (cloneBatch.length > 0) {
+          const cloneFaces = cloneBatch[0].faces;
+          const cloneTint: CombatDieTint = trig.tray === 'parry' ? 'steel' : 'hydra';
+          this.duneEngine?.pourCloneWave(cloneBatch.length, cloneFaces, cloneTint, originX);
         }
         if (particle) {
           particle.pulseAge = 0.001;
@@ -1211,7 +1230,10 @@ export class CombatStage {
       ctx.restore();
     }
 
-    // 6. Foreground outlines of dark forest trees, overhanging gnarled limbs & shrubs (deep-forest parallax depth).
+    // 6. Step & render the 3-Tier Polyhedral Dune & Physics Hero Dice WebGL2 canvas
+    this.duneEngine?.stepAndRender(this.lastDt, cssW, cssH);
+
+    // 7. Foreground outlines of dark forest trees, overhanging gnarled limbs & shrubs (deep-forest parallax depth).
     this.drawForegroundForestSilhouettes(ctx, cssW, cssH);
 
     // Soft bottom floor vignette so the bottom actions dock blends diegetically into the muddy forest edge.
@@ -1288,6 +1310,8 @@ export class CombatStage {
     this.setActive(false);
     this.forestBg?.dispose();
     this.forestBg = null;
+    this.duneEngine?.dispose();
+    this.duneEngine = null;
     this.root.remove();
   }
 }

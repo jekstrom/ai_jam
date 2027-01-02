@@ -340,6 +340,7 @@ export class SliceView {
   private lastSteelRatio = 1;
   private visible = false;
   private castInProgress = false;
+  private bagPeekOpen = false;
   private pendingPostCastSnap: SliceSnapshot | null = null;
   private odometerAtkCurrent = 0;
   private odometerAtkTarget = 0;
@@ -891,9 +892,9 @@ export class SliceView {
     } else if (snap.lastResolution) {
       logTicker.textContent = formatLastResolution(snap.lastResolution);
     } else if (fight.phase === 'awaiting_roll') {
-      logTicker.textContent = `Turn ${fight.turn} · Drag dice into Attack & Defense (L→R order), then Cast`;
+      logTicker.textContent = `Turn ${fight.turn} · Drag dice from your Hand to Attack (left) or Parry (right), then Cast`;
     } else {
-      logTicker.textContent = `Drag or click dice between Attack & Defense · ${TRAY_BONUS_LABELS[fight.host.trayBonus]}`;
+      logTicker.textContent = `Drag dice between Hand, Attack & Parry · ${TRAY_BONUS_LABELS[fight.host.trayBonus]}`;
     }
 
     const dockGrid = document.createElement('div');
@@ -919,32 +920,48 @@ export class SliceView {
     center.className = 'diegetic-hand-hub';
     center.dataset.testid = 'dice-hand';
 
-    const handHeader = document.createElement('div');
-    handHeader.className = 'diegetic-hand-head';
-    handHeader.innerHTML =
-      `<span class="diegetic-hand-title">HAND OF DICE</span>` +
-      `<span class="diegetic-hand-count">${poolCount}${pendingDice > 0 ? ` (+${pendingDice})` : ''}</span>`;
+    const canArrange = !this.castInProgress && (fight.phase === 'awaiting_roll' || fight.phase === 'player_turn');
+    const handItems = fight.dice
+      .map((die, index) => ({ die, index }))
+      .filter((item) => item.die.tray === 'hand');
+    const bagItems = fight.dice
+      .map((die, index) => ({ die, index }))
+      .filter((item) => item.die.tray === 'bag');
+    const placedCount = fight.dice.filter((d) => d.tray === 'attack' || d.tray === 'parry').length;
 
-    const handStrip = document.createElement('div');
-    handStrip.className = 'diegetic-hand-strip';
-    const atkCount = fight.dice.filter((d) => d.tray === 'attack').length;
-    const parryCount = fight.dice.filter((d) => d.tray === 'parry').length;
-    const statusChip = document.createElement('div');
-    statusChip.className = 'diegetic-hand-split';
-    statusChip.textContent = this.castInProgress
-      ? 'Resolving triggers…'
-      : `Attack: ${atkCount} · Defense: ${parryCount}`;
-    handStrip.appendChild(statusChip);
+    // Allow dropping dice back into Hand from Attack/Parry trays
+    center.addEventListener('dragover', (e) => {
+      if (!canArrange) return;
+      e.preventDefault();
+      center.classList.add('diegetic-hand-hub--dragover');
+    });
+    center.addEventListener('dragleave', () => {
+      center.classList.remove('diegetic-hand-hub--dragover');
+    });
+    center.addEventListener('drop', (e) => {
+      e.preventDefault();
+      center.classList.remove('diegetic-hand-hub--dragover');
+      if (!canArrange) return;
+      const raw = e.dataTransfer?.getData('text/plain');
+      const dieIdx = raw !== undefined ? Number.parseInt(raw, 10) : Number.NaN;
+      if (Number.isInteger(dieIdx) && dieIdx >= 0 && dieIdx < fight.dice.length) {
+        this.deps.slice.reorderDie(dieIdx, 'hand');
+      }
+    });
 
+    // 1. Center CAST button right in the middle between Attack (left) & Parry (right)
     const controls = document.createElement('div');
     controls.className = 'diegetic-action-controls';
 
     if (fight.phase === 'awaiting_roll') {
-      const castBtn = this.makeButton(this.castInProgress ? 'Casting…' : 'Cast Dice', 'btn-cast', () => {
+      const castBtn = this.makeButton(this.castInProgress ? 'Casting…' : '⚔ Cast Dice', 'btn-cast', () => {
         void this.triggerCastTurn();
       }, 'primary');
       castBtn.classList.add('diegetic-btn--hero');
-      castBtn.disabled = this.castInProgress;
+      castBtn.disabled = this.castInProgress || placedCount === 0;
+      castBtn.title = placedCount === 0
+        ? 'Drag dice from your Hand into Attack (left) or Parry (right) to Cast'
+        : `Cast ${placedCount} placed dice`;
       castBtn.dataset.autofocus = 'true';
       controls.appendChild(castBtn);
     } else if (fight.phase === 'player_turn') {
@@ -983,7 +1000,111 @@ export class SliceView {
       controls.append(rerollBtn, commitBtn);
     }
 
-    center.append(handHeader, handStrip, controls);
+    // 2. HAND OF DICE (randomly drawn from the Bag, displayed ABOVE the Bag)
+    const handArea = document.createElement('div');
+    handArea.className = 'diegetic-hand-dice-area';
+    handArea.dataset.testid = 'hand-dice-strip';
+
+    const handHeader = document.createElement('div');
+    handHeader.className = 'diegetic-hand-head';
+    handHeader.innerHTML =
+      `<span class="diegetic-hand-title">HAND (${handItems.length})</span>` +
+      `<span class="diegetic-hand-count">Drag ← Attack · Parry →</span>`;
+
+    const handDiceRow = document.createElement('div');
+    handDiceRow.className = 'diegetic-hand-dice-row';
+
+    if (handItems.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'diegetic-tray-empty';
+      empty.textContent = this.castInProgress ? 'Casting…' : 'All hand dice placed — ready to Cast!';
+      handDiceRow.appendChild(empty);
+    } else {
+      for (const { die, index } of handItems) {
+        const isHydra = die.kind === 'hydra';
+        const rolledNum = ((index + fight.turn) % 6) + 1;
+        const facesText = isHydra ? `🐍 d${formatBigNum(die.faces, 0)}` : `d${formatBigNum(die.faces, 0)}`;
+
+        const dieBtn = document.createElement('button');
+        dieBtn.type = 'button';
+        dieBtn.className = `diegetic-die-btn diegetic-die-btn--hand${isHydra ? ' diegetic-die-btn--hydra' : ''}`;
+        dieBtn.dataset.testid = `die-${index}`;
+        dieBtn.dataset.tray = 'hand';
+        dieBtn.dataset.dieKind = isHydra ? 'hydra' : 'standard';
+        dieBtn.disabled = !canArrange;
+        dieBtn.draggable = canArrange;
+        dieBtn.title = isHydra
+          ? 'Hydra Die — drag to Attack or Parry (clones N copies of next die to its right). Click for Attack, Shift+Click for Parry.'
+          : 'Drag to Attack (left) or Parry (right). Click for Attack, Shift+Click for Parry.';
+
+        const dieImg = document.createElement('img');
+        dieImg.className = 'diegetic-die-art';
+        dieImg.src = boneDieArtFor(rolledNum);
+        dieImg.alt = '';
+        dieImg.draggable = false;
+
+        const faceVal = document.createElement('span');
+        faceVal.className = 'diegetic-die-face';
+        faceVal.textContent = isHydra ? '🐍' : facesText;
+
+        dieBtn.append(dieImg, faceVal);
+
+        dieBtn.addEventListener('dragstart', (e) => {
+          if (!canArrange) {
+            e.preventDefault();
+            return;
+          }
+          e.dataTransfer?.setData('text/plain', String(index));
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+          dieBtn.classList.add('diegetic-die-btn--dragging');
+        });
+        dieBtn.addEventListener('dragend', () => {
+          dieBtn.classList.remove('diegetic-die-btn--dragging');
+        });
+        dieBtn.addEventListener('click', (e) => {
+          if (!canArrange) return;
+          this.deps.slice.reorderDie(index, e.shiftKey ? 'parry' : 'attack');
+        });
+
+        handDiceRow.appendChild(dieBtn);
+      }
+    }
+    handArea.append(handHeader, handDiceRow);
+
+    // 3. DICE BAG underneath the Hand (stores remaining dice for future turns)
+    const bagDock = document.createElement('div');
+    bagDock.className = 'diegetic-bag-dock';
+    bagDock.dataset.testid = 'dice-bag';
+
+    const bagBtn = document.createElement('button');
+    bagBtn.type = 'button';
+    bagBtn.className = 'diegetic-bag-btn';
+    bagBtn.dataset.testid = 'btn-dice-bag';
+    const hydraInBag = bagItems.filter((b) => b.die.kind === 'hydra').length;
+    bagBtn.innerHTML =
+      `<span class="diegetic-bag-icon">🎒</span>` +
+      `<span class="diegetic-bag-label">DICE BAG</span>` +
+      `<span class="diegetic-bag-count">${bagItems.length} / ${poolCount}${pendingDice > 0 ? ` (+${pendingDice})` : ''}</span>`;
+    bagBtn.title = 'Click to inspect dice stored in your bag';
+    bagBtn.addEventListener('click', () => {
+      this.bagPeekOpen = !this.bagPeekOpen;
+      this.render(this.deps.slice.snapshot());
+    });
+    bagDock.appendChild(bagBtn);
+
+    if (this.bagPeekOpen) {
+      const peek = document.createElement('div');
+      peek.className = 'diegetic-bag-peek';
+      peek.dataset.testid = 'dice-bag-peek';
+      const stdInBag = bagItems.length - hydraInBag;
+      peek.textContent =
+        bagItems.length === 0
+          ? 'Bag empty — will reshuffle all dice next turn'
+          : `Stored in bag: ${hydraInBag > 0 ? `${hydraInBag}× 🐍 Hydra d6 · ` : ''}${stdInBag}× d6`;
+      bagDock.appendChild(peek);
+    }
+
+    center.append(controls, handArea, bagDock);
     return center;
   }
 

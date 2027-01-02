@@ -297,7 +297,7 @@ function combatDiceFromFight(
       faces: die.faces,
       faceBucket: facesToBucket(die.faces),
       rolledValue: die.rolledValue ?? fromNumber(1),
-      tray: die.tray,
+      tray: die.tray === 'parry' ? 'parry' : 'attack',
       order: index,
       rerolledThisTurn: prev?.rerolledThisTurn ?? false,
       selectedForReroll: prev?.selectedForReroll ?? false,

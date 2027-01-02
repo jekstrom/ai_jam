@@ -34,12 +34,14 @@ import {
   type HostClassId,
 } from '../game/core/fightContentAdapter.ts';
 import {
+  DEFAULT_HAND_SIZE,
   DieTraySchema,
   FightStateSchema,
   TurnResolutionSchema,
   buildCastTriggerSequence,
   confirmFightTurn,
   createFightState,
+  drawHandFromBag,
   getTotalPoolCount,
   reorderDieInTray,
   rerollFightDice,
@@ -245,28 +247,29 @@ export class SliceLoop {
     const host = getFixedHostByClass(validClass, this.entriesById);
     const enemy = getGraveGoblinConfig(this.entriesById);
     const startingDieFaces = getStartingDieFaces(this.entriesById);
-    // Start player with 1 Hydra d6 (clones n copies of the next die) + 10 normal d6 dice!
+    // Start player with 1 Hydra d6 + 10 normal d6 dice stored in the Bag, then draw a random Hand!
     const existingDice: FightDie[] = [];
     let nextId = 1;
     if (this.includeHydraDie) {
-      existingDice.push({ id: nextId++, faces: startingDieFaces, rolledValue: null, tray: 'attack', kind: 'hydra' });
+      existingDice.push({ id: nextId++, faces: startingDieFaces, rolledValue: null, tray: 'bag', kind: 'hydra' });
     }
     for (let idx = 0; idx < this.startingStandardDice; idx += 1) {
       existingDice.push({
         id: nextId++,
         faces: startingDieFaces,
         rolledValue: null,
-        tray: 'attack',
+        tray: 'bag',
         kind: 'standard',
       });
     }
 
-    this.currentFight = createFightState({
+    const createdFight = createFightState({
       host,
       enemy,
       startingDieFaces,
       existingDice,
     });
+    this.currentFight = drawHandFromBag(createdFight, this.streams.dice, DEFAULT_HAND_SIZE);
     this.currentLastResolution = null;
 
     const trans = this.machine.transition('fight');
@@ -344,8 +347,9 @@ export class SliceLoop {
 
     this.currentFight = next;
     if (seen.size > 0) {
-      this.audio?.onEvent({ t: 'die_place', tray: validTray });
-      this.audioBridge?.onDiePlace(validTray);
+      const audioTray = validTray === 'parry' ? 'parry' : 'attack';
+      this.audio?.onEvent({ t: 'die_place', tray: audioTray });
+      this.audioBridge?.onDiePlace(audioTray);
     }
     this.emit();
 
@@ -368,8 +372,9 @@ export class SliceLoop {
       throw new Error(`Cannot reorder die while in slice state "${this.machine.state}".`);
     }
     this.currentFight = reorderDieInTray(this.currentFight, dieIndex, validTray, insertBeforeIndex);
-    this.audio?.onEvent({ t: 'die_place', tray: validTray });
-    this.audioBridge?.onDiePlace(validTray);
+    const audioTray = validTray === 'parry' ? 'parry' : 'attack';
+    this.audio?.onEvent({ t: 'die_place', tray: audioTray });
+    this.audioBridge?.onDiePlace(audioTray);
     this.emit();
     return {
       sliceState: this.machine.state,
@@ -404,7 +409,10 @@ export class SliceLoop {
     const { state: nextState, resolution } = confirmFightTurn(rolledState);
     const triggers = buildCastTriggerSequence(rolledState, resolution);
 
-    this.currentFight = nextState;
+    this.currentFight =
+      resolution.outcome === 'ongoing'
+        ? drawHandFromBag(nextState, this.streams.dice, DEFAULT_HAND_SIZE)
+        : nextState;
     this.currentLastResolution = resolution;
 
     if (resolution.outcome === 'victory') {

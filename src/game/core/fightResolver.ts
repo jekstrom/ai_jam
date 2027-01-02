@@ -79,8 +79,9 @@ function intHalfFloorBigNum(a: BigNum): BigNum {
   return floorBigNum(divBigNum(a, BIG_TWO));
 }
 
-export const DieTraySchema = z.enum(['attack', 'parry']);
+export const DieTraySchema = z.enum(['bag', 'hand', 'attack', 'parry']);
 export type DieTray = z.infer<typeof DieTraySchema>;
+export const DEFAULT_HAND_SIZE = 5;
 
 export const FightPhaseSchema = z.enum([
   'awaiting_roll',
@@ -480,13 +481,16 @@ export function rollFightTurn(
     fromNumber(DEFAULT_STARTING_DIE_FACES),
   );
 
-  const baseRolledDice: FightDie[] = materialized.dice.map((die) => ({
-    id: die.id,
-    faces: die.faces,
-    rolledValue: rollSingleDie(die, diceRng, options?.rollDie),
-    tray: die.tray,
-    ...(die.kind ? { kind: die.kind } : {}),
-  }));
+  const baseRolledDice: FightDie[] = materialized.dice.map((die) => {
+    const isPlaced = die.tray === 'attack' || die.tray === 'parry';
+    return {
+      id: die.id,
+      faces: die.faces,
+      rolledValue: isPlaced ? rollSingleDie(die, diceRng, options?.rollDie) : null,
+      tray: die.tray,
+      ...(die.kind ? { kind: die.kind } : {}),
+    };
+  });
 
   // Resolve Hydra dice: each Hydra clones `n` copies of the next die to its right in the SAME tray,
   // and each clone is rolled subsequently using the deterministic diceRng.
@@ -1238,7 +1242,7 @@ export function confirmFightTurn(state: FightState): {
           id: d.id,
           faces: d.faces,
           rolledValue: null,
-          tray: d.tray,
+          tray: d.tray === 'bag' ? 'bag' : 'bag',
           ...(d.kind ? { kind: d.kind } : {}),
         }))
       : diceAfterWhetstone;
@@ -1260,4 +1264,73 @@ export function confirmFightTurn(state: FightState): {
   };
 
   return { state: nextState, resolution };
+}
+
+/**
+ * Draws a random selection of dice from the Bag into the player's Hand for the turn.
+ * Materializes any pending newly-earned dice directly into the bag first.
+ */
+export function drawHandFromBag(
+  state: FightState,
+  diceRng: SeededRng,
+  handSize = DEFAULT_HAND_SIZE,
+): FightState {
+  const materialized = addDiceToPool(
+    state.dice,
+    state.bulkPool,
+    state.nextDieId,
+    state.pendingNewDice,
+    fromNumber(DEFAULT_STARTING_DIE_FACES),
+  );
+
+  // All newly materialized dice go directly into the bag
+  const dice: FightDie[] = materialized.dice.map((d, idx) => ({
+    ...d,
+    rolledValue: null,
+    tray:
+      idx >= state.dice.length
+        ? 'bag'
+        : d.tray === 'hand' || d.tray === 'attack' || d.tray === 'parry'
+          ? d.tray
+          : 'bag',
+  }));
+
+  let bagIndices: number[] = [];
+  for (let i = 0; i < dice.length; i += 1) {
+    if (dice[i].tray === 'bag') bagIndices.push(i);
+  }
+
+  // If fewer than handSize dice remain in the bag, cycle all dice back into the bag first
+  const targetCount = Math.max(1, Math.min(handSize, dice.length));
+  if (bagIndices.length < targetCount) {
+    for (let i = 0; i < dice.length; i += 1) {
+      dice[i] = { ...dice[i], tray: 'bag', rolledValue: null };
+    }
+    bagIndices = dice.map((_, idx) => idx);
+  }
+
+  // Deterministic Fisher-Yates partial shuffle to pick `targetCount` random dice from bag -> hand
+  const pool = bagIndices.slice();
+  const chosen = new Set<number>();
+  for (let k = 0; k < targetCount && pool.length > 0; k += 1) {
+    const pickPos = Math.min(
+      pool.length - 1,
+      Math.max(0, Math.round(toNumber(rollUniform(diceRng, fromNumber(pool.length)))) - 1),
+    );
+    chosen.add(pool[pickPos]);
+    pool[pickPos] = pool[pool.length - 1];
+    pool.pop();
+  }
+
+  const nextDice = dice.map((d, idx) =>
+    chosen.has(idx) ? { ...d, tray: 'hand' as const, rolledValue: null } : d,
+  );
+
+  return {
+    ...state,
+    dice: nextDice,
+    bulkPool: materialized.bulkPool,
+    pendingNewDice: BIG_ZERO,
+    nextDieId: materialized.nextDieId,
+  };
 }

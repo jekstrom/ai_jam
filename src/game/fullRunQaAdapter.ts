@@ -777,7 +777,7 @@ export function createAdapter(ctx?: {
           id: d.id,
           faces: d.faces,
           rolledValue: d.rolledValue,
-          tray: d.tray,
+          tray: d.tray === 'parry' ? 'parry' : 'attack',
           isOriginal: true,
         }));
         const pipeRes = runFourSocketPipeline({
