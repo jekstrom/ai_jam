@@ -1984,3 +1984,34 @@ body.slice-active .lil-gui {
   border: 1.5px solid #d4aa67;
   background: #120f18;
 }
+
+.diegetic-monolith-btn {
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 146, 72, 0.55);
+  background: linear-gradient(180deg, rgba(44, 24, 18, 0.94), rgba(22, 12, 12, 0.96));
+  color: #ffd3a6;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.diegetic-monolith-btn:hover:not(:disabled) {
+  border-color: #ffab4c;
+  box-shadow: 0 0 12px rgba(255, 146, 72, 0.42);
+}
+
+.diegetic-monolith-btn--armed {
+  border-color: #ffe066;
+  background: linear-gradient(180deg, rgba(118, 44, 16, 0.96), rgba(62, 20, 12, 0.98));
+  color: #fff4c8;
+  box-shadow: 0 0 16px rgba(255, 168, 56, 0.65);
+  transform: scale(1.04);
+}
+
+.diegetic-monolith-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}

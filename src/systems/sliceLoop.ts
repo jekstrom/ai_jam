@@ -395,8 +395,9 @@ export class SliceLoop {
   /**
    * Casts all placed Attack & Parry dice at once, triggering them left-to-right
    * and resolving the turn (Player acts first, then Monster).
+   * When `options.monolithDouble` is true, deals an extra 100% of attackDamage (×2 total Monolith strike!).
    */
-  cast(): {
+  cast(options?: { monolithDouble?: boolean }): {
     sliceState: SliceLoopStateId;
     state: FightState;
     resolution: TurnResolution;
@@ -416,7 +417,34 @@ export class SliceLoop {
       tray: 'attack',
     });
 
-    const { state: nextState, resolution } = confirmFightTurn(rolledState);
+    const confirmed = confirmFightTurn(rolledState);
+    let nextState = confirmed.state;
+    let resolution = confirmed.resolution;
+
+    // Monolith Die (Floor 5+): doubles the Attack tray's total damage once per fight!
+    if (options?.monolithDouble && compareBigNum(resolution.attackDamage, BIG_ZERO) > 0) {
+      const doubledDamage = addBigNum(resolution.attackDamage, resolution.attackDamage);
+      const bonusHit = resolution.attackDamage;
+      const newEnemyHp = maxBigNum(
+        BIG_ZERO,
+        fromNumber(Math.max(0, Math.round(toNumber(nextState.enemyHp)) - Math.round(toNumber(bonusHit)))),
+      );
+      const enemyDied = compareBigNum(newEnemyHp, BIG_ZERO) <= 0;
+      resolution = {
+        ...resolution,
+        attackDamage: doubledDamage,
+        enemyHpAfter: newEnemyHp,
+        enemyDied,
+        outcome: enemyDied ? 'victory' : resolution.outcome,
+      };
+      nextState = {
+        ...nextState,
+        enemyHp: newEnemyHp,
+        outcome: enemyDied ? 'victory' : nextState.outcome,
+        phase: enemyDied ? 'finished' : nextState.phase,
+      };
+    }
+
     const triggers = buildCastTriggerSequence(rolledState, resolution);
 
     this.currentFight =

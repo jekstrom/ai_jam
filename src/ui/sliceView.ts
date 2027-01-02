@@ -20,6 +20,7 @@ import {
   MAX_RUN_FLOORS,
   advanceToNextFloorProgress,
   alignmentLabel,
+  checkJackpotSpill,
   computeHandSizeForProgress,
   createInitialFloorProgress,
   draftThreeRunes,
@@ -485,8 +486,29 @@ export class SliceView {
     // Lock UI immediately in casting state before resolving
     this.renderImmediate(preSnap);
 
-    const castResult = this.deps.slice.cast();
+    const useMonolith =
+      this.floorProgress.monolithUnlocked &&
+      !this.floorProgress.monolithUsedThisFight &&
+      this.floorProgress.monolithArmed;
+    if (useMonolith) {
+      this.floorProgress.monolithUsedThisFight = true;
+      this.floorProgress.monolithArmed = false;
+    }
+
+    const castResult = this.deps.slice.cast({ monolithDouble: useMonolith });
     const res = castResult.resolution;
+
+    // Check Act 2 Jackpot Spill (Floor 5+, once per floor: 3+ starting dice in same sixth!)
+    let jackpotSpillCount = 0;
+    if (this.floorProgress.jackpotAvailableThisFloor) {
+      const jp = checkJackpotSpill(castResult.triggers);
+      if (jp.triggered) {
+        this.floorProgress.jackpotAvailableThisFloor = false;
+        const poolSize = preSnap.fight.dice.length;
+        jackpotSpillCount = Math.min(48, Math.max(12, poolSize * 2));
+        this.deps.slice.applyRunBonuses({ addStandardDice: jackpotSpillCount });
+      }
+    }
     this.lastResolutionTurn = res.turn;
     const atkDmg = toNumber(res.attackDamage);
     const overflow = toNumber(res.overflow);
@@ -506,6 +528,8 @@ export class SliceView {
       attackDamageLabel: atkDmg > 0 ? `-${formatBigNum(res.attackDamage, 0)}` : undefined,
       parryLabel: absorbed > 0 ? `PARRY ${formatBigNum(res.absorbed, 0)}` : undefined,
       bladeHeat: heat,
+      monolithDetonation: useMonolith,
+      jackpotSpillCount,
       onDieTrigger: (trig) => {
         this.odometerAtkTarget = trig.runningAttackTotal;
         this.odometerParryTarget = trig.runningParryTotal;
@@ -1019,6 +1043,27 @@ export class SliceView {
         : `Cast ${placedCount} placed dice`;
       castBtn.dataset.autofocus = 'true';
       controls.appendChild(castBtn);
+
+      // Act 2 Payoff: Monolith Die (×2 Attack total, once per fight from Floor 6+)
+      if (this.floorProgress.monolithUnlocked) {
+        const monoBtn = document.createElement('button');
+        monoBtn.type = 'button';
+        const used = this.floorProgress.monolithUsedThisFight;
+        const armed = this.floorProgress.monolithArmed;
+        monoBtn.className = `diegetic-monolith-btn${armed ? ' diegetic-monolith-btn--armed' : ''}`;
+        monoBtn.dataset.testid = 'btn-monolith';
+        monoBtn.disabled = this.castInProgress || used;
+        monoBtn.textContent = used ? '🪨 USED' : armed ? '🪨 ARMED ×2' : '🪨 MONOLITH ×2';
+        monoBtn.title = used
+          ? 'Monolith Die already detonated this fight'
+          : 'Arm Monolith Die to double your Attack tray total (×2) on this Cast!';
+        monoBtn.addEventListener('click', () => {
+          if (used || this.castInProgress) return;
+          this.floorProgress.monolithArmed = !this.floorProgress.monolithArmed;
+          this.renderImmediate(this.deps.slice.snapshot());
+        });
+        controls.appendChild(monoBtn);
+      }
     } else if (fight.phase === 'player_turn') {
       const selected = Array.from(this.selectedForReroll).sort((a, b) => a - b);
 
@@ -1704,6 +1749,8 @@ export class SliceView {
     }
     if (opt.enemyConfig) {
       const edgeRuneId = this.floorProgress.sockets.edge?.nativeEdgeRuneId ?? null;
+      this.floorProgress.monolithUsedThisFight = false;
+      this.floorProgress.monolithArmed = false;
       this.floorProgress.activeOverlay = 'none';
       this.deps.slice.startNextRoomFight(opt.enemyConfig, { edgeRuneId });
     }

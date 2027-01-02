@@ -194,6 +194,8 @@ export interface FloorRunProgress {
   guardId: GuardId;
   lastGuardForge: GuardForgeNotice | null;
   monolithUnlocked: boolean;
+  monolithUsedThisFight: boolean;
+  monolithArmed: boolean;
   jackpotAvailableThisFloor: boolean;
   willpower: number;
   maxWillpower: number;
@@ -454,6 +456,8 @@ export function createInitialFloorProgress(): FloorRunProgress {
     guardId: 'guard_plain',
     lastGuardForge: null,
     monolithUnlocked: false,
+    monolithUsedThisFight: false,
+    monolithArmed: false,
     jackpotAvailableThisFloor: false,
     willpower: 2,
     maxWillpower: 3,
@@ -492,6 +496,8 @@ export function advanceToNextFloorProgress(fp: FloorRunProgress): {
   fp.clearedRooms = [];
   fp.willpower = Math.min(fp.maxWillpower, fp.willpower + 1);
   fp.jackpotAvailableThisFloor = fp.floor >= 5;
+  fp.monolithUsedThisFight = false;
+  fp.monolithArmed = false;
   fp.lastLevelUp = null;
 
   if (fp.floor === 4 || fp.floor === 7) {
@@ -681,7 +687,11 @@ export function enterFloorModeForProgress(
   fp.lastFallenTrait = trait;
 
   const startLevel = Math.max(1, 1 + Math.floor(fp.floor / 2));
-  const classes: readonly HostClassId[] = ['warrior', 'thief', 'sorceress'];
+  // Night-Bird Wings forged guard reveals a 4th vessel candidate in Floor Mode!
+  const classes: readonly HostClassId[] =
+    fp.guardId === 'guard_nightbird_wings'
+      ? ['warrior', 'thief', 'sorceress', 'warrior']
+      : ['warrior', 'thief', 'sorceress'];
   const baseHpByClass: Record<HostClassId, number> = { warrior: 12, thief: 10, sorceress: 8 };
   const egoByClass: Record<HostClassId, number> = { warrior: 3, thief: 2, sorceress: 4 };
   const driveByClass: Record<HostClassId, string> = {
@@ -710,6 +720,27 @@ export function enterFloorModeForProgress(
 
   fp.activeOverlay = 'floor_mode';
   return trait;
+}
+
+/**
+ * Checks the canonical Act 2 Jackpot Spill condition (Floor 5+, once per floor):
+ * 3+ starting (non-clone) dice whose rolled values fall in the same sixth of their faces.
+ */
+export function checkJackpotSpill(
+  triggers: ReadonlyArray<{ isClone: boolean; rolledValue: number; faces: number }>,
+): { triggered: boolean; sixthBucket: number; matchingCount: number } {
+  const buckets = [0, 0, 0, 0, 0, 0];
+  for (const t of triggers) {
+    if (t.isClone) continue;
+    const faces = Math.max(1, t.faces);
+    const val = Math.max(1, Math.min(faces, t.rolledValue));
+    const bucket = Math.min(5, Math.max(0, Math.floor(((val - 1) * 6) / faces)));
+    buckets[bucket] += 1;
+    if (buckets[bucket] >= 3) {
+      return { triggered: true, sixthBucket: bucket, matchingCount: buckets[bucket] };
+    }
+  }
+  return { triggered: false, sixthBucket: -1, matchingCount: 0 };
 }
 
 /** Deterministically drafts 3 distinct runes across different sockets for post-fight selection. */

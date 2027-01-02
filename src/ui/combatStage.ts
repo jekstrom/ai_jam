@@ -457,6 +457,8 @@ export class CombatStage {
     attackDamageLabel?: string;
     parryLabel?: string;
     bladeHeat?: number;
+    monolithDetonation?: boolean;
+    jackpotSpillCount?: number;
     onDieTrigger?: (trigger: CastDieTrigger) => void;
     onPlayerStrikeImpact?: () => void;
     onEnemyStrikeImpact?: () => void;
@@ -615,6 +617,41 @@ export class CombatStage {
     if (isStale()) return;
 
     // Clear beat so the player can read the final odometer totals before the swing!
+    if (options.jackpotSpillCount && options.jackpotSpillCount > 0) {
+      // Golden Act 2 Jackpot Spill eruption right into the 3D polyhedral dune!
+      const visualSpill = Math.min(1800, Math.max(24, options.jackpotSpillCount * 8));
+      this.duneEngine?.pourCloneWave(visualSpill, 6, 'ember', 0.5);
+      this.spawnDieCalcVfx(0.5, 0.54, 'hydra', 0.5, 0.25);
+      this.callouts.push({
+        text: `🎰 JACKPOT SPILL! +${options.jackpotSpillCount} DICE`,
+        x: 0.5,
+        y: 0.36,
+        age: 0,
+        duration: 1.75,
+        color: '#ffe066',
+      });
+      await this.waitMs(650, token);
+      if (isStale()) return;
+    }
+
+    if (options.monolithDetonation) {
+      // Seismic Monolith Die drop (colossal obsidian-gold die slamming into the dune!)
+      this.duneEngine?.throwHeroDice([
+        { faces: 20, tint: 'ember', targetNormX: 0.52, scaleBoost: 2.6 },
+      ]);
+      this.spawnDieCalcVfx(0.52, 0.58, 'attack', 0.72, 0.52);
+      this.callouts.push({
+        text: '🪨 MONOLITH ×2 DETONATION!',
+        x: 0.52,
+        y: 0.42,
+        age: 0,
+        duration: 1.55,
+        color: '#ff9248',
+      });
+      await this.waitMs(520, token);
+      if (isStale()) return;
+    }
+
     await this.waitMs(440, token);
     if (isStale()) return;
 
@@ -635,7 +672,7 @@ export class CombatStage {
           attackerId: this.hostActor.id,
           enemyId: this.enemyActor?.id ?? 'goblin',
           damageLabel: options.attackDamageLabel,
-          isCrit: (options.bladeHeat ?? 0) > 0 || options.enemyDied,
+          isCrit: (options.bladeHeat ?? 0) > 0 || options.enemyDied || Boolean(options.monolithDetonation),
           durationMs: 1550,
         });
       }
