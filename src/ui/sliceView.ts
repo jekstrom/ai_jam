@@ -17,6 +17,11 @@ import type { SliceLoop, SliceSnapshot } from '../systems/sliceLoop.ts';
 import { registerWoff2Fonts } from './uiKitHelpers.ts';
 import { CombatStage } from './combatStage.ts';
 import {
+  fallbackPolyhedronSvgUrl,
+  getDieIconSnapshot,
+  preloadDieIconSnapshots,
+} from '../dice/dieIconSnapshots.ts';
+import {
   MAX_RUN_FLOORS,
   advanceToNextFloorProgress,
   alignmentLabel,
@@ -107,6 +112,23 @@ function intentGlyphFor(fight: FightState): string {
 function boneDieArtFor(val: number): string {
   const clamped = Math.max(1, Math.min(6, Math.round(val)));
   return assetUrl(`assets/ui/bone_die_${clamped}.png`);
+}
+
+/**
+ * Sets the appropriate polyhedral die icon on an <img> element:
+ * - d6 uses the painted 6-face bone die art (showing faces 1..6)
+ * - d4, d8, d10, d12, d20 render a crisp 3D snapshot of the matching textured GLB model
+ */
+function applyDieArt(img: HTMLImageElement, faces: number, rolledNum: number): void {
+  const roundedFaces = Math.round(faces);
+  if (roundedFaces === 6) {
+    img.src = boneDieArtFor(rolledNum);
+    return;
+  }
+  const cached = getDieIconSnapshot(roundedFaces, (url) => {
+    if (img.isConnected) img.src = url;
+  });
+  img.src = cached ?? fallbackPolyhedronSvgUrl(roundedFaces);
 }
 
 function formatLastResolution(res: TurnResolution): string {
@@ -376,6 +398,7 @@ export class SliceView {
 
   constructor(deps: SliceViewDeps) {
     this.deps = deps;
+    preloadDieIconSnapshots();
 
     registerWoff2Fonts([
       { family: 'Bebas Neue', file: 'BebasNeue-Regular.woff2', weight: '400' },
@@ -1136,7 +1159,7 @@ export class SliceView {
 
         const dieImg = document.createElement('img');
         dieImg.className = 'diegetic-die-art';
-        dieImg.src = boneDieArtFor(rolledNum);
+        applyDieArt(dieImg, toNumber(die.faces), rolledNum);
         dieImg.alt = '';
         dieImg.draggable = false;
 
@@ -1342,7 +1365,7 @@ export class SliceView {
 
         const dieImg = document.createElement('img');
         dieImg.className = 'diegetic-die-art';
-        dieImg.src = boneDieArtFor(rolledNum);
+        applyDieArt(dieImg, toNumber(die.faces), rolledNum);
         dieImg.alt = '';
         dieImg.draggable = false;
 
