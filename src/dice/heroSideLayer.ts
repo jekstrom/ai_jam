@@ -95,7 +95,7 @@ function makeAttr(array: Float32Array): THREE.InstancedBufferAttribute {
 /** Instanced hero-die models for the side-view combat and Hydra scenes. */
 export class HeroSideLayer {
   private readonly buckets: Array<SideBucket | undefined> = [];
-  private readonly pending = new Uint8Array(21);
+  private readonly pending = new Uint8Array(101);
   private disposed = false;
   private readonly matrix = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
@@ -107,7 +107,7 @@ export class HeroSideLayer {
   ) {}
 
   request(faces: number): void {
-    if (this.disposed || faces < 0 || faces > 20 || this.pending[faces] || this.buckets[faces]) return;
+    if (this.disposed || faces < 4 || faces > 100 || this.pending[faces] || this.buckets[faces]) return;
     this.pending[faces] = 1;
     requestHeroDieModel(faces, (model) => {
       if (this.disposed) return;
@@ -135,7 +135,9 @@ export class HeroSideLayer {
       for (let i = 0; i < shape.positions.length; i += 3) {
         engineRadius = Math.max(engineRadius, Math.hypot(shape.positions[i]!, shape.positions[i + 1]!, shape.positions[i + 2]!));
       }
-      const sideRadius = faces === 6 ? 1.42 * Math.sqrt(3) / 2 : faces === 8 ? 1.05 : 1;
+      // Match the plain polyhedron this hero die replaces. Combat and Hydra draw
+      // d5 and d6 as cubes and d7 and d8 as octahedra.
+      const sideRadius = faces <= 4 ? 1 : faces <= 6 ? 1.42 * Math.sqrt(3) / 2 : faces <= 8 ? 1.05 : 1;
       targetsFor(faces);
       this.buckets[faces] = {
         mesh, geometry, pos, quat, posAttr, quatAttr, capacity, count: 0,
@@ -153,7 +155,7 @@ export class HeroSideLayer {
   }
 
   ready(faces: number): boolean {
-    return faces >= 0 && faces <= 20 && this.buckets[faces] !== undefined;
+    return faces >= 4 && faces <= 100 && this.buckets[faces] !== undefined;
   }
 
   add(faces: number, x: number, y: number, z: number, scale: number, rx: number, ry: number, rz: number, value = 0, settle = 0): void {

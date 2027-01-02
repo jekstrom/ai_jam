@@ -2,6 +2,8 @@ import type * as ThreeTypes from 'three';
 import * as THREE from 'three';
 
 export const HERO_MODEL_FACES = [4, 6, 8, 10, 12, 20] as const;
+export const HERO_MODEL_MIN_FACES = 4;
+export const HERO_MODEL_MAX_FACES = 20;
 
 /** Dice promoted so far are listed here, so the game never requests a model that does not exist. */
 export const AVAILABLE_HERO_MODELS = new Set<number>([4, 6, 8, 10, 12, 20]);
@@ -12,13 +14,14 @@ export interface HeroDieModel {
   readonly texture: THREE.Texture;
 }
 
-const MODELS = 21;
+const MODELS = HERO_MODEL_MAX_FACES + 1;
 const ready: Array<HeroDieModel | null> = new Array<HeroDieModel | null>(MODELS).fill(null);
 const started = new Uint8Array(MODELS);
 const listeners: Array<Array<(model: HeroDieModel) => void>> = Array.from({ length: MODELS }, () => []);
 
+/** Every whole face count from 4 to 100 has a hero model: a Tripo GLB or a generated one. */
 export function isHeroModelFace(faces: number): boolean {
-  return faces === 4 || faces === 6 || faces === 8 || faces === 10 || faces === 12 || faces === 20;
+  return Number.isInteger(faces) && faces >= HERO_MODEL_MIN_FACES && faces <= HERO_MODEL_MAX_FACES;
 }
 
 /** Returns the shared model, or null while it is loading or when it is unavailable. */
@@ -67,12 +70,18 @@ async function load(faces: number): Promise<HeroDieModel> {
   return { faces, geometry, texture };
 }
 
+async function buildGenerated(faces: number): Promise<HeroDieModel> {
+  const { buildHeroDieModel } = await import('./heroDieGenerator.ts');
+  return buildHeroDieModel(faces);
+}
+
 /**
  * Starts loading a die model once and shares it between every renderer.
  * The callback runs immediately if the model is already loaded.
  */
 export function requestHeroDieModel(faces: number, onReady: (model: HeroDieModel) => void): void {
-  if (typeof window === 'undefined' || !isHeroModelFace(faces) || !AVAILABLE_HERO_MODELS.has(faces)) return;
+  if (typeof window === 'undefined' || !isHeroModelFace(faces)) return;
+  const fromGlb = AVAILABLE_HERO_MODELS.has(faces);
   const model = ready[faces];
   if (model) {
     onReady(model);
@@ -81,7 +90,8 @@ export function requestHeroDieModel(faces: number, onReady: (model: HeroDieModel
   listeners[faces]!.push(onReady);
   if (started[faces]) return;
   started[faces] = 1;
-  void load(faces).then(
+  const job = fromGlb ? load(faces) : buildGenerated(faces);
+  void job.then(
     (loaded) => {
       ready[faces] = loaded;
       const callbacks = listeners[faces]!;
