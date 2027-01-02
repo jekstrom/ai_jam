@@ -2176,76 +2176,137 @@ export class SliceView {
     const fp = this.floorProgress;
     const forge = fp.lastGuardForge;
     const guardInfo = getGuardDisplay(fp.guardId);
+    const guardVariant =
+      fp.guardId === 'guard_chapel_cross'
+        ? 'vow'
+        : fp.guardId === 'guard_coiled_serpents'
+          ? 'devour'
+          : 'balance';
+    const guardSvg =
+      fp.guardId === 'guard_chapel_cross'
+        ? '<path d="M18 4v28M8 13h20M13 28h10"/>'
+        : fp.guardId === 'guard_coiled_serpents'
+          ? '<path d="M9 26c0-5 6-5 6-10s-6-5-6-10M27 26c0-5-6-5-6-10s6-5 6-10M18 5v26"/>'
+          : '<path d="M18 6v24M18 16c-5-6-11-6-14-2 4 4 9 5 14 5M18 16c5-6 11-6 14-2-4 4-9 5-14 5"/>';
 
-    const panel = document.createElement('section');
-    panel.className = 'run-overlay-panel';
-    panel.dataset.testid = 'guard-forge-screen';
+    const root = document.createElement('section');
+    root.className = 'shrine-diegetic';
+    root.dataset.testid = 'guard-forge-screen';
 
+    const frame = document.createElement('div');
+    frame.className = `shrine-diegetic-frame guard-forge-frame guard-forge-frame--${guardVariant}`;
+    frame.style.backgroundImage = `url('${assetUrl('assets/ui/guard_forge_bg.jpg')}')`;
+
+    const veil = document.createElement('div');
+    veil.className = 'shrine-diegetic-veil';
+
+    const header = document.createElement('header');
+    header.className = 'shrine-diegetic-header';
     const title = document.createElement('h2');
-    title.className = 'run-overlay-title';
-    title.textContent = `FLOOR ${fp.floor} GUARD FORGE`;
-
+    title.className = 'shrine-diegetic-title';
+    title.textContent = `Floor ${fp.floor} Guard Forge`;
     const sub = document.createElement('p');
-    sub.className = 'run-overlay-sub';
-    sub.textContent = 'The old crossguard cracks away in white heat. Pip’s alignment reshapes the steel:';
+    sub.className = 'shrine-diegetic-sub';
+    sub.textContent = 'The old crossguard cracks away in white heat. Pip’s deeds reshape the steel.';
+    header.append(title, sub);
 
-    const card = document.createElement('div');
-    card.className = 'run-choice-card run-choice-card--drive';
-    card.style.maxWidth = '460px';
-    card.innerHTML =
-      `<span class="run-choice-tag">${alignmentLabel(fp.alignment).toUpperCase()}</span>` +
-      `<span class="run-choice-icon">${guardInfo.icon}</span>` +
-      `<span class="run-choice-name">${guardInfo.title}</span>` +
-      `<span class="run-choice-desc">${guardInfo.effect}<br/>+${forge?.steelRepaired ?? 4} Pip Steel Repaired!</span>`;
+    const centerPlaque = document.createElement('div');
+    centerPlaque.className = `guard-forge-plaque guard-forge-plaque--${guardVariant}`;
+    centerPlaque.innerHTML =
+      `<svg class="guard-forge-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${guardSvg}</svg>` +
+      `<div class="guard-forge-name">${guardInfo.title}</div>` +
+      `<p class="guard-forge-effect">${guardInfo.effect}</p>` +
+      `<div class="guard-forge-repair">+${forge?.steelRepaired ?? 4} Pip Steel Reforged</div>`;
 
-    const contBtn = this.makeButton(`Enter Floor ${fp.floor} Map →`, 'btn-forge-continue', () => {
+    const actions = document.createElement('div');
+    actions.className = 'guard-forge-actions';
+    const contBtn = document.createElement('button');
+    contBtn.type = 'button';
+    contBtn.className = 'ending-action-btn ending-action-btn--primary';
+    contBtn.dataset.testid = 'btn-forge-continue';
+    contBtn.textContent = `Enter Floor ${fp.floor} Map`;
+    contBtn.addEventListener('click', () => {
       fp.activeOverlay = 'floor_map';
       this.renderImmediate(this.deps.slice.snapshot());
-    }, 'primary');
-    contBtn.classList.add('diegetic-btn--hero');
+    });
+    actions.appendChild(contBtn);
 
-    panel.append(title, sub, card, contBtn);
+    frame.append(veil, header, centerPlaque, actions);
+    root.appendChild(frame);
     void snap;
-    this.uiRoot.appendChild(panel);
+    this.uiRoot.appendChild(root);
   }
 
   private renderRunEnding(snap: SliceSnapshot): void {
     const fp = this.floorProgress;
     const ending = evaluateRunEnding(fp);
+    const bgRel =
+      ending.kind === 'good'
+        ? 'assets/ui/ending_good_bg.jpg'
+        : ending.kind === 'evil'
+          ? 'assets/ui/ending_evil_bg.jpg'
+          : 'assets/ui/ending_mixed_bg.jpg';
 
-    const panel = document.createElement('section');
-    panel.className = 'run-overlay-panel';
-    panel.dataset.testid = 'run-ending-screen';
+    const root = document.createElement('section');
+    root.className = 'shrine-diegetic';
+    root.dataset.testid = 'run-ending-screen';
 
+    const frame = document.createElement('div');
+    frame.className = `shrine-diegetic-frame ending-card-frame ending-card-frame--${ending.kind}`;
+    frame.style.backgroundImage = `url('${assetUrl(bgRel)}')`;
+
+    const veil = document.createElement('div');
+    veil.className = 'ending-card-veil';
+
+    const header = document.createElement('header');
+    header.className = 'shrine-diegetic-header';
+    const kicker = document.createElement('div');
+    kicker.className = 'ending-card-kicker';
+    kicker.textContent = `Final Guard · ${ending.guardTitle}`;
     const title = document.createElement('h2');
-    title.className = 'run-overlay-title';
+    title.className = 'shrine-diegetic-title ending-card-title';
     title.textContent = ending.title;
+    header.append(kicker, title);
 
-    const sub = document.createElement('p');
-    sub.className = 'run-overlay-sub';
-    sub.textContent = ending.narration;
+    const footer = document.createElement('div');
+    footer.className = 'ending-card-footer';
 
-    const stats = document.createElement('div');
-    stats.className = 'run-map-meta';
-    stats.innerHTML =
+    const narration = document.createElement('p');
+    narration.className = 'ending-card-narration';
+    narration.textContent = ending.narration;
+
+    const epitaph = document.createElement('div');
+    epitaph.className = 'ending-card-epitaph';
+    epitaph.innerHTML =
       `<span>All 9 Floors Cleared</span>` +
-      `<span>Final Guard: <strong>${ending.guardTitle}</strong></span>` +
-      `<span>${alignmentLabel(fp.alignment)}</span>` +
-      `<span>Death Notches: <strong>${fp.deathNotches}</strong></span>`;
+      `<span>Death Notches: <strong>${fp.deathNotches}</strong></span>` +
+      `<span>Absorbed Echoes: <strong>${fp.ghostTraits.length}</strong></span>`;
 
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:10px;margin-top:6px;';
-    const againBtn = this.makeButton('Play New Run', 'btn-ending-restart', () => {
+    row.className = 'guard-forge-actions';
+    const againBtn = document.createElement('button');
+    againBtn.type = 'button';
+    againBtn.className = 'ending-action-btn ending-action-btn--primary';
+    againBtn.dataset.testid = 'btn-ending-restart';
+    againBtn.textContent = 'Play New Run';
+    againBtn.addEventListener('click', () => {
       this.deps.slice.restart();
-    }, 'primary');
-    const titleBtn = this.makeButton('Return to Title', 'btn-ending-title', () => {
+    });
+    const titleBtn = document.createElement('button');
+    titleBtn.type = 'button';
+    titleBtn.className = 'ending-action-btn';
+    titleBtn.dataset.testid = 'btn-ending-title';
+    titleBtn.textContent = 'Return to Title';
+    titleBtn.addEventListener('click', () => {
       this.deps.onReturnTitle();
     });
     row.append(againBtn, titleBtn);
 
-    panel.append(title, sub, stats, this.renderBladeSocketsBar(), row);
+    footer.append(narration, epitaph, row);
+    frame.append(veil, header, footer);
+    root.appendChild(frame);
     void snap;
-    this.uiRoot.appendChild(panel);
+    this.uiRoot.appendChild(root);
   }
 
   private renderOutcome(snap: SliceSnapshot, kind: 'win' | 'shatter' | 'host_fell'): void {
