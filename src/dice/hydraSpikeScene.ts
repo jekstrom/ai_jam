@@ -520,7 +520,7 @@ export async function mountHydraSpikeScene(options: {
         updateSlotStrip();
       });
       const title = document.createElement('span');
-      title.textContent = `🐍 H${i + 1} d${faces}`;
+      title.textContent = `H${i + 1} d${faces}`;
       title.style.fontWeight = '700';
       const sub = document.createElement('span');
       sub.style.color = '#7cffb2';
@@ -532,7 +532,7 @@ export async function mountHydraSpikeScene(options: {
     }
   };
 
-  const castBtn = makeBtn('🐍 CAST HYDRAS', () => { void cast(); }, true);
+  const castBtn = makeBtn('CAST HYDRAS', () => { void cast(); }, true);
   castBtn.dataset.testid = 'btn-hydra-cast';
 
   const uruzToggle = document.createElement('label');
@@ -1069,7 +1069,7 @@ export async function mountHydraSpikeScene(options: {
     const drawCalls = 2 + activeLiveDrawCalls;
     const peakPct = Math.round(Math.max(0, Math.min(100, ((peakHeightWorld - FLOOR_Y) / (WORLD_H * 0.86)) * 100)));
     telemetry.innerHTML =
-      `<div style="font-weight:700;color:#5ef59b;font-size:13px;margin-bottom:4px;">🐍 3-TIER POLYHEDRAL DUNE (${getActiveShapeSummary()})</div>` +
+      `<div style="font-weight:700;color:#5ef59b;font-size:13px;margin-bottom:4px;">3-TIER POLYHEDRAL DUNE (${getActiveShapeSummary()})</div>` +
       `<div style="font-family:monospace;font-size:11.5px;line-height:1.55;">` +
       `Total Dice Rolled: <strong style="color:#fff;">${formatBigNum(totalDiceOdometer, 0)}</strong><br/>` +
       `Clones Spawned: <strong style="color:#7cffb2;">${formatBigNum(totalClonesOdometer, 0)}</strong><br/>` +

@@ -716,7 +716,7 @@ export function buildCastTriggerSequence(
       if (die.tray === tray) indices.push(idx);
     });
     const perDieBonus = tray === 'attack' ? heavySwingBonus : steadyGuardBonus;
-    const prefix = tray === 'parry' ? '🛡' : '';
+    const prefix = tray === 'parry' ? 'BLK ' : '';
     let lastContribTriggerIdx = -1;
 
     for (const idx of indices) {
@@ -739,7 +739,7 @@ export function buildCastTriggerSequence(
           totalContribution: 0,
           runningAttackTotal: runningAttack,
           runningParryTotal: runningParry,
-          label: clones.length > 0 ? `🐍 ×${clones.length}` : '🐍 ×0',
+          label: clones.length > 0 ? `HYDRA ×${clones.length}` : 'HYDRA ×0',
         });
         // 2. Each clone is rolled & triggered subsequently
         for (let c = 0; c < clones.length; c += 1) {
@@ -799,7 +799,7 @@ export function buildCastTriggerSequence(
         if (tray === 'attack') runningAttack = target;
         else runningParry = target;
         const heat = Math.round(toNumber(resolution.heatUsed));
-        const extraTag = tray === 'attack' && heat > 0 ? `🔥+${extra}` : `+${extra}`;
+        const extraTag = tray === 'attack' && heat > 0 ? `HEAT +${extra}` : `+${extra}`;
         triggers[lastContribTriggerIdx] = {
           ...prev,
           bonus: prev.bonus + extra,

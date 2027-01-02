@@ -45,7 +45,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'pommel_hydra_brood',
     name: 'Hydra Brood',
     socket: 'pommel',
-    icon: '🐍',
+    icon: 'HYD',
     summary: 'Add +1 Hydra d6 into your Dice Bag (clones N copies of the next die).',
     immediateEffect: { addHydraDice: 1 },
   },
@@ -53,7 +53,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'pommel_median_memory',
     name: 'Median Memory',
     socket: 'pommel',
-    icon: '🎲',
+    icon: 'BAG',
     summary: 'Add +2 Memory d6 dice to your Bag and +1 face to all dice.',
     immediateEffect: { addStandardDice: 2, addFacesAllDice: 1 },
   },
@@ -61,7 +61,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'pommel_oath_iron',
     name: 'Quenched Oath',
     socket: 'pommel',
-    icon: '⚒',
+    icon: 'FRG',
     summary: 'Restore +4 Pip Steel durability and add +1 d6 to your Bag.',
     immediateEffect: { steelRepair: 4, addStandardDice: 1 },
   },
@@ -70,7 +70,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'crossguard_temper',
     name: 'Temper',
     socket: 'crossguard',
-    icon: '🛡',
+    icon: 'WRD',
     summary: 'Parry-forged edge: +2 faces to your dice now & +2 Steel restored.',
     immediateEffect: { addFacesAllDice: 2, steelRepair: 2 },
   },
@@ -78,7 +78,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'crossguard_chapel_ward',
     name: 'Chapel Ward',
     socket: 'crossguard',
-    icon: '✝',
+    icon: 'VOW',
     summary: 'Hardens guard: restores +5 Pip Steel durability immediately.',
     immediateEffect: { steelRepair: 5 },
   },
@@ -87,7 +87,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'rune_warrior_whetstone',
     name: 'Whetstone',
     socket: 'edge',
-    icon: '⚔',
+    icon: 'EDG',
     summary: 'Each die that hits permanently gains +1 face (up to 6 gains per fight).',
     nativeEdgeRuneId: 'rune_warrior_whetstone',
   },
@@ -95,7 +95,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'rune_thief_twin',
     name: 'Twin Memory',
     socket: 'edge',
-    icon: '♊',
+    icon: 'TWN',
     summary: 'Rolling 5+ on your leftmost Attack die copies a new die into your Bag.',
     nativeEdgeRuneId: 'rune_thief_twin',
   },
@@ -103,7 +103,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'rune_sorceress_echo',
     name: 'Echoing Pip',
     socket: 'edge',
-    icon: '✦',
+    icon: 'ARC',
     summary: 'Your leftmost Attack die echoes its rolled damage a second time.',
     nativeEdgeRuneId: 'rune_sorceress_echo',
   },
@@ -112,7 +112,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'tip_crucible',
     name: 'Crucible Tip',
     socket: 'tip',
-    icon: '🔥',
+    icon: 'HT',
     summary: 'Superheats your pool: +2 faces to every die in your Bag.',
     immediateEffect: { addFacesAllDice: 2 },
   },
@@ -120,7 +120,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     id: 'tip_blood_harvest',
     name: 'Blood Harvest',
     socket: 'tip',
-    icon: '🩸',
+    icon: 'BLD',
     summary: 'Siphons enemy vitality: heals your Host +5 HP and adds +1 d6.',
     immediateEffect: { healHost: 5, addStandardDice: 1 },
   },
@@ -237,25 +237,25 @@ export function getGuardDisplay(guardId: GuardId): { title: string; effect: stri
       return {
         title: 'Chapel Cross',
         effect: 'Vow Guard: each parry puts 1 less damage on Pip’s Steel (min 0).',
-        icon: '✝',
+        icon: 'VOW',
       };
     case 'guard_coiled_serpents':
       return {
         title: 'Coiled Serpents',
         effect: 'Devour Guard: damage reaching Pip’s Steel builds 2× Blade Heat.',
-        icon: '🐍',
+        icon: 'HYD',
       };
     case 'guard_nightbird_wings':
       return {
         title: 'Night-Bird Wings',
         effect: 'Twilight Guard: Floor Mode offers 4 candidate vessels instead of 3.',
-        icon: '🪽',
+        icon: 'WNG',
       };
     default:
       return {
         title: 'Plain Guard',
         effect: 'Unforged iron crossguard (transforms at Floor 4 & Floor 7 Forges).',
-        icon: '⚔',
+        icon: 'EDG',
       };
   }
 }

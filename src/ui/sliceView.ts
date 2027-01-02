@@ -882,8 +882,8 @@ export class SliceView {
     poolNote.dataset.testid = 'hud-dice-pool';
     const actInfo = getActForFloor(this.floorProgress.floor);
     const guardInfo = getGuardDisplay(this.floorProgress.guardId);
-    const notchTag = this.floorProgress.deathNotches > 0 ? ` · ☠${this.floorProgress.deathNotches}` : '';
-    const guardTag = this.floorProgress.guardId !== 'guard_plain' ? ` · ${guardInfo.icon}${guardInfo.title}` : '';
+    const notchTag = this.floorProgress.deathNotches > 0 ? ` · ${this.floorProgress.deathNotches}N` : '';
+    const guardTag = this.floorProgress.guardId !== 'guard_plain' ? ` · ${guardInfo.title}` : '';
     poolNote.textContent = `A${actInfo.act} F${this.floorProgress.floor}·R${this.floorProgress.currentRoomIndex}/5 · WP ${this.floorProgress.willpower}/${this.floorProgress.maxWillpower} · Susp ${this.floorProgress.suspicion}/${this.floorProgress.maxSuspicion}${notchTag}${guardTag}`;
 
     // Compact 4-Socket Blade Strip (Pommel -> Crossguard -> Edge -> Tip) + Ghost Traits
@@ -907,7 +907,7 @@ export class SliceView {
     if (this.floorProgress.ghostTraits.length > 0) {
       const ghostPill = document.createElement('span');
       ghostPill.className = 'diegetic-socket-pill diegetic-socket-pill--ghost';
-      ghostPill.textContent = `👻×${this.floorProgress.ghostTraits.length}`;
+      ghostPill.textContent = `ECHO×${this.floorProgress.ghostTraits.length}`;
       ghostPill.title = this.floorProgress.ghostTraits
         .map((g) => `${g.name} (${g.tier} ×${g.stacks} from ${g.sourceHostName})`)
         .join('\n');
@@ -1065,7 +1065,7 @@ export class SliceView {
     controls.className = 'diegetic-action-controls';
 
     if (fight.phase === 'awaiting_roll') {
-      const castBtn = this.makeButton(this.castInProgress ? 'Casting…' : '⚔ Cast Dice', 'btn-cast', () => {
+      const castBtn = this.makeButton(this.castInProgress ? 'Casting…' : 'Cast Dice', 'btn-cast', () => {
         void this.triggerCastTurn();
       }, 'primary');
       castBtn.classList.add('diegetic-btn--hero');
@@ -1085,7 +1085,7 @@ export class SliceView {
         monoBtn.className = `diegetic-monolith-btn${armed ? ' diegetic-monolith-btn--armed' : ''}`;
         monoBtn.dataset.testid = 'btn-monolith';
         monoBtn.disabled = this.castInProgress || used;
-        monoBtn.textContent = used ? '🪨 USED' : armed ? '🪨 ARMED ×2' : '🪨 MONOLITH ×2';
+        monoBtn.textContent = used ? 'MONOLITH USED' : armed ? 'MONOLITH ARMED ×2' : 'MONOLITH ×2';
         monoBtn.title = used
           ? 'Monolith Die already detonated this fight'
           : 'Arm Monolith Die to double your Attack tray total (×2) on this Cast!';
@@ -1149,7 +1149,7 @@ export class SliceView {
       for (const { die, index } of handItems) {
         const isHydra = die.kind === 'hydra';
         const rolledNum = ((index + fight.turn) % 6) + 1;
-        const facesText = isHydra ? `🐍 d${formatBigNum(die.faces, 0)}` : `d${formatBigNum(die.faces, 0)}`;
+        const facesText = isHydra ? `HYDRA d${formatBigNum(die.faces, 0)}` : `d${formatBigNum(die.faces, 0)}`;
 
         const dieBtn = document.createElement('button');
         dieBtn.type = 'button';
@@ -1171,7 +1171,7 @@ export class SliceView {
 
         const faceVal = document.createElement('span');
         faceVal.className = 'diegetic-die-face';
-        faceVal.textContent = isHydra ? '🐍' : facesText;
+        faceVal.textContent = isHydra ? 'HYDRA' : facesText;
 
         dieBtn.append(dieImg, faceVal);
 
@@ -1208,7 +1208,6 @@ export class SliceView {
     bagBtn.dataset.testid = 'btn-dice-bag';
     const hydraInBag = bagItems.filter((b) => b.die.kind === 'hydra').length;
     bagBtn.innerHTML =
-      `<span class="diegetic-bag-icon">🎒</span>` +
       `<span class="diegetic-bag-label">DICE BAG</span>` +
       `<span class="diegetic-bag-count">${bagItems.length} / ${poolCount}${pendingDice > 0 ? ` (+${pendingDice})` : ''}</span>`;
     bagBtn.title = 'Click to inspect dice stored in your bag';
@@ -1226,7 +1225,7 @@ export class SliceView {
       peek.textContent =
         bagItems.length === 0
           ? 'Bag empty — will reshuffle all dice next turn'
-          : `Stored in bag: ${hydraInBag > 0 ? `${hydraInBag}× 🐍 Hydra d6 · ` : ''}${stdInBag}× d6`;
+          : `Stored in bag: ${hydraInBag > 0 ? `${hydraInBag}× Hydra d6 · ` : ''}${stdInBag}× d6`;
       bagDock.appendChild(peek);
     }
 
@@ -1346,7 +1345,7 @@ export class SliceView {
         const otherTray = tray === 'attack' ? 'parry' : 'attack';
         const isHydra = die.kind === 'hydra';
         const rolledNum = die.rolledValue ? toNumber(die.rolledValue) : ((index + fight.turn) % 6) + 1;
-        const valText = die.rolledValue ? formatBigNum(die.rolledValue, 0) : isHydra ? '🐍' : '?';
+        const valText = die.rolledValue ? formatBigNum(die.rolledValue, 0) : isHydra ? 'HYD' : '?';
         const facesText = isHydra ? `HYDRA d${formatBigNum(die.faces, 0)}` : `d${formatBigNum(die.faces, 0)}`;
 
         const dieBtn = document.createElement('button');
@@ -1407,7 +1406,7 @@ export class SliceView {
           rrBtn.dataset.testid = `die-reroll-${index}`;
           rrBtn.disabled = atLimit;
           rrBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-          rrBtn.textContent = isSelected ? '✓' : '↻';
+          rrBtn.textContent = isSelected ? 'HELD' : 'REROLL';
           rrBtn.title = isSelected ? 'Marked for reroll' : 'Mark die for reroll';
           rrBtn.addEventListener('click', () => {
             if (this.selectedForReroll.has(index)) {
@@ -1610,7 +1609,7 @@ export class SliceView {
     head.className = 'diegetic-map-header';
     head.innerHTML =
       `<span class="diegetic-map-title">ACT ${act.act} · FLOOR ${fp.floor}</span>` +
-      `<span class="diegetic-map-vitals">🔮 ${fp.willpower}/${fp.maxWillpower} · 👁 ${fp.suspicion}/${fp.maxSuspicion}</span>`;
+      `<span class="diegetic-map-vitals">WILL ${fp.willpower}/${fp.maxWillpower} · SUSP ${fp.suspicion}/${fp.maxSuspicion}</span>`;
 
     // Interactive SVG ink-drawn parchment route canvas (viewBox 800x360)
     const mapWrap = document.createElement('div');
@@ -1660,8 +1659,23 @@ export class SliceView {
 
     mapWrap.appendChild(svg);
 
-    const iconForKind = (kind: FloorMapOption['kind']): string =>
-      kind === 'campfire' ? '🔥' : kind === 'shrine' ? '⛩' : kind === 'boss' ? '👑' : kind === 'elite' ? '💀' : '⚔';
+    const svgIconForKind = (kind: FloorMapOption['kind'], cleared: boolean): string => {
+      if (cleared) {
+        return '<svg class="diegetic-map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+      }
+      switch (kind) {
+        case 'campfire':
+          return '<svg class="diegetic-map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1 3 2 3 0-3 0-5 1-7z"/><path d="M5 20l14-2M5 18l14 2"/></svg>';
+        case 'shrine':
+          return '<svg class="diegetic-map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M6 10h12M8 7v13M16 7v13M5 20h14"/></svg>';
+        case 'boss':
+          return '<svg class="diegetic-map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l2-10 4 4 3-6 3 6 4-4 2 10H3z"/></svg>';
+        case 'elite':
+          return '<svg class="diegetic-map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4.4 3 5.5V19h8v-3.5c1.8-1.1 3-3 3-5.5a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1.2" fill="currentColor"/></svg>';
+        default:
+          return '<svg class="diegetic-map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L18 6M14 6h4v4M19 19L6 6M10 6H6v4"/></svg>';
+      }
+    };
     const shortLabelForKind = (opt: FloorMapOption): string =>
       opt.kind === 'campfire'
         ? 'Campfire'
@@ -1710,11 +1724,11 @@ export class SliceView {
 
         const glyph = document.createElement('span');
         glyph.className = 'diegetic-map-glyph';
-        glyph.textContent = isCleared ? '✓' : iconForKind(opt.kind);
+        glyph.innerHTML = svgIconForKind(opt.kind, isCleared);
 
         const lbl = document.createElement('span');
         lbl.className = 'diegetic-map-lbl';
-        lbl.textContent = isWhisperChoice ? `🔮 ${shortLabelForKind(opt)}` : shortLabelForKind(opt);
+        lbl.textContent = isWhisperChoice ? `Whisper · ${shortLabelForKind(opt)}` : shortLabelForKind(opt);
 
         btn.append(glyph, lbl);
 
@@ -1764,7 +1778,7 @@ export class SliceView {
 
     const title = document.createElement('h2');
     title.className = 'run-overlay-title';
-    title.textContent = '🔥 SMOLDERING CAMPFIRE';
+    title.textContent = 'SMOLDERING CAMPFIRE';
 
     const sub = document.createElement('p');
     sub.className = 'run-overlay-sub';
@@ -1778,7 +1792,6 @@ export class SliceView {
     restCard.className = 'run-choice-card';
     restCard.innerHTML =
       `<span class="run-choice-tag">MEND HOST</span>` +
-      `<span class="run-choice-icon">❤</span>` +
       `<span class="run-choice-name">Bind Wounds</span>` +
       `<span class="run-choice-desc">Restore +6 Host HP (Pip’s Steel stays unchanged).</span>`;
     restCard.addEventListener('click', () => {
@@ -1791,7 +1804,6 @@ export class SliceView {
     temperCard.className = 'run-choice-card';
     temperCard.innerHTML =
       `<span class="run-choice-tag">FORGE DICE</span>` +
-      `<span class="run-choice-icon">🎲</span>` +
       `<span class="run-choice-name">Temper the Bag</span>` +
       `<span class="run-choice-desc">Add +1 face to every die in your Bag and restore +1 Willpower.</span>`;
     temperCard.addEventListener('click', () => {
@@ -1807,54 +1819,68 @@ export class SliceView {
   }
 
   private renderShrine(snap: SliceSnapshot): void {
-    const panel = document.createElement('section');
-    panel.className = 'run-overlay-panel';
-    panel.dataset.testid = 'shrine-screen';
+    const root = document.createElement('section');
+    root.className = 'shrine-diegetic';
+    root.dataset.testid = 'shrine-screen';
 
+    const frame = document.createElement('div');
+    frame.className = 'shrine-diegetic-frame';
+    frame.style.backgroundImage = `url('${assetUrl('assets/ui/shrine_of_mercy_bg.jpg')}')`;
+
+    const veil = document.createElement('div');
+    veil.className = 'shrine-diegetic-veil';
+
+    const header = document.createElement('header');
+    header.className = 'shrine-diegetic-header';
     const title = document.createElement('h2');
-    title.className = 'run-overlay-title';
-    title.textContent = '⛩ SHRINE OF MERCY';
-
+    title.className = 'shrine-diegetic-title';
+    title.textContent = 'Shrine of Mercy';
     const sub = document.createElement('p');
-    sub.className = 'run-overlay-sub';
-    sub.textContent = 'A weathered stone altar asks what kind of blade Pip will become.';
+    sub.className = 'shrine-diegetic-sub';
+    sub.textContent = 'An ancient stone altar waits in the moonlit clearing. Choose how the blade answers.';
+    header.append(title, sub);
 
-    const grid = document.createElement('div');
-    grid.className = 'run-choice-grid';
+    const choices = document.createElement('div');
+    choices.className = 'shrine-diegetic-choices';
 
-    const goodCard = document.createElement('button');
-    goodCard.type = 'button';
-    goodCard.className = 'run-choice-card run-choice-card--drive';
-    goodCard.innerHTML =
-      `<span class="run-choice-tag">VOW (+1 ALIGNMENT)</span>` +
-      `<span class="run-choice-icon">✝</span>` +
-      `<span class="run-choice-name">Mercy Offering</span>` +
-      `<span class="run-choice-desc">Spend 25% of Pip’s dice to fully heal your Host and calm Suspicion (−1).</span>`;
-    goodCard.addEventListener('click', () => {
+    // Left: Mercy Offering — no mechanical spoiler; player discovers the cost & blessing through play
+    const mercyBtn = document.createElement('button');
+    mercyBtn.type = 'button';
+    mercyBtn.className = 'shrine-altar-plaque shrine-altar-plaque--mercy';
+    mercyBtn.dataset.testid = 'shrine-mercy-offering';
+    mercyBtn.innerHTML =
+      `<svg class="shrine-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+      `<path d="M18 5v26M10 13h16M12 26c2-2 10-2 12 0"/></svg>` +
+      `<span class="shrine-plaque-name">Mercy Offering</span>` +
+      `<span class="shrine-plaque-epitaph">Lay bone upon the silver basin and bow the edge.</span>`;
+    mercyBtn.addEventListener('click', () => {
       this.deps.slice.applyRunBonuses({ spendDiceFraction: 0.25, healHostFull: true });
       this.floorProgress.alignment = Math.min(10, this.floorProgress.alignment + 1);
       this.floorProgress.suspicion = Math.max(0, this.floorProgress.suspicion - 1);
       this.finishNonCombatRoom();
     });
 
-    const evilCard = document.createElement('button');
-    evilCard.type = 'button';
-    evilCard.className = 'run-choice-card run-choice-card--whisper';
-    evilCard.innerHTML =
-      `<span class="run-choice-tag">DEVOUR (−1 ALIGNMENT)</span>` +
-      `<span class="run-choice-icon">🩸</span>` +
-      `<span class="run-choice-name">Blood Tithe</span>` +
-      `<span class="run-choice-desc">Bleed your Host to half HP to multiply your Dice Bag by ×1.5!</span>`;
-    evilCard.addEventListener('click', () => {
+    // Right: Blood Tithe — no mechanical spoiler; player discovers the cost & blessing through play
+    const titheBtn = document.createElement('button');
+    titheBtn.type = 'button';
+    titheBtn.className = 'shrine-altar-plaque shrine-altar-plaque--tithe';
+    titheBtn.dataset.testid = 'shrine-blood-tithe';
+    titheBtn.innerHTML =
+      `<svg class="shrine-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+      `<path d="M18 5C18 5 9 16 9 22a9 9 0 0 0 18 0c0-6-9-17-9-17z"/><path d="M15 23a3 3 0 0 0 3 3"/></svg>` +
+      `<span class="shrine-plaque-name">Blood Tithe</span>` +
+      `<span class="shrine-plaque-epitaph">Draw the edge across living flesh and let the iron drink.</span>`;
+    titheBtn.addEventListener('click', () => {
       this.deps.slice.applyRunBonuses({ bleedHostHalf: true, multiplyDiceFraction: 0.5 });
       this.floorProgress.alignment = Math.max(-10, this.floorProgress.alignment - 1);
       this.finishNonCombatRoom();
     });
 
-    grid.append(goodCard, evilCard);
-    panel.append(title, sub, grid);
+    choices.append(mercyBtn, titheBtn);
+    frame.append(veil, header, choices);
+    root.appendChild(frame);
     void snap;
-    this.uiRoot.appendChild(panel);
+    this.uiRoot.appendChild(root);
   }
 
   private finishNonCombatRoom(): void {
@@ -1879,7 +1905,7 @@ export class SliceView {
 
     const title = document.createElement('h2');
     title.className = 'run-overlay-title';
-    title.textContent = `👑 FLOOR ${fp.floor} CLEARED — ${act.name.toUpperCase()}`;
+    title.textContent = `FLOOR ${fp.floor} CLEARED — ${act.name.toUpperCase()}`;
 
     const sub = document.createElement('p');
     sub.className = 'run-overlay-sub';
@@ -1893,10 +1919,10 @@ export class SliceView {
     const stats = document.createElement('div');
     stats.className = 'run-map-meta';
     stats.innerHTML =
-      `<span>⚔ Guard: <strong>${getGuardDisplay(fp.guardId).title}</strong></span>` +
-      `<span>⚖ ${alignmentLabel(fp.alignment)}</span>` +
-      `<span>☠ Notches: <strong>${fp.deathNotches}</strong></span>` +
-      `<span>👻 Ghost Traits: <strong>${fp.ghostTraits.length}</strong></span>`;
+      `<span>Guard: <strong>${getGuardDisplay(fp.guardId).title}</strong></span>` +
+      `<span>${alignmentLabel(fp.alignment)}</span>` +
+      `<span>Notches: <strong>${fp.deathNotches}</strong></span>` +
+      `<span>Ghost Traits: <strong>${fp.ghostTraits.length}</strong></span>`;
 
     const descendBtn = this.makeButton(`Descend to Floor ${nextFloor} (${nextAct.name}) →`, 'btn-next-floor', () => {
       const { guardForge } = advanceToNextFloorProgress(fp);
@@ -1924,7 +1950,7 @@ export class SliceView {
 
     const title = document.createElement('h2');
     title.className = 'run-overlay-title';
-    title.textContent = `⚒ FLOOR ${fp.floor} GUARD FORGE`;
+    title.textContent = `FLOOR ${fp.floor} GUARD FORGE`;
 
     const sub = document.createElement('p');
     sub.className = 'run-overlay-sub';
@@ -1937,7 +1963,7 @@ export class SliceView {
       `<span class="run-choice-tag">${alignmentLabel(fp.alignment).toUpperCase()}</span>` +
       `<span class="run-choice-icon">${guardInfo.icon}</span>` +
       `<span class="run-choice-name">${guardInfo.title}</span>` +
-      `<span class="run-choice-desc">${guardInfo.effect}<br/>⚒ +${forge?.steelRepaired ?? 4} Pip Steel Repaired!</span>`;
+      `<span class="run-choice-desc">${guardInfo.effect}<br/>+${forge?.steelRepaired ?? 4} Pip Steel Repaired!</span>`;
 
     const contBtn = this.makeButton(`Enter Floor ${fp.floor} Map →`, 'btn-forge-continue', () => {
       fp.activeOverlay = 'floor_map';
@@ -1969,10 +1995,10 @@ export class SliceView {
     const stats = document.createElement('div');
     stats.className = 'run-map-meta';
     stats.innerHTML =
-      `<span>👑 All 9 Floors Cleared</span>` +
-      `<span>⚔ Final Guard: <strong>${ending.guardTitle}</strong></span>` +
-      `<span>⚖ ${alignmentLabel(fp.alignment)}</span>` +
-      `<span>☠ Death Notches: <strong>${fp.deathNotches}</strong></span>`;
+      `<span>All 9 Floors Cleared</span>` +
+      `<span>Final Guard: <strong>${ending.guardTitle}</strong></span>` +
+      `<span>${alignmentLabel(fp.alignment)}</span>` +
+      `<span>Death Notches: <strong>${fp.deathNotches}</strong></span>`;
 
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:10px;margin-top:6px;';

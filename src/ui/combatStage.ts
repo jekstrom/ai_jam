@@ -651,7 +651,7 @@ export class CombatStage {
       this.duneEngine?.pourCloneWave(visualSpill, 6, 'ember', 0.5);
       this.spawnDieCalcVfx(0.5, 0.54, 'hydra', 0.5, 0.25);
       this.callouts.push({
-        text: `🎰 JACKPOT SPILL! +${options.jackpotSpillCount} DICE`,
+        text: `JACKPOT SPILL! +${options.jackpotSpillCount} DICE`,
         x: 0.5,
         y: 0.36,
         age: 0,
@@ -669,7 +669,7 @@ export class CombatStage {
       ]);
       this.spawnDieCalcVfx(0.52, 0.58, 'attack', 0.72, 0.52);
       this.callouts.push({
-        text: '🪨 MONOLITH ×2 DETONATION!',
+        text: 'MONOLITH ×2 DETONATION!',
         x: 0.52,
         y: 0.42,
         age: 0,
