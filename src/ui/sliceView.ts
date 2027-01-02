@@ -425,12 +425,12 @@ export class SliceView {
       let moving = false;
       if (this.odometerAtkCurrent < this.odometerAtkTarget) {
         const diff = this.odometerAtkTarget - this.odometerAtkCurrent;
-        this.odometerAtkCurrent = Math.min(this.odometerAtkTarget, this.odometerAtkCurrent + Math.max(1, Math.ceil(diff * 0.28)));
+        this.odometerAtkCurrent = Math.min(this.odometerAtkTarget, this.odometerAtkCurrent + Math.max(1, Math.ceil(diff * 0.14)));
         moving = true;
       }
       if (this.odometerParryCurrent < this.odometerParryTarget) {
         const diff = this.odometerParryTarget - this.odometerParryCurrent;
-        this.odometerParryCurrent = Math.min(this.odometerParryTarget, this.odometerParryCurrent + Math.max(1, Math.ceil(diff * 0.28)));
+        this.odometerParryCurrent = Math.min(this.odometerParryTarget, this.odometerParryCurrent + Math.max(1, Math.ceil(diff * 0.14)));
         moving = true;
       }
       if (this.atkOdometerEl) {

@@ -47,6 +47,36 @@ interface FloatingLabel {
   color: string;
 }
 
+interface HydraShockwave {
+  x: number;
+  y: number;
+  age: number;
+  duration: number;
+  maxRadius: number;
+  color: string;
+}
+
+interface HydraSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  duration: number;
+  size: number;
+  color: string;
+}
+
+interface HydraBeam {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  age: number;
+  duration: number;
+  color: string;
+}
+
 interface HydraSlotWave {
   readonly slotIndex: number;
   readonly instancesFired: BigNum;
@@ -112,6 +142,7 @@ export async function mountHydraSpikeScene(options: {
   let hydraCount = 5;
   let dieFaces = 6;
   let uruzEnabled = false;
+  let speedScale = 1; // 1 = readable slow-mo default; 0.5 = extra slow; 2 = fast
   let castSeed = 101;
   let casting = false;
   let disposed = false;
@@ -121,6 +152,9 @@ export async function mountHydraSpikeScene(options: {
 
   const dice: PhysicsDie[] = [];
   const callouts: FloatingLabel[] = [];
+  const shockwaves: HydraShockwave[] = [];
+  const sparks: HydraSpark[] = [];
+  const beams: HydraBeam[] = [];
 
   // FPS tracking
   let fps = 60;
@@ -198,6 +232,19 @@ export async function mountHydraSpikeScene(options: {
     updateSlotStrip();
   });
 
+  const speedSelect = document.createElement('select');
+  speedSelect.style.cssText = 'background:#221e30;color:#ece7ff;border:1px solid #54496e;border-radius:6px;padding:6px 8px;font-size:12px;';
+  for (const [val, lbl] of [[0.5, '0.5× Slow'], [1, '1× Readable'], [2, '2× Fast']] as const) {
+    const opt = document.createElement('option');
+    opt.value = String(val);
+    opt.textContent = lbl;
+    opt.selected = val === 1;
+    speedSelect.appendChild(opt);
+  }
+  speedSelect.addEventListener('change', () => {
+    speedScale = Number(speedSelect.value);
+  });
+
   topRow.append(
     castBtn,
     makeBtn('-1', () => { hydraCount = Math.max(2, hydraCount - 1); lastWaves = []; updateSlotStrip(); }),
@@ -208,10 +255,14 @@ export async function mountHydraSpikeScene(options: {
     makeBtn('8', () => { hydraCount = 8; lastWaves = []; updateSlotStrip(); }),
     makeBtn('12', () => { hydraCount = 12; lastWaves = []; updateSlotStrip(); }),
     faceSelect,
+    speedSelect,
     uruzToggle,
     makeBtn('Clear Floor', () => {
       dice.length = 0;
       callouts.length = 0;
+      shockwaves.length = 0;
+      sparks.length = 0;
+      beams.length = 0;
       totalDiceOdometer = BIG_ZERO;
       totalClonesOdometer = BIG_ZERO;
       lastWaves = [];
@@ -224,8 +275,44 @@ export async function mountHydraSpikeScene(options: {
 
   const wait = (ms: number): Promise<void> =>
     new Promise<void>((resolve) => {
-      window.setTimeout(resolve, ms);
+      window.setTimeout(resolve, Math.max(40, Math.round(ms / speedScale)));
     });
+
+  const spawnCalcVfx = (x: number, y: number, nextX?: number, nextY?: number) => {
+    shockwaves.push({
+      x,
+      y,
+      age: 0,
+      duration: 0.6,
+      maxRadius: 68,
+      color: '#5ef59b',
+    });
+    for (let i = 0; i < 18; i += 1) {
+      const ang = (i / 18) * Math.PI * 2;
+      const spd = 0.1 + (i % 4) * 0.05;
+      sparks.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.1,
+        age: 0,
+        duration: 0.55 + (i % 3) * 0.1,
+        size: 2.5 + (i % 3) * 1.2,
+        color: i % 2 === 0 ? '#5ef59b' : '#c9ffe0',
+      });
+    }
+    if (nextX !== undefined && nextY !== undefined) {
+      beams.push({
+        x1: x,
+        y1: y,
+        x2: nextX,
+        y2: nextY,
+        age: 0,
+        duration: 0.52,
+        color: '#7cffb2',
+      });
+    }
+  };
 
   const spawnPhysicalBurst = (count: number, originX: number, originY: number, tier: number, sampleFace: number) => {
     const spawn = Math.min(count, 48);
@@ -300,7 +387,7 @@ export async function mountHydraSpikeScene(options: {
     if (dice.length > MAX_PHYSICAL_DICE) {
       dice.splice(0, dice.length - MAX_PHYSICAL_DICE);
     }
-    await wait(340);
+    await wait(680);
 
     for (let i = 0; i < hydraCount; i += 1) {
       if (disposed) return;
@@ -349,6 +436,9 @@ export async function mountHydraSpikeScene(options: {
 
       const fx = hydraCount === 1 ? 0.5 : 0.22 + (i / (hydraCount - 1)) * 0.56;
       const fy = 0.56 + (i % 2) * 0.06;
+      const nextFx = hasTargetRight ? 0.22 + ((i + 1) / (hydraCount - 1)) * 0.56 : undefined;
+      const nextFy = hasTargetRight ? 0.56 + ((i + 1) % 2) * 0.06 : undefined;
+      spawnCalcVfx(fx, fy, nextFx, nextFy);
       if (hasTargetRight) {
         const visualCount = compareBigNum(clonesSpawned, fromNumber(48)) > 0
           ? 48
@@ -363,11 +453,11 @@ export async function mountHydraSpikeScene(options: {
         x: fx,
         y: fy - 0.06,
         age: 0,
-        duration: 1.25,
+        duration: 1.55,
         color: '#5ef59b',
       });
 
-      await wait(240);
+      await wait(680);
     }
 
     casting = false;
@@ -498,6 +588,22 @@ export async function mountHydraSpikeScene(options: {
       callouts[i].age += dt;
       if (callouts[i].age >= callouts[i].duration) callouts.splice(i, 1);
     }
+    for (let i = shockwaves.length - 1; i >= 0; i -= 1) {
+      shockwaves[i].age += dt;
+      if (shockwaves[i].age >= shockwaves[i].duration) shockwaves.splice(i, 1);
+    }
+    for (let i = sparks.length - 1; i >= 0; i -= 1) {
+      const sp = sparks[i];
+      sp.age += dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 0.45 * dt;
+      if (sp.age >= sp.duration) sparks.splice(i, 1);
+    }
+    for (let i = beams.length - 1; i >= 0; i -= 1) {
+      beams[i].age += dt;
+      if (beams[i].age >= beams[i].duration) beams.splice(i, 1);
+    }
 
     // Render background
     const grad = ctx.createRadialGradient(vw * 0.5, vh * 0.48, 24, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
@@ -542,6 +648,45 @@ export async function mountHydraSpikeScene(options: {
       ctx.shadowBlur = 8 + pulseT * 8;
       ctx.rotate(d.rot);
       ctx.drawImage(img, -sz * 0.5, -sz * 0.5, sz, sz);
+      ctx.restore();
+    }
+
+    // Additive Hydra calculation VFX: shockwave rings, chaining energy beams, and spark bursts
+    if (shockwaves.length > 0 || beams.length > 0 || sparks.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const sw of shockwaves) {
+        const t = Math.min(1, sw.age / sw.duration);
+        const r = sw.maxRadius * (vh / 720) * (0.2 + 0.8 * Math.sqrt(t));
+        ctx.globalAlpha = Math.max(0, (1 - t) * 0.9);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = Math.max(1.5, 5 * (1 - t));
+        ctx.beginPath();
+        ctx.arc(sw.x * vw, sw.y * vh, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const b of beams) {
+        const t = Math.min(1, b.age / b.duration);
+        ctx.globalAlpha = Math.max(0, (1 - t) * 0.9);
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = Math.max(1.5, 4 * (1 - t));
+        const x1 = b.x1 * vw;
+        const y1 = b.y1 * vh;
+        const x2 = b.x2 * vw;
+        const y2 = b.y2 * vh;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo((x1 + x2) * 0.5, Math.min(y1, y2) - 54 * (vh / 720), x2, y2);
+        ctx.stroke();
+      }
+      for (const sp of sparks) {
+        const t = Math.min(1, sp.age / sp.duration);
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x * vw, sp.y * vh, sp.size * (vh / 720) * (1 - t * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 

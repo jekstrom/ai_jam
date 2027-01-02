@@ -123,6 +123,36 @@ interface FloatingCallout {
   small?: boolean;
 }
 
+interface ShockwaveVfx {
+  x: number;
+  y: number;
+  age: number;
+  duration: number;
+  maxRadius: number;
+  color: string;
+}
+
+interface SparkVfx {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  duration: number;
+  size: number;
+  color: string;
+}
+
+interface EnergyArcVfx {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  age: number;
+  duration: number;
+  color: string;
+}
+
 function assetUrl(relPath: string): string {
   const base = import.meta.env.BASE_URL || './';
   const prefix = base.endsWith('/') ? base : `${base}/`;
@@ -225,6 +255,9 @@ export class CombatStage {
   private enemyActor: ActiveActor | null = null;
   private floorDice: FloorDieParticle[] = [];
   private callouts: FloatingCallout[] = [];
+  private shockwaves: ShockwaveVfx[] = [];
+  private sparks: SparkVfx[] = [];
+  private arcs: EnergyArcVfx[] = [];
   private active = false;
   private reducedMotion = false;
   private suppressHostDraw = false;
@@ -301,6 +334,9 @@ export class CombatStage {
       this.sequenceToken += 1;
       this.floorDice = [];
       this.callouts = [];
+      this.shockwaves = [];
+      this.sparks = [];
+      this.arcs = [];
       this.hostActor.isDead = false;
       this.enemyActor.isDead = false;
       this.hostActor.player.play('idle', 0);
@@ -330,10 +366,53 @@ export class CombatStage {
     return Math.round((clip?.duration ?? 0.55) * 1000);
   }
 
+  private spawnDieCalcVfx(x: number, y: number, kind: 'attack' | 'parry' | 'hydra', targetX?: number, targetY?: number): void {
+    if (this.reducedMotion) return;
+    const color = kind === 'hydra' ? '#5ef59b' : kind === 'parry' ? '#70c4ff' : '#ffab4c';
+    const sparkColor = kind === 'hydra' ? '#b8ffd6' : kind === 'parry' ? '#ccebff' : '#ffe0a3';
+
+    this.shockwaves.push({
+      x,
+      y,
+      age: 0,
+      duration: 0.48,
+      maxRadius: kind === 'hydra' ? 56 : 40,
+      color,
+    });
+
+    const sparkCount = kind === 'hydra' ? 16 : 10;
+    for (let i = 0; i < sparkCount; i += 1) {
+      const ang = (i / sparkCount) * Math.PI * 2 + (x * 13);
+      const spd = 0.08 + (i % 4) * 0.045;
+      this.sparks.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.09,
+        age: 0,
+        duration: 0.42 + (i % 3) * 0.1,
+        size: 2.2 + (i % 3) * 1.1,
+        color: i % 2 === 0 ? color : sparkColor,
+      });
+    }
+
+    if (targetX !== undefined && targetY !== undefined) {
+      this.arcs.push({
+        x1: x,
+        y1: y,
+        x2: targetX,
+        y2: targetY,
+        age: 0,
+        duration: 0.36,
+        color,
+      });
+    }
+  }
+
   /**
    * Full choreographed Cast Turn sequence:
    *   1. Throws all placed Attack & Parry dice onto the crypt floor at once
-   *   2. Triggers each die left-to-right (pulse + small floating number + odometer tick)
+   *   2. Triggers each die left-to-right (VFX shockwave + sparks + arc + floating number + odometer tick)
    *   3. Player acts first (Attack animation -> Enemy hurt/die -> wait for completion)
    *   4. Monster acts next (Enemy attack -> Parry/Host hurt/die -> wait for completion)
    */
@@ -398,12 +477,12 @@ export class CombatStage {
       this.floorDice.splice(0, this.floorDice.length - 260);
     }
 
-    // Wait for thrown dice to arc, bounce, collide, and settle on the flagstones
-    await this.waitMs(520, token);
+    // Wait for thrown dice to arc, bounce, collide, and visibly settle on the flagstones
+    await this.waitMs(680, token);
     if (isStale()) return;
 
-    // 2. Trigger each die in exact left-to-right placement order (with dynamic Hydra clone eruptions!)
-    const perDieMs = options.triggers.length > 12 ? 75 : options.triggers.length > 7 ? 110 : 165;
+    // 2. Trigger each die in exact left-to-right placement order at a clear, readable cadence!
+    const perDieMs = options.triggers.length > 14 ? 220 : options.triggers.length > 8 ? 290 : 380;
     for (let i = 0; i < options.triggers.length; i += 1) {
       if (isStale()) return;
       const trig = options.triggers[i];
@@ -421,12 +500,13 @@ export class CombatStage {
           particle.pulseAge = 0.001;
           particle.displayFace = particle.face;
         }
+        this.spawnDieCalcVfx(originX, originY, 'hydra');
         this.callouts.push({
           text: trig.label,
           x: originX,
-          y: originY - 0.05,
+          y: originY - 0.055,
           age: 0,
-          duration: 1.05,
+          duration: 1.35,
           color: '#5ef59b',
           small: true,
         });
@@ -437,16 +517,18 @@ export class CombatStage {
           const cloneTrig = cloneBatch[c];
           const angle = ((c + 0.5) / Math.max(1, cloneBatch.length)) * Math.PI * 2;
           const cFace = Math.max(1, Math.min(6, ((Math.trunc(cloneTrig.rolledValue) - 1) % 6 + 6) % 6 + 1));
+          const cx = originX + Math.cos(angle) * 0.018;
+          const cy = originY + Math.sin(angle) * 0.012;
           const cp: FloorDieParticle = {
             id: cloneTrig.dieId,
-            x: originX + Math.cos(angle) * 0.015,
-            y: originY + Math.sin(angle) * 0.01,
-            z: this.reducedMotion ? 0 : 0.08,
+            x: cx,
+            y: cy,
+            z: this.reducedMotion ? 0 : 0.09,
             vx: this.reducedMotion ? 0 : Math.cos(angle) * (0.16 + (c % 3) * 0.04),
             vy: this.reducedMotion ? 0 : Math.sin(angle) * 0.08,
-            vz: this.reducedMotion ? 0 : 0.42 + (c % 2) * 0.1,
+            vz: this.reducedMotion ? 0 : 0.44 + (c % 2) * 0.1,
             rot: angle,
-            vrot: this.reducedMotion ? 0 : (c % 2 === 0 ? 13 : -13),
+            vrot: this.reducedMotion ? 0 : (c % 2 === 0 ? 12 : -12),
             face: cFace,
             displayFace: cFace,
             tumbleClock: 0,
@@ -456,24 +538,33 @@ export class CombatStage {
           };
           this.floorDice.push(cp);
           particleByDieId.set(cloneTrig.dieId, cp);
+          this.spawnDieCalcVfx(originX, originY, 'hydra', originX + Math.cos(angle) * 0.08, originY + Math.sin(angle) * 0.05);
         }
         if (this.floorDice.length > 260) {
           this.floorDice.splice(0, this.floorDice.length - 260);
         }
-        await this.waitMs(cloneBatch.length > 0 ? 320 : perDieMs, token);
+        // Pause clearly so player watches the Hydra clones burst, bounce, and land before rolling!
+        await this.waitMs(cloneBatch.length > 0 ? 540 : perDieMs, token);
         continue;
       }
 
+      const px = particle ? particle.x : 0.48;
+      const py = particle ? particle.y : 0.62;
       if (particle) {
         particle.pulseAge = 0.001;
         particle.displayFace = particle.face;
       }
+      const vfxKind = trig.isClone ? 'hydra' : trig.tray === 'parry' ? 'parry' : 'attack';
+      // Arc energy from the calculating die toward its tray odometer (left = Attack, right = Defense)
+      const odoX = trig.tray === 'parry' ? 0.82 : 0.18;
+      const odoY = 0.78;
+      this.spawnDieCalcVfx(px, py, vfxKind, odoX, odoY);
       this.callouts.push({
         text: trig.label,
-        x: particle ? particle.x : 0.48,
-        y: (particle ? particle.y : 0.62) - 0.045,
+        x: px,
+        y: py - 0.048,
         age: 0,
-        duration: 0.95,
+        duration: 1.25,
         color: trig.isClone ? '#7cffb2' : trig.tray === 'parry' ? '#86ccff' : '#ff9b72',
         small: true,
       });
@@ -482,8 +573,8 @@ export class CombatStage {
     }
     if (isStale()) return;
 
-    // Brief beat so the player reads the final odometer total before the swing
-    await this.waitMs(180, token);
+    // Clear beat so the player can read the final odometer totals before the swing!
+    await this.waitMs(440, token);
     if (isStale()) return;
 
     // 3. Player acts FIRST (wait for Host attack + Enemy reaction to finish!)
@@ -519,8 +610,8 @@ export class CombatStage {
 
       const enemyReactMs = this.enemyActor
         ? this.getClipDurationMs(this.enemyActor, options.enemyDied ? 'die' : 'hurt')
-        : 320;
-      const waitAfterImpact = Math.max(atkMs - impactDelay, enemyReactMs) + 120;
+        : 380;
+      const waitAfterImpact = Math.max(atkMs - impactDelay, enemyReactMs) + 340;
       await this.waitMs(waitAfterImpact, token);
       if (isStale()) return;
     }
@@ -557,8 +648,8 @@ export class CombatStage {
       const hostReactMs =
         this.hostActor && (options.hostDied || options.hostHurt)
           ? this.getClipDurationMs(this.hostActor, options.hostDied ? 'die' : 'hurt')
-          : 260;
-      const waitAfterImpact = Math.max(enemyAtkMs - impactDelay, hostReactMs) + 140;
+          : 320;
+      const waitAfterImpact = Math.max(enemyAtkMs - impactDelay, hostReactMs) + 320;
       await this.waitMs(waitAfterImpact, token);
     }
   }
@@ -852,6 +943,28 @@ export class CombatStage {
         this.callouts.splice(i, 1);
       }
     }
+    for (let i = this.shockwaves.length - 1; i >= 0; i -= 1) {
+      this.shockwaves[i].age += dt;
+      if (this.shockwaves[i].age >= this.shockwaves[i].duration) {
+        this.shockwaves.splice(i, 1);
+      }
+    }
+    for (let i = this.sparks.length - 1; i >= 0; i -= 1) {
+      const sp = this.sparks[i];
+      sp.age += dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 0.45 * dt;
+      if (sp.age >= sp.duration) {
+        this.sparks.splice(i, 1);
+      }
+    }
+    for (let i = this.arcs.length - 1; i >= 0; i -= 1) {
+      this.arcs[i].age += dt;
+      if (this.arcs[i].age >= this.arcs[i].duration) {
+        this.arcs.splice(i, 1);
+      }
+    }
 
     this.drawFrame();
     this.raf = requestAnimationFrame(this.loop);
@@ -967,6 +1080,47 @@ export class CombatStage {
       }
       ctx.rotate(d.rot);
       ctx.drawImage(img, -sz * 0.5, -sz * 0.5, sz, sz);
+      ctx.restore();
+    }
+
+    // 3b. Dice calculation VFX: additive shockwave rings, energy tether arcs, and spark bursts!
+    if (this.shockwaves.length > 0 || this.arcs.length > 0 || this.sparks.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const sw of this.shockwaves) {
+        const t = Math.min(1, sw.age / sw.duration);
+        const radius = sw.maxRadius * (cssH / 720) * (0.25 + 0.75 * Math.sqrt(t));
+        ctx.globalAlpha = Math.max(0, (1 - t) * 0.85);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = Math.max(1.5, 4.5 * (1 - t));
+        ctx.beginPath();
+        ctx.arc(sw.x * cssW, sw.y * cssH, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const arc of this.arcs) {
+        const t = Math.min(1, arc.age / arc.duration);
+        ctx.globalAlpha = Math.max(0, (1 - t) * 0.85);
+        ctx.strokeStyle = arc.color;
+        ctx.lineWidth = Math.max(1.2, 3.2 * (1 - t));
+        const x1 = arc.x1 * cssW;
+        const y1 = arc.y1 * cssH;
+        const x2 = arc.x2 * cssW;
+        const y2 = arc.y2 * cssH;
+        const mx = (x1 + x2) * 0.5;
+        const my = Math.min(y1, y2) - 42 * (cssH / 720);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx, my, x2, y2);
+        ctx.stroke();
+      }
+      for (const sp of this.sparks) {
+        const t = Math.min(1, sp.age / sp.duration);
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x * cssW, sp.y * cssH, sp.size * (cssH / 720) * (1 - t * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
