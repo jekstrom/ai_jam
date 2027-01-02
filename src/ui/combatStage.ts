@@ -16,6 +16,12 @@ import {
   preloadHybridCharacterPoses,
   type HybridClipId,
 } from '../anim/hybridPosePlayer.ts';
+import {
+  drawSpriteSheetCharacterTo2D,
+  getSpriteSheetClipDuration,
+  preloadSpriteSheetCharacter,
+  type SpriteSheetClipId,
+} from '../anim/spriteSheetPlayer.ts';
 import { CanvasRigRenderer } from '../anim/canvasRigRenderer.ts';
 import { RigSchema } from '../anim/rigSchema.ts';
 import {
@@ -271,6 +277,8 @@ export class CombatStage {
     if (!this.hostActor || this.hostActor.id !== hostClass) {
       if (hostClass === 'sorceress') {
         preloadHybridCharacterPoses(hostClass);
+      } else if (hostClass === 'warrior') {
+        preloadSpriteSheetCharacter('warrior');
       }
       this.hostActor = this.createActor(hostClass);
       if (options?.playPickup && this.hostActor.player.getClip('pickup')) {
@@ -417,7 +425,11 @@ export class CombatStage {
     if (!clip) return;
     const isDie = next === 'die';
     actor.player.play(next, 0.1);
-    actor.oneShotTimeLeft = isDie ? 0 : Math.max(0.25, clip.duration);
+    const clipDur =
+      actor.id === 'warrior' && (next === 'attack' || next === 'hurt' || next === 'pickup' || next === 'die')
+        ? getSpriteSheetClipDuration('warrior', next as SpriteSheetClipId)
+        : clip.duration;
+    actor.oneShotTimeLeft = isDie ? 0 : Math.max(0.25, clipDur);
   }
 
   private stepActor(actor: ActiveActor, dt: number): void {
@@ -566,16 +578,29 @@ export class CombatStage {
     const goblinScale = (cssH / 720) * 0.50;
 
     if (this.hostActor && !this.suppressHostDraw) {
-      let drewHybrid = false;
-      if (this.hostActor.id === 'sorceress') {
+      let drewCustom = false;
+      if (this.hostActor.id === 'warrior') {
+        const clipId = (this.hostActor.player.currentClipId ?? 'idle') as SpriteSheetClipId;
+        drewCustom = drawSpriteSheetCharacterTo2D(
+          ctx,
+          'warrior',
+          clipId,
+          this.hostActor.player.time,
+          hostX,
+          groundY + 10,
+          cssH * 0.37,
+          false,
+          this.reducedMotion,
+        );
+      } else if (this.hostActor.id === 'sorceress') {
         const clipId = (this.hostActor.player.currentClipId ?? 'idle') as HybridClipId;
         const eqMode = this.hostActor.player instanceof EquipmentRigPlayer
           ? this.hostActor.player.selectedEquipment
           : 'one-hand';
         const sample = evaluateHybridPose(clipId, this.hostActor.player.time, eqMode, this.reducedMotion);
-        drewHybrid = drawHybridCharacterTo2D(ctx, this.hostActor.id, sample, hostX, groundY + 4, cssH * 0.40, false);
+        drewCustom = drawHybridCharacterTo2D(ctx, this.hostActor.id, sample, hostX, groundY + 4, cssH * 0.40, false);
       }
-      if (!drewHybrid) {
+      if (!drewCustom) {
         const actorScale = this.hostActor.id === 'warrior' ? (cssH / 720) * 0.62 : hostScale;
         const actorGround = this.hostActor.id === 'warrior' ? groundY + 6 : groundY;
         drawBundleTo2D(ctx, this.hostActor.bundle, this.hostActor.player, hostX, actorGround, actorScale, false);

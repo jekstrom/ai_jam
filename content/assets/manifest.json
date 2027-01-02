@@ -6307,6 +6307,83 @@
       }
     },
     {
+      "id": "warrior_godmode_attack",
+      "kind": "image",
+      "path": "public/assets/art/warrior_godmode/attack.png",
+      "sha256": "ea0812817e5c9805fff70bcf4ee3b2bfa3326e751f87e51009796aeb88bd8d5c",
+      "tags": [
+        "warrior",
+        "godmode",
+        "spritesheet"
+      ]
+    },
+    {
+      "id": "warrior_godmode_die",
+      "kind": "image",
+      "path": "public/assets/art/warrior_godmode/die.png",
+      "sha256": "fe3f91ab6e0a0c122241f0ed9f76f41e33252ae8cda1a0de49c86f9de64e1b50",
+      "tags": [
+        "warrior",
+        "godmode",
+        "spritesheet"
+      ]
+    },
+    {
+      "id": "warrior_godmode_hurt",
+      "kind": "image",
+      "path": "public/assets/art/warrior_godmode/hurt.png",
+      "sha256": "7becdecd77858740f520ab2b950d8282aecbbfc11c75d3c3f87bfb34da381ade",
+      "tags": [
+        "warrior",
+        "godmode",
+        "spritesheet"
+      ]
+    },
+    {
+      "id": "warrior_godmode_idle",
+      "kind": "image",
+      "path": "public/assets/art/warrior_godmode/idle.png",
+      "sha256": "8d58d38290bab0162ccad5e1fe2eb78f64a689ff938deff7c635889d0e62b275",
+      "tags": [
+        "warrior",
+        "godmode",
+        "spritesheet"
+      ]
+    },
+    {
+      "id": "warrior_godmode_manifest",
+      "kind": "data",
+      "path": "public/assets/art/warrior_godmode/warrior_godmode.json",
+      "sha256": "4a15782883870db14bc584f9162144bce82701d5d5807dc3f33430b17442ee3f",
+      "tags": [
+        "warrior",
+        "godmode",
+        "spritesheet"
+      ]
+    },
+    {
+      "id": "warrior_godmode_pickup",
+      "kind": "image",
+      "path": "public/assets/art/warrior_godmode/pickup.png",
+      "sha256": "fa5ef8a4c868c4c15f97bf89a1bc365f4fb0712647414d676cc8d1203650aecf",
+      "tags": [
+        "warrior",
+        "godmode",
+        "spritesheet"
+      ]
+    },
+    {
+      "id": "warrior_godmode_walk",
+      "kind": "image",
+      "path": "public/assets/art/warrior_godmode/walk.png",
+      "sha256": "a54d47c369ec5a4fa818d220200c39fb385010ffe38d7fad3a731356112cc050",
+      "tags": [
+        "warrior",
+        "godmode",
+        "spritesheet"
+      ]
+    },
+    {
       "id": "warrior_layer_idle_empty_arm_lead",
       "kind": "image",
       "path": "public/assets/art/warrior/idle_layers/idle_empty_arm_lead.png",

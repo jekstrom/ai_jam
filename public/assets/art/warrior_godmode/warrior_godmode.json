@@ -1,0 +1,83 @@
+{
+  "id": "warrior",
+  "clips": {
+    "idle": {
+      "id": "idle",
+      "relPath": "assets/art/warrior_godmode/idle.png",
+      "frameWidth": 246,
+      "frameHeight": 276,
+      "cols": 6,
+      "frameCount": 21,
+      "fps": 14,
+      "loop": true,
+      "anchorX": 0.7184,
+      "anchorY": 0.9795,
+      "heightRatio": 1.0455
+    },
+    "walk": {
+      "id": "walk",
+      "relPath": "assets/art/warrior_godmode/walk.png",
+      "frameWidth": 244,
+      "frameHeight": 284,
+      "cols": 6,
+      "frameCount": 21,
+      "fps": 24,
+      "loop": true,
+      "anchorX": 0.7023,
+      "anchorY": 0.9801,
+      "heightRatio": 1.0758
+    },
+    "attack": {
+      "id": "attack",
+      "relPath": "assets/art/warrior_godmode/attack.png",
+      "frameWidth": 370,
+      "frameHeight": 380,
+      "cols": 6,
+      "frameCount": 29,
+      "fps": 32,
+      "loop": false,
+      "anchorX": 0.5213,
+      "anchorY": 0.9619,
+      "heightRatio": 1.4394
+    },
+    "pickup": {
+      "id": "pickup",
+      "relPath": "assets/art/warrior_godmode/pickup.png",
+      "frameWidth": 372,
+      "frameHeight": 349,
+      "cols": 6,
+      "frameCount": 29,
+      "fps": 24,
+      "loop": false,
+      "anchorX": 0.4783,
+      "anchorY": 0.8726,
+      "heightRatio": 1.322
+    },
+    "hurt": {
+      "id": "hurt",
+      "relPath": "assets/art/warrior_godmode/hurt.png",
+      "frameWidth": 354,
+      "frameHeight": 354,
+      "cols": 6,
+      "frameCount": 29,
+      "fps": 30,
+      "loop": false,
+      "anchorX": 0.5285,
+      "anchorY": 0.943,
+      "heightRatio": 1.3409
+    },
+    "die": {
+      "id": "die",
+      "relPath": "assets/art/warrior_godmode/die.png",
+      "frameWidth": 362,
+      "frameHeight": 333,
+      "cols": 6,
+      "frameCount": 29,
+      "fps": 24,
+      "loop": false,
+      "anchorX": 0.6059,
+      "anchorY": 0.8259,
+      "heightRatio": 1.2614
+    }
+  }
+}

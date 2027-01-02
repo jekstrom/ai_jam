@@ -11,6 +11,12 @@ import {
   type HybridCharacterId,
   type HybridClipId,
 } from './hybridPosePlayer.ts';
+import {
+  drawSpriteSheetCharacterTo2D,
+  getSpriteSheetClipDuration,
+  preloadSpriteSheetCharacter,
+  type SpriteSheetClipId,
+} from './spriteSheetPlayer.ts';
 import { CanvasRigRenderer } from './canvasRigRenderer.ts';
 import { measureCharacterBounds } from './framing.ts';
 import type { CompiledClip } from './solver.ts';
@@ -89,14 +95,16 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   canvas.setAttribute('aria-label', 'Animated character preview');
   viewport.appendChild(canvas);
 
-  const hybridCharId: HybridCharacterId = options.character === 'sorceress' ? 'sorceress' : 'warrior';
-  // Warrior runs directly on the new Spine-2D WebGPU/WebGL2 LBS-mesh + 2-bone IK + physics rig!
-  let useHybrid = options.character === 'sorceress';
-  if (useHybrid) preloadHybridCharacterPoses(hybridCharId);
+  const isSorceress = options.character === 'sorceress';
+  const hybridCharId: HybridCharacterId = isSorceress ? 'sorceress' : 'warrior';
+  // Warrior defaults to the new GodModeAI painted sprite sheets; Sorceress uses Hybrid.
+  let useOverlay2D = true;
+  if (isSorceress) preloadHybridCharacterPoses('sorceress');
+  else preloadSpriteSheetCharacter('warrior');
   const hybridCanvas = document.createElement('canvas');
   hybridCanvas.id = 'rig-spike-hybrid-canvas';
   hybridCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
-  hybridCanvas.hidden = !useHybrid;
+  hybridCanvas.hidden = !useOverlay2D;
   const hybridCtx = hybridCanvas.getContext('2d');
   viewport.appendChild(hybridCanvas);
   const hud = document.createElement('div');
@@ -149,7 +157,13 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reducedMotion = () => motionQuery.matches || (options.accessibility?.get().reducedMotion ?? false);
   const isPaused = () => paused || reducedMotion() || document.hidden || (options.isPaused?.() ?? false);
-  const duration = () => player.getClip(player.currentClipId ?? '')?.duration ?? 1;
+  const duration = () => {
+    const cid = player.currentClipId ?? 'idle';
+    if (!isSorceress && useOverlay2D) {
+      return getSpriteSheetClipDuration('warrior', cid as SpriteSheetClipId);
+    }
+    return player.getClip(cid)?.duration ?? 1;
+  };
 
   const title = document.createElement('div');
   title.textContent = `Animation review — ${rigDef.id}`;
@@ -252,11 +266,16 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     player.play('idle', 0.06);
   };
   skinRow.appendChild(makeButton('Blend Demo', triggerBlendDemo));
-  const modeToggleBtn = makeButton(useHybrid ? 'Mode: Hybrid' : 'Mode: Spine 2D', () => {
-    useHybrid = !useHybrid;
-    if (useHybrid) preloadHybridCharacterPoses(hybridCharId);
-    hybridCanvas.hidden = !useHybrid;
-    modeToggleBtn.textContent = useHybrid ? 'Mode: Hybrid' : 'Mode: Spine 2D';
+  const modeToggleBtn = makeButton(isSorceress ? 'Mode: Hybrid' : 'Mode: GodModeAI', () => {
+    useOverlay2D = !useOverlay2D;
+    if (useOverlay2D) {
+      if (isSorceress) preloadHybridCharacterPoses('sorceress');
+      else preloadSpriteSheetCharacter('warrior');
+    }
+    hybridCanvas.hidden = !useOverlay2D;
+    modeToggleBtn.textContent = useOverlay2D
+      ? (isSorceress ? 'Mode: Hybrid' : 'Mode: GodModeAI')
+      : 'Mode: Spine 2D';
   });
   skinRow.appendChild(modeToggleBtn);
   const stats = document.createElement('div');
@@ -301,7 +320,7 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     batch.beginFrame();
     batch.pushCharacter(entry);
     lastStats = stage.render(batches, 1);
-    if (hybridCanvas && hybridCtx && useHybrid) {
+    if (hybridCanvas && hybridCtx && useOverlay2D) {
       const vw = Math.max(1, viewport.clientWidth);
       const vh = Math.max(1, viewport.clientHeight);
       if (hybridCanvas.width !== vw || hybridCanvas.height !== vh) {
@@ -314,7 +333,7 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
       grad.addColorStop(1, '#100d15');
       hybridCtx.fillStyle = grad;
       hybridCtx.fillRect(0, 0, vw, vh);
-      const groundY = vh * 0.88;
+      const groundY = vh * 0.86;
       hybridCtx.strokeStyle = 'rgba(138, 108, 72, 0.55)';
       hybridCtx.lineWidth = 2;
       hybridCtx.beginPath();
@@ -328,10 +347,25 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
       hybridCtx.beginPath();
       hybridCtx.ellipse(vw * 0.5, groundY + 2, Math.min(vw, vh) * 0.16, Math.min(vw, vh) * 0.032, 0, 0, Math.PI * 2);
       hybridCtx.fill();
-      const clipId = (player.currentClipId ?? 'idle') as HybridClipId;
-      const eqMode = equipment?.selectedEquipment ?? 'one-hand';
-      const sample = evaluateHybridPose(clipId, player.time, eqMode, reducedMotion());
-      drawHybridCharacterTo2D(hybridCtx, hybridCharId, sample, vw * 0.5, groundY, Math.min(vh * 0.72, vw * 0.56), entry.flipX);
+      if (!isSorceress) {
+        const clipId = (player.currentClipId ?? 'idle') as SpriteSheetClipId;
+        drawSpriteSheetCharacterTo2D(
+          hybridCtx,
+          'warrior',
+          clipId,
+          player.time,
+          vw * 0.5,
+          groundY,
+          Math.min(vh * 0.62, vw * 0.44),
+          entry.flipX,
+          reducedMotion(),
+        );
+      } else {
+        const clipId = (player.currentClipId ?? 'idle') as HybridClipId;
+        const eqMode = equipment?.selectedEquipment ?? 'one-hand';
+        const sample = evaluateHybridPose(clipId, player.time, eqMode, reducedMotion());
+        drawHybridCharacterTo2D(hybridCtx, hybridCharId, sample, vw * 0.5, groundY, Math.min(vh * 0.72, vw * 0.56), entry.flipX);
+      }
     }
     for (const [id, button] of clipButtons) button.setAttribute('aria-pressed', String(player.currentClipId === id));
     for (const [mode, button] of equipmentButtons) button.setAttribute('aria-pressed', String(equipment?.selectedEquipment === mode));
