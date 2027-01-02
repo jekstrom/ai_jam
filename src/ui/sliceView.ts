@@ -1097,22 +1097,29 @@ export class SliceView {
         });
 
         const otherTray = tray === 'attack' ? 'parry' : 'attack';
+        const isHydra = die.kind === 'hydra';
         const rolledNum = die.rolledValue ? toNumber(die.rolledValue) : ((index + fight.turn) % 6) + 1;
-        const valText = die.rolledValue ? formatBigNum(die.rolledValue, 0) : '?';
-        const facesText = `d${formatBigNum(die.faces, 0)}`;
+        const valText = die.rolledValue ? formatBigNum(die.rolledValue, 0) : isHydra ? '🐍' : '?';
+        const facesText = isHydra ? `HYDRA d${formatBigNum(die.faces, 0)}` : `d${formatBigNum(die.faces, 0)}`;
 
         const dieBtn = document.createElement('button');
         dieBtn.type = 'button';
-        dieBtn.className = `diegetic-die-btn diegetic-die-btn--${tray}`;
+        dieBtn.className = `diegetic-die-btn diegetic-die-btn--${tray}${isHydra ? ' diegetic-die-btn--hydra' : ''}`;
         dieBtn.dataset.testid = `die-${index}`;
         dieBtn.dataset.tray = tray;
+        dieBtn.dataset.dieKind = isHydra ? 'hydra' : 'standard';
         dieBtn.disabled = !canArrange;
         dieBtn.draggable = canArrange;
+        if (isHydra) {
+          dieBtn.title = 'Hydra Die: Clones N copies of the next die to its right (N = rolled face). Each clone rolls subsequently.';
+        }
         dieBtn.setAttribute(
           'aria-label',
-          die.rolledValue
-            ? `Die ${index + 1}, rolled ${valText} on ${facesText}, in ${tray} tray. Click or drag to move to ${otherTray} tray.`
-            : `Unrolled ${facesText} die ${index + 1} in ${tray} tray. Click or drag to move to ${otherTray} tray or reorder.`,
+          isHydra
+            ? `Hydra ${facesText} die ${index + 1} in ${tray} tray. Clones next die to its right. Click or drag to move or reorder.`
+            : die.rolledValue
+              ? `Die ${index + 1}, rolled ${valText} on ${facesText}, in ${tray} tray. Click or drag to move to ${otherTray} tray.`
+              : `Unrolled ${facesText} die ${index + 1} in ${tray} tray. Click or drag to move to ${otherTray} tray or reorder.`,
         );
 
         const dieImg = document.createElement('img');

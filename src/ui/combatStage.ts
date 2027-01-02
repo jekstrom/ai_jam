@@ -97,15 +97,19 @@ interface ActiveActor {
 interface FloorDieParticle {
   id?: number;
   x: number; // normalized 0..1 of stage width
-  y: number; // normalized 0..1 of stage height
+  y: number; // normalized 0..1 of stage height (ground plane)
+  z: number; // normalized height above floor (>= 0)
   vx: number;
   vy: number;
+  vz: number;
   rot: number;
   vrot: number;
-  face: number; // 1..6
+  face: number; // final rolled face 1..6
+  displayFace: number; // tumbles while airborne/rolling
+  tumbleClock: number;
   size: number;
   settled: boolean;
-  tint: 'bone' | 'ember' | 'steel';
+  tint: 'bone' | 'ember' | 'steel' | 'hydra';
   pulseAge?: number; // >0 while pulsing on left-to-right trigger
 }
 
@@ -351,50 +355,118 @@ export class CombatStage {
     const token = ++this.sequenceToken;
     const isStale = () => this.disposed || token !== this.sequenceToken;
 
-    // 1. Throw all cast dice onto the stone floor in left-to-right landing lanes
-    const thrownParticles: FloorDieParticle[] = [];
-    const n = Math.max(1, options.triggers.length);
-    for (let i = 0; i < options.triggers.length; i += 1) {
-      const trig = options.triggers[i];
+    // 1. Throw all placed (non-clone) cast dice onto the stone floor with realistic 2.5D rigid-body physics!
+    const particleByDieId = new Map<number, FloorDieParticle>();
+    const baseTriggers = options.triggers.filter((t) => !t.isClone);
+    const n = Math.max(1, baseTriggers.length);
+    for (let i = 0; i < baseTriggers.length; i += 1) {
+      const trig = baseTriggers[i];
       const frac = n === 1 ? 0.5 : i / (n - 1);
-      const targetX = 0.35 + frac * 0.30;
+      const startX = 0.28 + frac * 0.44;
+      const startY = 0.72;
+      const targetY = 0.59 + (i % 3) * 0.032;
       const face = Math.max(1, Math.min(6, ((Math.trunc(trig.rolledValue) - 1) % 6 + 6) % 6 + 1));
+      const tint: FloorDieParticle['tint'] =
+        trig.kind === 'hydra'
+          ? 'hydra'
+          : trig.tray === 'parry'
+            ? 'steel'
+            : (options.bladeHeat ?? 0) > 0
+              ? 'ember'
+              : 'bone';
       const p: FloorDieParticle = {
         id: trig.dieId,
-        x: targetX,
-        y: this.reducedMotion ? 0.635 : 0.44 - (i % 3) * 0.025,
-        vx: (frac - 0.5) * 0.05,
-        vy: this.reducedMotion ? 0 : -0.14 - (i % 2) * 0.05,
-        rot: (i - n * 0.5) * 0.45,
-        vrot: this.reducedMotion ? 0 : (i % 2 === 0 ? 7 : -7),
+        x: this.reducedMotion ? 0.30 + frac * 0.40 : startX,
+        y: this.reducedMotion ? targetY : startY,
+        z: this.reducedMotion ? 0 : 0.14 + (i % 3) * 0.03,
+        vx: this.reducedMotion ? 0 : (0.5 - frac) * 0.14 + ((i % 2 === 0 ? 1 : -1) * 0.06),
+        vy: this.reducedMotion ? 0 : (targetY - startY) * 2.2,
+        vz: this.reducedMotion ? 0 : 0.48 + (i % 3) * 0.09,
+        rot: (i - n * 0.5) * 0.6,
+        vrot: this.reducedMotion ? 0 : (i % 2 === 0 ? 11 : -11),
         face,
-        size: 23,
+        displayFace: face,
+        tumbleClock: 0,
+        size: trig.kind === 'hydra' ? 25 : 22,
         settled: this.reducedMotion,
-        tint: trig.tray === 'parry' ? 'steel' : (options.bladeHeat ?? 0) > 0 ? 'ember' : 'bone',
+        tint,
       };
       this.floorDice.push(p);
-      thrownParticles.push(p);
+      particleByDieId.set(trig.dieId, p);
     }
-    if (this.floorDice.length > 240) {
-      this.floorDice.splice(0, this.floorDice.length - 240);
+    if (this.floorDice.length > 260) {
+      this.floorDice.splice(0, this.floorDice.length - 260);
     }
 
-    // Wait for dice to bounce and settle on the flagstones
-    await this.waitMs(340, token);
+    // Wait for thrown dice to arc, bounce, collide, and settle on the flagstones
+    await this.waitMs(520, token);
     if (isStale()) return;
 
-    // 2. Trigger each die in exact left-to-right placement order
-    const perDieMs = options.triggers.length > 8 ? 90 : 175;
+    // 2. Trigger each die in exact left-to-right placement order (with dynamic Hydra clone eruptions!)
+    const perDieMs = options.triggers.length > 12 ? 75 : options.triggers.length > 7 ? 110 : 165;
     for (let i = 0; i < options.triggers.length; i += 1) {
       if (isStale()) return;
       const trig = options.triggers[i];
-      const particle = thrownParticles[i];
+      const particle = particleByDieId.get(trig.dieId);
+
+      // When a Hydra die triggers, erupt its `n` subsequent clone dice physically out of its position!
+      if (trig.kind === 'hydra') {
+        const originX = particle ? particle.x : 0.44;
+        const originY = particle ? particle.y : 0.62;
+        const cloneBatch: CastDieTrigger[] = [];
+        for (let k = i + 1; k < options.triggers.length && options.triggers[k].isClone; k += 1) {
+          cloneBatch.push(options.triggers[k]);
+        }
+        if (particle) {
+          particle.pulseAge = 0.001;
+          particle.displayFace = particle.face;
+        }
+        this.callouts.push({
+          text: trig.label,
+          x: originX,
+          y: originY - 0.05,
+          age: 0,
+          duration: 1.05,
+          color: '#5ef59b',
+          small: true,
+        });
+        options.onDieTrigger?.(trig);
+
+        // Physically launch each Hydra clone die radially out of the Hydra!
+        for (let c = 0; c < cloneBatch.length; c += 1) {
+          const cloneTrig = cloneBatch[c];
+          const angle = ((c + 0.5) / Math.max(1, cloneBatch.length)) * Math.PI * 2;
+          const cFace = Math.max(1, Math.min(6, ((Math.trunc(cloneTrig.rolledValue) - 1) % 6 + 6) % 6 + 1));
+          const cp: FloorDieParticle = {
+            id: cloneTrig.dieId,
+            x: originX + Math.cos(angle) * 0.015,
+            y: originY + Math.sin(angle) * 0.01,
+            z: this.reducedMotion ? 0 : 0.08,
+            vx: this.reducedMotion ? 0 : Math.cos(angle) * (0.16 + (c % 3) * 0.04),
+            vy: this.reducedMotion ? 0 : Math.sin(angle) * 0.08,
+            vz: this.reducedMotion ? 0 : 0.42 + (c % 2) * 0.1,
+            rot: angle,
+            vrot: this.reducedMotion ? 0 : (c % 2 === 0 ? 13 : -13),
+            face: cFace,
+            displayFace: cFace,
+            tumbleClock: 0,
+            size: 21,
+            settled: this.reducedMotion,
+            tint: 'hydra',
+          };
+          this.floorDice.push(cp);
+          particleByDieId.set(cloneTrig.dieId, cp);
+        }
+        if (this.floorDice.length > 260) {
+          this.floorDice.splice(0, this.floorDice.length - 260);
+        }
+        await this.waitMs(cloneBatch.length > 0 ? 320 : perDieMs, token);
+        continue;
+      }
+
       if (particle) {
         particle.pulseAge = 0.001;
-        particle.settled = true;
-        particle.vx = 0;
-        particle.vy = 0;
-        particle.vrot = 0;
+        particle.displayFace = particle.face;
       }
       this.callouts.push({
         text: trig.label,
@@ -402,7 +474,7 @@ export class CombatStage {
         y: (particle ? particle.y : 0.62) - 0.045,
         age: 0,
         duration: 0.95,
-        color: trig.tray === 'parry' ? '#86ccff' : '#ff9b72',
+        color: trig.isClone ? '#7cffb2' : trig.tray === 'parry' ? '#86ccff' : '#ff9b72',
         small: true,
       });
       options.onDieTrigger?.(trig);
@@ -570,12 +642,16 @@ export class CombatStage {
 
       this.floorDice.push({
         x: 0.37 + r1 * 0.26,
-        y: this.reducedMotion ? 0.635 + r2 * 0.065 : 0.50 + r2 * 0.05,
-        vx: (r1 - 0.5) * 0.16,
-        vy: this.reducedMotion ? 0 : -0.10 - r2 * 0.08,
+        y: 0.61 + r2 * 0.06,
+        z: this.reducedMotion ? 0 : 0.14 + r2 * 0.05,
+        vx: this.reducedMotion ? 0 : (r1 - 0.5) * 0.18,
+        vy: this.reducedMotion ? 0 : (r2 - 0.5) * 0.08,
+        vz: this.reducedMotion ? 0 : 0.35 + r2 * 0.15,
         rot: (r1 - 0.5) * 1.4,
-        vrot: this.reducedMotion ? 0 : (r2 - 0.5) * 6,
+        vrot: this.reducedMotion ? 0 : (r2 - 0.5) * 10,
         face,
+        displayFace: face,
+        tumbleClock: 0,
         size: 19 + Math.round(r2 * 6),
         settled: this.reducedMotion,
         tint,
@@ -648,29 +724,124 @@ export class CombatStage {
     if (this.hostActor) this.stepActor(this.hostActor, dt);
     if (this.enemyActor) this.stepActor(this.enemyActor, dt);
 
-    // Step tumbling bone dice particles resting into piles on the crypt flagstones.
+    // 2.5D Rigid-body dice physics (2 substeps/frame: parabolic gravity, stone bounce,
+    // die-to-die elastic collisions, angular spin transfer, wall bounds & airborne face tumbling).
+    const substeps = 2;
+    const sdt = dt / substeps;
+    const gravity = 2.9;
+    const minX = 0.24;
+    const maxX = 0.76;
+    const minY = 0.575;
+    const maxY = 0.705;
+
     for (const d of this.floorDice) {
       if (d.pulseAge !== undefined && d.pulseAge > 0) {
         d.pulseAge += dt;
         if (d.pulseAge >= 0.42) d.pulseAge = 0;
       }
-      if (d.settled) continue;
-      d.vy += 3.6 * dt;
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.rot += d.vrot * dt;
-      const floorY = 0.625 + ((d.face * 17 + d.size * 13) % 9) * 0.008;
-      if (d.y >= floorY) {
-        d.y = floorY;
-        if (Math.abs(d.vy) < 0.12) {
+    }
+
+    for (let s = 0; s < substeps; s += 1) {
+      for (const d of this.floorDice) {
+        if (d.settled) continue;
+        d.vz -= gravity * sdt;
+        d.x += d.vx * sdt;
+        d.y += d.vy * sdt;
+        d.z += d.vz * sdt;
+        d.rot += d.vrot * sdt;
+
+        // Tumble displayed face while airborne or rolling fast
+        const speedSq = d.vx * d.vx + d.vy * d.vy + d.vz * d.vz;
+        if (d.z > 0.015 || speedSq > 0.025) {
+          d.tumbleClock += sdt;
+          if (d.tumbleClock >= 0.055) {
+            d.tumbleClock = 0;
+            d.displayFace = (d.displayFace % 6) + 1;
+          }
+        } else {
+          d.displayFace = d.face;
+        }
+
+        // Stone floor bounce & friction
+        if (d.z <= 0) {
+          d.z = 0;
+          if (Math.abs(d.vz) > 0.08) {
+            d.vz = -d.vz * 0.44;
+            d.vx *= 0.76;
+            d.vy *= 0.76;
+            d.vrot *= 0.72;
+          } else {
+            d.vz = 0;
+            d.vx *= Math.pow(0.08, sdt);
+            d.vy *= Math.pow(0.08, sdt);
+            d.vrot *= Math.pow(0.06, sdt);
+          }
+        }
+
+        // Crypt pillar & floor boundaries
+        if (d.x < minX) {
+          d.x = minX;
+          d.vx = Math.abs(d.vx) * 0.55;
+        } else if (d.x > maxX) {
+          d.x = maxX;
+          d.vx = -Math.abs(d.vx) * 0.55;
+        }
+        if (d.y < minY) {
+          d.y = minY;
+          d.vy = Math.abs(d.vy) * 0.55;
+        } else if (d.y > maxY) {
+          d.y = maxY;
+          d.vy = -Math.abs(d.vy) * 0.55;
+        }
+
+        if (d.z === 0 && Math.abs(d.vz) < 0.01 && d.vx * d.vx + d.vy * d.vy < 0.0004 && Math.abs(d.vrot) < 0.15) {
           d.settled = true;
           d.vx = 0;
           d.vy = 0;
+          d.vz = 0;
           d.vrot = 0;
-        } else {
-          d.vy = -d.vy * 0.3;
-          d.vx *= 0.55;
-          d.vrot *= 0.45;
+          d.displayFace = d.face;
+        }
+      }
+
+      // Elastic die-to-die rigid-body collisions on the crypt floor
+      const len = this.floorDice.length;
+      for (let i = 0; i < len; i += 1) {
+        const a = this.floorDice[i];
+        for (let j = i + 1; j < len; j += 1) {
+          const b = this.floorDice[j];
+          if (a.settled && b.settled) continue;
+          if (Math.abs(a.z - b.z) > 0.055) continue;
+          const dx = b.x - a.x;
+          const dy = (b.y - a.y) * 1.65; // perspective foreshortening on floor plane
+          const minDist = (a.size + b.size) * 0.00048;
+          const distSq = dx * dx + dy * dy;
+          if (distSq > 1e-8 && distSq < minDist * minDist) {
+            const dist = Math.sqrt(distSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = (minDist - dist) * 0.5;
+            a.x -= nx * overlap;
+            a.y -= (ny * overlap) / 1.65;
+            b.x += nx * overlap;
+            b.y += (ny * overlap) / 1.65;
+
+            const rvx = b.vx - a.vx;
+            const rvy = (b.vy - a.vy) * 1.65;
+            const relNormal = rvx * nx + rvy * ny;
+            if (relNormal < 0) {
+              const restitution = 0.45;
+              const jImp = -(1 + restitution) * relNormal * 0.5;
+              a.vx -= jImp * nx;
+              a.vy -= (jImp * ny) / 1.65;
+              b.vx += jImp * nx;
+              b.vy += (jImp * ny) / 1.65;
+              a.vrot -= jImp * 18;
+              b.vrot += jImp * 18;
+              a.settled = false;
+              b.settled = false;
+            }
+          }
         }
       }
     }
@@ -755,28 +926,46 @@ export class CombatStage {
     }
     ctx.restore();
 
-    // 3. Persistent bone dice resting on the rear/mid stone floor (behind foreground actions).
+    // 3. Persistent physical bone & hydra dice resting/bouncing on the stone floor.
     for (const d of this.floorDice) {
-      const img = this.dieImgs[d.face - 1];
+      const img = this.dieImgs[(d.displayFace || d.face) - 1];
       if (!img || !img.complete || img.naturalWidth === 0) continue;
       const pulseT = d.pulseAge && d.pulseAge > 0 ? Math.sin(Math.min(1, d.pulseAge / 0.42) * Math.PI) : 0;
+      const zLiftPx = d.z * cssH * 0.55;
       const px = d.x * cssW;
-      const py = d.y * cssH - pulseT * 10 * (cssH / 720);
-      const sz = d.size * (cssH / 720) * (1 + pulseT * 0.35);
+      const groundPy = d.y * cssH;
+      const py = groundPy - zLiftPx - pulseT * 10 * (cssH / 720);
+      const sz = d.size * (cssH / 720) * (1 + d.z * 0.55 + pulseT * 0.35);
+
+      // Grounded drop shadow scales & softens with height z above floor
+      ctx.save();
+      ctx.translate(px, groundPy + sz * 0.28);
+      const shadowScale = Math.max(0.45, 1 - d.z * 1.4);
+      ctx.fillStyle = `rgba(0, 0, 0, ${(0.48 * shadowScale).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, sz * 0.46 * shadowScale, sz * 0.17 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.save();
       ctx.translate(px, py);
+      if (d.tint === 'hydra') {
+        ctx.shadowColor = 'rgba(74, 245, 138, 0.85)';
+        ctx.shadowBlur = 10;
+      }
       if (pulseT > 0.05) {
-        ctx.strokeStyle = d.tint === 'steel' ? `rgba(134, 204, 255, ${(pulseT * 0.9).toFixed(2)})` : `rgba(255, 171, 76, ${(pulseT * 0.9).toFixed(2)})`;
+        ctx.strokeStyle =
+          d.tint === 'hydra'
+            ? `rgba(94, 245, 155, ${(pulseT * 0.95).toFixed(2)})`
+            : d.tint === 'steel'
+              ? `rgba(134, 204, 255, ${(pulseT * 0.9).toFixed(2)})`
+              : `rgba(255, 171, 76, ${(pulseT * 0.9).toFixed(2)})`;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(0, 0, sz * 0.72, 0, Math.PI * 2);
+        ctx.arc(0, 0, sz * 0.75, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.rotate(d.rot);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.beginPath();
-      ctx.ellipse(0, sz * 0.36, sz * 0.44, sz * 0.16, 0, 0, Math.PI * 2);
-      ctx.fill();
       ctx.drawImage(img, -sz * 0.5, -sz * 0.5, sz, sz);
       ctx.restore();
     }

@@ -182,26 +182,27 @@ describe('Diegetic Combat UI & Crypt Room Stage', () => {
     const openHeightRatio = dockBox!.y / 720;
     expect(openHeightRatio).toBeGreaterThanOrEqual(0.64);
 
-    // 6. Unrolled dice start directly in trays so players drag-and-drop & order BEFORE casting!
+    // 6. Unrolled dice start directly in trays (1 Hydra d6 + 10 normal d6 = 11 dice) so players drag & order BEFORE casting!
     await page.waitForSelector('[data-testid="die-0"]');
     await waitForImagesLoaded(page, '[data-testid="actions-dock"] img');
+    expect(await page.locator('[data-testid="actions-dock"] [data-testid^="die-"]').count()).toBe(11);
+    expect(await page.getAttribute('[data-testid="die-0"]', 'data-die-kind')).toBe('hydra');
     expect(await page.getAttribute('[data-testid="die-0"]', 'data-tray')).toBe('attack');
     await maybeShot(page, '03_fight_pre_cast.png');
 
-    // HTML5 drag-and-drop from Attack tray -> Defense tray (before casting!)
-    await page.dragAndDrop('[data-testid="die-0"]', '[data-testid="tray-parry"]');
+    // HTML5 drag-and-drop die-10 from Attack tray -> Defense tray (keeping Hydra at left of Attack tray!)
+    await page.dragAndDrop('[data-testid="die-10"]', '[data-testid="tray-parry"]');
     expect(await page.locator('[data-testid="tray-parry"] [data-testid^="die-"]').count()).toBe(1);
     await maybeShot(page, '04_fight_split_trays.png');
 
-    // Cast all selected Attack & Parry dice at once -> throws dice, rolls odometers L->R,
-    // plays Player attack then Monster attack sequentially, and only then transitions to Turn 2!
+    // Cast all selected Attack & Parry dice at once -> physical throw, Hydra clone eruption, L->R odometers,
+    // Player attack then Monster attack (or Victory if 10d6 + Hydra clones slay the Grave Goblin!).
     await page.click('[data-testid="btn-cast"]');
-    await page.waitForSelector('[data-testid="hud-enemy-warning"]', { timeout: 10000 });
-    expect(await page.textContent('[data-testid="hud-enemy-warning"]')).toContain('LUNGE NEXT');
-    await maybeShot(page, '06_fight_turn2_warning.png');
+    await page.waitForSelector('[data-testid="hud-enemy-warning"], [data-testid="slice-win"]', { timeout: 12000 });
+    await maybeShot(page, '06_fight_post_cast.png');
 
     // 7. No forbidden "Oath" copy, no runtime errors, no broken requests.
-    const bodyText = await page.textContent('[data-testid="slice-fight"]');
+    const bodyText = await page.textContent('[data-testid="slice-layer"]');
     expect(bodyText).not.toMatch(/\bOath\b/i);
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

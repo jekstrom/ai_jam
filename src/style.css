@@ -1403,3 +1403,20 @@ body.slice-active .lil-gui {
   transform: scale(1.08);
   text-shadow: 0 0 10px rgba(255, 196, 110, 0.7);
 }
+
+/* Hydra die distinct emerald glow & compact multi-die tray wrap for 11+ starting dice */
+.diegetic-die-btn--hydra {
+  border-color: #5ef59b !important;
+  box-shadow: 0 0 12px rgba(74, 245, 138, 0.55), inset 0 0 8px rgba(74, 245, 138, 0.28);
+}
+.diegetic-die-btn--hydra .diegetic-die-face {
+  color: #7cffb2;
+  font-weight: 700;
+}
+.diegetic-tray-dice {
+  flex-wrap: wrap;
+  max-height: 112px;
+  overflow-y: auto;
+  align-content: flex-start;
+  gap: 5px;
+}

@@ -97,11 +97,16 @@ export const FightOutcomeSchema = z.enum([
 ]);
 export type FightOutcome = z.infer<typeof FightOutcomeSchema>;
 
+export const DieKindSchema = z.enum(['standard', 'hydra']);
+export type DieKind = z.infer<typeof DieKindSchema>;
+
 export const FightDieSchema = z.strictObject({
   id: z.number().int().min(1),
   faces: BigNumSchema,
   rolledValue: BigNumSchema.nullable(),
   tray: DieTraySchema,
+  kind: DieKindSchema.optional(),
+  hydraCloneRolls: z.array(BigNumSchema).optional(),
 });
 export type FightDie = z.infer<typeof FightDieSchema>;
 
@@ -375,7 +380,8 @@ export function createFightState(options: {
       id: die.id,
       faces: maxBigNum(BIG_ONE, floorBigNum(die.faces)),
       rolledValue: null,
-      tray: 'attack',
+      tray: die.tray ?? 'attack',
+      ...(die.kind ? { kind: die.kind } : {}),
     }));
     nextDieId = dice.reduce((max, d) => Math.max(max, d.id), 0) + 1;
   } else if (compareBigNum(startingDiceCount, STATISTICAL_POOL_THRESHOLD_BIG) <= 0) {
@@ -474,11 +480,37 @@ export function rollFightTurn(
     fromNumber(DEFAULT_STARTING_DIE_FACES),
   );
 
-  const rolledDice: FightDie[] = materialized.dice.map((die) => ({
-    ...die,
+  const baseRolledDice: FightDie[] = materialized.dice.map((die) => ({
+    id: die.id,
+    faces: die.faces,
     rolledValue: rollSingleDie(die, diceRng, options?.rollDie),
     tray: die.tray,
+    ...(die.kind ? { kind: die.kind } : {}),
   }));
+
+  // Resolve Hydra dice: each Hydra clones `n` copies of the next die to its right in the SAME tray,
+  // and each clone is rolled subsequently using the deterministic diceRng.
+  const rolledDice: FightDie[] = baseRolledDice.map((die, idx) => {
+    if (die.kind !== 'hydra' || die.rolledValue === null) return die;
+    let nextInTray: FightDie | null = null;
+    for (let j = idx + 1; j < baseRolledDice.length; j += 1) {
+      if (baseRolledDice[j].tray === die.tray) {
+        nextInTray = baseRolledDice[j];
+        break;
+      }
+    }
+    const cloneRolls: BigNum[] = [];
+    if (nextInTray) {
+      const n = Math.min(64, Math.max(1, Math.round(toNumber(die.rolledValue))));
+      for (let c = 0; c < n; c += 1) {
+        cloneRolls.push(rollSingleDie(nextInTray, diceRng, options?.rollDie));
+      }
+    }
+    return {
+      ...die,
+      hydraCloneRolls: cloneRolls,
+    };
+  });
 
   let rolledBulkPool: BulkDicePool | null = null;
   if (materialized.bulkPool !== null) {
@@ -645,6 +677,8 @@ export interface CastDieTrigger {
   readonly dieId: number;
   readonly dieIndex: number;
   readonly tray: DieTray;
+  readonly kind: DieKind;
+  readonly isClone: boolean;
   readonly faces: number;
   readonly rolledValue: number;
   readonly bonus: number;
@@ -656,8 +690,8 @@ export interface CastDieTrigger {
 
 /**
  * Builds the ordered left-to-right per-die trigger sequence for a rolled turn
- * (Attack tray L->R, then Parry tray L->R) so the UI can animate floating die numbers
- * and odometer roll-ups in exact placement order.
+ * (Attack tray L->R, then Parry tray L->R), expanding any Hydra die into its
+ * `n` subsequent clone rolls right after the Hydra triggers.
  */
 export function buildCastTriggerSequence(
   rolledState: FightState,
@@ -667,86 +701,115 @@ export function buildCastTriggerSequence(
   let runningAttack = 0;
   let runningParry = 0;
 
-  const heavySwingBonus = rolledState.host.trayBonus === 'tray_warrior_heavy_swing' ? 1 : 0;
+  const heavySwingBonus =
+    (rolledState.host.trayBonus === 'tray_warrior_heavy_swing' ? 1 : 0) +
+    (rolledState.host.traits.includes('trait_blooded') ? 1 : 0);
   const steadyGuardBonus = rolledState.host.trayBonus === 'tray_ranger_steady_guard' ? 1 : 0;
-  const attackIndices: number[] = [];
-  const parryIndices: number[] = [];
 
-  rolledState.dice.forEach((die, idx) => {
-    if (die.tray === 'attack') attackIndices.push(idx);
-    else parryIndices.push(idx);
-  });
+  const expandTray = (tray: DieTray): void => {
+    const indices: number[] = [];
+    rolledState.dice.forEach((die, idx) => {
+      if (die.tray === tray) indices.push(idx);
+    });
+    const perDieBonus = tray === 'attack' ? heavySwingBonus : steadyGuardBonus;
+    const prefix = tray === 'parry' ? '🛡' : '';
+    let lastContribTriggerIdx = -1;
 
-  // 1. Trigger Attack dice left-to-right
-  for (let i = 0; i < attackIndices.length; i += 1) {
-    const idx = attackIndices[i];
-    const die = rolledState.dice[idx];
-    const rolled = die.rolledValue ? Math.round(toNumber(die.rolledValue)) : 1;
-    const faces = Math.max(1, Math.round(toNumber(die.faces)));
-    const isLastAttack = i === attackIndices.length - 1;
-    const stepBonus = heavySwingBonus;
-    let contribution = rolled + stepBonus;
-    runningAttack += contribution;
+    for (const idx of indices) {
+      const die = rolledState.dice[idx];
+      const rolled = die.rolledValue ? Math.round(toNumber(die.rolledValue)) : 1;
+      const faces = Math.max(1, Math.round(toNumber(die.faces)));
 
-    // On the final attack die, reconcile any flat/heat/echo multipliers onto the final odometer tick
-    const finalAtk = Math.round(toNumber(resolution.attackDamage));
-    let label = stepBonus > 0 ? `+${rolled}+${stepBonus}` : `+${rolled}`;
-    if (isLastAttack && finalAtk > runningAttack) {
-      const extra = finalAtk - runningAttack;
-      contribution += extra;
-      runningAttack = finalAtk;
-      const heat = Math.round(toNumber(resolution.heatUsed));
-      label = heat > 0 ? `+${rolled} (🔥+${extra})` : `+${rolled} (+${extra})`;
+      if (die.kind === 'hydra') {
+        const clones = die.hydraCloneRolls ?? [];
+        // 1. Hydra die triggers first (adds 0 pips itself, announces clone burst!)
+        triggers.push({
+          dieId: die.id,
+          dieIndex: idx,
+          tray,
+          kind: 'hydra',
+          isClone: false,
+          faces,
+          rolledValue: rolled,
+          bonus: 0,
+          totalContribution: 0,
+          runningAttackTotal: runningAttack,
+          runningParryTotal: runningParry,
+          label: clones.length > 0 ? `🐍 ×${clones.length}` : '🐍 ×0',
+        });
+        // 2. Each clone is rolled & triggered subsequently
+        for (let c = 0; c < clones.length; c += 1) {
+          const cloneVal = Math.round(toNumber(clones[c]));
+          const contrib = cloneVal + perDieBonus;
+          if (tray === 'attack') runningAttack += contrib;
+          else runningParry += contrib;
+          lastContribTriggerIdx = triggers.length;
+          triggers.push({
+            dieId: die.id * 1000 + c + 1,
+            dieIndex: idx,
+            tray,
+            kind: 'standard',
+            isClone: true,
+            faces,
+            rolledValue: cloneVal,
+            bonus: perDieBonus,
+            totalContribution: contrib,
+            runningAttackTotal: runningAttack,
+            runningParryTotal: runningParry,
+            label: perDieBonus > 0 ? `${prefix}+${cloneVal}+${perDieBonus}` : `${prefix}+${cloneVal}`,
+          });
+        }
+        continue;
+      }
+
+      const contrib = rolled + perDieBonus;
+      if (tray === 'attack') runningAttack += contrib;
+      else runningParry += contrib;
+      lastContribTriggerIdx = triggers.length;
+      triggers.push({
+        dieId: die.id,
+        dieIndex: idx,
+        tray,
+        kind: 'standard',
+        isClone: false,
+        faces,
+        rolledValue: rolled,
+        bonus: perDieBonus,
+        totalContribution: contrib,
+        runningAttackTotal: runningAttack,
+        runningParryTotal: runningParry,
+        label: perDieBonus > 0 ? `${prefix}+${rolled}+${perDieBonus}` : `${prefix}+${rolled}`,
+      });
     }
 
-    triggers.push({
-      dieId: die.id,
-      dieIndex: idx,
-      tray: 'attack',
-      faces,
-      rolledValue: rolled,
-      bonus: contribution - rolled,
-      totalContribution: contribution,
-      runningAttackTotal: runningAttack,
-      runningParryTotal: runningParry,
-      label,
-    });
-  }
-
-  // 2. Trigger Parry dice left-to-right
-  for (let i = 0; i < parryIndices.length; i += 1) {
-    const idx = parryIndices[i];
-    const die = rolledState.dice[idx];
-    const rolled = die.rolledValue ? Math.round(toNumber(die.rolledValue)) : 1;
-    const faces = Math.max(1, Math.round(toNumber(die.faces)));
-    const isLastParry = i === parryIndices.length - 1;
-    const stepBonus = steadyGuardBonus;
-    let contribution = rolled + stepBonus;
-    runningParry += contribution;
-
-    const finalParry = Math.round(toNumber(resolution.parryTotal));
-    let label = stepBonus > 0 ? `🛡+${rolled}+${stepBonus}` : `🛡+${rolled}`;
-    if (isLastParry && finalParry > runningParry) {
-      const extra = finalParry - runningParry;
-      contribution += extra;
-      runningParry = finalParry;
-      label = `🛡+${rolled} (+${extra})`;
+    // Reconcile any flat/heat/echo/deflect multipliers onto the last contributing trigger of this tray
+    if (lastContribTriggerIdx >= 0) {
+      const target =
+        tray === 'attack'
+          ? Math.round(toNumber(resolution.attackDamage))
+          : Math.round(toNumber(resolution.parryTotal));
+      const current = tray === 'attack' ? runningAttack : runningParry;
+      if (target > current) {
+        const extra = target - current;
+        const prev = triggers[lastContribTriggerIdx];
+        if (tray === 'attack') runningAttack = target;
+        else runningParry = target;
+        const heat = Math.round(toNumber(resolution.heatUsed));
+        const extraTag = tray === 'attack' && heat > 0 ? `🔥+${extra}` : `+${extra}`;
+        triggers[lastContribTriggerIdx] = {
+          ...prev,
+          bonus: prev.bonus + extra,
+          totalContribution: prev.totalContribution + extra,
+          runningAttackTotal: runningAttack,
+          runningParryTotal: runningParry,
+          label: `${prev.label} (${extraTag})`,
+        };
+      }
     }
+  };
 
-    triggers.push({
-      dieId: die.id,
-      dieIndex: idx,
-      tray: 'parry',
-      faces,
-      rolledValue: rolled,
-      bonus: contribution - rolled,
-      totalContribution: contribution,
-      runningAttackTotal: runningAttack,
-      runningParryTotal: runningParry,
-      label,
-    });
-  }
-
+  expandTray('attack');
+  expandTray('parry');
   return triggers;
 }
 
@@ -873,6 +936,20 @@ export function confirmFightTurn(state: FightState): {
   for (const die of state.dice) {
     if (die.rolledValue === null) {
       throw new Error(`Die #${String(die.id)} has no rolled value.`);
+    }
+    if (die.kind === 'hydra') {
+      // Hydra adds 0 pips itself; each of its `n` subsequently rolled clones contributes to its tray.
+      const clones = die.hydraCloneRolls ?? [];
+      for (const cloneRoll of clones) {
+        if (die.tray === 'attack') {
+          exactAttackSum = intAddBigNum(exactAttackSum, cloneRoll);
+          exactAttackCount += 1;
+        } else {
+          exactParrySum = intAddBigNum(exactParrySum, cloneRoll);
+          exactParryCount += 1;
+        }
+      }
+      continue;
     }
     if (die.tray === 'attack') {
       if (leftmostAttackDie === null) leftmostAttackDie = die;
@@ -1155,6 +1232,17 @@ export function confirmFightTurn(state: FightState): {
     ...(hasEchoRune ? { echoBonusDamage } : {}),
   };
 
+  const nextDiceClean: FightDie[] =
+    phase === 'awaiting_roll'
+      ? diceAfterWhetstone.map((d) => ({
+          id: d.id,
+          faces: d.faces,
+          rolledValue: null,
+          tray: d.tray,
+          ...(d.kind ? { kind: d.kind } : {}),
+        }))
+      : diceAfterWhetstone;
+
   const nextState: FightState = {
     ...state,
     turn: nextTurn,
@@ -1165,7 +1253,7 @@ export function confirmFightTurn(state: FightState): {
     hostHp: hostHpAfter,
     enemyHp: enemyHpAfter,
     intent: nextIntent,
-    dice: diceAfterWhetstone,
+    dice: nextDiceClean,
     bulkPool: bulkAfterWhetstone,
     pendingNewDice: nextPendingNewDice,
     ...(hasWhetstone ? { whetstoneGainsUsed: whetstoneGainsUsedAfter } : {}),

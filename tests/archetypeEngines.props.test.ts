@@ -21,30 +21,39 @@ import {
 } from '../src/game/core/index.ts';
 import { SliceLoop } from '../src/systems/sliceLoop.ts';
 
-describe('Cast-All-At-Once & Left-to-Right Trigger Flow', () => {
-  it('allows dragging/reordering dice between Attack and Parry BEFORE casting, then triggers L->R with matching odometer totals', () => {
+describe('Cast-All-At-Once, 10 d6 + 1 Hydra Starting Pool & Left-to-Right Triggers', () => {
+  it('starts with 1 Hydra d6 + 10 normal d6, clones N copies of the next die rolled subsequently, and matches odometer totals', () => {
     const loop = new SliceLoop({ seed: 42 });
     loop.pickHost('warrior');
     expect(loop.fight?.phase).toBe('awaiting_roll');
+    expect(loop.fight?.dice.length).toBe(11);
+    expect(loop.fight?.dice.filter((d) => d.kind === 'hydra').length).toBe(1);
+    expect(loop.fight?.dice.filter((d) => d.kind !== 'hydra').length).toBe(10);
 
-    // Move die 2 to parry before rolling, and reorder die 1 before die 0 in attack
-    loop.setTray([2], 'parry');
-    loop.reorderDie(1, 'attack', 0);
-
-    const beforeCastIds = loop.fight?.dice.map((d) => ({ id: d.id, tray: d.tray })) ?? [];
-    expect(beforeCastIds[0]).toEqual({ id: 2, tray: 'attack' });
-    expect(beforeCastIds[1]).toEqual({ id: 1, tray: 'attack' });
-    expect(beforeCastIds[2]).toEqual({ id: 3, tray: 'parry' });
-
+    // Move dice 3..10 to parry before casting so Goblin survives Turn 1 and BOTH Attack + Parry odometers are verified!
+    // Hydra stays at index 0 in Attack before standard dice 1 & 2.
+    loop.setTray([3, 4, 5, 6, 7, 8, 9, 10], 'parry');
     const { resolution, triggers } = loop.cast();
-    expect(triggers.length).toBe(3);
-    // Attack dice fire first L->R in exact reordered placement, then Parry dice L->R
-    expect(triggers[0].tray).toBe('attack');
-    expect(triggers[0].dieId).toBe(2);
-    expect(triggers[1].tray).toBe('attack');
-    expect(triggers[1].dieId).toBe(1);
-    expect(triggers[2].tray).toBe('parry');
-    expect(triggers[2].dieId).toBe(3);
+
+    // First trigger is the Hydra die announcing N clones, followed immediately by N subsequently rolled clones!
+    const hydraTrig = triggers[0];
+    expect(hydraTrig.kind).toBe('hydra');
+    expect(hydraTrig.totalContribution).toBe(0);
+    const expectedClones = hydraTrig.rolledValue;
+    expect(expectedClones).toBeGreaterThanOrEqual(1);
+    expect(expectedClones).toBeLessThanOrEqual(6);
+
+    const cloneTriggers = triggers.slice(1, 1 + expectedClones);
+    expect(cloneTriggers.length).toBe(expectedClones);
+    for (const ct of cloneTriggers) {
+      expect(ct.isClone).toBe(true);
+      expect(ct.tray).toBe('attack');
+      expect(ct.rolledValue).toBeGreaterThanOrEqual(1);
+      expect(ct.rolledValue).toBeLessThanOrEqual(6);
+    }
+
+    // Total triggers = 11 placed dice + N subsequently rolled Hydra clones
+    expect(triggers.length).toBe(11 + expectedClones);
 
     // Final odometer totals must equal resolved Attack Damage and Parry Total
     const last = triggers[triggers.length - 1];

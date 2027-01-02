@@ -47,6 +47,7 @@ import {
   setDieTray,
   type CastDieTrigger,
   type DieTray,
+  type FightDie,
   type FightState,
   type TurnResolution,
 } from '../game/core/fightResolver.ts';
@@ -94,6 +95,10 @@ export interface SliceLoopOptions {
   seed?: number;
   entriesById?: Readonly<Record<string, ContentEntryLike>>;
   audio?: FightAudio;
+  /** Override starting standard d6 count (defaults to 10 normal d6 + 1 Hydra d6). */
+  startingStandardDice?: number;
+  /** Include the starting Hydra d6 die (defaults to true). */
+  includeHydraDie?: boolean;
 }
 
 export type SliceLoopListener = (snapshot: SliceSnapshot) => void;
@@ -104,6 +109,8 @@ export class SliceLoop {
   private machine: StateMachine<SliceLoopStateId>;
   private readonly entriesById?: Readonly<Record<string, ContentEntryLike>>;
   private readonly directAudio?: FightAudio;
+  private readonly startingStandardDice: number;
+  private readonly includeHydraDie: boolean;
   private audioBridge: { onDiePlace: (tray: DieTray) => void } | null = null;
   private currentAudioEpoch = 0;
 
@@ -138,6 +145,8 @@ export class SliceLoop {
     this.machine = new StateMachine<SliceLoopStateId>('host_pick', SLICE_LOOP_TRANSITIONS);
     this.entriesById = options.entriesById;
     this.directAudio = options.audio;
+    this.startingStandardDice = Math.max(1, Math.trunc(options.startingStandardDice ?? 10));
+    this.includeHydraDie = options.includeHydraDie ?? true;
     this.currentSeed = Math.trunc(options.seed ?? DEFAULT_SLICE_SEED);
     this.streams = createRunStreams(this.currentSeed);
     this.currentHosts = listFixedHosts(this.entriesById);
@@ -236,11 +245,27 @@ export class SliceLoop {
     const host = getFixedHostByClass(validClass, this.entriesById);
     const enemy = getGraveGoblinConfig(this.entriesById);
     const startingDieFaces = getStartingDieFaces(this.entriesById);
+    // Start player with 1 Hydra d6 (clones n copies of the next die) + 10 normal d6 dice!
+    const existingDice: FightDie[] = [];
+    let nextId = 1;
+    if (this.includeHydraDie) {
+      existingDice.push({ id: nextId++, faces: startingDieFaces, rolledValue: null, tray: 'attack', kind: 'hydra' });
+    }
+    for (let idx = 0; idx < this.startingStandardDice; idx += 1) {
+      existingDice.push({
+        id: nextId++,
+        faces: startingDieFaces,
+        rolledValue: null,
+        tray: 'attack',
+        kind: 'standard',
+      });
+    }
 
     this.currentFight = createFightState({
       host,
       enemy,
       startingDieFaces,
+      existingDice,
     });
     this.currentLastResolution = null;
 

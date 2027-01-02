@@ -65,7 +65,8 @@ describe('ENG-05 SliceLoop properties', () => {
     expect(picked.state.enemy.id).toBe('enemy_grave_goblin');
     expect(toNumber(picked.state.enemyHp)).toBe(45);
     expect(toNumber(picked.state.steel)).toBe(40);
-    expect(picked.state.dice.length).toBe(3);
+    expect(picked.state.dice.length).toBe(11);
+    expect(picked.state.dice[0]?.kind).toBe('hydra');
     expect(picked.state.intent.name).toBe('Stab');
     expect(toNumber(picked.state.intent.amount)).toBe(4);
   });
@@ -166,18 +167,18 @@ describe('ENG-05 SliceLoop properties', () => {
     }
     expect(loop.state).toBe('win');
 
-    // Restart into a seed where Sorceress never parrying reaches host_fell.
+    // Verify Sorceress never parrying with a lean 3-die pool reaches host_fell cleanly.
     let reachedHostFell = false;
     for (let s = 1; s <= 40 && !reachedHostFell; s += 1) {
-      loop.restart(s);
-      loop.pickHost('sorceress');
+      const leanLoop = new SliceLoop({ seed: s, startingStandardDice: 3, includeHydraDie: false });
+      leanLoop.pickHost('sorceress');
       let turns = 0;
-      while (loop.state === 'fight' && turns < 20) {
+      while (leanLoop.state === 'fight' && turns < 20) {
         turns += 1;
-        loop.roll();
-        loop.confirm();
+        leanLoop.roll();
+        leanLoop.confirm();
       }
-      if (loop.state === 'host_fell') reachedHostFell = true;
+      if (leanLoop.state === 'host_fell') reachedHostFell = true;
     }
     expect(reachedHostFell).toBe(true);
   });
