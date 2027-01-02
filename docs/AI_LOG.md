@@ -421,3 +421,4 @@ In the "Tool and model" column, write the provider and the exact model, for exam
 | 2027-01-01 | art | model3d.generate (tripo v3.1-20260211) | Promoted 3D model hero_d6 -> public/assets/models/hero_d6.glb | Reviewed and promoted via model3d.promote |
 | 2027-01-01 | code | xAI Grok (Grok Bot) | Loaded Tripo hero dice lazily and rendered them with shared instanced geometry; aligned models to the existing physics hulls | Pending review by James |
 | 2027-01-01 || art | model3d.generate (tripo v3.1-20260211) | Promoted 3D model hero_d12 -> public/assets/models/hero_d12.glb | Inspected shape and preview renders; corrected markings to match the physics faces. Pending review by James. |
+| 2027-01-01 || art | model3d.generate (tripo v3.1-20260211) | Promoted 3D model hero_d20 -> public/assets/models/hero_d20.glb | Inspected shape and preview renders; corrected markings to match the physics faces. Pending review by James. |

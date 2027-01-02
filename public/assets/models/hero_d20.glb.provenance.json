@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "timestamp": "2027-01-02T04:03:53.766Z",
+  "tool": "model3d.generate",
+  "discipline": "art",
+  "model": "tripo v3.1-20260211",
+  "promptHash": "2e9a02db9e9897d5ba54c0f1988e509706a93292bbd89cbc2d8bf8f0ae09ba62",
+  "inputs": [],
+  "outputs": [
+    "public/assets/models/hero_d20.glb"
+  ],
+  "notes": "Tripo text_to_model task 12c780bb-74a8-4c61-9fb5-47e82fc37f53, 20 credits; Rebuilt on the engine physics hull in its orientation and scale, reduced texture to 1024px JPEG, kept Tripo surface grain, and replaced incorrect markings with engraved values matching each physics face."
+}
