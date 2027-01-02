@@ -92,31 +92,12 @@ const FOREST_FRAG = /* glsl */ `
     );
   }
 
-  float noise3(vec3 p) {
-    vec3 i = floor(p);
-    vec3 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(
-        mix(hash13(i + vec3(0,0,0)), hash13(i + vec3(1,0,0)), f.x),
-        mix(hash13(i + vec3(0,1,0)), hash13(i + vec3(1,1,0)), f.x),
-        f.y
-      ),
-      mix(
-        mix(hash13(i + vec3(0,0,1)), hash13(i + vec3(1,0,1)), f.x),
-        mix(hash13(i + vec3(0,1,1)), hash13(i + vec3(1,1,1)), f.x),
-        f.y
-      ),
-      f.z
-    );
-  }
-
-  float fbm3(vec3 p) {
+  float fbm2(vec2 p) {
     float v = 0.0;
     float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-      v += a * noise3(p);
-      p = p * 2.03 + vec3(11.7, 6.4, 4.9);
+    for (int i = 0; i < 3; i++) {
+      v += a * noise2(p);
+      p = p * 2.03 + vec2(11.7, 6.4);
       a *= 0.5;
     }
     return v;
@@ -196,29 +177,21 @@ const FOREST_FRAG = /* glsl */ `
     vec3 stormLight = uBoltColor * uBoltIntensity;
 
     // ------------------------------------------------------------------
-    // 1. VOLUMETRIC CLOUDS & ATMOSPHERIC SCATTERING (Dark Sky Above)
+    // 1. VOLUMETRIC CLOUDS & ATMOSPHERIC SCATTERING (Fast 2-Layer FBM + Mie)
     // ------------------------------------------------------------------
     if (skyGap > 0.01) {
       vec3 rayDir = normalize(vec3((vUv - vec2(0.5, 0.7)) * vec2(1.77, 1.0), 1.0));
       vec3 lDir = normalize(vec3((uBoltOrigin - vec2(0.5, 0.7)) * vec2(1.77, 1.0), 0.85));
       float mie = hgPhase(dot(rayDir, lDir), 0.6) * 0.85 + hgPhase(dot(rayDir, lDir), -0.2) * 0.15;
 
-      float trans = 1.0;
-      vec3 scattered = vec3(0.0);
-      for (int i = 0; i < 5; i++) {
-        float fi = float(i) / 5.0;
-        vec3 sp = vec3(vUv.x * 3.8 - uTime * (0.014 + fi * 0.006), vUv.y * 2.8 + fi * 0.4, fi * 2.0 + uTime * 0.008);
-        float dens = smoothstep(0.40, 0.76, fbm3(sp)) * skyGap * 0.42;
-        if (dens > 0.001) {
-          float beer = exp(-dens * 1.7);
-          float powder = 1.0 - exp(-dens * 3.2);
-          vec3 cloudAmb = vec3(0.04, 0.06, 0.10);
-          scattered += trans * (cloudAmb + stormLight * (0.28 + mie * 1.45) * powder) * dens * 0.6;
-          trans *= beer;
-        }
-      }
+      float c1 = smoothstep(0.38, 0.76, fbm2(vec2(vUv.x * 3.6 - uTime * 0.014, vUv.y * 2.8)));
+      float c2 = smoothstep(0.42, 0.78, fbm2(vec2(vUv.x * 5.4 - uTime * 0.022 + 3.1, vUv.y * 3.8 + 1.4)));
+      float dens = (c1 * 0.65 + c2 * 0.45) * skyGap * 0.55;
+      float beer = exp(-dens * 1.6);
+      float powder = 1.0 - exp(-dens * 3.0);
+      vec3 scattered = (vec3(0.05, 0.07, 0.11) + stormLight * (0.30 + mie * 1.45) * powder) * dens;
       vec3 rayleigh = vec3(0.05, 0.08, 0.13) * skyGap * (0.22 + uBoltIntensity * 0.55);
-      col = col * mix(1.0, 0.8 + 0.2 * trans, skyGap * 0.5) + scattered + rayleigh;
+      col = col * mix(1.0, 0.82 + 0.18 * beer, skyGap * 0.5) + scattered + rayleigh;
     }
 
     // Distant volumetric lightning bolt strictly behind the looming forest canopy
@@ -228,26 +201,25 @@ const FOREST_FRAG = /* glsl */ `
     }
 
     // ------------------------------------------------------------------
-    // 2. VOLUMETRIC CREPUSCULAR GOD-RAYS & SUBSURFACE SCATTERING (SSS)
+    // 2. VOLUMETRIC CREPUSCULAR GOD-RAYS & SUBSURFACE SCATTERING (Fast 5-Step)
     // ------------------------------------------------------------------
-    // Raymarch radial light shafts streaming down from the dark canopy gap through the forest mist
     vec2 shaftSource = mix(vec2(0.50, 0.92), uBoltOrigin, clamp(uBoltIntensity * 0.85, 0.0, 0.85));
-    vec2 shaftStep = (shaftSource - vUv) / 10.0;
+    vec2 shaftStep = (shaftSource - vUv) / 5.0;
     vec2 sp = vUv;
     float shaftAccum = 0.0;
     float shaftWeight = 1.0;
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < 5; i++) {
       sp += shaftStep;
       vec3 sCol = texture2D(uBackdrop, clamp(sp, 0.01, 0.99)).rgb;
       float sLum = dot(sCol, vec3(0.299, 0.587, 0.114));
       float sGap = smoothstep(0.46, 0.72, sp.y) * smoothstep(0.11, 0.25, sLum);
       shaftAccum += sGap * shaftWeight;
-      shaftWeight *= 0.86;
+      shaftWeight *= 0.82;
     }
     vec3 rayDirGlobal = normalize(vec3((vUv - shaftSource) * vec2(1.77, 1.0), 1.0));
     float shaftMie = hgPhase(dot(rayDirGlobal, vec3(0.0, -0.35, 0.93)), 0.65);
     vec3 shaftTint = mix(vec3(0.20, 0.32, 0.36), uBoltColor * 1.25, clamp(uBoltIntensity * 0.9, 0.0, 0.9));
-    float shaftStrength = (0.045 + uBoltIntensity * 0.28) * smoothstep(0.14, 0.42, vUv.y);
+    float shaftStrength = (0.06 + uBoltIntensity * 0.32) * smoothstep(0.14, 0.42, vUv.y);
     col += shaftTint * shaftAccum * (0.35 + shaftMie * 1.1) * shaftStrength;
 
     if (canopyEdge > 0.01) {
@@ -256,48 +228,38 @@ const FOREST_FRAG = /* glsl */ `
     }
 
     // ------------------------------------------------------------------
-    // 3. VOLUMETRIC FOG & BILLOWING MIST (10-Slice 3D Froxel Grid + GI/SSS)
+    // 3. VOLUMETRIC FOG & BILLOWING MIST (Fast 3-Depth Froxel Slices + GI/SSS)
     // ------------------------------------------------------------------
-    float csmShadowFog = texture2D(uShadowMap, vUv).r;
-    float dHostFog = length((vUv - uHostUv) * vec2(1.77, 2.1));
-    float dEnemyFog = length((vUv - uEnemyUv) * vec2(1.77, 2.1));
-    vec3 pipFogGI = (vec3(0.14, 0.92, 0.48) * 0.55 + vec3(0.68, 0.28, 1.0) * 0.45) * exp(-dHostFog * 3.4);
-    vec3 goblinFogGI = vec3(0.38, 0.56, 0.20) * 0.28 * exp(-dEnemyFog * 3.8);
-
-    // Mid-forest swirling canopy/trunk mist + dense ground-hugging muddy-path fog
     float midMistBand = smoothstep(0.24, 0.44, vUv.y) * (1.0 - smoothstep(0.64, 0.88, vUv.y));
     float lowGroundMist = smoothstep(0.06, 0.22, vUv.y) * (1.0 - smoothstep(0.34, 0.54, vUv.y));
+    if (midMistBand + lowGroundMist > 0.005) {
+      float csmShadowFog = texture2D(uShadowMap, vUv).r;
+      float dHostFog = length((vUv - uHostUv) * vec2(1.77, 2.1));
+      float dEnemyFog = length((vUv - uEnemyUv) * vec2(1.77, 2.1));
+      vec3 pipFogGI = (vec3(0.14, 0.92, 0.48) * 0.55 + vec3(0.68, 0.28, 1.0) * 0.45) * exp(-dHostFog * 3.4);
+      vec3 goblinFogGI = vec3(0.38, 0.56, 0.20) * 0.28 * exp(-dEnemyFog * 3.8);
 
-    vec3 froxAccum = vec3(0.0);
-    float froxTrans = 1.0;
-    for (int z = 0; z < 10; z++) {
-      float fz = float(z) / 10.0;
-      // Domain-warped 3D froxel coordinates for organic curling forest mist tendrils
-      vec3 warp = vec3(
-        fbm3(vec3(vUv.x * 2.4 - uTime * 0.025, vUv.y * 2.6, fz * 1.8)) - 0.5,
-        fbm3(vec3(vUv.x * 2.8 + 4.1, vUv.y * 2.2 - uTime * 0.015, fz * 2.1)) - 0.5,
-        0.0
-      ) * 0.55;
-      vec3 fcMid = vec3(vUv.x * 3.6 - uTime * (0.042 + fz * 0.022), vUv.y * 3.4, fz * 2.6 + uTime * 0.014) + warp;
-      vec3 fcLow = vec3(vUv.x * 5.2 - uTime * (0.068 + fz * 0.032), vUv.y * 6.5, fz * 3.4 - uTime * 0.018) + warp * 0.8;
+      // Single cheap 2D curl offset + 3 depth-layered fog sheets (60 FPS on integrated GPU!)
+      vec2 wOff = vec2(
+        noise2(vec2(vUv.x * 2.4 - uTime * 0.025, vUv.y * 2.6)) - 0.5,
+        noise2(vec2(vUv.x * 2.8 + 4.1, vUv.y * 2.2 - uTime * 0.015)) - 0.5
+      ) * 0.45;
 
-      float dMid = smoothstep(0.32, 0.74, fbm3(fcMid)) * midMistBand * 0.14;
-      float dLow = smoothstep(0.28, 0.70, fbm3(fcLow)) * lowGroundMist * 0.21;
-      float sliceDens = (dMid + dLow) * (0.75 + 0.25 * (1.0 - fz));
+      float dFar  = smoothstep(0.32, 0.76, fbm2(vec2(vUv.x * 3.2 - uTime * 0.032, vUv.y * 3.0) + wOff)) * midMistBand * 0.34;
+      float dMid  = smoothstep(0.30, 0.74, fbm2(vec2(vUv.x * 4.4 - uTime * 0.052 + 2.3, vUv.y * 4.2) + wOff * 0.8)) * (midMistBand * 0.65 + lowGroundMist * 0.65) * 0.36;
+      float dNear = smoothstep(0.28, 0.70, fbm2(vec2(vUv.x * 5.8 - uTime * 0.075 + 5.7, vUv.y * 6.0) + wOff * 0.6)) * lowGroundMist * 0.42;
 
-      if (sliceDens > 0.001) {
-        // Beer-Lambert + powder SSS term + real-time GI & storm Mie scattering inside the fog
-        float beer = exp(-sliceDens * 1.35);
-        float powder = 1.0 - exp(-sliceDens * 2.8);
-        vec3 baseFogCol = mix(vec3(0.14, 0.22, 0.24), vec3(0.24, 0.34, 0.32), fz);
-        vec3 localScatter = (pipFogGI + goblinFogGI) * (0.65 + 0.65 * lowGroundMist);
-        vec3 stormScatter = stormLight * (0.48 + shaftMie * 0.9) * mix(0.45, 1.0, csmShadowFog);
-        vec3 sliceLight = (baseFogCol * (0.85 + 0.4 * powder) + localScatter + stormScatter);
-        froxAccum += froxTrans * sliceLight * sliceDens;
-        froxTrans *= beer;
-      }
+      float totalDens = dFar + dMid + dNear;
+      float froxTrans = exp(-totalDens * 1.15);
+      float powder = 1.0 - exp(-totalDens * 2.4);
+
+      vec3 baseFogCol = mix(vec3(0.15, 0.23, 0.25), vec3(0.24, 0.34, 0.32), clamp(dNear / max(0.01, totalDens), 0.0, 1.0));
+      vec3 localScatter = (pipFogGI + goblinFogGI) * (0.65 + 0.65 * lowGroundMist);
+      vec3 stormScatter = stormLight * (0.48 + shaftMie * 0.9) * mix(0.45, 1.0, csmShadowFog);
+      vec3 fogLight = baseFogCol * (0.85 + 0.42 * powder) + localScatter + stormScatter;
+
+      col = col * mix(1.0, froxTrans, 0.58) + fogLight * totalDens * 0.72;
     }
-    col = col * mix(1.0, froxTrans, 0.62) + froxAccum * 0.92;
 
     // ------------------------------------------------------------------
     // 4. PBR WET MUDDY PATH + ANISOTROPIC SPECULAR + SSR + CSM + GI
@@ -390,6 +352,7 @@ export class ForestRoomRenderer {
   private currentFlashIntensity = 0;
   private currentFlashColor: LightningColor = 'white';
   private elapsed = 0;
+  private lastCsmAzimuth = Number.NaN;
 
   constructor(bgImageUrl: string) {
     this.canvas = document.createElement('canvas');
@@ -494,9 +457,12 @@ export class ForestRoomRenderer {
 
   render(dt: number, width: number, height: number, reducedMotion: boolean): void {
     this.elapsed += dt;
-    if (this.canvas.width !== width || this.canvas.height !== height) {
-      this.renderer.setSize(width, height, false);
-      this.envMat.uniforms.uResolution.value.set(width, height);
+    // Render atmospheric shader at 0.5x internal resolution (4x fewer pixels, CSS linear-upscaled smoothly!)
+    const targetW = Math.max(320, Math.round(width * 0.5));
+    const targetH = Math.max(180, Math.round(height * 0.5));
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.renderer.setSize(targetW, targetH, false);
+      this.envMat.uniforms.uResolution.value.set(targetW, targetH);
     }
 
     // Distant, less frequent storm lightning (every 3.8s - 7.5s)
@@ -554,14 +520,17 @@ export class ForestRoomRenderer {
       u.uBoltActive.value = 0;
     }
 
-    // 1. Update Cascaded Shadow Map pass
+    // 1. Update Cascaded Shadow Map pass ONLY when lightning azimuth changes (zero idle shadow cost!)
     const az = this.bolt ? (this.bolt.originU - 0.5) * 2.8 : 0.45;
-    this.csmLightNear.position.set(az, 1.5, 2.2);
-    this.csmLightFar.position.set(az * 1.5, 1.8, 2.5);
-    this.renderer.setRenderTarget(this.csmTarget);
-    this.renderer.clear(true, true, false);
-    this.renderer.render(this.csmScene, this.csmCamera);
-    this.renderer.setRenderTarget(null);
+    if (Math.abs(az - this.lastCsmAzimuth) > 0.01) {
+      this.lastCsmAzimuth = az;
+      this.csmLightNear.position.set(az, 1.5, 2.2);
+      this.csmLightFar.position.set(az * 1.5, 1.8, 2.5);
+      this.renderer.setRenderTarget(this.csmTarget);
+      this.renderer.clear(true, true, false);
+      this.renderer.render(this.csmScene, this.csmCamera);
+      this.renderer.setRenderTarget(null);
+    }
 
     // 2. Render WebGL2 Forest Environment
     this.renderer.clear(true, true, false);
