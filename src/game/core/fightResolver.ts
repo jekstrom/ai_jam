@@ -938,6 +938,7 @@ export function confirmFightTurn(state: FightState): {
   let leftmostAttackDie: FightDie | null = null;
 
   for (const die of state.dice) {
+    if (die.tray !== 'attack' && die.tray !== 'parry') continue;
     if (die.rolledValue === null) {
       throw new Error(`Die #${String(die.id)} has no rolled value.`);
     }

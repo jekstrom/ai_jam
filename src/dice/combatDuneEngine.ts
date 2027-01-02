@@ -92,9 +92,9 @@ function createPolyhedronGeometry(faces: number): THREE.BufferGeometry {
   else if (faces <= 8) base = new THREE.OctahedronGeometry(1.05, 0);
   else if (faces <= 12) base = new THREE.DodecahedronGeometry(1.0, 0);
   else base = new THREE.IcosahedronGeometry(1.0, 0);
-  const nonIndexed = base.toNonIndexed();
+  const nonIndexed = base.index ? base.toNonIndexed() : base;
   nonIndexed.computeVertexNormals();
-  base.dispose();
+  if (nonIndexed !== base) base.dispose();
   return nonIndexed;
 }
 

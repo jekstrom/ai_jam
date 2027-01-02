@@ -675,7 +675,7 @@ export class TitleSceneCanvas {
     this.renderer.setSize(W, H, false);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.autoClear = false;
 
     const loader = new THREE.TextureLoader();
