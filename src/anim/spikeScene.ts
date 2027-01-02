@@ -99,6 +99,7 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   const hybridCharId: HybridCharacterId = isSorceress ? 'sorceress' : 'warrior';
   // Warrior defaults to the new GodModeAI painted sprite sheets; Sorceress uses Hybrid.
   let useOverlay2D = true;
+  let spriteClipOverride: SpriteSheetClipId | null = null;
   if (isSorceress) preloadHybridCharacterPoses('sorceress');
   else preloadSpriteSheetCharacter('warrior');
   const hybridCanvas = document.createElement('canvas');
@@ -160,7 +161,7 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   const duration = () => {
     const cid = player.currentClipId ?? 'idle';
     if (!isSorceress && useOverlay2D) {
-      return getSpriteSheetClipDuration('warrior', cid as SpriteSheetClipId);
+      return getSpriteSheetClipDuration('warrior', (spriteClipOverride ?? cid) as SpriteSheetClipId);
     }
     return player.getClip(cid)?.duration ?? 1;
   };
@@ -189,6 +190,13 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   const selectClip = (id: string, fade = 0.06) => {
     blendDemoActive = false;
     lastEventLabel = 'none';
+    if (id === 'attack_heavy' && !isSorceress) {
+      spriteClipOverride = 'attack_heavy';
+      const played = player.play('attack', reducedMotion() ? 0 : fade);
+      if (played && reducedMotion()) player.seek(duration());
+      return played;
+    }
+    spriteClipOverride = null;
     const played = player.play(id, reducedMotion() ? 0 : fade);
     if (played && reducedMotion() && !player.getClip(id)?.loop) player.seek(duration());
     return played;
@@ -198,6 +206,11 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
     const button = makeButton(clip.id, () => { selectClip(clip.id); });
     clipButtons.set(clip.id, button);
     clipRow.appendChild(button);
+    if (!isSorceress && clip.id === 'attack') {
+      const heavyBtn = makeButton('attack_heavy', () => { selectClip('attack_heavy'); });
+      clipButtons.set('attack_heavy', heavyBtn);
+      clipRow.appendChild(heavyBtn);
+    }
   }
   const equipmentRow = row('Equipment');
   equipmentRow.hidden = !equipment;
@@ -348,7 +361,7 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
       hybridCtx.ellipse(vw * 0.5, groundY + 2, Math.min(vw, vh) * 0.16, Math.min(vw, vh) * 0.032, 0, 0, Math.PI * 2);
       hybridCtx.fill();
       if (!isSorceress) {
-        const clipId = (player.currentClipId ?? 'idle') as SpriteSheetClipId;
+        const clipId = (spriteClipOverride ?? player.currentClipId ?? 'idle') as SpriteSheetClipId;
         drawSpriteSheetCharacterTo2D(
           hybridCtx,
           'warrior',
@@ -367,7 +380,8 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
         drawHybridCharacterTo2D(hybridCtx, hybridCharId, sample, vw * 0.5, groundY, Math.min(vh * 0.72, vw * 0.56), entry.flipX);
       }
     }
-    for (const [id, button] of clipButtons) button.setAttribute('aria-pressed', String(player.currentClipId === id));
+    const activeClipLabel = spriteClipOverride ?? player.currentClipId;
+    for (const [id, button] of clipButtons) button.setAttribute('aria-pressed', String(activeClipLabel === id));
     for (const [mode, button] of equipmentButtons) button.setAttribute('aria-pressed', String(equipment?.selectedEquipment === mode));
     pauseButton.textContent = paused ? 'Play' : 'Pause';
     pauseButton.disabled = reducedMotion();

@@ -6310,7 +6310,18 @@
       "id": "warrior_godmode_attack",
       "kind": "image",
       "path": "public/assets/art/warrior_godmode/attack.png",
-      "sha256": "ea0812817e5c9805fff70bcf4ee3b2bfa3326e751f87e51009796aeb88bd8d5c",
+      "sha256": "19be6cfe8f7dcb23d27498004815670c82bb479e05bb8ceae155b27f20168863",
+      "tags": [
+        "warrior",
+        "godmode",
+        "spritesheet"
+      ]
+    },
+    {
+      "id": "warrior_godmode_attack_heavy",
+      "kind": "image",
+      "path": "public/assets/art/warrior_godmode/attack_heavy.png",
+      "sha256": "a0c60df9c2c4b1e0e9e66243c218f94db2e3fb4cec92a762a2ed9f435a91a3a0",
       "tags": [
         "warrior",
         "godmode",
@@ -6321,7 +6332,7 @@
       "id": "warrior_godmode_die",
       "kind": "image",
       "path": "public/assets/art/warrior_godmode/die.png",
-      "sha256": "fe3f91ab6e0a0c122241f0ed9f76f41e33252ae8cda1a0de49c86f9de64e1b50",
+      "sha256": "e1c776fed4ce8220cb08ef4aee3888711316543a5aa9d5bc5776669a4ab86545",
       "tags": [
         "warrior",
         "godmode",
@@ -6332,7 +6343,7 @@
       "id": "warrior_godmode_hurt",
       "kind": "image",
       "path": "public/assets/art/warrior_godmode/hurt.png",
-      "sha256": "7becdecd77858740f520ab2b950d8282aecbbfc11c75d3c3f87bfb34da381ade",
+      "sha256": "24418f4409fc4abb26d02889dfd278858d54555055cebf2ff4c3b6f8ed998522",
       "tags": [
         "warrior",
         "godmode",
@@ -6354,7 +6365,7 @@
       "id": "warrior_godmode_manifest",
       "kind": "data",
       "path": "public/assets/art/warrior_godmode/warrior_godmode.json",
-      "sha256": "4a15782883870db14bc584f9162144bce82701d5d5807dc3f33430b17442ee3f",
+      "sha256": "3de420490ff70136a6c5809bdc142810c72e7a9f61dcfeedf703a77821bbd4be",
       "tags": [
         "warrior",
         "godmode",
@@ -6365,7 +6376,7 @@
       "id": "warrior_godmode_pickup",
       "kind": "image",
       "path": "public/assets/art/warrior_godmode/pickup.png",
-      "sha256": "fa5ef8a4c868c4c15f97bf89a1bc365f4fb0712647414d676cc8d1203650aecf",
+      "sha256": "f5aa737f90a38994bf9a4b30843b2498cb3b4e4e23286d50c640fa76ff092c5c",
       "tags": [
         "warrior",
         "godmode",

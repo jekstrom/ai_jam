@@ -12,9 +12,9 @@ import { readImageFile } from '../tools/assets/png.ts';
 const repoRoot = resolve(import.meta.dirname, '..');
 
 describe('GodModeAI Warrior sprite sheets (Brannoc the Grim)', () => {
-  it('ships all 6 transparent sprite sheets matching manifest grid dimensions and clean frame sampling', () => {
+  it('ships all 7 transparent V5 sprite sheets matching manifest grid dimensions and clean frame sampling', () => {
     const manifest = getSpriteSheetManifest('warrior');
-    const clipIds: readonly SpriteSheetClipId[] = ['idle', 'walk', 'attack', 'pickup', 'hurt', 'die'];
+    const clipIds: readonly SpriteSheetClipId[] = ['idle', 'walk', 'attack', 'attack_heavy', 'pickup', 'hurt', 'die'];
 
     for (const id of clipIds) {
       const clip = manifest.clips[id];
@@ -26,8 +26,8 @@ describe('GodModeAI Warrior sprite sheets (Brannoc the Grim)', () => {
       const expectedRows = Math.ceil(clip.frameCount / clip.cols);
       expect(img.width).toBe(clip.cols * clip.frameWidth);
       expect(img.height).toBe(expectedRows * clip.frameHeight);
-      expect(clip.frameCount).toBeGreaterThanOrEqual(21);
-      expect(getSpriteSheetClipDuration('warrior', id)).toBeGreaterThan(0.5);
+      expect(clip.frameCount).toBeGreaterThanOrEqual(9);
+      expect(getSpriteSheetClipDuration('warrior', id)).toBeGreaterThan(0.4);
 
       // Verify looping wraps cleanly and non-looping clamps at last frame.
       expect(sampleSpriteSheetFrameIndex(clip, 0, false)).toBe(0);

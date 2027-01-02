@@ -91,6 +91,7 @@ interface ActiveActor {
   queue: string[];
   oneShotTimeLeft: number;
   isDead: boolean;
+  spriteAttackVariant?: 'attack' | 'attack_heavy';
 }
 
 interface FloorDieParticle {
@@ -314,7 +315,11 @@ export class CombatStage {
   }): void {
     if (this.hostActor) {
       const seq: string[] = [];
-      if (beat.hostAttacked) seq.push('attack');
+      if (beat.hostAttacked) {
+        const useHeavy = this.hostActor.id === 'warrior' && ((beat.bladeHeat ?? 0) > 0 || beat.enemyDied);
+        this.hostActor.spriteAttackVariant = useHeavy ? 'attack_heavy' : 'attack';
+        seq.push('attack');
+      }
       if (beat.hostDied) {
         seq.push('die');
         this.hostActor.isDead = true;
@@ -580,7 +585,8 @@ export class CombatStage {
     if (this.hostActor && !this.suppressHostDraw) {
       let drewCustom = false;
       if (this.hostActor.id === 'warrior') {
-        const clipId = (this.hostActor.player.currentClipId ?? 'idle') as SpriteSheetClipId;
+        const rawClip = this.hostActor.player.currentClipId ?? 'idle';
+        const clipId = (rawClip === 'attack' ? (this.hostActor.spriteAttackVariant ?? 'attack') : rawClip) as SpriteSheetClipId;
         drewCustom = drawSpriteSheetCharacterTo2D(
           ctx,
           'warrior',

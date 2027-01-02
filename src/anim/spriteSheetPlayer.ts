@@ -7,7 +7,7 @@
 import warriorGodmodeMeta from '../../public/assets/art/warrior_godmode/warrior_godmode.json';
 
 export type SpriteSheetCharacterId = 'warrior';
-export type SpriteSheetClipId = 'idle' | 'walk' | 'attack' | 'pickup' | 'hurt' | 'die';
+export type SpriteSheetClipId = 'idle' | 'walk' | 'attack' | 'attack_heavy' | 'pickup' | 'hurt' | 'die';
 
 export interface SpriteSheetClipMeta {
   readonly id: SpriteSheetClipId;
