@@ -1,7 +1,10 @@
 /**
- * Diegetic Floor Mode Scene — Crude Grave Marker, Notched Pip Blade,
- * Live Animated Idle Host Candidates with Hover Silhouette Outline + Diegetic Tooltip,
- * and Right-Hand Absorbed Traits Reliquary Panel (zero emojis).
+ * Diegetic Floor Mode Scene — Integrates directly into the live WebGL2 Dark Forest Pathway:
+ * - Crude weathered grave marker centered on the muddy road with the fallen host's name chiseled into the stone
+ * - Pip the Sword planted beside the grave with dynamic physical Death Notches carved into the blade
+ * - Candidate adventurers walking in from the left and settling into their live idle poses facing the grave
+ * - Hover silhouette outline + diegetic parchment inspection tooltip modal
+ * - Compact right-hand Absorbed Traits reliquary panel (zero overlap, zero emojis)
  */
 import type { SpriteAtlas } from '../assets/schemas.ts';
 import { ClipSchema } from '../anim/clipSchema.ts';
@@ -67,8 +70,13 @@ function getRigBundle(id: 'thief' | 'ranger'): RigBundle {
 
 interface CandidateSlot {
   cand: FloorModeCandidate;
-  normX: number;
+  startNormX: number;
+  targetNormX: number;
+  currentNormX: number;
   normY: number;
+  walkDelay: number;
+  walkDuration: number;
+  arrived: boolean;
   phaseOffset: number;
   rigPlayer: RigPlayer | null;
   rigBundle: RigBundle | null;
@@ -96,8 +104,6 @@ function buildNotchedSwordCanvas(
   const count = Math.max(0, Math.min(18, Math.round(notchCount)));
   if (count === 0) return off;
 
-  // Read alpha bounds along the blade (y from ~36% to ~84% of the upright sword image)
-  // so every notch lands right on the actual steel edge regardless of blade width!
   const imgData = ctx.getImageData(0, 0, w, h).data;
   const bladeEdges = (rowY: number): { left: number; right: number } | null => {
     const y = Math.max(0, Math.min(h - 1, Math.round(rowY)));
@@ -131,12 +137,11 @@ function buildNotchedSwordCanvas(
     notches.push({ x: edgeX, y: ny, side, depth, halfH });
   }
 
-  // 1. Physically carve jagged V-notches out of the blade silhouette
   ctx.save();
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = '#000';
   for (const n of notches) {
-    const inward = -n.side; // left edge cuts right (+1); right edge cuts left (-1)
+    const inward = -n.side;
     ctx.beginPath();
     ctx.moveTo(n.x - inward * 3, n.y - n.halfH * 1.15);
     ctx.lineTo(n.x + inward * (n.depth * 0.65), n.y - n.halfH * 0.22);
@@ -148,7 +153,6 @@ function buildNotchedSwordCanvas(
   }
   ctx.restore();
 
-  // 2. Paint chipped steel bevel + dark iron shadow + subtle crimson soul-notch glow along each cut
   ctx.save();
   ctx.globalCompositeOperation = 'source-atop';
   for (const n of notches) {
@@ -156,7 +160,6 @@ function buildNotchedSwordCanvas(
     const tipX = n.x + inward * n.depth;
     const tipY = n.y + n.halfH * 0.08;
 
-    // Crimson soul-scar rim
     const glow = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, n.depth * 1.35);
     glow.addColorStop(0, 'rgba(215, 58, 66, 0.72)');
     glow.addColorStop(0.55, 'rgba(85, 18, 22, 0.42)');
@@ -166,7 +169,6 @@ function buildNotchedSwordCanvas(
     ctx.arc(tipX, tipY, n.depth * 1.35, 0, Math.PI * 2);
     ctx.fill();
 
-    // Dark iron bevel line
     ctx.strokeStyle = 'rgba(18, 14, 16, 0.92)';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
@@ -175,7 +177,6 @@ function buildNotchedSwordCanvas(
     ctx.lineTo(n.x, n.y + n.halfH * 1.05);
     ctx.stroke();
 
-    // Bright chipped steel highlight on lower bevel
     ctx.strokeStyle = 'rgba(235, 228, 214, 0.85)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -188,79 +189,74 @@ function buildNotchedSwordCanvas(
   return off;
 }
 
-/** Draws weathered chiseled lettering directly onto the stone face of the grave marker. */
-function drawCarvedGraveInscription(
-  ctx: CanvasRenderingContext2D,
-  name: string,
-  roomIndex: number,
-  floorNum: number,
-  cx: number,
-  cy: number,
-  maxWidth: number,
-): void {
-  const words = name.trim().toUpperCase().split(/\s+/).filter(Boolean);
+/**
+ * Composites the weathered gravestone into an offscreen buffer with:
+ * - Moonlit dark-forest atmospheric grading so it blends naturally with the clearing
+ * - The fallen host's name chiseled directly into the stone grain via multiply + subtle stone bevel
+ */
+function buildInscribedGraveCanvas(
+  graveImg: HTMLImageElement,
+  fallenName: string,
+): HTMLCanvasElement {
+  const w = graveImg.naturalWidth || 432;
+  const h = graveImg.naturalHeight || 560;
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const ctx = off.getContext('2d');
+  if (!ctx) return off;
+
+  ctx.drawImage(graveImg, 0, 0, w, h);
+
+  // Subtle moonlit dark-forest tint so the limestone sits naturally in the night woods
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  const nightWash = ctx.createLinearGradient(0, 0, 0, h);
+  nightWash.addColorStop(0, 'rgba(24, 38, 56, 0.34)');
+  nightWash.addColorStop(0.68, 'rgba(18, 26, 36, 0.42)');
+  nightWash.addColorStop(1, 'rgba(8, 11, 14, 0.68)');
+  ctx.fillStyle = nightWash;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
+  // Chiseled name blended directly into the limestone face (multiply groove + faint catch-light)
+  const words = fallenName.trim().toUpperCase().split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   if (words.length <= 1) {
     lines.push(words[0] ?? 'UNNAMED');
   } else {
-    // Split cleanly onto 2 carved lines (first name / surname)
     const mid = Math.ceil(words.length / 2);
     lines.push(words.slice(0, mid).join(' '));
     lines.push(words.slice(mid).join(' '));
   }
 
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(-0.025);
+  ctx.translate(w * 0.47, h * 0.41);
+  ctx.rotate(-0.045);
+  ctx.transform(1, -0.02, -0.04, 1, 0, 0); // subtle 3/4 stone plane perspective
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const baseFontSize = Math.max(13, Math.min(20, maxWidth * 0.145));
-  ctx.font = `700 ${baseFontSize}px "Bebas Neue", Georgia, serif`;
-
-  // Subtle chiseled horizontal scratch above & below name
-  const ruleW = Math.min(maxWidth * 0.62, 74);
-  const totalH = lines.length * (baseFontSize * 1.15);
-  const drawChiselLine = (yOff: number) => {
-    ctx.strokeStyle = 'rgba(18, 16, 14, 0.65)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-ruleW * 0.5, yOff);
-    ctx.lineTo(ruleW * 0.5, yOff);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(218, 206, 184, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-ruleW * 0.5, yOff + 1.3);
-    ctx.lineTo(ruleW * 0.5, yOff + 1.3);
-    ctx.stroke();
-  };
-
-  drawChiselLine(-totalH * 0.64);
+  const maxW = w * 0.40;
+  const fontSize = Math.round(w * 0.088);
+  ctx.font = `700 ${fontSize}px "Bebas Neue", Georgia, serif`;
 
   lines.forEach((line, idx) => {
-    const ly = (idx - (lines.length - 1) * 0.5) * (baseFontSize * 1.14);
-    // Light bottom-right bevel (chiseled limestone catch-light)
-    ctx.fillStyle = 'rgba(222, 212, 190, 0.34)';
-    ctx.fillText(line, 1.1, ly + 1.2, maxWidth);
-    // Deep carved dark-stone groove
-    ctx.fillStyle = 'rgba(22, 19, 16, 0.88)';
-    ctx.fillText(line, 0, ly, maxWidth);
+    const ly = (idx - (lines.length - 1) * 0.5) * (fontSize * 1.12);
+    // Faint moonlit lower bevel catch-light
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = 'rgba(155, 168, 178, 0.22)';
+    ctx.fillText(line, 1.4, ly + 1.5, maxW);
+    // Weathered carved groove blended into the stone texture
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = 'rgba(32, 26, 20, 0.78)';
+    ctx.fillText(line, 0, ly, maxW);
+    ctx.fillStyle = 'rgba(18, 14, 10, 0.45)';
+    ctx.fillText(line, -0.5, ly - 0.5, maxW);
   });
-
-  drawChiselLine(totalH * 0.66);
-
-  // Subtle carved floor/room epitaph below the rule
-  const subFont = Math.max(9, Math.round(baseFontSize * 0.58));
-  ctx.font = `600 ${subFont}px "Barlow", Georgia, serif`;
-  const epitaph = `FLOOR ${floorNum} · ROOM ${roomIndex}`;
-  const subY = totalH * 0.66 + subFont * 1.35;
-  ctx.fillStyle = 'rgba(215, 204, 182, 0.26)';
-  ctx.fillText(epitaph, 0.8, subY + 0.9, maxWidth);
-  ctx.fillStyle = 'rgba(26, 22, 18, 0.78)';
-  ctx.fillText(epitaph, 0, subY, maxWidth);
-
   ctx.restore();
+
+  return off;
 }
 
 export class FloorModeScene {
@@ -275,6 +271,8 @@ export class FloorModeScene {
   private readonly slots: CandidateSlot[] = [];
   private readonly graveImg: HTMLImageElement;
   private readonly swordImg: HTMLImageElement;
+  private inscribedGrave: HTMLCanvasElement | null = null;
+  private inscribedNameKey = '';
   private notchedSword: HTMLCanvasElement | null = null;
   private notchedSwordCount = -1;
   private readonly fp: FloorRunProgress;
@@ -306,29 +304,30 @@ export class FloorModeScene {
     this.ctx = this.canvas.getContext('2d');
 
     this.scratchCanvas = document.createElement('canvas');
-    this.scratchCanvas.width = 420;
-    this.scratchCanvas.height = 460;
+    this.scratchCanvas.width = 440;
+    this.scratchCanvas.height = 480;
     this.scratchCtx = this.scratchCanvas.getContext('2d');
 
     this.outlineCanvas = document.createElement('canvas');
-    this.outlineCanvas.width = 420;
-    this.outlineCanvas.height = 460;
+    this.outlineCanvas.width = 440;
+    this.outlineCanvas.height = 480;
     this.outlineCtx = this.outlineCanvas.getContext('2d');
 
-    // Accessible interactive hit targets positioned over each live animated character
     const hitLayer = document.createElement('div');
     hitLayer.className = 'floor-mode-hit-layer';
 
+    // Adventurers walk in from offscreen left and halt on the left side of the clearing,
+    // facing RIGHT toward the centered grave marker & Pip!
     const cands = fp.floorModeCandidates;
     const count = cands.length;
     for (let i = 0; i < count; i += 1) {
       const cand = cands[i];
-      // Spread approaching strangers naturally in the clearing to the right of Pip
-      const spanMin = count >= 4 ? 0.43 : 0.45;
-      const spanMax = count >= 4 ? 0.72 : 0.70;
+      // Front-most adventurer stands closest to the grave; others fan out naturally behind them
+      const spanMin = count >= 4 ? 0.11 : 0.13;
+      const spanMax = count >= 4 ? 0.39 : 0.38;
       const frac = count === 1 ? 0.5 : i / (count - 1);
-      const normX = spanMin + frac * (spanMax - spanMin);
-      const normY = 0.79 + (i % 2 === 0 ? 0.015 : -0.02);
+      const targetNormX = spanMax - frac * (spanMax - spanMin); // index 0 leads in furthest right
+      const normY = 0.655 + (i % 2 === 0 ? 0.025 : -0.015);
 
       let rigPlayer: RigPlayer | null = null;
       let rigBundle: RigBundle | null = null;
@@ -365,8 +364,13 @@ export class FloorModeScene {
 
       this.slots.push({
         cand,
-        normX,
+        startNormX: -0.10 - i * 0.08,
+        targetNormX,
+        currentNormX: -0.10 - i * 0.08,
         normY,
+        walkDelay: i * 0.22,
+        walkDuration: 1.45 + (1 - frac) * 0.45,
+        arrived: false,
         phaseOffset: i * 0.43,
         rigPlayer,
         rigBundle,
@@ -375,19 +379,16 @@ export class FloorModeScene {
       });
     }
 
-    // Diegetic hover tooltip modal (weathered parchment & bronze plaque)
     this.tooltipEl = document.createElement('div');
     this.tooltipEl.className = 'floor-mode-tooltip';
     this.tooltipEl.hidden = true;
     this.tooltipEl.setAttribute('role', 'tooltip');
 
-    // Right-hand Absorbed Traits reliquary panel
     const traitsPanel = this.buildAbsorbedTraitsPanel();
 
-    // Subtle diegetic bottom prompt whisper (zero emojis, no "Floor Mode - No Host" header)
     const whisper = document.createElement('div');
     whisper.className = 'floor-mode-whisper';
-    whisper.textContent = 'Strangers gather by the fresh grave. Approach a vessel to claim your next host.';
+    whisper.textContent = 'Strangers walk up to the fresh grave. Select a vessel to claim your next host.';
 
     this.root.append(this.canvas, hitLayer, this.tooltipEl, traitsPanel, whisper);
 
@@ -426,7 +427,6 @@ export class FloorModeScene {
       empty.textContent = 'No fallen echoes bound to the steel yet.';
       list.appendChild(empty);
     } else {
-      // Show most recently absorbed at top
       const ordered = [...this.fp.ghostTraits].reverse();
       for (let i = 0; i < ordered.length; i += 1) {
         const t = ordered[i];
@@ -497,16 +497,15 @@ export class FloorModeScene {
   private positionTooltip(slot: CandidateSlot): void {
     const rect = this.root.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const tipW = 264;
-    const tipH = 205;
+    const tipW = 258;
+    const tipH = 200;
     const centerX = slot.screenBox.x + slot.screenBox.w * 0.5;
     let left = centerX - tipW * 0.5;
-    let top = slot.screenBox.y - tipH - 14;
-    if (top < 16) {
+    let top = slot.screenBox.y - tipH - 12;
+    if (top < 14) {
       top = Math.min(rect.height - tipH - 16, slot.screenBox.y + 18);
     }
-    // Keep clear of the right-hand Absorbed Traits panel (~310px)
-    const maxLeft = Math.max(16, rect.width - 325 - tipW);
+    const maxLeft = Math.max(16, rect.width - 295 - tipW);
     left = Math.max(16, Math.min(maxLeft, left));
     this.tooltipEl.style.left = `${Math.round(left)}px`;
     this.tooltipEl.style.top = `${Math.round(top)}px`;
@@ -519,6 +518,11 @@ export class FloorModeScene {
     this.elapsed += dt;
 
     for (const slot of this.slots) {
+      const tWalk = Math.max(0, Math.min(1, (this.elapsed - slot.walkDelay) / slot.walkDuration));
+      // Smooth ease-out stride from offscreen left up to the grave
+      const eased = 1 - Math.pow(1 - tWalk, 2.2);
+      slot.currentNormX = slot.startNormX + (slot.targetNormX - slot.startNormX) * eased;
+      slot.arrived = tWalk >= 0.995;
       if (slot.rigPlayer) {
         slot.rigPlayer.update(dt);
       }
@@ -546,74 +550,63 @@ export class FloorModeScene {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    // 1. Atmospheric moonlit clearing vignette over the dark forest room
-    const bgGrad = ctx.createRadialGradient(
-      cssW * 0.42, cssH * 0.56, cssH * 0.08,
-      cssW * 0.45, cssH * 0.55, cssW * 0.72,
+    // Subtle moonlit edge vignette only (leaves the live WebGL2 dark forest road fully visible!)
+    const vig = ctx.createRadialGradient(
+      cssW * 0.50, cssH * 0.54, cssH * 0.20,
+      cssW * 0.50, cssH * 0.54, cssW * 0.72,
     );
-    bgGrad.addColorStop(0, 'rgba(10, 14, 18, 0.36)');
-    bgGrad.addColorStop(0.55, 'rgba(7, 9, 13, 0.68)');
-    bgGrad.addColorStop(1, 'rgba(4, 5, 8, 0.88)');
-    ctx.fillStyle = bgGrad;
+    vig.addColorStop(0, 'rgba(6, 10, 14, 0.05)');
+    vig.addColorStop(0.68, 'rgba(5, 8, 12, 0.34)');
+    vig.addColorStop(1, 'rgba(3, 4, 7, 0.68)');
+    ctx.fillStyle = vig;
     ctx.fillRect(0, 0, cssW, cssH);
 
-    // Muddy ground plane shadow band
-    const groundY = cssH * 0.80;
-    const earthGrad = ctx.createLinearGradient(0, groundY - 46, 0, cssH);
-    earthGrad.addColorStop(0, 'rgba(8, 10, 11, 0)');
-    earthGrad.addColorStop(0.38, 'rgba(10, 12, 11, 0.72)');
-    earthGrad.addColorStop(1, 'rgba(6, 7, 8, 0.96)');
-    ctx.fillStyle = earthGrad;
-    ctx.fillRect(0, groundY - 46, cssW, cssH - groundY + 46);
+    // Center of the muddy forest path (matches CombatStage ground line naturally)
+    const groundY = cssH * 0.665;
+    const graveH = Math.max(150, Math.min(245, cssH * 0.33));
+    const graveX = cssW * 0.535;
+    const graveBaseY = groundY + 14;
 
-    // 2. Crude weathered grave marker on the left with the fallen host's name carved into the stone
-    const graveH = Math.max(170, Math.min(280, cssH * 0.36));
-    const graveX = cssW * 0.165;
-    const graveBaseY = groundY + 12;
-
-    // Grounded contact shadow beneath grave & sword
+    // 1. Soft grounded shadow beneath the centered grave & Pip
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    const shGrad = ctx.createRadialGradient(graveX + 34, graveBaseY + 2, 10, graveX + 34, graveBaseY + 2, graveH * 0.72);
+    shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+    shGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.38)');
+    shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shGrad;
     ctx.beginPath();
-    ctx.ellipse(graveX + 36, graveBaseY + 2, graveH * 0.68, graveH * 0.11, 0, 0, Math.PI * 2);
+    ctx.ellipse(graveX + 34, graveBaseY + 2, graveH * 0.72, graveH * 0.12, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
+    // 2. Crude weathered grave marker in the center with chiseled fallen host name
     if (this.graveImg.complete && this.graveImg.naturalWidth > 0) {
-      const aspect = this.graveImg.naturalWidth / this.graveImg.naturalHeight;
+      const fallenName = this.fp.lastFallenHostName ?? 'FALLEN VESSEL';
+      if (!this.inscribedGrave || this.inscribedNameKey !== fallenName) {
+        this.inscribedGrave = buildInscribedGraveCanvas(this.graveImg, fallenName);
+        this.inscribedNameKey = fallenName;
+      }
+      const aspect = this.inscribedGrave.width / this.inscribedGrave.height;
       const graveW = graveH * aspect;
-      const gx = graveX - graveW * 0.5;
-      const gy = graveBaseY - graveH;
-      ctx.drawImage(this.graveImg, gx, gy, graveW, graveH);
-
-      drawCarvedGraveInscription(
-        ctx,
-        this.fp.lastFallenHostName ?? 'FALLEN VESSEL',
-        this.fp.currentRoomIndex,
-        this.fp.floor,
-        graveX,
-        gy + graveH * 0.44,
-        graveW * 0.56,
-      );
+      ctx.drawImage(this.inscribedGrave, graveX - graveW * 0.5, graveBaseY - graveH, graveW, graveH);
     }
 
-    // 3. Pip the Sword planted right beside the grave marker with dynamic carved Death Notches!
-    const swordX = graveX + graveH * 0.50;
-    const swordBaseY = graveBaseY + 8;
-    const swordH = graveH * 1.08;
+    // 3. Pip the Sword planted in the earth right beside the grave with dynamic Death Notches
+    const swordX = graveX + graveH * 0.44;
+    const swordBaseY = graveBaseY + 6;
+    const swordH = graveH * 1.04;
 
-    // Subtle emerald/violet arcane aura pulsing from Pip on the muddy earth
-    const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 2.6);
+    const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 2.5);
     const aura = ctx.createRadialGradient(
-      swordX, swordBaseY - swordH * 0.45, 6,
-      swordX, swordBaseY - swordH * 0.45, swordH * 0.52,
+      swordX, swordBaseY - swordH * 0.45, 5,
+      swordX, swordBaseY - swordH * 0.45, swordH * 0.48,
     );
-    aura.addColorStop(0, `rgba(92, 232, 152, ${0.18 + pulse * 0.10})`);
-    aura.addColorStop(0.5, `rgba(155, 92, 245, ${0.09 + pulse * 0.05})`);
+    aura.addColorStop(0, `rgba(92, 232, 152, ${0.16 + pulse * 0.09})`);
+    aura.addColorStop(0.55, `rgba(148, 86, 238, ${0.07 + pulse * 0.04})`);
     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(swordX, swordBaseY - swordH * 0.45, swordH * 0.52, 0, Math.PI * 2);
+    ctx.arc(swordX, swordBaseY - swordH * 0.45, swordH * 0.48, 0, Math.PI * 2);
     ctx.fill();
 
     if (this.swordImg.complete && this.swordImg.naturalWidth > 0) {
@@ -625,54 +618,61 @@ export class FloorModeScene {
       const swordW = swordH * sAspect;
       ctx.save();
       ctx.translate(swordX, swordBaseY);
-      ctx.rotate(0.14); // planted slightly angled into the muddy earth beside the grave
-      ctx.drawImage(this.notchedSword, -swordW * 0.5, -swordH * 0.92, swordW, swordH);
+      ctx.rotate(0.13);
+      ctx.drawImage(this.notchedSword, -swordW * 0.5, -swordH * 0.90, swordW, swordH);
       ctx.restore();
 
-      // Small mound of disturbed mud overlapping the embedded blade tip
+      // Soft disturbed mud mound around embedded tip
       ctx.save();
-      ctx.fillStyle = 'rgba(20, 17, 14, 0.92)';
+      const mudGrad = ctx.createRadialGradient(swordX - 2, swordBaseY + 2, 2, swordX - 2, swordBaseY + 2, 22);
+      mudGrad.addColorStop(0, 'rgba(14, 12, 10, 0.95)');
+      mudGrad.addColorStop(0.75, 'rgba(14, 12, 10, 0.65)');
+      mudGrad.addColorStop(1, 'rgba(14, 12, 10, 0)');
+      ctx.fillStyle = mudGrad;
       ctx.beginPath();
-      ctx.ellipse(swordX - 2, swordBaseY + 2, 22, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(swordX - 2, swordBaseY + 2, 24, 7, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    // 4. Fully animated idle candidate characters standing in the clearing
-    const targetIdleH = Math.max(195, Math.min(310, cssH * 0.41));
-    for (let i = 0; i < this.slots.length; i += 1) {
+    // 4. Adventurers walking in from the left, then idling facing RIGHT toward the grave & Pip
+    const targetIdleH = Math.max(185, Math.min(285, cssH * 0.39));
+    // Draw back-to-front by Y so closer characters overlap cleanly
+    const drawOrder = this.slots.map((_, idx) => idx).sort((a, b) => this.slots[a].normY - this.slots[b].normY);
+
+    for (const i of drawOrder) {
       const slot = this.slots[i];
       const isHovered = this.hoveredIndex === i;
-      const cx = cssW * slot.normX;
-      const cy = cssH * slot.normY;
-      const charH = targetIdleH * (isHovered ? 1.04 : 1.0);
+      const cx = cssW * slot.currentNormX;
+      const walkBob = slot.arrived ? 0 : Math.abs(Math.sin((this.elapsed + slot.phaseOffset) * 9.5)) * 4;
+      const cy = cssH * slot.normY - walkBob;
+      const charH = targetIdleH * (isHovered ? 1.03 : 1.0);
 
-      // Ground contact shadow + hover selection ring
+      // Ground shadow + hover selection glow ring
       ctx.save();
+      const shadowY = cssH * slot.normY + 4;
       if (isHovered) {
-        const ringGrad = ctx.createRadialGradient(cx, cy + 4, 8, cx, cy + 4, charH * 0.34);
-        ringGrad.addColorStop(0, 'rgba(240, 198, 108, 0.42)');
+        const ringGrad = ctx.createRadialGradient(cx, shadowY, 6, cx, shadowY, charH * 0.32);
+        ringGrad.addColorStop(0, 'rgba(240, 198, 108, 0.44)');
         ringGrad.addColorStop(0.65, 'rgba(104, 232, 160, 0.22)');
         ringGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = ringGrad;
         ctx.beginPath();
-        ctx.ellipse(cx, cy + 4, charH * 0.34, charH * 0.08, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, shadowY, charH * 0.32, charH * 0.075, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.54)';
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 4, charH * 0.24, charH * 0.055, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, shadowY, charH * 0.23, charH * 0.052, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Render animated character onto scratch canvas so we can draw a crisp silhouette outline on hover
-      this.drawAnimatedCandidate(ctx, slot, cx, cy, charH, isHovered);
+      this.drawAnimatedCandidate(ctx, slot, cx, cy, charH, cssH, isHovered);
 
-      // Sync accessible hit button bounds to the character's standing silhouette
-      const boxW = Math.round(charH * 0.56);
-      const boxH = Math.round(charH * 1.05);
+      const boxW = Math.round(charH * 0.52);
+      const boxH = Math.round(charH * 1.04);
       const boxX = Math.round(cx - boxW * 0.5);
-      const boxY = Math.round(cy - boxH + 10);
+      const boxY = Math.round(cssH * slot.normY - boxH + 10);
       slot.screenBox = { x: boxX, y: boxY, w: boxW, h: boxH };
       slot.hitButton.style.left = `${boxX}px`;
       slot.hitButton.style.top = `${boxY}px`;
@@ -692,6 +692,7 @@ export class FloorModeScene {
     cx: number,
     cy: number,
     charH: number,
+    cssH: number,
     isHovered: boolean,
   ): void {
     const sCtx = this.scratchCtx;
@@ -706,17 +707,19 @@ export class FloorModeScene {
     sCtx.clearRect(0, 0, sw, sh);
 
     const cls = slot.cand.classId;
+    const desiredClip = slot.arrived ? 'idle' : 'walk';
     let drawn = false;
     if (cls === 'warrior' || cls === 'sorceress') {
+      const clipToPlay = hasSpriteSheetClip(cls, desiredClip) ? desiredClip : 'idle';
       drawn = drawSpriteSheetCharacterTo2D(
         sCtx,
         cls,
-        'idle',
+        clipToPlay,
         this.elapsed + slot.phaseOffset,
         anchorX,
         anchorY,
         charH,
-        true, // face left toward Pip & the grave
+        false, // face RIGHT toward the centered grave & Pip!
         false,
       );
     }
@@ -728,15 +731,15 @@ export class FloorModeScene {
           slot.rigBundle.atlas,
           atlasImg,
         );
-        const rigScale = charH / 2.25;
-        slot.rigBundle.renderer.drawAt(sCtx, slot.rigPlayer.pose, anchorX, anchorY, rigScale, true, 1);
+        // Match CombatStage's exact skeletal rig scalePx ((cssH / 720) * 0.44)
+        const rigScale = (cssH / 720) * 0.44 * (isHovered ? 1.03 : 1.0);
+        slot.rigBundle.renderer.drawAt(sCtx, slot.rigPlayer.pose, anchorX, anchorY, rigScale, false, 1);
       }
     }
 
     const destX = cx - anchorX;
     const destY = cy - anchorY;
 
-    // On hover, composite a crisp glowing forged-gold silhouette outline around the exact character alpha!
     if (isHovered) {
       oCtx.clearRect(0, 0, sw, sh);
       oCtx.globalCompositeOperation = 'source-over';
@@ -761,7 +764,7 @@ export class FloorModeScene {
 
     ctx.save();
     if (!isHovered && this.hoveredIndex !== -1) {
-      ctx.globalAlpha = 0.78;
+      ctx.globalAlpha = 0.80;
     }
     ctx.drawImage(this.scratchCanvas, destX, destY);
     ctx.restore();

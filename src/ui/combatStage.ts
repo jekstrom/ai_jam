@@ -269,6 +269,7 @@ export class CombatStage {
   private active = false;
   private reducedMotion = false;
   private suppressHostDraw = false;
+  private hideActorsForFloorMode = false;
   private disposed = false;
   private raf = 0;
   private lastTs = 0;
@@ -325,6 +326,12 @@ export class CombatStage {
   /** Suppresses built-in host canvas draw when an external live CutoutStage renders the host in-room. */
   setSuppressHostDraw(suppress: boolean): void {
     this.suppressHostDraw = suppress;
+  }
+
+  /** Hides combat actors & dice during Floor Mode so only the live forest backdrop renders behind the grave scene. */
+  setHideActorsForFloorMode(hide: boolean): void {
+    this.hideActorsForFloorMode = hide;
+    this.diceArena.style.visibility = hide ? 'hidden' : '';
   }
 
   setActive(active: boolean): void {
@@ -1137,6 +1144,10 @@ export class CombatStage {
       grad.addColorStop(1, '#07080a');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, cssW, cssH);
+    }
+
+    if (this.hideActorsForFloorMode) {
+      return;
     }
 
     // Ground plane aligned to the dark muddy dirt path well above the Attack & Parry trays.

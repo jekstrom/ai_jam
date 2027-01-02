@@ -611,6 +611,7 @@ export class SliceView {
 
     this.floorModeScene?.dispose();
     this.floorModeScene = null;
+    this.stage.setHideActorsForFloorMode(snap.sliceState === 'host_fell');
     this.uiRoot.replaceChildren();
     this.layer.dataset.sliceState = snap.sliceState;
 
