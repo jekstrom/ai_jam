@@ -1233,7 +1233,10 @@ export class CombatStage {
     // 6. Step & render the 3-Tier Polyhedral Dune & Physics Hero Dice WebGL2 canvas
     this.duneEngine?.stepAndRender(this.lastDt, cssW, cssH);
 
-    // 7. Foreground outlines of dark forest trees, overhanging gnarled limbs & shrubs (deep-forest parallax depth).
+    // 7. Foreground drifting ankle-height forest mist enveloping the fighters & muddy path
+    this.drawForegroundForestMist(ctx, cssW, cssH, groundY);
+
+    // 8. Foreground outlines of dark forest trees, overhanging gnarled limbs & shrubs (deep-forest parallax depth).
     this.drawForegroundForestSilhouettes(ctx, cssW, cssH);
 
     // Soft bottom floor vignette so the bottom actions dock blends diegetically into the muddy forest edge.
@@ -1242,6 +1245,30 @@ export class CombatStage {
     bottomGrad.addColorStop(1, 'rgba(5, 6, 8, 0.88)');
     ctx.fillStyle = bottomGrad;
     ctx.fillRect(0, cssH * 0.75, cssW, cssH * 0.25);
+  }
+
+  private drawForegroundForestMist(ctx: CanvasRenderingContext2D, w: number, h: number, groundY: number): void {
+    const flash = this.forestBg?.getFlashState() ?? { intensity: 0, colorCss: 'rgba(225,238,255,1)' };
+    const t = this.reducedMotion ? 0 : this.clock;
+    ctx.save();
+    for (let i = 0; i < 6; i += 1) {
+      const speed = 0.018 + (i % 3) * 0.011;
+      const u = ((i * 0.21 + t * speed) % 1.35) - 0.175;
+      const cx = u * w;
+      const cy = groundY + ((i % 3) - 1) * h * 0.045;
+      const rx = w * (0.20 + (i % 3) * 0.07);
+      const ry = h * (0.055 + (i % 2) * 0.025);
+      const alpha = 0.12 + (i % 2) * 0.05 + flash.intensity * 0.08;
+      const grad = ctx.createRadialGradient(cx, cy, rx * 0.08, cx, cy, rx);
+      grad.addColorStop(0, `rgba(155, 192, 188, ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(105, 142, 146, ${(alpha * 0.48).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(40, 56, 60, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   private drawForegroundForestSilhouettes(ctx: CanvasRenderingContext2D, w: number, h: number): void {

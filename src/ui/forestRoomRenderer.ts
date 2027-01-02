@@ -228,30 +228,76 @@ const FOREST_FRAG = /* glsl */ `
     }
 
     // ------------------------------------------------------------------
-    // 2. SUBSURFACE SCATTERING (SSS) on backlit menacing tree canopy edges
+    // 2. VOLUMETRIC CREPUSCULAR GOD-RAYS & SUBSURFACE SCATTERING (SSS)
     // ------------------------------------------------------------------
-    if (canopyEdge > 0.01 && uBoltIntensity > 0.01) {
-      vec3 sssCol = mix(vec3(0.16, 0.34, 0.22), uBoltColor, 0.68);
-      col += sssCol * canopyEdge * uBoltIntensity * 0.52;
+    // Raymarch radial light shafts streaming down from the dark canopy gap through the forest mist
+    vec2 shaftSource = mix(vec2(0.50, 0.92), uBoltOrigin, clamp(uBoltIntensity * 0.85, 0.0, 0.85));
+    vec2 shaftStep = (shaftSource - vUv) / 10.0;
+    vec2 sp = vUv;
+    float shaftAccum = 0.0;
+    float shaftWeight = 1.0;
+    for (int i = 0; i < 10; i++) {
+      sp += shaftStep;
+      vec3 sCol = texture2D(uBackdrop, clamp(sp, 0.01, 0.99)).rgb;
+      float sLum = dot(sCol, vec3(0.299, 0.587, 0.114));
+      float sGap = smoothstep(0.46, 0.72, sp.y) * smoothstep(0.11, 0.25, sLum);
+      shaftAccum += sGap * shaftWeight;
+      shaftWeight *= 0.86;
+    }
+    vec3 rayDirGlobal = normalize(vec3((vUv - shaftSource) * vec2(1.77, 1.0), 1.0));
+    float shaftMie = hgPhase(dot(rayDirGlobal, vec3(0.0, -0.35, 0.93)), 0.65);
+    vec3 shaftTint = mix(vec3(0.20, 0.32, 0.36), uBoltColor * 1.25, clamp(uBoltIntensity * 0.9, 0.0, 0.9));
+    float shaftStrength = (0.045 + uBoltIntensity * 0.28) * smoothstep(0.14, 0.42, vUv.y);
+    col += shaftTint * shaftAccum * (0.35 + shaftMie * 1.1) * shaftStrength;
+
+    if (canopyEdge > 0.01) {
+      vec3 sssCol = mix(vec3(0.14, 0.32, 0.24), uBoltColor, clamp(uBoltIntensity * 0.8, 0.0, 0.8));
+      col += sssCol * canopyEdge * (0.14 + uBoltIntensity * 0.62);
     }
 
     // ------------------------------------------------------------------
-    // 3. VOLUMETRIC FOG (Froxel-Grid Deep-Forest Ground Mist)
+    // 3. VOLUMETRIC FOG & BILLOWING MIST (10-Slice 3D Froxel Grid + GI/SSS)
     // ------------------------------------------------------------------
-    float forestFogBand = smoothstep(0.24, 0.42, vUv.y) * (1.0 - smoothstep(0.56, 0.78, vUv.y));
-    if (forestFogBand > 0.005) {
-      vec3 froxAccum = vec3(0.0);
-      float froxTrans = 1.0;
-      for (int z = 0; z < 5; z++) {
-        float fz = float(z) / 5.0;
-        vec3 fc = vec3(vUv.x * 4.6 - uTime * (0.028 + fz * 0.014), vUv.y * 4.2, fz * 2.8 + uTime * 0.012);
-        float fDens = smoothstep(0.36, 0.78, fbm3(fc)) * forestFogBand * 0.13;
-        vec3 fogCol = vec3(0.13, 0.20, 0.19) + stormLight * 0.28;
-        froxAccum += froxTrans * fogCol * fDens;
-        froxTrans *= exp(-fDens * 1.15);
+    float csmShadowFog = texture2D(uShadowMap, vUv).r;
+    float dHostFog = length((vUv - uHostUv) * vec2(1.77, 2.1));
+    float dEnemyFog = length((vUv - uEnemyUv) * vec2(1.77, 2.1));
+    vec3 pipFogGI = (vec3(0.14, 0.92, 0.48) * 0.55 + vec3(0.68, 0.28, 1.0) * 0.45) * exp(-dHostFog * 3.4);
+    vec3 goblinFogGI = vec3(0.38, 0.56, 0.20) * 0.28 * exp(-dEnemyFog * 3.8);
+
+    // Mid-forest swirling canopy/trunk mist + dense ground-hugging muddy-path fog
+    float midMistBand = smoothstep(0.24, 0.44, vUv.y) * (1.0 - smoothstep(0.64, 0.88, vUv.y));
+    float lowGroundMist = smoothstep(0.06, 0.22, vUv.y) * (1.0 - smoothstep(0.34, 0.54, vUv.y));
+
+    vec3 froxAccum = vec3(0.0);
+    float froxTrans = 1.0;
+    for (int z = 0; z < 10; z++) {
+      float fz = float(z) / 10.0;
+      // Domain-warped 3D froxel coordinates for organic curling forest mist tendrils
+      vec3 warp = vec3(
+        fbm3(vec3(vUv.x * 2.4 - uTime * 0.025, vUv.y * 2.6, fz * 1.8)) - 0.5,
+        fbm3(vec3(vUv.x * 2.8 + 4.1, vUv.y * 2.2 - uTime * 0.015, fz * 2.1)) - 0.5,
+        0.0
+      ) * 0.55;
+      vec3 fcMid = vec3(vUv.x * 3.6 - uTime * (0.042 + fz * 0.022), vUv.y * 3.4, fz * 2.6 + uTime * 0.014) + warp;
+      vec3 fcLow = vec3(vUv.x * 5.2 - uTime * (0.068 + fz * 0.032), vUv.y * 6.5, fz * 3.4 - uTime * 0.018) + warp * 0.8;
+
+      float dMid = smoothstep(0.32, 0.74, fbm3(fcMid)) * midMistBand * 0.14;
+      float dLow = smoothstep(0.28, 0.70, fbm3(fcLow)) * lowGroundMist * 0.21;
+      float sliceDens = (dMid + dLow) * (0.75 + 0.25 * (1.0 - fz));
+
+      if (sliceDens > 0.001) {
+        // Beer-Lambert + powder SSS term + real-time GI & storm Mie scattering inside the fog
+        float beer = exp(-sliceDens * 1.35);
+        float powder = 1.0 - exp(-sliceDens * 2.8);
+        vec3 baseFogCol = mix(vec3(0.14, 0.22, 0.24), vec3(0.24, 0.34, 0.32), fz);
+        vec3 localScatter = (pipFogGI + goblinFogGI) * (0.65 + 0.65 * lowGroundMist);
+        vec3 stormScatter = stormLight * (0.48 + shaftMie * 0.9) * mix(0.45, 1.0, csmShadowFog);
+        vec3 sliceLight = (baseFogCol * (0.85 + 0.4 * powder) + localScatter + stormScatter);
+        froxAccum += froxTrans * sliceLight * sliceDens;
+        froxTrans *= beer;
       }
-      col = col * mix(1.0, froxTrans, 0.28) + froxAccum * 0.58;
     }
+    col = col * mix(1.0, froxTrans, 0.62) + froxAccum * 0.92;
 
     // ------------------------------------------------------------------
     // 4. PBR WET MUDDY PATH + ANISOTROPIC SPECULAR + SSR + CSM + GI
