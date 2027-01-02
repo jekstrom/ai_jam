@@ -34,6 +34,7 @@ import {
 import type { AllHostClassId, CastDieTrigger } from '../game/core/index.ts';
 import { ForestRoomRenderer } from './forestRoomRenderer.ts';
 import { CombatDuneEngine, type CombatDieTint, type HeroDieThrowSpec } from '../dice/combatDuneEngine.ts';
+import { CombatSplashPanel } from './combatSplashPanel.ts';
 
 // Static JSON imports for rigs & clips (zero runtime fetch race in dev & release ZIP).
 import warriorRigJson from '../../content/rigs/warrior_spine.rig.json';
@@ -255,6 +256,7 @@ export class CombatStage {
   private readonly dieImgs: HTMLImageElement[];
   private forestBg: ForestRoomRenderer | null = null;
   private duneEngine: CombatDuneEngine | null = null;
+  private readonly splashPanel: CombatSplashPanel;
   private lastDt = 0.016;
 
   private hostActor: ActiveActor | null = null;
@@ -308,7 +310,8 @@ export class CombatStage {
       this.duneEngine = null;
     }
 
-    this.root.append(this.canvas, this.diceArena);
+    this.splashPanel = new CombatSplashPanel();
+    this.root.append(this.canvas, this.diceArena, this.splashPanel.root);
 
     this.bgImg = getCachedImage(assetUrl('assets/ui/room1_forest_bg.jpg'));
     this.dieImgs = [1, 2, 3, 4, 5, 6].map((n) => getCachedImage(assetUrl(`assets/ui/bone_die_${n}.png`)));
@@ -626,6 +629,15 @@ export class CombatStage {
       if (isStale()) return;
 
       options.onPlayerStrikeImpact?.();
+      if (!this.reducedMotion) {
+        this.splashPanel.trigger({
+          attackerId: this.hostActor.id,
+          enemyId: this.enemyActor?.id ?? 'goblin',
+          damageLabel: options.attackDamageLabel,
+          isCrit: (options.bladeHeat ?? 0) > 0 || options.enemyDied,
+          durationMs: 1550,
+        });
+      }
       if (options.attackDamageLabel) {
         this.callouts.push({
           text: options.attackDamageLabel,
@@ -648,7 +660,8 @@ export class CombatStage {
       const enemyReactMs = this.enemyActor
         ? this.getClipDurationMs(this.enemyActor, options.enemyDied ? 'die' : 'hurt')
         : 380;
-      const waitAfterImpact = Math.max(atkMs - impactDelay, enemyReactMs) + 340;
+      const splashHoldMs = this.reducedMotion ? 0 : 1550;
+      const waitAfterImpact = Math.max(atkMs - impactDelay, enemyReactMs, splashHoldMs) + 260;
       await this.waitMs(waitAfterImpact, token);
       if (isStale()) return;
     }
@@ -1340,6 +1353,7 @@ export class CombatStage {
     this.forestBg = null;
     this.duneEngine?.dispose();
     this.duneEngine = null;
+    this.splashPanel.dispose();
     this.root.remove();
   }
 }
