@@ -2243,6 +2243,31 @@
       }
     },
     {
+      "id": "hero_d4",
+      "kind": "data",
+      "path": "public/assets/models/hero_d4.glb",
+      "sha256": "91f3b0632cc781c3ce08fd0525bd58dbe4935c622f17f9f1b6ede1525d0a5d68",
+      "tags": [
+        "dice",
+        "hero",
+        "d4"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-02T04:08:06.385Z",
+        "tool": "model3d.generate",
+        "discipline": "art",
+        "model": "tripo v3.1-20260211",
+        "inputs": [
+          ".staging/art/ref_d4.png"
+        ],
+        "outputs": [
+          "public/assets/models/hero_d4.glb"
+        ],
+        "notes": "Tripo image_to_model task e72647b1-feec-4fb1-b78e-68c941fe9f47, 30 credits; Rebuilt on the engine physics hull in its orientation and scale, reduced texture to 1024px JPEG, kept Tripo surface grain, and replaced incorrect markings with engraved values matching each physics face."
+      }
+    },
+    {
       "id": "hero_d6",
       "kind": "data",
       "path": "public/assets/models/hero_d6.glb",

@@ -69,7 +69,18 @@ function targetsFor(faces: number): Float32Array {
     const value = shape.faceValues[f] ?? f + 1;
     if (value < 1 || value > faces) continue;
     const normal = new THREE.Vector3(shape.faceNormals[f * 3], shape.faceNormals[f * 3 + 1], shape.faceNormals[f * 3 + 2]).normalize();
-    new THREE.Quaternion().setFromUnitVectors(normal, towardCamera).toArray(out, value * 4);
+    if (faces === 4) {
+      // Show a side face carrying the rolled vertex at its top.
+      const opposite = (f + 1) % 4;
+      const z = new THREE.Vector3(shape.faceNormals[opposite * 3], shape.faceNormals[opposite * 3 + 1], shape.faceNormals[opposite * 3 + 2]).normalize().negate();
+      const y = normal.clone().addScaledVector(z, -normal.dot(z)).normalize();
+      const x = new THREE.Vector3().crossVectors(y, z).normalize();
+      // The transpose maps the local basis onto the camera basis.
+      const basis = new THREE.Matrix4().makeBasis(x, y, z).transpose();
+      new THREE.Quaternion().setFromRotationMatrix(basis).toArray(out, value * 4);
+    } else {
+      new THREE.Quaternion().setFromUnitVectors(normal, towardCamera).toArray(out, value * 4);
+    }
   }
   targetQuats.set(faces, out);
   return out;
