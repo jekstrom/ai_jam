@@ -18,9 +18,13 @@ import { registerWoff2Fonts } from './uiKitHelpers.ts';
 import { CombatStage } from './combatStage.ts';
 import {
   alignmentLabel,
+  computeHandSizeForProgress,
   createInitialFloorProgress,
   draftThreeRunes,
+  enterFloorModeForProgress,
+  flattenGhostPassives,
   getRoomOptionsForStep,
+  grantFightXpToProgress,
   preferredBranchForHost,
   type BladeRuneDef,
   type BladeSocketId,
@@ -569,7 +573,7 @@ export class SliceView {
         this.renderOutcome(snap, 'shatter');
         break;
       case 'host_fell':
-        this.renderOutcome(snap, 'host_fell');
+        this.handleHostFellOverlay(snap);
         break;
     }
 
@@ -774,10 +778,10 @@ export class SliceView {
 
     const hostCaption = document.createElement('div');
     hostCaption.className = 'diegetic-unit-caption';
-    hostCaption.textContent = fight.host.name;
+    hostCaption.textContent = `${fight.host.name} · Lv.${this.floorProgress.hostLevel}`;
     const hostSub = document.createElement('div');
     hostSub.className = 'diegetic-unit-sub';
-    hostSub.textContent = `${CLASS_LABELS[fight.host.classId]} · ${fight.host.parryStyle.replace('parry_', '')}`;
+    hostSub.textContent = `${CLASS_LABELS[fight.host.classId]} · XP ${this.floorProgress.hostXp}/${this.floorProgress.hostXpToNext}`;
     hostUnit.append(hostRow, hostCaption, hostSub);
 
     // Pip (You — the Sword) unit
@@ -815,9 +819,10 @@ export class SliceView {
     const poolNote = document.createElement('div');
     poolNote.className = 'diegetic-unit-sub';
     poolNote.dataset.testid = 'hud-dice-pool';
-    poolNote.textContent = `F${this.floorProgress.floor}·R${this.floorProgress.currentRoomIndex}/5 · WP ${this.floorProgress.willpower}/${this.floorProgress.maxWillpower} · Susp ${this.floorProgress.suspicion}/${this.floorProgress.maxSuspicion}`;
+    const notchTag = this.floorProgress.deathNotches > 0 ? ` · ☠${this.floorProgress.deathNotches}` : '';
+    poolNote.textContent = `F${this.floorProgress.floor}·R${this.floorProgress.currentRoomIndex}/5 · WP ${this.floorProgress.willpower}/${this.floorProgress.maxWillpower} · Susp ${this.floorProgress.suspicion}/${this.floorProgress.maxSuspicion}${notchTag}`;
 
-    // Compact 4-Socket Blade Strip (Pommel -> Crossguard -> Edge -> Tip)
+    // Compact 4-Socket Blade Strip (Pommel -> Crossguard -> Edge -> Tip) + Ghost Traits
     const socketStrip = document.createElement('div');
     socketStrip.className = 'diegetic-socket-strip';
     socketStrip.dataset.testid = 'hud-blade-sockets';
@@ -834,6 +839,15 @@ export class SliceView {
       pill.textContent = rune ? `${code}:${rune.icon}` : `${code}:·`;
       pill.title = rune ? `${sid.toUpperCase()}: ${rune.name} — ${rune.summary}` : `${sid.toUpperCase()} socket (empty)`;
       socketStrip.appendChild(pill);
+    }
+    if (this.floorProgress.ghostTraits.length > 0) {
+      const ghostPill = document.createElement('span');
+      ghostPill.className = 'diegetic-socket-pill diegetic-socket-pill--ghost';
+      ghostPill.textContent = `👻×${this.floorProgress.ghostTraits.length}`;
+      ghostPill.title = this.floorProgress.ghostTraits
+        .map((g) => `${g.name} (${g.tier} ×${g.stacks} from ${g.sourceHostName})`)
+        .join('\n');
+      socketStrip.appendChild(ghostPill);
     }
 
     pipUnit.append(pipRow, pipCaption, heatBadge, poolNote, socketStrip);
@@ -1339,11 +1353,120 @@ export class SliceView {
     return panel;
   }
 
+  private handleHostFellOverlay(snap: SliceSnapshot): void {
+    const fp = this.floorProgress;
+    if (fp.activeOverlay !== 'floor_mode') {
+      const host = snap.fight?.host;
+      enterFloorModeForProgress(
+        fp,
+        host?.name ?? 'Your Vessel',
+        host?.classId ?? 'warrior',
+        snap.seed,
+      );
+    }
+    this.renderFloorMode(snap);
+  }
+
+  private renderFloorMode(snap: SliceSnapshot): void {
+    const fp = this.floorProgress;
+    const panel = document.createElement('section');
+    panel.className = 'run-overlay-panel run-overlay-panel--floor-mode';
+    panel.dataset.testid = 'floor-mode-screen';
+
+    const title = document.createElement('h2');
+    title.className = 'run-overlay-title';
+    title.textContent = '☠ FLOOR MODE — NO HOST';
+
+    const trait = fp.lastFallenTrait;
+    const sub = document.createElement('p');
+    sub.className = 'run-overlay-sub';
+    sub.innerHTML =
+      `<strong>${fp.lastFallenHostName ?? 'Your host'}</strong> fell in Room ${fp.currentRoomIndex}. ` +
+      `Pip clangs to the muddy earth — room loot lost, but Pip keeps all Dice & Runes!`;
+
+    const notchBanner = document.createElement('div');
+    notchBanner.className = 'run-notch-banner';
+    notchBanner.innerHTML =
+      `<span>☠ Death Notches: <strong>${fp.deathNotches}</strong></span>` +
+      (trait
+        ? `<span>👻 Absorbed: <strong>${trait.name} (${trait.tier.toUpperCase()} ×${trait.stacks})</strong> — ${trait.summary}</span>`
+        : '');
+
+    const prompt = document.createElement('div');
+    prompt.className = 'run-map-meta';
+    prompt.textContent = 'Three strangers approach the fallen blade. Flash your runes to claim a new vessel:';
+
+    const grid = document.createElement('div');
+    grid.className = 'run-choice-grid';
+
+    const portraitByClass: Record<'warrior' | 'thief' | 'sorceress', string> = {
+      warrior: assetUrl('assets/ui/portrait_warrior.png'),
+      thief: assetUrl('assets/ui/portrait_thief.png'),
+      sorceress: assetUrl('assets/ui/portrait_sorceress.png'),
+    };
+
+    for (const cand of fp.floorModeCandidates) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'run-choice-card run-choice-card--whisper';
+      card.dataset.testid = `floor-mode-pick-${cand.classId}`;
+      card.innerHTML =
+        `<span class="run-choice-tag">${cand.classId.toUpperCase()} · LV.${cand.level} · ${cand.maxHp} HP</span>` +
+        `<img class="run-cand-portrait" src="${portraitByClass[cand.classId]}" alt="${cand.name}" />` +
+        `<span class="run-choice-name">${cand.name}</span>` +
+        `<span class="run-choice-desc">🧭 ${cand.driveLabel} · Ego ${cand.ego}<br/>👻 If lost: ${cand.ghostPreview}</span>`;
+      card.addEventListener('click', () => {
+        fp.hostLevel = cand.level;
+        fp.hostXp = 0;
+        fp.hostXpToNext = 10 + 5 * (cand.level - 1);
+        fp.hostBaseMaxHp = cand.maxHp;
+        fp.suspicion = 0;
+        fp.lastLevelUp = null;
+        if (!fp.clearedRooms.includes(fp.currentRoomIndex)) {
+          fp.clearedRooms.push(fp.currentRoomIndex);
+        }
+        fp.currentRoomIndex = Math.min(5, fp.currentRoomIndex + 1);
+        fp.activeOverlay = 'floor_map';
+        this.deps.slice.claimNewHost(
+          { classId: cand.classId, name: cand.name, maxHp: cand.maxHp },
+          {
+            handSize: computeHandSizeForProgress(fp),
+            ghostTraitPassives: flattenGhostPassives(fp),
+          },
+        );
+      });
+      grid.appendChild(card);
+    }
+
+    panel.append(title, sub, notchBanner, prompt, grid);
+    void snap;
+    this.uiRoot.appendChild(panel);
+  }
+
   private handleWinOverlay(snap: SliceSnapshot): void {
     const fp = this.floorProgress;
     if (fp.activeOverlay === 'none') {
       if (!fp.clearedRooms.includes(fp.currentRoomIndex)) {
         fp.clearedRooms.push(fp.currentRoomIndex);
+      }
+      // Award Host XP & apply any level-up Max HP / Hand Size gains!
+      if (snap.fight) {
+        const roomOpts = getRoomOptionsForStep(fp.currentRoomIndex);
+        const roomKind = roomOpts[0]?.kind ?? 'fight';
+        const notice = grantFightXpToProgress(
+          fp,
+          snap.fight.host.name,
+          Math.round(toNumber(snap.fight.hostHp)),
+          Math.round(toNumber(snap.fight.hostMaxHp)),
+          roomKind,
+        );
+        if (notice.hpGained > 0 || notice.handSizeBonus) {
+          this.deps.slice.setHostProgress({
+            handSize: computeHandSizeForProgress(fp),
+            ghostTraitPassives: flattenGhostPassives(fp),
+            hpGained: notice.hpGained,
+          });
+        }
       }
       if (fp.currentRoomIndex >= 5) {
         fp.activeOverlay = 'floor_clear';
@@ -1413,6 +1536,17 @@ export class SliceView {
     sub.className = 'run-overlay-sub';
     sub.textContent = 'Energy flows Pommel → Crossguard → Edge → Tip. Choose 1 of 3 runes to etch into Pip.';
 
+    const lvl = this.floorProgress.lastLevelUp;
+    let lvlBanner: HTMLElement | null = null;
+    if (lvl) {
+      lvlBanner = document.createElement('div');
+      lvlBanner.className = `run-level-banner${lvl.levelsGained > 0 ? ' run-level-banner--up' : ''}`;
+      lvlBanner.textContent =
+        lvl.levelsGained > 0
+          ? `⬆ LEVEL UP! ${lvl.hostName} reached Lv.${lvl.newLevel} (+${lvl.xpGained} XP · +${lvl.hpGained} Max HP${lvl.handSizeBonus ? ' · +1 HAND SIZE!' : ''})`
+          : `${lvl.hostName} gained +${lvl.xpGained} XP (Lv.${lvl.newLevel} · ${this.floorProgress.hostXp}/${this.floorProgress.hostXpToNext})`;
+    }
+
     const grid = document.createElement('div');
     grid.className = 'run-choice-grid';
 
@@ -1442,7 +1576,11 @@ export class SliceView {
     });
     skipBtn.classList.add('run-secondary-btn');
 
-    panel.append(title, sub, this.renderBladeSocketsBar(), grid, skipBtn);
+    if (lvlBanner) {
+      panel.append(title, sub, lvlBanner, this.renderBladeSocketsBar(), grid, skipBtn);
+    } else {
+      panel.append(title, sub, this.renderBladeSocketsBar(), grid, skipBtn);
+    }
     this.uiRoot.appendChild(panel);
   }
 

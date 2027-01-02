@@ -4,12 +4,19 @@
  * Post-Fight 1-of-3 Rune Rewards, Campfires & Shrines for live playable runs.
  */
 import { fromNumber } from '../game/core/bigNum.ts';
-import type { AllHostClassId, FightEnemyConfig } from '../game/core/fightContentAdapter.ts';
+import type { AllHostClassId, FightEnemyConfig, GhostPassiveId, HostClassId } from '../game/core/fightContentAdapter.ts';
 import {
   DEFAULT_ACID_OOZE,
   DEFAULT_BARROW_THRALL_ROOM_1,
   DEFAULT_GRAVE_GOBLIN,
 } from '../game/core/fightContentAdapter.ts';
+import {
+  awardHostXp,
+  ghostTraitTierForLevel,
+  xpForWonFight,
+  xpToNextLevel,
+  type GhostTraitTier,
+} from '../game/core/runProgression.ts';
 
 export type BladeSocketId = 'pommel' | 'crossguard' | 'edge' | 'tip';
 
@@ -130,6 +137,37 @@ export interface FloorMapOption {
   readonly enemyConfig?: FightEnemyConfig;
 }
 
+export interface InheritedGhostTrait {
+  readonly passiveId: GhostPassiveId;
+  readonly name: string;
+  readonly summary: string;
+  readonly sourceHostName: string;
+  readonly sourceClassId: AllHostClassId;
+  readonly sourceLevel: number;
+  readonly tier: GhostTraitTier;
+  readonly stacks: number;
+}
+
+export interface FloorModeCandidate {
+  readonly id: string;
+  readonly classId: HostClassId;
+  readonly name: string;
+  readonly level: number;
+  readonly maxHp: number;
+  readonly ego: number;
+  readonly driveLabel: string;
+  readonly ghostPreview: string;
+}
+
+export interface LevelUpNotice {
+  readonly hostName: string;
+  readonly newLevel: number;
+  readonly xpGained: number;
+  readonly levelsGained: number;
+  readonly hpGained: number;
+  readonly handSizeBonus: boolean;
+}
+
 export interface FloorRunProgress {
   floor: number;
   currentRoomIndex: number; // 1..5
@@ -141,9 +179,17 @@ export interface FloorRunProgress {
   maxSuspicion: number;
   alignment: number; // -10 (Devour) .. +10 (Vow)
   hostXp: number;
+  hostXpToNext: number;
   hostLevel: number;
+  hostBaseMaxHp: number;
+  deathNotches: number;
+  ghostTraits: InheritedGhostTrait[];
+  floorModeCandidates: FloorModeCandidate[];
+  lastFallenHostName: string | null;
+  lastFallenTrait: InheritedGhostTrait | null;
+  lastLevelUp: LevelUpNotice | null;
   offeredRunes: BladeRuneDef[];
-  activeOverlay: 'none' | 'rune_reward' | 'floor_map' | 'campfire' | 'shrine' | 'floor_clear';
+  activeOverlay: 'none' | 'rune_reward' | 'floor_map' | 'campfire' | 'shrine' | 'floor_mode' | 'floor_clear';
 }
 
 const ELITE_RAIDER_CONFIG: FightEnemyConfig = {
@@ -300,10 +346,182 @@ export function createInitialFloorProgress(): FloorRunProgress {
     maxSuspicion: 3,
     alignment: 0,
     hostXp: 0,
+    hostXpToNext: xpToNextLevel(1),
     hostLevel: 1,
+    hostBaseMaxHp: 12,
+    deathNotches: 0,
+    ghostTraits: [],
+    floorModeCandidates: [],
+    lastFallenHostName: null,
+    lastFallenTrait: null,
+    lastLevelUp: null,
     offeredRunes: [],
     activeOverlay: 'none',
   };
+}
+
+const GHOST_TRAIT_META: Readonly<Record<AllHostClassId, { passiveId: GhostPassiveId; name: string; summary: string }>> = {
+  warrior: {
+    passiveId: 'passive_warrior_tempered',
+    name: 'Tempered Ghost',
+    summary: 'Blade remembers savage force (+1 Steel-forged strike power per stack)',
+  },
+  thief: {
+    passiveId: 'passive_thief_opportunist',
+    name: 'Opportunist Ghost',
+    summary: 'Quick dead hands (+1 extra die drawn into Hand per stack)',
+  },
+  ranger: {
+    passiveId: 'passive_ranger_watchful',
+    name: 'Watchful Ghost',
+    summary: 'Keen phantom eye (+1 bonus Memory Die on full parry per stack)',
+  },
+  sorceress: {
+    passiveId: 'passive_sorceress_wards',
+    name: 'Warded Ghost',
+    summary: 'Arcane shield echo (−1 Steel lost on parry per stack)',
+  },
+};
+
+function tierToStacks(tier: GhostTraitTier): number {
+  switch (tier) {
+    case 'legendary': return 5;
+    case 'tier_4': return 4;
+    case 'tier_3': return 3;
+    case 'tier_2': return 2;
+    default: return 1;
+  }
+}
+
+/** Awards post-fight XP to the surviving Host using canonical runProgression math. */
+export function grantFightXpToProgress(
+  fp: FloorRunProgress,
+  hostName: string,
+  currentHp: number,
+  currentMaxHp: number,
+  roomKind: MapRoomKind,
+): LevelUpNotice {
+  if (fp.hostLevel === 1 && fp.hostXp === 0) {
+    fp.hostBaseMaxHp = Math.max(1, currentMaxHp);
+  }
+  const baseXp = xpForWonFight(fp.floor);
+  const mult = roomKind === 'boss' ? 3 : roomKind === 'elite' ? 2 : 1;
+  const xpGained = baseXp * mult;
+
+  const prevLevel = fp.hostLevel;
+  const res = awardHostXp({
+    baseMaxHp: fp.hostBaseMaxHp,
+    currentHp,
+    level: fp.hostLevel,
+    xp: fp.hostXp,
+    xpGained,
+  });
+
+  fp.hostLevel = res.level;
+  fp.hostXp = res.xp;
+  fp.hostXpToNext = res.xpToNext;
+  const handSizeBonus = (prevLevel < 4 && res.level >= 4) || (prevLevel < 12 && res.level >= 12);
+
+  const notice: LevelUpNotice = {
+    hostName,
+    newLevel: res.level,
+    xpGained,
+    levelsGained: res.levelsGained,
+    hpGained: res.hpGained,
+    handSizeBonus,
+  };
+  fp.lastLevelUp = notice;
+  return notice;
+}
+
+/** Computes current Hand size: base 5 + Level 4/12 bonuses + Thief Ghost Trait stacks. */
+export function computeHandSizeForProgress(fp: FloorRunProgress): number {
+  let size = 5;
+  if (fp.hostLevel >= 4) size += 1;
+  if (fp.hostLevel >= 12) size += 1;
+  let thiefStacks = 0;
+  for (const gt of fp.ghostTraits) {
+    if (gt.passiveId === 'passive_thief_opportunist') thiefStacks += gt.stacks;
+  }
+  return Math.min(9, size + Math.min(3, thiefStacks));
+}
+
+/** Flattens accumulated Ghost Traits into the passiveId list consumed by fightResolver. */
+export function flattenGhostPassives(fp: FloorRunProgress): GhostPassiveId[] {
+  const out: GhostPassiveId[] = [];
+  for (const gt of fp.ghostTraits) {
+    for (let i = 0; i < gt.stacks; i += 1) {
+      out.push(gt.passiveId);
+    }
+  }
+  return out;
+}
+
+const CANDIDATE_NAMES: Readonly<Record<HostClassId, readonly string[]>> = {
+  warrior: ['Torvald Ironjaw', 'Kaelen Redmane', 'Durnak Skullcleaver', 'Varga Ashborn'],
+  thief: ['Nyx Shadowstep', 'Mirek Coinbiter', 'Vesper Silkblade', 'Rennie Cutpurse'],
+  sorceress: ['Morrigan Hexveil', 'Isolde Ashcant', 'Sable Voidwhisper', 'Lyssa Moonfire'],
+};
+
+/**
+ * Triggers Floor Mode when a Host dies:
+ * - Adds +1 Death Notch
+ * - Permanently inherits that Host's Ghost Trait (scaled by their level!)
+ * - Generates 3 fresh adventurer candidates to pick up Pip from the muddy earth!
+ */
+export function enterFloorModeForProgress(
+  fp: FloorRunProgress,
+  fallenHostName: string,
+  fallenClassId: AllHostClassId,
+  seed: number,
+): InheritedGhostTrait {
+  fp.deathNotches += 1;
+  const meta = GHOST_TRAIT_META[fallenClassId];
+  const tier = ghostTraitTierForLevel(fp.hostLevel);
+  const trait: InheritedGhostTrait = {
+    passiveId: meta.passiveId,
+    name: meta.name,
+    summary: meta.summary,
+    sourceHostName: fallenHostName,
+    sourceClassId: fallenClassId,
+    sourceLevel: fp.hostLevel,
+    tier,
+    stacks: tierToStacks(tier),
+  };
+  fp.ghostTraits.push(trait);
+  fp.lastFallenHostName = fallenHostName;
+  fp.lastFallenTrait = trait;
+
+  const startLevel = Math.max(1, 1 + Math.floor(fp.floor / 2));
+  const classes: readonly HostClassId[] = ['warrior', 'thief', 'sorceress'];
+  const baseHpByClass: Record<HostClassId, number> = { warrior: 12, thief: 10, sorceress: 8 };
+  const egoByClass: Record<HostClassId, number> = { warrior: 3, thief: 2, sorceress: 4 };
+  const driveByClass: Record<HostClassId, string> = {
+    warrior: 'Seeks Fights & Elites',
+    thief: 'Seeks Campfires & Loot',
+    sorceress: 'Seeks Shrines & Arcana',
+  };
+
+  let s = ((seed * 1664525) ^ (fp.deathNotches * 2246822519) ^ (fp.currentRoomIndex * 3266489917)) >>> 0;
+  fp.floorModeCandidates = classes.map((cls, idx) => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const names = CANDIDATE_NAMES[cls];
+    const name = names[(s + idx) % names.length];
+    const hp = Math.floor(baseHpByClass[cls] * (1 + 0.08 * (startLevel - 1)));
+    return {
+      id: `cand_${fp.deathNotches}_${cls}`,
+      classId: cls,
+      name,
+      level: startLevel,
+      maxHp: hp,
+      ego: egoByClass[cls],
+      driveLabel: driveByClass[cls],
+      ghostPreview: `${GHOST_TRAIT_META[cls].name} (${GHOST_TRAIT_META[cls].summary})`,
+    };
+  });
+
+  fp.activeOverlay = 'floor_mode';
+  return trait;
 }
 
 /** Deterministically drafts 3 distinct runes across different sockets for post-fight selection. */

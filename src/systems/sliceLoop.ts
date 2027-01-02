@@ -36,6 +36,7 @@ import {
   type ContentEntryLike,
   type FightEnemyConfig,
   type FightHostConfig,
+  type GhostPassiveId,
   type HostClassId,
 } from '../game/core/fightContentAdapter.ts';
 import {
@@ -73,7 +74,7 @@ export const SLICE_LOOP_TRANSITIONS: Readonly<Record<SliceLoopStateId, readonly 
   fight: ['win', 'shatter', 'host_fell', 'host_pick'],
   win: ['host_pick', 'fight'],
   shatter: ['host_pick'],
-  host_fell: ['host_pick'],
+  host_fell: ['host_pick', 'win', 'fight'],
 };
 
 export const SliceSnapshotSchema = z.strictObject({
@@ -147,6 +148,8 @@ export class SliceLoop {
   private currentFight: FightState | null = null;
   private currentLastResolution: TurnResolution | null = null;
   private currentTick = 0;
+  private currentHandSize = DEFAULT_HAND_SIZE;
+  private currentGhostPassives: GhostPassiveId[] = [];
 
   constructor(options: SliceLoopOptions = {}) {
     this.machine = new StateMachine<SliceLoopStateId>('host_pick', SLICE_LOOP_TRANSITIONS);
@@ -416,7 +419,7 @@ export class SliceLoop {
 
     this.currentFight =
       resolution.outcome === 'ongoing'
-        ? drawHandFromBag(nextState, this.streams.dice, DEFAULT_HAND_SIZE)
+        ? drawHandFromBag(nextState, this.streams.dice, this.currentHandSize)
         : nextState;
     this.currentLastResolution = resolution;
 
@@ -540,7 +543,72 @@ export class SliceLoop {
     this.emit();
   }
 
-  /** Starts the next room fight on the current floor, carrying over Pip's Bag, Steel, Host HP & Edge Rune! */
+  /** Syncs Host Level-Up HP gain, dynamic Hand Size & accumulated Ghost Traits into the run. */
+  setHostProgress(options: {
+    handSize?: number;
+    ghostTraitPassives?: readonly GhostPassiveId[];
+    hpGained?: number;
+  }): void {
+    if (options.handSize !== undefined) {
+      this.currentHandSize = Math.max(1, Math.min(9, Math.trunc(options.handSize)));
+    }
+    if (options.ghostTraitPassives !== undefined) {
+      this.currentGhostPassives = [...options.ghostTraitPassives];
+    }
+    if (this.currentFight && options.hpGained && options.hpGained > 0) {
+      const gain = fromNumber(options.hpGained);
+      this.currentFight = {
+        ...this.currentFight,
+        hostMaxHp: addBigNum(this.currentFight.hostMaxHp, gain),
+        hostHp: addBigNum(this.currentFight.hostHp, gain),
+      };
+    }
+    if (this.currentFight) {
+      this.currentFight = {
+        ...this.currentFight,
+        ...(this.currentGhostPassives.length > 0 ? { ghostTraitPassives: [...this.currentGhostPassives] } : {}),
+      };
+    }
+    this.emit();
+  }
+
+  /**
+   * Floor Mode resolution: claims a newly generated Host candidate while keeping
+   * 100% of Pip's Dice Bag, Steel HP, Blade Heat, Socketed Runes & Ghost Traits!
+   */
+  claimNewHost(
+    candidate: { classId: HostClassId; name: string; maxHp: number },
+    options: { handSize: number; ghostTraitPassives: readonly GhostPassiveId[] },
+  ): void {
+    if (!this.currentFight) return;
+    const baseHost = getFixedHostByClass(candidate.classId, this.entriesById);
+    const maxHpBig = fromNumber(Math.max(1, Math.trunc(candidate.maxHp)));
+    const nextHost: FightHostConfig = {
+      ...baseHost,
+      name: candidate.name,
+      maxHp: maxHpBig,
+    };
+
+    this.currentHandSize = Math.max(1, Math.min(9, Math.trunc(options.handSize)));
+    this.currentGhostPassives = [...options.ghostTraitPassives];
+
+    this.currentFight = {
+      ...this.currentFight,
+      host: nextHost,
+      hostHp: maxHpBig,
+      hostMaxHp: maxHpBig,
+      ...(this.currentGhostPassives.length > 0 ? { ghostTraitPassives: [...this.currentGhostPassives] } : {}),
+    };
+
+    if (this.machine.state !== 'win') {
+      const trans = this.machine.transition('win');
+      if (!trans.ok) throw new Error(trans.reason);
+    }
+    this.audio?.onEvent({ t: 'host_pick' });
+    this.emit();
+  }
+
+  /** Starts the next room fight on the current floor, carrying over Pip's Bag, Steel, Host HP, Ghost Traits & Edge Rune! */
   startNextRoomFight(enemy: FightEnemyConfig, options?: { edgeRuneId?: string | null }): {
     sliceState: SliceLoopStateId;
     state: FightState;
@@ -566,9 +634,10 @@ export class SliceLoop {
       startingHeat: prev.bladeHeat,
       existingDice: bagDice,
       edgeRuneId: options?.edgeRuneId !== undefined ? options.edgeRuneId : prev.edgeRuneId,
+      ...(this.currentGhostPassives.length > 0 ? { ghostTraitPassives: [...this.currentGhostPassives] } : {}),
     });
 
-    this.currentFight = drawHandFromBag(nextFight, this.streams.dice, DEFAULT_HAND_SIZE);
+    this.currentFight = drawHandFromBag(nextFight, this.streams.dice, this.currentHandSize);
     this.currentLastResolution = null;
 
     if (this.machine.state !== 'fight') {
@@ -596,6 +665,8 @@ export class SliceLoop {
     this.currentFight = null;
     this.currentLastResolution = null;
     this.currentTick = 0;
+    this.currentHandSize = DEFAULT_HAND_SIZE;
+    this.currentGhostPassives = [];
 
     const trans = this.machine.transition('host_pick');
     if (!trans.ok) {

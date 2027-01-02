@@ -1935,3 +1935,52 @@ body.slice-active .lil-gui {
   margin-top: 2px;
   font-size: 11.5px !important;
 }
+
+.diegetic-socket-pill--ghost {
+  border-color: #c278ff;
+  color: #f0d6ff;
+  background: rgba(52, 22, 74, 0.9);
+  box-shadow: 0 0 8px rgba(194, 120, 255, 0.4);
+}
+
+.run-level-banner {
+  width: 100%;
+  text-align: center;
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(24, 28, 36, 0.85);
+  border: 1px solid rgba(176, 152, 108, 0.4);
+  color: #dfd2b5;
+}
+
+.run-level-banner--up {
+  background: linear-gradient(90deg, rgba(24, 58, 36, 0.9), rgba(56, 44, 18, 0.9));
+  border-color: #5ef59b;
+  color: #b8ffd6;
+  box-shadow: 0 0 14px rgba(94, 245, 155, 0.28);
+}
+
+.run-notch-banner {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: 5px;
+  background: rgba(52, 16, 26, 0.86);
+  border: 1px solid rgba(226, 86, 114, 0.55);
+  color: #ffd6de;
+  font-size: 12px;
+}
+
+.run-cand-portrait {
+  width: 58px;
+  height: 58px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1.5px solid #d4aa67;
+  background: #120f18;
+}
