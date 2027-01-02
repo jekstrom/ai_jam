@@ -539,7 +539,22 @@ export class CombatStage {
         if (cloneBatch.length > 0) {
           const cloneFaces = cloneBatch[0].faces;
           const cloneTint: CombatDieTint = trig.tray === 'parry' ? 'steel' : 'hydra';
-          this.duneEngine?.pourCloneWave(cloneBatch.length, cloneFaces, cloneTint, originX);
+          if (cloneBatch.length <= 36) {
+            // Throw individual physics-based 3D GLB Hero Dice with their rolled values facing camera!
+            const cloneSpecs: HeroDieThrowSpec[] = cloneBatch.map((cloneTrig, c) => {
+              const frac = cloneBatch.length === 1 ? 0 : (c / (cloneBatch.length - 1) - 0.5) * 0.28;
+              return {
+                faces: cloneTrig.faces,
+                rolledValue: cloneTrig.rolledValue,
+                tint: cloneTint,
+                targetNormX: Math.max(0.24, Math.min(0.76, originX + frac)),
+                scaleBoost: 0.92,
+              };
+            });
+            this.duneEngine?.throwHeroDice(cloneSpecs);
+          } else {
+            this.duneEngine?.pourCloneWave(cloneBatch.length, cloneFaces, cloneTint, originX);
+          }
         }
         if (particle) {
           particle.pulseAge = 0.001;
@@ -557,7 +572,8 @@ export class CombatStage {
         });
         options.onDieTrigger?.(trig);
 
-        // Physically launch each Hydra clone die radially out of the Hydra!
+        // Track anchor coordinates for each Hydra clone's floating callout & VFX arc.
+        // Only spawn 2D fallback floorDice if the 3D WebGL2 duneEngine is unavailable.
         for (let c = 0; c < cloneBatch.length; c += 1) {
           const cloneTrig = cloneBatch[c];
           const angle = ((c + 0.5) / Math.max(1, cloneBatch.length)) * Math.PI * 2;
@@ -581,7 +597,9 @@ export class CombatStage {
             settled: this.reducedMotion,
             tint: 'hydra',
           };
-          this.floorDice.push(cp);
+          if (!this.duneEngine) {
+            this.floorDice.push(cp);
+          }
           particleByDieId.set(cloneTrig.dieId, cp);
           this.spawnDieCalcVfx(originX, originY, 'hydra', originX + Math.cos(angle) * 0.08, originY + Math.sin(angle) * 0.05);
         }

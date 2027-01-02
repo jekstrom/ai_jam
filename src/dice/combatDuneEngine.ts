@@ -46,6 +46,7 @@ interface PourJob {
   spreadX: number;
   colorIdx: number;
   shapeIdx: number;
+  faces: number;
   dieScale: number;
   carry: number;
 }
@@ -318,6 +319,12 @@ export class CombatDuneEngine {
 
     this.heroLive = new HeroSideLayer(this.liveScene, 'combat');
     this.heroStamp = new HeroSideLayer(this.stampScene, 'combat');
+    // Preload all textured GLB hero die models immediately so every thrown & cloned die
+    // renders with the real polyhedral meshes (never flat untextured fallback cubes).
+    for (const faces of [4, 6, 8, 10, 12, 20] as const) {
+      this.heroLive.request(faces);
+      this.heroStamp.request(faces);
+    }
 
     this.clear();
   }
@@ -394,6 +401,10 @@ export class CombatDuneEngine {
   pourCloneWave(count: number, faces: number, tint: CombatDieTint, originNormX = 0.5): void {
     const capped = Math.min(18_000, Math.max(1, Math.round(count)));
     this.totalSpawnedCount += capped;
+    if (isHeroModelFace(faces)) {
+      this.heroLive.request(faces);
+      this.heroStamp.request(faces);
+    }
     this.pourJobs.push({
       remaining: capped,
       ratePerSec: Math.min(12_000, Math.max(90, capped * 2.4)),
@@ -402,6 +413,7 @@ export class CombatDuneEngine {
       spreadX: capped > 40 ? 22 : 12,
       colorIdx: tintToColorIdx(tint),
       shapeIdx: facesToShapeIdx(faces),
+      faces,
       dieScale: this.computeDieScale(),
       carry: 0,
     });
@@ -428,6 +440,9 @@ export class CombatDuneEngine {
     this.pLayer[i] = layer;
     this.pBounce[i] = 0;
     this.pIsHero[i] = 0;
+    this.pHeroFaces[i] = isHeroModelFace(job.faces) ? job.faces : 0;
+    this.pHeroValue[i] = 0;
+    this.pHeroAge[i] = 0;
   }
 
   stepAndRender(dt: number, width: number, height: number): void {
@@ -539,10 +554,10 @@ export class CombatDuneEngine {
         const sIdx = this.pShapeIdx[idx];
         const sCount = this.stampBucketCounts[sIdx];
         if (sCount < MAX_STAMP_PER_FRAME) {
-          const heroFaces = this.pIsHero[idx] ? this.pHeroFaces[idx] : 0;
+          const heroFaces = this.pHeroFaces[idx];
           if (heroFaces > 0 && this.heroStamp.ready(heroFaces)) {
             this.heroStamp.add(heroFaces, this.px[idx], this.py[idx], this.pz[idx], this.pScale[idx],
-              this.rx[idx], this.ry[idx], this.rz[idx], this.pHeroValue[idx], 1);
+              this.rx[idx], this.ry[idx], this.rz[idx], this.pHeroValue[idx], this.pIsHero[idx] ? 1 : 0);
           } else {
             const b = this.stampBuckets[sIdx];
             const s4 = sCount * 4;
@@ -663,10 +678,10 @@ export class CombatDuneEngine {
     this.heroLive.begin();
     for (let i = 0; i < this.liveCount; i += 1) {
       const sIdx = this.pShapeIdx[i];
-      const heroFaces = this.pIsHero[i] ? this.pHeroFaces[i] : 0;
+      const heroFaces = this.pHeroFaces[i];
       if (heroFaces > 0 && this.heroLive.ready(heroFaces)) {
         this.heroLive.add(heroFaces, this.px[i], this.py[i], this.pz[i], this.pScale[i],
-          this.rx[i], this.ry[i], this.rz[i], this.pHeroValue[i], this.pHeroAge[i] / 0.4);
+          this.rx[i], this.ry[i], this.rz[i], this.pHeroValue[i], this.pIsHero[i] ? this.pHeroAge[i] / 0.4 : 0);
         continue;
       }
       const b = this.liveBuckets[sIdx];
