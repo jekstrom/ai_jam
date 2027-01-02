@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const HERO_MODEL_FACES = [4, 6, 8, 10, 12, 20] as const;
 
 /** Dice promoted so far are listed here, so the game never requests a model that does not exist. */
-export const AVAILABLE_HERO_MODELS = new Set<number>([6, 12, 20]);
+export const AVAILABLE_HERO_MODELS = new Set<number>([6, 8, 12, 20]);
 
 export interface HeroDieModel {
   readonly faces: number;
