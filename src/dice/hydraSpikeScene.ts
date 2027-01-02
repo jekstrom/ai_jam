@@ -10,6 +10,7 @@
  * - Lightweight 2D VFX overlay for Hydra wave shockwaves, chaining H1 -> H2 -> H3 arcs, and floating BigNum callouts
  */
 import * as THREE from 'three';
+import { HeroSideLayer } from './heroSideLayer.ts';
 import { createRunStreams } from '../game/core/runStreams.ts';
 import {
   BIG_ONE,
@@ -31,6 +32,7 @@ export interface HydraSpikeHandle {
 }
 
 interface PourStream {
+  hero?: boolean;
   remaining: number;
   ratePerSec: number;
   originX: number;
@@ -346,6 +348,8 @@ export async function mountHydraSpikeScene(options: {
     liveScene.add(liveBuckets[s].mesh);
     stampScene.add(stampBuckets[s].mesh);
   }
+  const heroLive = new HeroSideLayer(liveScene, 'hydra');
+  const heroStamp = new HeroSideLayer(stampScene, 'hydra');
   const liveBucketCounts = new Int32Array(NUM_SHAPES);
   const stampBucketCounts = new Int32Array(NUM_SHAPES);
 
@@ -366,6 +370,7 @@ export async function mountHydraSpikeScene(options: {
   const pShapeIdx = new Uint8Array(MAX_ACTIVE_DICE);
   const pLayer = new Uint8Array(MAX_ACTIVE_DICE);
   const pBounce = new Uint8Array(MAX_ACTIVE_DICE);
+  const pIsHero = new Uint8Array(MAX_ACTIVE_DICE);
   let liveCount = 0;
   let bakedCount = 0;
   let peakHeightWorld = FLOOR_Y;
@@ -442,6 +447,7 @@ export async function mountHydraSpikeScene(options: {
     colorI: number,
     dieScale: number,
     shapeIdx: number,
+    hero = false,
   ) => {
     if (liveCount >= MAX_ACTIVE_DICE) return;
     const i = liveCount++;
@@ -460,6 +466,12 @@ export async function mountHydraSpikeScene(options: {
     pScale[i] = dieScale * (0.9 + rand() * 0.2);
     pColorIdx[i] = colorI % PALETTE.length;
     pShapeIdx[i] = shapeIdx % NUM_SHAPES;
+    pIsHero[i] = hero ? 1 : 0;
+    if (hero) {
+      const faces = POLY_SHAPES[pShapeIdx[i]];
+      heroLive.request(faces);
+      heroStamp.request(faces);
+    }
     pLayer[i] = layer;
     pBounce[i] = 0;
   };
@@ -614,6 +626,7 @@ export async function mountHydraSpikeScene(options: {
     // Initial hero Hydra drop: each slot drops its own exact polyhedral shape!
     for (let s = 0; s < hydraCount; s += 1) {
       pourStreams.push({
+        hero: true,
         remaining: 1,
         ratePerSec: 60,
         originX: hydraCount === 1 ? 0 : -24 + (s / (hydraCount - 1)) * 48,
@@ -759,7 +772,7 @@ export async function mountHydraSpikeScene(options: {
       const budget = Math.min(job.remaining, Math.floor(job.carry), MAX_ACTIVE_DICE - liveCount);
       if (budget > 0) {
         for (let k = 0; k < budget; k += 1) {
-          spawnOneDie(job.originX, job.originY, job.spreadX, job.tierColor, job.dieScale, job.shapeIdx);
+          spawnOneDie(job.originX, job.originY, job.spreadX, job.tierColor, job.dieScale, job.shapeIdx, job.hero === true);
         }
         job.remaining -= budget;
         job.carry -= budget;
@@ -773,6 +786,7 @@ export async function mountHydraSpikeScene(options: {
     const gravity = -92;
     const maxStep = COL_W * 0.72; // Natural ~36 deg angle of repose for tall pyramid dunes!
     stampBucketCounts.fill(0);
+    heroStamp.begin();
     let totalStampedThisFrame = 0;
 
     let idx = 0;
@@ -817,21 +831,26 @@ export async function mountHydraSpikeScene(options: {
         const sIdx = pShapeIdx[idx];
         const sCount = stampBucketCounts[sIdx];
         if (sCount < MAX_STAMP_PER_FRAME) {
-          const bucket = stampBuckets[sIdx];
-          const s4 = sCount * 4;
-          const s3 = sCount * 3;
-          bucket.posScale[s4] = px[idx];
-          bucket.posScale[s4 + 1] = py[idx];
-          bucket.posScale[s4 + 2] = pz[idx];
-          bucket.posScale[s4 + 3] = pScale[idx];
-          bucket.rot[s3] = rx[idx];
-          bucket.rot[s3 + 1] = ry[idx];
-          bucket.rot[s3 + 2] = rz[idx];
-          const colObj = PALETTE[pColorIdx[idx]];
-          bucket.color[s3] = colObj.r;
-          bucket.color[s3 + 1] = colObj.g;
-          bucket.color[s3 + 2] = colObj.b;
-          stampBucketCounts[sIdx] = sCount + 1;
+          const heroFaces = POLY_SHAPES[sIdx];
+          if (pIsHero[idx] && heroStamp.ready(heroFaces)) {
+            heroStamp.add(heroFaces, px[idx], py[idx], pz[idx], pScale[idx], rx[idx], ry[idx], rz[idx]);
+          } else {
+            const bucket = stampBuckets[sIdx];
+            const s4 = sCount * 4;
+            const s3 = sCount * 3;
+            bucket.posScale[s4] = px[idx];
+            bucket.posScale[s4 + 1] = py[idx];
+            bucket.posScale[s4 + 2] = pz[idx];
+            bucket.posScale[s4 + 3] = pScale[idx];
+            bucket.rot[s3] = rx[idx];
+            bucket.rot[s3 + 1] = ry[idx];
+            bucket.rot[s3 + 2] = rz[idx];
+            const colObj = PALETTE[pColorIdx[idx]];
+            bucket.color[s3] = colObj.r;
+            bucket.color[s3 + 1] = colObj.g;
+            bucket.color[s3 + 2] = colObj.b;
+            stampBucketCounts[sIdx] = sCount + 1;
+          }
           totalStampedThisFrame += 1;
 
           // Add true volume to heightfield (conserved during avalanche relaxation so the mound grows continuously!)
@@ -853,6 +872,7 @@ export async function mountHydraSpikeScene(options: {
           pShapeIdx[idx] = pShapeIdx[last];
           pLayer[idx] = pLayer[last];
           pBounce[idx] = pBounce[last];
+          pIsHero[idx] = pIsHero[last];
         }
         liveCount -= 1;
         continue;
@@ -928,6 +948,7 @@ export async function mountHydraSpikeScene(options: {
           b.colAttr.needsUpdate = true;
         }
       }
+      heroStamp.end();
       renderer.setRenderTarget(bakedDuneTarget);
       renderer.render(stampScene, camera);
       renderer.setRenderTarget(null);
@@ -935,8 +956,14 @@ export async function mountHydraSpikeScene(options: {
 
     // 5. Pack active moving dice into their exact polyhedral GPU instanced buckets
     liveBucketCounts.fill(0);
+    heroLive.begin();
     for (let i = 0; i < liveCount; i += 1) {
       const sIdx = pShapeIdx[i];
+      const heroFaces = POLY_SHAPES[sIdx];
+      if (pIsHero[i] && heroLive.ready(heroFaces)) {
+        heroLive.add(heroFaces, px[i], py[i], pz[i], pScale[i], rx[i], ry[i], rz[i]);
+        continue;
+      }
       const b = liveBuckets[sIdx];
       const slot = liveBucketCounts[sIdx]++;
       const i4 = slot * 4;
@@ -966,6 +993,8 @@ export async function mountHydraSpikeScene(options: {
         b.colAttr.needsUpdate = true;
       }
     }
+
+    activeLiveDrawCalls += heroLive.end();
 
     // 6. Composite final frame: Background -> Tier-3 Baked Dune Mound -> Active Falling Polyhedra
     renderer.clear(true, true, false);
@@ -1057,6 +1086,8 @@ export async function mountHydraSpikeScene(options: {
     cast,
     dispose() {
       disposed = true;
+      heroLive.dispose();
+      heroStamp.dispose();
       cancelAnimationFrame(raf);
       ro.disconnect();
       bakedDuneTarget.dispose();

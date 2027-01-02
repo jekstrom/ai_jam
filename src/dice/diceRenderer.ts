@@ -56,6 +56,7 @@ import {
   topFaceValue,
 } from './diceAtlas.ts';
 import { BucketManager, sampleReshapeMorph } from './bucketManager.ts';
+import { requestHeroDieModel, type HeroDieModel } from './heroDieModels.ts';
 import { DuneDetail, DUNE_DETAIL_ASPECT } from './duneDetail.ts';
 
 export type RendererBackendKind = 'webgpu' | 'webgl2';
@@ -122,6 +123,8 @@ interface InstancedBucket {
   count: number;
   partialUploads: boolean;
   sphereLabels: boolean;
+  heroRequested?: boolean;
+  heroModel?: boolean;
 }
 
 const ARENA_WORLD_W = 42;
@@ -373,6 +376,42 @@ function diceLabelColor(
   }
 
   return { color: result, coverage };
+}
+
+function createHeroModelMaterial(
+  model: HeroDieModel,
+  uTime: FloatUniform,
+  uAlpha: FloatUniform,
+  uDieScale: FloatUniform,
+): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+  const aPrevPos = attribute('aPrevPosScale', 'vec4');
+  const aCurrPos = attribute('aCurrPosScale', 'vec4');
+  const aPrevQuat = attribute('aPrevQuat', 'vec4');
+  const aCurrQuat = attribute('aCurrQuat', 'vec4');
+  const aColorPulse = attribute('aInstColorPulse', 'vec4');
+  const aMorph = attribute('aMorph', 'vec2');
+  const aSpherePos = attribute('aSpherePos', 'vec3');
+
+  const alignedCurrQ = select(dot(aPrevQuat, aCurrQuat).lessThan(float(0)), aCurrQuat.negate(), aCurrQuat);
+  const q = normalize(mix(aPrevQuat, alignedCurrQ, uAlpha));
+  const qxyz = q.xyz;
+  const qw = q.w;
+  const sphereBlend = aMorph.x.clamp(0, 1);
+  const scaled = mix(positionLocal, aSpherePos, sphereBlend).mul(mix(aPrevPos.w, aCurrPos.w, uAlpha)).mul(uDieScale);
+  const tPos = cross(qxyz, scaled).mul(2);
+  mat.positionNode = scaled.add(tPos.mul(qw)).add(cross(qxyz, tPos)).add(mix(aPrevPos.xyz, aCurrPos.xyz, uAlpha));
+
+  const localNrm = normalize(mix(normalLocal, normalize(aSpherePos), sphereBlend));
+  const tNorm = cross(qxyz, localNrm).mul(2);
+  mat.normalNode = localNrm.add(tNorm.mul(qw)).add(cross(qxyz, tNorm));
+
+  const color = texture(model.texture, uv()).rgb;
+  mat.colorNode = color;
+  const pulseWave = sin(uTime.mul(6)).mul(0.35).add(0.65);
+  const glow = aColorPulse.w.mul(pulseWave).mul(0.12).add(aMorph.y.mul(0.5));
+  mat.emissiveNode = color.mul(glow.add(0.28));
+  return mat;
 }
 
 function createInterpolatedDiceMaterial(
@@ -883,6 +922,7 @@ export class DiceRenderer {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly atlas: THREE.CanvasTexture;
   private readonly dieMat: THREE.MeshStandardNodeMaterial;
+  private readonly heroMaterials: Array<THREE.MeshStandardNodeMaterial | undefined> = [];
   private readonly stampMat: THREE.MeshBasicNodeMaterial;
 
   private readonly labelView: LabelView = {
@@ -1137,10 +1177,50 @@ export class DiceRenderer {
       bucket.colorG = col[1];
       bucket.colorB = col[2];
       bucket.sphereLabels = wanted === SPHERE_FACE_BUCKET;
+      bucket.heroRequested = false;
+      bucket.heroModel = false;
       old.dispose();
     }
+    this.tier1Buckets[slot].mesh.material = this.dieMat;
     this.slotFaces[slot] = wanted;
     baseGeom.dispose();
+  }
+
+  private requestHeroModels(): void {
+    for (let slot = 0; slot < this.tier1Buckets.length; slot++) {
+      const bucket = this.tier1Buckets[slot];
+      if (bucket.count === 0 || bucket.heroRequested) continue;
+      bucket.heroRequested = true;
+      const faces = bucket.faceBucket;
+      requestHeroDieModel(faces, (model) => {
+        if (this.disposed || bucket.faceBucket !== faces || bucket.heroModel) return;
+        let material = this.heroMaterials[faces];
+        if (!material) {
+          material = createHeroModelMaterial(model, this.uTime, this.uAlpha, this.uDieScale);
+          this.heroMaterials[faces] = material;
+        }
+        const old = bucket.geom;
+        const geom = new THREE.InstancedBufferGeometry();
+        geom.setIndex(model.geometry.index);
+        for (const name of ['position', 'normal', 'uv', 'aSpherePos']) {
+          geom.setAttribute(name, model.geometry.getAttribute(name));
+        }
+        geom.setAttribute('aPrevPosScale', bucket.prevPosAttr);
+        geom.setAttribute('aCurrPosScale', bucket.currPosAttr);
+        geom.setAttribute('aPrevQuat', bucket.prevQuatAttr);
+        geom.setAttribute('aCurrQuat', bucket.currQuatAttr);
+        geom.setAttribute('aInstColorPulse', bucket.colorPulseAttr);
+        geom.setAttribute('aMorph', bucket.morphAttr);
+        geom.setAttribute('aLabelInfo', bucket.labelInfoAttr);
+        for (let g = 0; g < 5; g++) geom.setAttribute('aGlyph' + g, bucket.glyphAttrs[g]);
+        geom.instanceCount = bucket.count;
+        bucket.geom = geom;
+        bucket.mesh.geometry = geom;
+        bucket.mesh.material = material;
+        bucket.heroModel = true;
+        old.dispose();
+      });
+    }
   }
 
   static async create(options: DiceRendererOptions): Promise<DiceRenderer> {
@@ -1896,6 +1976,8 @@ export class DiceRenderer {
         mIdx += 1;
       }
 
+      this.requestHeroModels();
+
       // Upload Tier 2 granular avalanche dice (up to 150k, zero GC).
       const t2End = Math.min(frame.count, t2Offset + t2Count);
       for (let i = t2Offset; i < t2End; i++) {
@@ -1997,6 +2079,7 @@ export class DiceRenderer {
     }
     this.atlas.dispose();
     this.dieMat.dispose();
+    for (const material of this.heroMaterials) material?.dispose();
     this.stampMat.dispose();
     this.duneTarget.dispose();
     this.duneDetail.dispose();

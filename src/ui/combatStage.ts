@@ -486,6 +486,7 @@ export class CombatStage {
 
       heroSpecs.push({
         faces: trig.faces,
+        rolledValue: trig.rolledValue,
         tint,
         targetNormX: startX,
         scaleBoost: trig.kind === 'hydra' ? 1.18 : 1.0,

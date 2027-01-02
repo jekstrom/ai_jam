@@ -2170,6 +2170,30 @@
       }
     },
     {
+      "id": "hero_d6",
+      "kind": "data",
+      "path": "public/assets/models/hero_d6.glb",
+      "sha256": "c5607cf88e5a0a796e546d47421c041397cf3d114056db31b3a702154e34485d",
+      "tags": [
+        "dice",
+        "hero",
+        "d6"
+      ],
+      "provenance": {
+        "schemaVersion": 1,
+        "timestamp": "2027-01-02T04:03:17.509Z",
+        "tool": "model3d.generate",
+        "discipline": "art",
+        "model": "tripo v3.1-20260211",
+        "promptHash": "1a867dbcfebfc20016b943cd43f467742401caaad523c6ceec70a0d0de673393",
+        "inputs": [],
+        "outputs": [
+          "public/assets/models/hero_d6.glb"
+        ],
+        "notes": "Tripo text_to_model task e114a2d4-3f6d-426b-bceb-067df2429a17, 20 credits; Rebuilt on the engine physics hull in its orientation and scale, reduced texture to 1024px JPEG, kept Tripo surface grain, and replaced incorrect markings with engraved values matching each physics face."
+      }
+    },
+    {
       "id": "ranger_part_belt",
       "kind": "image",
       "path": "public/assets/art/ranger/belt.png",
@@ -4312,6 +4336,61 @@
         ],
         "notes": "Processed audio -> ogg (silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:stop_periods=1:stop_duration=0.05:stop_threshold=-45dB, loudnorm=I=-15:TP=-1.5:LRA=11, areverse, afade=t=in:st=0:d=0.06, areverse)"
       }
+    },
+    {
+      "id": "sorceress_godmode_die",
+      "kind": "image",
+      "path": "public/assets/art/sorceress_godmode/die.png",
+      "sha256": "382f04b81728793656a10076e18ea05494f182bb5d5cef3ea4b94e2aeb08c921",
+      "tags": [
+        "sorceress",
+        "godmode",
+        "sprite_sheet"
+      ]
+    },
+    {
+      "id": "sorceress_godmode_hurt",
+      "kind": "image",
+      "path": "public/assets/art/sorceress_godmode/hurt.png",
+      "sha256": "9d0dc121abb3e8a94bd8a56c1d5cd117eeabfb4ada95c469767e06e08670584f",
+      "tags": [
+        "sorceress",
+        "godmode",
+        "sprite_sheet"
+      ]
+    },
+    {
+      "id": "sorceress_godmode_idle",
+      "kind": "image",
+      "path": "public/assets/art/sorceress_godmode/idle.png",
+      "sha256": "bc14f0cf3f7b84aba5713d6d978148315769d6ade4fb460968258f0b2523a4e5",
+      "tags": [
+        "sorceress",
+        "godmode",
+        "sprite_sheet"
+      ]
+    },
+    {
+      "id": "sorceress_godmode_manifest",
+      "kind": "data",
+      "path": "public/assets/art/sorceress_godmode/sorceress_godmode.json",
+      "sha256": "f012e1e59751e21743c94beaf1cb4822711ec3fba411467df9da4a7fd8c850a1",
+      "tags": [
+        "sorceress",
+        "godmode",
+        "sprite_sheet"
+      ]
+    },
+    {
+      "id": "sorceress_godmode_walk",
+      "kind": "image",
+      "path": "public/assets/art/sorceress_godmode/walk.png",
+      "sha256": "0fa38931c05b67c25c5d4654cae124829a59e7b322ed2999b69e38fc01bbae85",
+      "tags": [
+        "sorceress",
+        "godmode",
+        "sprite_sheet"
+      ]
     },
     {
       "id": "sorceress_layer_idle_empty_arm_lead",
@@ -7433,61 +7512,6 @@
       "path": "public/assets/art/warrior_spine/warrior_spine_atlas.png",
       "sha256": "ba8ee0297ae6f85d69fbfc553eebfe3bd8e5036d212ef7d7359c87688d0f40bf",
       "tags": []
-    },
-    {
-      "id": "sorceress_godmode_idle",
-      "kind": "image",
-      "path": "public/assets/art/sorceress_godmode/idle.png",
-      "sha256": "bc14f0cf3f7b84aba5713d6d978148315769d6ade4fb460968258f0b2523a4e5",
-      "tags": [
-        "sorceress",
-        "godmode",
-        "sprite_sheet"
-      ]
-    },
-    {
-      "id": "sorceress_godmode_walk",
-      "kind": "image",
-      "path": "public/assets/art/sorceress_godmode/walk.png",
-      "sha256": "0fa38931c05b67c25c5d4654cae124829a59e7b322ed2999b69e38fc01bbae85",
-      "tags": [
-        "sorceress",
-        "godmode",
-        "sprite_sheet"
-      ]
-    },
-    {
-      "id": "sorceress_godmode_hurt",
-      "kind": "image",
-      "path": "public/assets/art/sorceress_godmode/hurt.png",
-      "sha256": "9d0dc121abb3e8a94bd8a56c1d5cd117eeabfb4ada95c469767e06e08670584f",
-      "tags": [
-        "sorceress",
-        "godmode",
-        "sprite_sheet"
-      ]
-    },
-    {
-      "id": "sorceress_godmode_die",
-      "kind": "image",
-      "path": "public/assets/art/sorceress_godmode/die.png",
-      "sha256": "382f04b81728793656a10076e18ea05494f182bb5d5cef3ea4b94e2aeb08c921",
-      "tags": [
-        "sorceress",
-        "godmode",
-        "sprite_sheet"
-      ]
-    },
-    {
-      "id": "sorceress_godmode_manifest",
-      "kind": "data",
-      "path": "public/assets/art/sorceress_godmode/sorceress_godmode.json",
-      "sha256": "f012e1e59751e21743c94beaf1cb4822711ec3fba411467df9da4a7fd8c850a1",
-      "tags": [
-        "sorceress",
-        "godmode",
-        "sprite_sheet"
-      ]
     }
   ]
 }

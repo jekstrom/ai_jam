@@ -11,6 +11,8 @@
  *    (zero jumping beans, smooth scale-down from big hero dice -> crystalline sand, 60 FPS)
  */
 import * as THREE from 'three';
+import { HeroSideLayer } from './heroSideLayer.ts';
+import { isHeroModelFace } from './heroDieModels.ts';
 
 export type CombatDieTint = 'bone' | 'ember' | 'steel' | 'hydra' | 'amethyst';
 
@@ -21,6 +23,8 @@ export interface HeroDieThrowSpec {
   targetNormX?: number;
   /** Optional scale multiplier (defaults to 1.0). */
   scaleBoost?: number;
+  /** Rolled result, shown toward the camera as the hero die settles. */
+  rolledValue?: number;
 }
 
 interface InstancedShapeBucket {
@@ -208,6 +212,11 @@ export class CombatDuneEngine {
   private readonly pLayer = new Uint8Array(MAX_ACTIVE_DICE);
   private readonly pBounce = new Uint8Array(MAX_ACTIVE_DICE);
   private readonly pIsHero = new Uint8Array(MAX_ACTIVE_DICE);
+  private readonly pHeroFaces = new Uint8Array(MAX_ACTIVE_DICE);
+  private readonly pHeroValue = new Uint8Array(MAX_ACTIVE_DICE);
+  private readonly pHeroAge = new Float32Array(MAX_ACTIVE_DICE);
+  private readonly heroLive: HeroSideLayer;
+  private readonly heroStamp: HeroSideLayer;
   private liveCount = 0;
   private bakedCount = 0;
   private totalSpawnedCount = 0;
@@ -307,6 +316,9 @@ export class CombatDuneEngine {
       this.stampScene.add(this.stampBuckets[s].mesh);
     }
 
+    this.heroLive = new HeroSideLayer(this.liveScene, 'combat');
+    this.heroStamp = new HeroSideLayer(this.stampScene, 'combat');
+
     this.clear();
   }
 
@@ -367,6 +379,14 @@ export class CombatDuneEngine {
       this.pLayer[i] = layer;
       this.pBounce[i] = 0;
       this.pIsHero[i] = 1;
+      const heroFaces = isHeroModelFace(spec.faces) ? spec.faces : 0;
+      this.pHeroFaces[i] = heroFaces;
+      this.pHeroValue[i] = spec.rolledValue !== undefined ? Math.trunc(spec.rolledValue) : 0;
+      this.pHeroAge[i] = 0;
+      if (heroFaces > 0) {
+        this.heroLive.request(heroFaces);
+        this.heroStamp.request(heroFaces);
+      }
     }
   }
 
@@ -466,10 +486,12 @@ export class CombatDuneEngine {
     const gravity = -96;
     const maxStep = COL_W * 0.72;
     this.stampBucketCounts.fill(0);
+    this.heroStamp.begin();
     let totalStamped = 0;
 
     let idx = 0;
     while (idx < this.liveCount) {
+      if (this.pIsHero[idx]) this.pHeroAge[idx] += dt;
       this.vy[idx] += gravity * dt;
       this.px[idx] += this.vx[idx] * dt;
       this.py[idx] += this.vy[idx] * dt;
@@ -517,21 +539,27 @@ export class CombatDuneEngine {
         const sIdx = this.pShapeIdx[idx];
         const sCount = this.stampBucketCounts[sIdx];
         if (sCount < MAX_STAMP_PER_FRAME) {
-          const b = this.stampBuckets[sIdx];
-          const s4 = sCount * 4;
-          const s3 = sCount * 3;
-          b.posScale[s4] = this.px[idx];
-          b.posScale[s4 + 1] = this.py[idx];
-          b.posScale[s4 + 2] = this.pz[idx];
-          b.posScale[s4 + 3] = this.pScale[idx];
-          b.rot[s3] = this.rx[idx];
-          b.rot[s3 + 1] = this.ry[idx];
-          b.rot[s3 + 2] = this.rz[idx];
-          const c = PALETTE[this.pColorIdx[idx]];
-          b.color[s3] = c.r;
-          b.color[s3 + 1] = c.g;
-          b.color[s3 + 2] = c.b;
-          this.stampBucketCounts[sIdx] = sCount + 1;
+          const heroFaces = this.pIsHero[idx] ? this.pHeroFaces[idx] : 0;
+          if (heroFaces > 0 && this.heroStamp.ready(heroFaces)) {
+            this.heroStamp.add(heroFaces, this.px[idx], this.py[idx], this.pz[idx], this.pScale[idx],
+              this.rx[idx], this.ry[idx], this.rz[idx], this.pHeroValue[idx], 1);
+          } else {
+            const b = this.stampBuckets[sIdx];
+            const s4 = sCount * 4;
+            const s3 = sCount * 3;
+            b.posScale[s4] = this.px[idx];
+            b.posScale[s4 + 1] = this.py[idx];
+            b.posScale[s4 + 2] = this.pz[idx];
+            b.posScale[s4 + 3] = this.pScale[idx];
+            b.rot[s3] = this.rx[idx];
+            b.rot[s3 + 1] = this.ry[idx];
+            b.rot[s3 + 2] = this.rz[idx];
+            const c = PALETTE[this.pColorIdx[idx]];
+            b.color[s3] = c.r;
+            b.color[s3 + 1] = c.g;
+            b.color[s3 + 2] = c.b;
+            this.stampBucketCounts[sIdx] = sCount + 1;
+          }
           totalStamped += 1;
 
           const gain = Math.max(0.22, this.pScale[idx] * 0.4);
@@ -552,6 +580,9 @@ export class CombatDuneEngine {
           this.pLayer[idx] = this.pLayer[last];
           this.pBounce[idx] = this.pBounce[last];
           this.pIsHero[idx] = this.pIsHero[last];
+          this.pHeroFaces[idx] = this.pHeroFaces[last];
+          this.pHeroValue[idx] = this.pHeroValue[last];
+          this.pHeroAge[idx] = this.pHeroAge[last];
         }
         this.liveCount -= 1;
         continue;
@@ -621,6 +652,7 @@ export class CombatDuneEngine {
           b.colAttr.needsUpdate = true;
         }
       }
+      this.heroStamp.end();
       this.renderer.setRenderTarget(this.bakedDuneTarget);
       this.renderer.render(this.stampScene, this.camera);
       this.renderer.setRenderTarget(null);
@@ -628,8 +660,15 @@ export class CombatDuneEngine {
 
     // 6. Pack active moving/hero dice into GPU instanced buckets
     this.liveBucketCounts.fill(0);
+    this.heroLive.begin();
     for (let i = 0; i < this.liveCount; i += 1) {
       const sIdx = this.pShapeIdx[i];
+      const heroFaces = this.pIsHero[i] ? this.pHeroFaces[i] : 0;
+      if (heroFaces > 0 && this.heroLive.ready(heroFaces)) {
+        this.heroLive.add(heroFaces, this.px[i], this.py[i], this.pz[i], this.pScale[i],
+          this.rx[i], this.ry[i], this.rz[i], this.pHeroValue[i], this.pHeroAge[i] / 0.4);
+        continue;
+      }
       const b = this.liveBuckets[sIdx];
       const slot = this.liveBucketCounts[sIdx]++;
       const i4 = slot * 4;
@@ -658,6 +697,8 @@ export class CombatDuneEngine {
       }
     }
 
+    this.heroLive.end();
+
     // 7. Composite transparent frame: Tier-3 Baked Dune -> Active Physics Hero Dice
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.clear(true, true, false);
@@ -671,6 +712,8 @@ export class CombatDuneEngine {
 
   dispose(): void {
     this.disposed = true;
+    this.heroLive.dispose();
+    this.heroStamp.dispose();
     this.bakedDuneTarget.dispose();
     this.heightTex.dispose();
     for (let s = 0; s < NUM_SHAPES; s += 1) {
