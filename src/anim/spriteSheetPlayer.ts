@@ -63,8 +63,9 @@ export function preloadSpriteSheetCharacter(charId: SpriteSheetCharacterId): voi
   }
 }
 
-export function hasSpriteSheetClip(charId: SpriteSheetCharacterId, clipId: SpriteSheetClipId): boolean {
-  return MANIFESTS[charId].clips[clipId] !== undefined;
+export function hasSpriteSheetClip(charId: string, clipId: SpriteSheetClipId): boolean {
+  const manifest = (MANIFESTS as Partial<Record<string, SpriteSheetCharacterManifest>>)[charId];
+  return manifest?.clips[clipId] !== undefined;
 }
 
 export function getSpriteSheetClipDuration(charId: SpriteSheetCharacterId, clipId: SpriteSheetClipId): number {
@@ -109,8 +110,8 @@ export function drawSpriteSheetCharacterTo2D(
   flipX = false,
   reducedMotion = false,
 ): boolean {
-  const manifest = MANIFESTS[charId];
-  const clip = manifest.clips[clipId];
+  const manifest = (MANIFESTS as Partial<Record<string, SpriteSheetCharacterManifest>>)[charId];
+  const clip = manifest?.clips[clipId];
   if (!clip) return false;
   const img = getSheetImage(clip.relPath);
   if (!img.complete || img.naturalWidth === 0) return false;

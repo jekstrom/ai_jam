@@ -332,7 +332,7 @@ export class FloorModeScene {
 
       let rigPlayer: RigPlayer | null = null;
       let rigBundle: RigBundle | null = null;
-      if (!hasSpriteSheetClip(cand.classId as 'warrior' | 'sorceress', 'idle')) {
+      if (!hasSpriteSheetClip(cand.classId, 'idle')) {
         const rigId = cand.classId === 'thief' ? 'thief' : 'ranger';
         rigBundle = getRigBundle(rigId);
         getImage(rigBundle.imageUrl);
