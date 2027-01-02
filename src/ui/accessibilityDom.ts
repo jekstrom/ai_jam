@@ -23,6 +23,7 @@ export function applyAccessibilityToDocument(
   root.dataset.colorblind = settings.colorblindMode;
   root.dataset.highContrastFocus = settings.highContrastFocus ? 'true' : 'false';
   root.style.setProperty('--ui-text-scale', String(settings.textScale));
+  root.style.setProperty('--ui-scale', String(settings.uiScale));
   root.style.setProperty('--ui-bg', palette.bg);
   root.style.setProperty('--ui-surface', palette.surface);
   root.style.setProperty('--ui-border', palette.border);

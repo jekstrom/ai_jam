@@ -20,33 +20,13 @@ export interface SceneRenderer extends HotSwappable {
   draw(ctx: CanvasRenderingContext2D, state: SceneState, tuning: RenderTuning): void;
 }
 
-const BACKGROUNDS: Record<string, string> = {
-  dark: '#1b1b1b',
-  darker: '#0a0a0a',
-  slate: '#1f2630',
-};
-
 export const renderer: SceneRenderer = {
   id: 'scene-renderer',
-  revision: 1,
-  draw(ctx, s, t) {
-    ctx.fillStyle = BACKGROUNDS[t.background] ?? BACKGROUNDS.dark;
+  revision: 2,
+  draw(ctx) {
+    // Keep the base stage canvas clean obsidian so no legacy starter square ever renders behind PIP — the Sword.
+    ctx.fillStyle = '#07080c';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    if (t.showBorder) {
-      ctx.strokeStyle = '#444';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(1, 1, CANVAS_W - 2, CANVAS_H - 2);
-    }
-    const sx = t.scaleX ?? 1;
-    const sy = t.scaleY ?? 1;
-    const cx = s.x + t.squareSize * 0.5;
-    const cy = s.y + t.squareSize * 0.5;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(sx, sy);
-    ctx.fillStyle = `hsl(${s.hue} ${t.saturation}% ${t.lightness}%)`;
-    ctx.fillRect(-t.squareSize * 0.5, -t.squareSize * 0.5, t.squareSize, t.squareSize);
-    ctx.restore();
   },
 };
 

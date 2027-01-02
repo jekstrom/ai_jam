@@ -456,6 +456,8 @@ export class CombatStage {
     enemyDied: boolean;
     attackDamageLabel?: string;
     parryLabel?: string;
+    hostDamageLabel?: string;
+    steelDamageLabel?: string;
     bladeHeat?: number;
     monolithDetonation?: boolean;
     jackpotSpillCount?: number;
@@ -714,11 +716,31 @@ export class CombatStage {
       if (isStale()) return;
 
       options.onEnemyStrikeImpact?.();
-      if (options.parryLabel) {
+      if (options.hostDamageLabel) {
+        this.callouts.push({
+          text: options.hostDamageLabel,
+          x: 0.25,
+          y: 0.42,
+          age: 0,
+          duration: 1.35,
+          color: '#ff4b5c',
+        });
+      }
+      if (options.steelDamageLabel) {
+        this.callouts.push({
+          text: options.steelDamageLabel,
+          x: 0.34,
+          y: 0.48,
+          age: 0,
+          duration: 1.35,
+          color: '#5ec8ff',
+        });
+      }
+      if (options.parryLabel && !options.steelDamageLabel) {
         this.callouts.push({
           text: options.parryLabel,
           x: 0.30,
-          y: 0.43,
+          y: 0.37,
           age: 0,
           duration: 1.2,
           color: '#86ccff',

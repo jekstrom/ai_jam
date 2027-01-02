@@ -708,6 +708,16 @@ export class ScreenManager {
         onChange: (mode) => this.deps.accessibility.update({ colorblindMode: mode }),
       }).row,
       createSlider({
+        label: 'UI Scale',
+        min: 0.7,
+        max: 1.3,
+        step: 0.05,
+        value: acc.uiScale,
+        format: (v) => `${Math.round(v * 100)}%`,
+        testId: 'slider-ui-scale',
+        onChange: (v) => this.deps.accessibility.update({ uiScale: v }),
+      }).row,
+      createSlider({
         label: 'Text Scale',
         min: 0.75,
         max: 1.75,

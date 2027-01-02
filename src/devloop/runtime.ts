@@ -241,29 +241,10 @@ export class Runtime {
     };
   }
 
-  private onSimulationEvent(state: SceneState, event: SceneEvent): void {
-    if (this.flow.current !== 'game') return;
-    if (event.walls.length > 0) {
-      const size = this.tunables.getNumber('scene.squareSize');
-      const cx = state.x + size * 0.5;
-      const cy = state.y + size * 0.5;
-      const color = `hsl(${state.hue} 70% 60%)`;
-      this.camera.addTrauma(0.26);
-      this.particles.emitBurst(cx, cy, {
-        burstCount: 10,
-        color,
-        shape: 'square',
-        speed: [50, 170],
-        lifetime: [0.2, 0.45],
-        size: [3, 6],
-        gravityY: 140,
-      });
-      this.feel.triggerHitPause(0.025);
-      this.feel.triggerSquash('square', { scaleX: 1.28, scaleY: 0.76, duration: 0.16 });
-      this.feel.triggerFlash({ color: '#ffffff', alpha: 0.1, duration: 0.1 });
-      this.feel.spawnPopup({ x: cx, y: cy - 10, text: `#${state.bounces}`, color: '#ffffff', duration: 0.65, rise: 32 });
-      this.audio.playTone({ bus: 'sfx', frequency: 240 + (state.bounces % 8) * 45, duration: 0.07, volume: 0.15 });
-    }
+  private onSimulationEvent(_state: SceneState, _event: SceneEvent): void {
+    // Legacy starter bouncing-square wall VFX/SFX disabled — PIP — the Sword owns all gameplay & audio.
+    void _state;
+    void _event;
   }
 
   sceneTuning() {
@@ -293,16 +274,18 @@ export class Runtime {
       showJumpError(this.jumpError);
     }
 
-    this.hud = new Hud(this.overlay, {
-      togglePause: () => this.store.stepper.togglePause(),
-      step: () => this.store.stepper.step(),
-      save: () => this.flash(this.saves.save(this.store.scene) ? 'saved' : 'save failed'),
-      load: () => this.loadSave(),
-      reset: () => this.resetScene(),
-      toggleFullscreen: () => void toggleFullscreen(),
-      toggleClean: () => document.body.classList.toggle('clean-shot'),
-    });
-    for (const h of this.devHelp) this.hud.setDevHelp(h);
+    if (new URLSearchParams(location.search).get('debug') === '1') {
+      this.hud = new Hud(this.overlay, {
+        togglePause: () => this.store.stepper.togglePause(),
+        step: () => this.store.stepper.step(),
+        save: () => this.flash(this.saves.save(this.store.scene) ? 'saved' : 'save failed'),
+        load: () => this.loadSave(),
+        reset: () => this.resetScene(),
+        toggleFullscreen: () => void toggleFullscreen(),
+        toggleClean: () => document.body.classList.toggle('clean-shot'),
+      });
+      for (const h of this.devHelp) this.hud.setDevHelp(h);
+    }
 
     this.sliceView = new SliceView({
       root: this.overlay,

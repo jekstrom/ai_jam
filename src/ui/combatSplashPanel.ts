@@ -22,7 +22,9 @@ export interface ComicSplashRequest {
 
 const ATTACKER_LAYERS: Readonly<Record<string, string>> = {
   warrior: 'assets/splash/attacker_warrior.png',
-  // Future characters drop right in here (falls back gracefully to warrior if not yet painted)
+  sorceress: 'assets/splash/attacker_sorceress.png',
+  ranger: 'assets/splash/attacker_ranger.png',
+  thief: 'assets/splash/attacker_thief.png',
 };
 
 const VICTIM_LAYERS: Readonly<Record<string, string>> = {

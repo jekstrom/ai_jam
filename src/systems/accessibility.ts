@@ -21,6 +21,7 @@ export const AccessibilitySettingsSchema = z.strictObject({
   reducedMotion: z.boolean().default(false),
   colorblindMode: ColorblindModeSchema.default('none'),
   textScale: z.number().min(0.75).max(1.75).finite().default(1),
+  uiScale: z.number().min(0.7).max(1.3).finite().default(1),
   highContrastFocus: z.boolean().default(false),
 });
 
@@ -30,6 +31,7 @@ export const AccessibilityPatchSchema = z.strictObject({
   reducedMotion: z.boolean().optional(),
   colorblindMode: ColorblindModeSchema.optional(),
   textScale: z.number().min(0.75).max(1.75).finite().optional(),
+  uiScale: z.number().min(0.7).max(1.3).finite().optional(),
   highContrastFocus: z.boolean().optional(),
 });
 export type AccessibilityPatch = z.infer<typeof AccessibilityPatchSchema>;
@@ -123,6 +125,7 @@ export function defaultAccessibilitySettings(preferReducedMotion = false): Acces
     reducedMotion: preferReducedMotion,
     colorblindMode: 'none',
     textScale: 1,
+    uiScale: 1,
     highContrastFocus: false,
   };
 }

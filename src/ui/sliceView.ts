@@ -513,6 +513,7 @@ export class SliceView {
     const atkDmg = toNumber(res.attackDamage);
     const overflow = toNumber(res.overflow);
     const absorbed = toNumber(res.absorbed);
+    const steelLost = toNumber(res.steelLost);
     const heat = Math.round(toNumber(res.heatUsed));
     const enemyMaxHp = Math.max(1, toNumber(preSnap.fight.enemy.maxHp));
     const enemyAfterHp = toNumber(res.enemyHpAfter);
@@ -527,6 +528,8 @@ export class SliceView {
       enemyDied: res.enemyDied,
       attackDamageLabel: atkDmg > 0 ? `-${formatBigNum(res.attackDamage, 0)}` : undefined,
       parryLabel: absorbed > 0 ? `PARRY ${formatBigNum(res.absorbed, 0)}` : undefined,
+      hostDamageLabel: overflow > 0 ? `-${formatBigNum(res.overflow, 0)}` : undefined,
+      steelDamageLabel: steelLost > 0 ? `-${formatBigNum(res.steelLost, 0)} STEEL` : undefined,
       bladeHeat: heat,
       monolithDetonation: useMonolith,
       jackpotSpillCount,
@@ -1100,16 +1103,10 @@ export class SliceView {
       controls.append(rerollBtn, commitBtn);
     }
 
-    // 2. HAND OF DICE (randomly drawn from the Bag, displayed ABOVE the Bag)
+    // 2. HAND OF DICE (randomly drawn from the Bag, displayed ABOVE the Bag — minimal clean pane!)
     const handArea = document.createElement('div');
     handArea.className = 'diegetic-hand-dice-area';
     handArea.dataset.testid = 'hand-dice-strip';
-
-    const handHeader = document.createElement('div');
-    handHeader.className = 'diegetic-hand-head';
-    handHeader.innerHTML =
-      `<span class="diegetic-hand-title">HAND (${handItems.length})</span>` +
-      `<span class="diegetic-hand-count">Drag ← Attack · Parry →</span>`;
 
     const handDiceRow = document.createElement('div');
     handDiceRow.className = 'diegetic-hand-dice-row';
@@ -1117,7 +1114,7 @@ export class SliceView {
     if (handItems.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'diegetic-tray-empty';
-      empty.textContent = this.castInProgress ? 'Casting…' : 'All hand dice placed — ready to Cast!';
+      empty.textContent = this.castInProgress ? 'Casting…' : 'Ready to Cast';
       handDiceRow.appendChild(empty);
     } else {
       for (const { die, index } of handItems) {
@@ -1134,8 +1131,8 @@ export class SliceView {
         dieBtn.disabled = !canArrange;
         dieBtn.draggable = canArrange;
         dieBtn.title = isHydra
-          ? 'Hydra Die — drag to Attack or Parry (clones N copies of next die to its right). Click for Attack, Shift+Click for Parry.'
-          : 'Drag to Attack (left) or Parry (right). Click for Attack, Shift+Click for Parry.';
+          ? 'Hydra Die — drag to Attack or Parry'
+          : 'Drag to Attack or Parry';
 
         const dieImg = document.createElement('img');
         dieImg.className = 'diegetic-die-art';
@@ -1169,7 +1166,7 @@ export class SliceView {
         handDiceRow.appendChild(dieBtn);
       }
     }
-    handArea.append(handHeader, handDiceRow);
+    handArea.append(handDiceRow);
 
     // 3. DICE BAG underneath the Hand (stores remaining dice for future turns)
     const bagDock = document.createElement('div');
@@ -1659,80 +1656,144 @@ export class SliceView {
     const fp = this.floorProgress;
     const fight = snap.fight;
     const hostClass = fight?.host.classId ?? 'warrior';
-    const hostName = fight?.host.name ?? 'Your Host';
     const nextOptions = getRoomOptionsForStep(fp.currentRoomIndex, fp.floor);
     const preferredBranch = preferredBranchForHost(hostClass, nextOptions);
-    const preferredOpt = nextOptions.find((o) => o.branch === preferredBranch) ?? nextOptions[0];
     const act = getActForFloor(fp.floor);
 
     const panel = document.createElement('section');
-    panel.className = 'run-overlay-panel run-overlay-panel--map';
+    panel.className = 'diegetic-map-scroll';
     panel.dataset.testid = 'floor-map-screen';
+    panel.style.backgroundImage = `url('${assetUrl('assets/ui/map_parchment_bg.jpg')}')`;
 
-    const title = document.createElement('h2');
-    title.className = 'run-overlay-title';
-    title.textContent = `ACT ${act.act}: ${act.name.toUpperCase()} — FLOOR ${fp.floor} · ROOM ${fp.currentRoomIndex}/5`;
+    // Minimal sepia ink header strip
+    const head = document.createElement('div');
+    head.className = 'diegetic-map-header';
+    head.innerHTML =
+      `<span class="diegetic-map-title">ACT ${act.act} · FLOOR ${fp.floor}</span>` +
+      `<span class="diegetic-map-vitals">🔮 ${fp.willpower}/${fp.maxWillpower} · 👁 ${fp.suspicion}/${fp.maxSuspicion}</span>`;
 
-    const metaBar = document.createElement('div');
-    metaBar.className = 'run-map-meta';
-    metaBar.innerHTML =
-      `<span>🧭 ${hostName}’s Drive: <strong>${preferredOpt.title}</strong></span>` +
-      `<span>🔮 Willpower: <strong>${fp.willpower}/${fp.maxWillpower}</strong></span>` +
-      `<span>👁 Suspicion: <strong>${fp.suspicion}/${fp.maxSuspicion}</strong></span>` +
-      `<span>⚖ ${alignmentLabel(fp.alignment)}</span>`;
+    // Interactive SVG ink-drawn parchment route canvas (viewBox 800x360)
+    const mapWrap = document.createElement('div');
+    mapWrap.className = 'diegetic-map-canvas';
 
-    // 5-room trail progress strip
-    const trail = document.createElement('div');
-    trail.className = 'run-map-trail';
-    for (let r = 1; r <= 5; r += 1) {
-      const node = document.createElement('span');
-      const cleared = fp.clearedRooms.includes(r);
-      const current = r === fp.currentRoomIndex;
-      node.className = `run-trail-node${cleared ? ' run-trail-node--done' : current ? ' run-trail-node--now' : ''}`;
-      node.textContent = cleared ? `R${r} ✓` : r === 5 ? `R5 👑` : `R${r}`;
-      trail.appendChild(node);
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 800 340');
+    svg.setAttribute('class', 'diegetic-map-svg');
+
+    // Hand-inked branching trail paths (Room 1 -> R2 A/B -> R3 A/B -> R4 A/B -> R5 Boss)
+    const nodePos: Record<string, { x: number; y: number }> = {
+      '1A': { x: 105, y: 170 },
+      '2A': { x: 265, y: 105 },
+      '2B': { x: 265, y: 235 },
+      '3A': { x: 430, y: 105 },
+      '3B': { x: 430, y: 235 },
+      '4A': { x: 585, y: 105 },
+      '4B': { x: 585, y: 235 },
+      '5A': { x: 715, y: 170 },
+    };
+
+    const edges: readonly [string, string][] = [
+      ['1A', '2A'], ['1A', '2B'],
+      ['2A', '3A'], ['2A', '3B'],
+      ['2B', '3A'], ['2B', '3B'],
+      ['3A', '4A'], ['3A', '4B'],
+      ['3B', '4A'], ['3B', '4B'],
+      ['4A', '5A'], ['4B', '5A'],
+    ];
+
+    for (const [fromK, toK] of edges) {
+      const a = nodePos[fromK];
+      const b = nodePos[toK];
+      const midX = (a.x + b.x) * 0.5;
+      const curveY = (a.y + b.y) * 0.5 + (fromK[1] === toK[1] ? (fromK[1] === 'A' ? -14 : 14) : 0);
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('d', `M ${a.x} ${a.y} Q ${midX} ${curveY} ${b.x} ${b.y}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', '#3a2718');
+      path.setAttribute('stroke-width', '3.2');
+      path.setAttribute('stroke-dasharray', '9 7');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('opacity', '0.72');
+      svg.appendChild(path);
     }
 
-    // Branching choices for currentRoomIndex
-    const branchRow = document.createElement('div');
-    branchRow.className = 'run-choice-grid';
+    mapWrap.appendChild(svg);
 
-    for (const opt of nextOptions) {
-      const isHostChoice = opt.branch === preferredBranch;
-      const canWhisper = fp.willpower > 0;
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `run-choice-card${isHostChoice ? ' run-choice-card--drive' : ' run-choice-card--whisper'}`;
-      card.dataset.testid = `map-node-${opt.id}`;
-      card.disabled = !isHostChoice && !canWhisper;
+    const iconForKind = (kind: FloorMapOption['kind']): string =>
+      kind === 'campfire' ? '🔥' : kind === 'shrine' ? '⛩' : kind === 'boss' ? '👑' : kind === 'elite' ? '💀' : '⚔';
+    const shortLabelForKind = (opt: FloorMapOption): string =>
+      opt.kind === 'campfire'
+        ? 'Campfire'
+        : opt.kind === 'shrine'
+          ? 'Shrine'
+          : opt.kind === 'boss'
+            ? 'Boss'
+            : opt.kind === 'elite'
+              ? 'Elite'
+              : opt.enemyConfig?.target === 'steel'
+                ? 'Acid'
+                : 'Fight';
 
-      const icon =
-        opt.kind === 'campfire' ? '🔥' : opt.kind === 'shrine' ? '⛩' : opt.kind === 'boss' ? '👑' : opt.kind === 'elite' ? '💀' : '⚔';
-      const actionBadge = isHostChoice
-        ? `FOLLOW ${hostName.toUpperCase()}’S DRIVE (FREE)`
-        : canWhisper
-          ? '🔮 WHISPER TO OVERRIDE (−1 WP · +1 SUSP · −0.5 DEVOUR)'
-          : 'NO WILLPOWER LEFT TO OVERRIDE';
+    // Place all 5 steps' drawn ink medallions directly on the parchment map!
+    for (let step = 1; step <= 5; step += 1) {
+      const opts = getRoomOptionsForStep(step, fp.floor);
+      const isCleared = fp.clearedRooms.includes(step);
+      const isCurrent = step === fp.currentRoomIndex;
 
-      card.innerHTML =
-        `<span class="run-choice-tag">${actionBadge}</span>` +
-        `<span class="run-choice-icon">${icon}</span>` +
-        `<span class="run-choice-name">${opt.title}</span>` +
-        `<span class="run-choice-desc">${opt.subtitle}</span>`;
+      for (const opt of opts) {
+        const key = `${step}${opt.branch}`;
+        const pos = nodePos[key];
+        if (!pos) continue;
 
-      card.addEventListener('click', () => {
-        if (!isHostChoice) {
-          if (fp.willpower <= 0) return;
-          fp.willpower = Math.max(0, fp.willpower - 1);
-          fp.suspicion = Math.min(fp.maxSuspicion, fp.suspicion + 1);
-          fp.alignment = Math.max(-10, fp.alignment - 0.5);
+        const isHostChoice = isCurrent && opt.branch === preferredBranch;
+        const isWhisperChoice = isCurrent && !isHostChoice;
+        const canWhisper = fp.willpower > 0;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'diegetic-map-node' +
+          (isCleared ? ' diegetic-map-node--done' : '') +
+          (isHostChoice ? ' diegetic-map-node--drive' : '') +
+          (isWhisperChoice ? ' diegetic-map-node--whisper' : '') +
+          (!isCurrent && !isCleared ? ' diegetic-map-node--future' : '');
+        btn.dataset.testid = `map-node-${opt.id}`;
+        btn.style.left = `${(pos.x / 800) * 100}%`;
+        btn.style.top = `${(pos.y / 340) * 100}%`;
+        btn.disabled = !isCurrent || (isWhisperChoice && !canWhisper);
+        btn.title = isHostChoice
+          ? `${opt.title} (Host’s Drive)`
+          : isWhisperChoice
+            ? `${opt.title} (Whisper: -1 WP, +1 Susp)`
+            : opt.title;
+
+        const glyph = document.createElement('span');
+        glyph.className = 'diegetic-map-glyph';
+        glyph.textContent = isCleared ? '✓' : iconForKind(opt.kind);
+
+        const lbl = document.createElement('span');
+        lbl.className = 'diegetic-map-lbl';
+        lbl.textContent = isWhisperChoice ? `🔮 ${shortLabelForKind(opt)}` : shortLabelForKind(opt);
+
+        btn.append(glyph, lbl);
+
+        if (isCurrent) {
+          btn.addEventListener('click', () => {
+            if (isWhisperChoice) {
+              if (fp.willpower <= 0) return;
+              fp.willpower = Math.max(0, fp.willpower - 1);
+              fp.suspicion = Math.min(fp.maxSuspicion, fp.suspicion + 1);
+              fp.alignment = Math.max(-10, fp.alignment - 0.5);
+            }
+            this.enterMapOption(opt);
+          });
         }
-        this.enterMapOption(opt);
-      });
-      branchRow.appendChild(card);
+        mapWrap.appendChild(btn);
+      }
     }
 
-    panel.append(title, metaBar, trail, this.renderBladeSocketsBar(), branchRow);
+    panel.append(head, mapWrap);
     this.uiRoot.appendChild(panel);
   }
 
