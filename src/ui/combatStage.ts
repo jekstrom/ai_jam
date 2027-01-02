@@ -518,8 +518,8 @@ export class CombatStage {
     }
     this.duneEngine?.throwHeroDice(heroSpecs);
 
-    // Wait for thrown dice to arc, bounce, collide, and visibly settle on the flagstones
-    await this.waitMs(680, token);
+    // Wait for thrown dice to arc, bounce, tumble across faces, and roll to a stop on the muddy road
+    await this.waitMs(1020, token);
     if (isStale()) return;
 
     // 2. Trigger each die in exact left-to-right placement order at a clear, readable cadence!

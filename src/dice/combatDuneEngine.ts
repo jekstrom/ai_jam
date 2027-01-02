@@ -219,6 +219,7 @@ export class CombatDuneEngine {
   private readonly pHeroFaces = new Uint8Array(MAX_ACTIVE_DICE);
   private readonly pHeroValue = new Uint8Array(MAX_ACTIVE_DICE);
   private readonly pHeroAge = new Float32Array(MAX_ACTIVE_DICE);
+  private readonly pHeroSettle = new Float32Array(MAX_ACTIVE_DICE);
   private readonly heroLive: HeroSideLayer;
   private readonly heroStamp: HeroSideLayer;
   private liveCount = 0;
@@ -374,17 +375,20 @@ export class CombatDuneEngine {
       const layer = Math.floor(this.rand() * LAYERS);
       const targetWorldX = ((spec.targetNormX ?? (0.36 + this.rand() * 0.28)) - 0.5) * WORLD_W;
 
-      this.px[i] = Math.max(-WALL_X, Math.min(WALL_X, targetWorldX + (this.rand() - 0.5) * 14));
-      this.py[i] = FLOOR_Y + 26 + this.rand() * 14;
+      // Launch with a lively toss arc across the muddy clearing + energetic 3-axis tumble
+      const throwDir = targetWorldX >= 0 ? 1 : -1;
+      this.px[i] = Math.max(-WALL_X, Math.min(WALL_X, targetWorldX - throwDir * (14 + this.rand() * 14)));
+      this.py[i] = LAYER_FLOOR_Y[layer] + 22 + this.rand() * 14;
       this.pz[i] = -layer * 2.2 - this.rand() * 0.8;
-      this.vx[i] = (this.rand() - 0.5) * 28;
-      this.vy[i] = 10 + this.rand() * 14;
+      this.vx[i] = throwDir * (20 + this.rand() * 24) + (this.rand() - 0.5) * 14;
+      this.vy[i] = 14 + this.rand() * 16;
       this.rx[i] = this.rand() * Math.PI * 2;
       this.ry[i] = this.rand() * Math.PI * 2;
       this.rz[i] = this.rand() * Math.PI * 2;
-      this.wx[i] = (this.rand() - 0.5) * 16;
-      this.wy[i] = (this.rand() - 0.5) * 16;
-      this.wz[i] = (this.rand() - 0.5) * 16;
+      const spinSign = this.vx[i] >= 0 ? -1 : 1;
+      this.wx[i] = (this.rand() - 0.5) * 28;
+      this.wy[i] = (this.rand() - 0.5) * 26;
+      this.wz[i] = spinSign * (14 + this.rand() * 16);
       const baseScale = this.computeDieScale() * (spec.scaleBoost ?? 1.0) * LAYER_PERSP_SCALE[layer];
       this.pScale[i] = baseScale * (0.92 + this.rand() * 0.16);
       this.pColorIdx[i] = tintToColorIdx(spec.tint);
@@ -396,6 +400,7 @@ export class CombatDuneEngine {
       this.pHeroFaces[i] = heroFaces;
       this.pHeroValue[i] = spec.rolledValue !== undefined ? Math.trunc(spec.rolledValue) : 0;
       this.pHeroAge[i] = 0;
+      this.pHeroSettle[i] = 0;
       if (heroFaces > 0) {
         this.heroLive.request(heroFaces);
         this.heroStamp.request(heroFaces);
@@ -449,6 +454,7 @@ export class CombatDuneEngine {
     this.pHeroFaces[i] = isHeroModelFace(job.faces) ? job.faces : 0;
     this.pHeroValue[i] = 0;
     this.pHeroAge[i] = 0;
+    this.pHeroSettle[i] = 0;
   }
 
   stepAndRender(dt: number, width: number, height: number): void {
@@ -536,18 +542,37 @@ export class CombatDuneEngine {
         const slopeL = surfY - leftH;
         const slopeR = surfY - rightH;
 
-        // Hero dice get 2 lively physical bounces on the muddy path; pour dice avalanche downhill!
-        if (this.pIsHero[idx] && this.pBounce[idx] < 2 && Math.abs(this.vy[idx]) > 14) {
-          this.pBounce[idx] += 1;
-          this.vy[idx] = Math.abs(this.vy[idx]) * 0.42;
-          this.vx[idx] *= 0.72;
-          this.wx[idx] *= 0.7;
-          this.wy[idx] *= 0.7;
-          this.wz[idx] *= 0.7;
-          idx += 1;
-          continue;
-        }
-        if (this.pBounce[idx] < 2 && (slopeL > maxStep * 0.85 || slopeR > maxStep * 0.85)) {
+        // Hero dice: lively multi-bounce corner kicks + physical ground rolling across faces!
+        if (this.pIsHero[idx]) {
+          if (this.pBounce[idx] < 4 && Math.abs(this.vy[idx]) > 7.5) {
+            this.pBounce[idx] += 1;
+            const bounceNum = this.pBounce[idx];
+            // Restitution + slight random corner kick so each impact flips the die onto a new face
+            this.vy[idx] = Math.abs(this.vy[idx]) * (0.54 - bounceNum * 0.04) + 1.5;
+            this.vx[idx] = this.vx[idx] * 0.78 + (this.rand() - 0.5) * 9.0;
+            this.wx[idx] = this.wx[idx] * 0.72 + (this.rand() - 0.5) * 14.0;
+            this.wy[idx] = this.wy[idx] * 0.72 + (this.rand() - 0.5) * 14.0;
+            this.wz[idx] = -this.vx[idx] * 0.78 + (this.rand() - 0.5) * 6.0;
+            idx += 1;
+            continue;
+          }
+          // Ground-roll phase: slide/roll along the muddy path with matching angular tumble,
+          // then smoothly rock onto the final rolled face only as it comes to rest.
+          this.vy[idx] = 0;
+          const damp = Math.exp(-3.8 * dt);
+          this.vx[idx] *= damp;
+          this.wx[idx] *= damp;
+          this.wy[idx] *= damp;
+          this.wz[idx] = -this.vx[idx] * 0.92;
+          const speed = Math.abs(this.vx[idx]);
+          if (speed < 14 || this.pHeroAge[idx] > 0.75) {
+            this.pHeroSettle[idx] = Math.min(1, this.pHeroSettle[idx] + dt * 3.8);
+          }
+          if (this.pHeroSettle[idx] < 0.98 && this.pHeroAge[idx] < 1.55) {
+            idx += 1;
+            continue;
+          }
+        } else if (this.pBounce[idx] < 2 && (slopeL > maxStep * 0.85 || slopeR > maxStep * 0.85)) {
           this.pBounce[idx] += 1;
           const dir = slopeL > slopeR ? -1 : 1;
           this.vx[idx] = dir * (16 + this.rand() * 16);
@@ -604,6 +629,7 @@ export class CombatDuneEngine {
           this.pHeroFaces[idx] = this.pHeroFaces[last];
           this.pHeroValue[idx] = this.pHeroValue[last];
           this.pHeroAge[idx] = this.pHeroAge[last];
+          this.pHeroSettle[idx] = this.pHeroSettle[last];
         }
         this.liveCount -= 1;
         continue;
@@ -687,7 +713,7 @@ export class CombatDuneEngine {
       const heroFaces = this.pHeroFaces[i];
       if (heroFaces > 0 && this.heroLive.ready(heroFaces)) {
         this.heroLive.add(heroFaces, this.px[i], this.py[i], this.pz[i], this.pScale[i],
-          this.rx[i], this.ry[i], this.rz[i], this.pHeroValue[i], this.pIsHero[i] ? this.pHeroAge[i] / 0.4 : 0);
+          this.rx[i], this.ry[i], this.rz[i], this.pHeroValue[i], this.pIsHero[i] ? this.pHeroSettle[i] : 0);
         continue;
       }
       const b = this.liveBuckets[sIdx];
