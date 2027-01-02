@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import { HeroSideLayer } from './heroSideLayer.ts';
-import { isHeroModelFace } from './heroDieModels.ts';
+import { AVAILABLE_HERO_MODELS, isHeroModelFace } from './heroDieModels.ts';
 
 export type CombatDieTint = 'bone' | 'ember' | 'steel' | 'hydra' | 'amethyst';
 
@@ -412,7 +412,8 @@ export class CombatDuneEngine {
   pourCloneWave(count: number, faces: number, tint: CombatDieTint, originNormX = 0.5): void {
     const capped = Math.min(18_000, Math.max(1, Math.round(count)));
     this.totalSpawnedCount += capped;
-    if (isHeroModelFace(faces)) {
+    // Poured clones keep the textured models only for the six GLB dice.
+    if (AVAILABLE_HERO_MODELS.has(faces)) {
       this.heroLive.request(faces);
       this.heroStamp.request(faces);
     }
@@ -451,7 +452,7 @@ export class CombatDuneEngine {
     this.pLayer[i] = layer;
     this.pBounce[i] = 0;
     this.pIsHero[i] = 0;
-    this.pHeroFaces[i] = isHeroModelFace(job.faces) ? job.faces : 0;
+    this.pHeroFaces[i] = AVAILABLE_HERO_MODELS.has(job.faces) ? job.faces : 0;
     this.pHeroValue[i] = 0;
     this.pHeroAge[i] = 0;
     this.pHeroSettle[i] = 0;
