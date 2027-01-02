@@ -11,6 +11,9 @@ import type { AudioMixer } from './audioWeb.ts';
 import type { AccessibilityStore, ColorblindMode } from '../systems/accessibility.ts';
 import type { Telemetry } from '../systems/telemetry.ts';
 import type { PerfGuard } from '../dice/perfGuard.ts';
+import type { FightHostConfig, HostClassId } from '../game/core/fightContentAdapter.ts';
+import { formatBigNum } from '../game/core/bigNum.ts';
+import { TitleSceneCanvas } from './titleSceneCanvas.ts';
 import {
   DialogManager,
   FocusGroup,
@@ -32,7 +35,8 @@ export interface ScreenManagerDeps {
   audio: AudioMixer;
   accessibility: AccessibilityStore;
   hasContinueSave: () => boolean;
-  onStartNew: () => void;
+  onStartNew: (hostClass?: HostClassId) => void;
+  getPlayableHosts?: () => readonly FightHostConfig[];
   onContinue: () => void;
   onSaveSlot: () => void;
   onToggleFullscreen: () => void;
@@ -76,6 +80,7 @@ export class ScreenManager {
   private rebindCleanup: (() => void) | null = null;
   private unsubFlow: (() => void) | null = null;
   private unsubBoot: (() => void) | null = null;
+  private titleScene: TitleSceneCanvas | null = null;
   private renderedScene: { current: FlowSnapshot['current']; transitionCount: number } | null = null;
 
   constructor(deps: ScreenManagerDeps) {
@@ -143,6 +148,8 @@ export class ScreenManager {
   render(snap: FlowSnapshot): void {
     this.renderedScene = { current: snap.current, transitionCount: snap.transitionCount };
     this.cancelRebind();
+    this.titleScene?.dispose();
+    this.titleScene = null;
     this.activeFocus?.dispose();
     this.activeFocus = null;
     this.layer.replaceChildren();
@@ -224,31 +231,139 @@ export class ScreenManager {
   }
 
   private renderTitle(): void {
-    const panel = document.createElement('div');
-    panel.className = 'ui-panel ui-menu-panel';
-    panel.dataset.testid = 'title-screen';
+    this.layer.dataset.screen = 'title';
 
+    const shell = document.createElement('div');
+    shell.className = 'title-screen-shell';
+    shell.dataset.testid = 'title-screen';
+
+    // Animated Pip skyfall + cracking stone + white/purple/green lightning + menacing castle + dark woods
+    const titleScene = new TitleSceneCanvas({
+      reducedMotion: this.deps.accessibility.get().reducedMotion,
+      audioHooks: {
+        onSlam: () => {
+          this.deps.audio.playTone({ bus: 'sfx', frequency: 88, duration: 0.24, type: 'sawtooth', volume: 0.22 });
+          this.deps.audio.playTone({ bus: 'sfx', frequency: 210, duration: 0.14, type: 'triangle', volume: 0.16 });
+        },
+        onCrack: () => {
+          this.deps.audio.playTone({ bus: 'sfx', frequency: 64, duration: 0.3, type: 'square', volume: 0.14 });
+        },
+      },
+    });
+    this.titleScene = titleScene;
+    shell.appendChild(titleScene.canvas);
+
+    // Subtle top-left title crest leaving the center castle, storm, and falling sword wide open
+    const crest = document.createElement('header');
+    crest.className = 'title-crest';
     const title = document.createElement('h1');
-    title.className = 'ui-title';
+    title.className = 'title-logo';
     title.textContent = 'PIP';
-
     const sub = document.createElement('p');
-    sub.className = 'ui-subtitle';
-    sub.textContent = 'the Sword';
+    sub.className = 'title-tagline';
+    sub.textContent = 'THE SWORD';
+    crest.append(title, sub);
+    shell.appendChild(crest);
 
-    const nav = document.createElement('div');
-    nav.className = 'ui-menu-stack';
+    // Right-aligned dark-fantasy menu column
+    const menu = document.createElement('aside');
+    menu.className = 'title-menu-column';
 
-    const startBtn = createButton({
-      label: 'Start',
+    // --- 1. Start Normal Run by Character ---
+    const playSec = document.createElement('section');
+    playSec.className = 'title-card';
+
+    const playHeader = document.createElement('div');
+    playHeader.className = 'title-card-header';
+    playHeader.textContent = 'CHOOSE A VESSEL';
+    playSec.appendChild(playHeader);
+
+    const charList = document.createElement('div');
+    charList.className = 'title-char-list';
+
+    const hosts = this.deps.getPlayableHosts?.() ?? [];
+    const fallbackHosts: { classId: HostClassId; name: string; hp: string; role: string }[] = [
+      { classId: 'warrior', name: 'Brannoc', hp: '12', role: 'Strength · Heavy Swing' },
+      { classId: 'thief', name: 'Sella', hp: '10', role: 'Agility · Quick Hands' },
+      { classId: 'sorceress', name: 'Vesna', hp: '8', role: 'Arcane · Spell Edge' },
+    ];
+
+    const roleByClass: Record<HostClassId, string> = {
+      warrior: 'Strength · Heavy Swing',
+      thief: 'Agility · Quick Hands',
+      sorceress: 'Arcane · Spell Edge',
+    };
+    const portraitByClass: Record<HostClassId, string> = {
+      warrior: './assets/ui/portrait_warrior.png',
+      thief: './assets/ui/portrait_thief.png',
+      sorceress: './assets/ui/portrait_sorceress.png',
+    };
+
+    const charEntries =
+      hosts.length > 0
+        ? hosts
+            .filter((h): h is FightHostConfig & { classId: HostClassId } =>
+              h.classId === 'warrior' || h.classId === 'thief' || h.classId === 'sorceress',
+            )
+            .map((h) => ({
+              classId: h.classId,
+              name: h.name,
+              hp: formatBigNum(h.maxHp),
+              role: roleByClass[h.classId],
+            }))
+        : fallbackHosts;
+
+    for (const c of charEntries) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'title-char-btn';
+      btn.dataset.testid = `btn-start-${c.classId}`;
+
+      const img = document.createElement('img');
+      img.className = 'title-char-portrait';
+      img.src = portraitByClass[c.classId];
+      img.alt = c.name;
+
+      const info = document.createElement('span');
+      info.className = 'title-char-info';
+
+      const nameRow = document.createElement('span');
+      nameRow.className = 'title-char-name';
+      nameRow.textContent = `${c.name} `;
+
+      const classTag = document.createElement('span');
+      classTag.className = 'title-char-class';
+      classTag.textContent = c.classId.toUpperCase();
+      nameRow.appendChild(classTag);
+
+      const metaRow = document.createElement('span');
+      metaRow.className = 'title-char-meta';
+      metaRow.textContent = `${c.role} · ${c.hp} HP`;
+
+      info.append(nameRow, metaRow);
+      btn.append(img, info);
+
+      btn.addEventListener('click', () => {
+        this.deps.audio.playTone({ bus: 'ui', frequency: 520, duration: 0.08 });
+        this.deps.onStartNew(c.classId);
+      });
+      charList.appendChild(btn);
+    }
+
+    const utilRow = document.createElement('div');
+    utilRow.className = 'title-util-row';
+
+    const startDefaultBtn = createButton({
+      label: 'Host Select',
       variant: 'primary',
-      tooltip: 'Begin a new session in the neutral test scene',
+      tooltip: 'Start a new run at the host selection screen',
       testId: 'btn-start',
       onClick: () => {
         this.deps.audio.playTone({ bus: 'ui', frequency: 520, duration: 0.08 });
         this.deps.onStartNew();
       },
     });
+    startDefaultBtn.classList.add('title-mini-btn');
 
     const continueBtn = createButton({
       label: 'Continue',
@@ -260,6 +375,49 @@ export class ScreenManager {
         this.deps.onContinue();
       },
     });
+    continueBtn.classList.add('title-mini-btn');
+
+    utilRow.append(startDefaultBtn, continueBtn);
+    playSec.append(charList, utilRow);
+
+    // --- 2. Spike Tests Launcher ---
+    const spikeSec = document.createElement('section');
+    spikeSec.className = 'title-card title-card--spikes';
+
+    const spikeHeader = document.createElement('div');
+    spikeHeader.className = 'title-card-header';
+    spikeHeader.textContent = 'SPIKE TESTS';
+    spikeSec.appendChild(spikeHeader);
+
+    const spikeGrid = document.createElement('div');
+    spikeGrid.className = 'title-spike-grid';
+
+    const spikes: readonly { id: string; label: string; query: string; desc: string }[] = [
+      { id: 'hydra', label: 'Hydra Dune Lab', query: '?spike=hydra', desc: 'Side-view 3-tier baked polyhedral dune scaling' },
+      { id: 'dice', label: '3-Tier Dice Spike', query: '?spike=dice', desc: 'Rapier3D + instanced WebGL2 dice sandbox' },
+      { id: 'rig-warrior', label: 'Warrior Rig', query: '?spike=rig&character=warrior', desc: 'Warrior GodModeAI & hybrid animation viewer' },
+      { id: 'rig-sorceress', label: 'Sorceress Rig', query: '?spike=rig&character=sorceress', desc: 'Sorceress GodModeAI & hybrid animation viewer' },
+      { id: 'dicebench', label: 'Physics Bench', query: '?spike=dicebench', desc: 'Headless dice physics benchmark harness' },
+    ];
+
+    for (const sp of spikes) {
+      const btn = createButton({
+        label: sp.label,
+        tooltip: sp.desc,
+        testId: `btn-spike-${sp.id}`,
+        onClick: () => {
+          this.deps.audio.playTone({ bus: 'ui', frequency: 460, duration: 0.06 });
+          window.location.assign(sp.query);
+        },
+      });
+      btn.classList.add('title-spike-btn');
+      spikeGrid.appendChild(btn);
+    }
+    spikeSec.appendChild(spikeGrid);
+
+    // --- 3. Footer actions (Settings, Credits, Replay Slam) ---
+    const footRow = document.createElement('div');
+    footRow.className = 'title-foot-row';
 
     const settingsBtn = createButton({
       label: 'Settings',
@@ -270,6 +428,7 @@ export class ScreenManager {
         this.openSettings();
       },
     });
+    settingsBtn.classList.add('title-foot-btn');
 
     const creditsBtn = createButton({
       label: 'Credits',
@@ -280,10 +439,26 @@ export class ScreenManager {
         this.deps.flow.transition('credits');
       },
     });
+    creditsBtn.classList.add('title-foot-btn');
 
-    nav.append(startBtn, continueBtn, settingsBtn, creditsBtn);
-    panel.append(title, sub, nav);
-    this.mountScreen('title', panel);
+    const replayBtn = createButton({
+      label: 'Replay Slam',
+      tooltip: 'Replay Pip falling from the sky',
+      testId: 'btn-replay-slam',
+      onClick: () => {
+        titleScene.replayDrop();
+      },
+    });
+    replayBtn.classList.add('title-foot-btn');
+
+    footRow.append(settingsBtn, creditsBtn, replayBtn);
+
+    menu.append(playSec, spikeSec, footRow);
+    shell.appendChild(menu);
+
+    this.layer.appendChild(shell);
+    this.activeFocus = new FocusGroup({ container: menu });
+    this.activeFocus.focusFirst();
   }
 
   private renderPause(): void {
@@ -680,6 +855,8 @@ export class ScreenManager {
 
   dispose(): void {
     this.cancelRebind();
+    this.titleScene?.dispose();
+    this.titleScene = null;
     this.unsubFlow?.();
     this.unsubBoot?.();
     this.activeFocus?.dispose();

@@ -336,14 +336,18 @@ export class Runtime {
       onSettingsChange: () => {
         this.sliceView?.syncVisibility();
       },
-      onStartNew: () => {
+      onStartNew: (hostClass) => {
         this.telemetry.runStart('new');
         this.resetScene();
         this.slice.restart(this.store.scene.seed);
+        if (hostClass) {
+          this.slice.pickHost(hostClass);
+        }
         this.particles.clear();
         this.feel.clear();
         this.flow.transition('game');
       },
+      getPlayableHosts: () => this.slice.snapshot().hosts,
       onContinue: () => {
         this.telemetry.runStart('continue');
         const latest = this.saveSlots.getLatestSlot();
