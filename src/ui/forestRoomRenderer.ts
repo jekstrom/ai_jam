@@ -228,41 +228,7 @@ const FOREST_FRAG = /* glsl */ `
     }
 
     // ------------------------------------------------------------------
-    // 3. VOLUMETRIC FOG & BILLOWING MIST (Fast 3-Depth Froxel Slices + GI/SSS)
-    // ------------------------------------------------------------------
-    float midMistBand = smoothstep(0.24, 0.44, vUv.y) * (1.0 - smoothstep(0.64, 0.88, vUv.y));
-    float lowGroundMist = smoothstep(0.06, 0.22, vUv.y) * (1.0 - smoothstep(0.34, 0.54, vUv.y));
-    if (midMistBand + lowGroundMist > 0.005) {
-      float csmShadowFog = texture2D(uShadowMap, vUv).r;
-      float dHostFog = length((vUv - uHostUv) * vec2(1.77, 2.1));
-      float dEnemyFog = length((vUv - uEnemyUv) * vec2(1.77, 2.1));
-      vec3 pipFogGI = (vec3(0.14, 0.92, 0.48) * 0.55 + vec3(0.68, 0.28, 1.0) * 0.45) * exp(-dHostFog * 3.4);
-      vec3 goblinFogGI = vec3(0.38, 0.56, 0.20) * 0.28 * exp(-dEnemyFog * 3.8);
-
-      // Single cheap 2D curl offset + 3 depth-layered fog sheets (60 FPS on integrated GPU!)
-      vec2 wOff = vec2(
-        noise2(vec2(vUv.x * 2.4 - uTime * 0.025, vUv.y * 2.6)) - 0.5,
-        noise2(vec2(vUv.x * 2.8 + 4.1, vUv.y * 2.2 - uTime * 0.015)) - 0.5
-      ) * 0.45;
-
-      float dFar  = smoothstep(0.32, 0.76, fbm2(vec2(vUv.x * 3.2 - uTime * 0.032, vUv.y * 3.0) + wOff)) * midMistBand * 0.34;
-      float dMid  = smoothstep(0.30, 0.74, fbm2(vec2(vUv.x * 4.4 - uTime * 0.052 + 2.3, vUv.y * 4.2) + wOff * 0.8)) * (midMistBand * 0.65 + lowGroundMist * 0.65) * 0.36;
-      float dNear = smoothstep(0.28, 0.70, fbm2(vec2(vUv.x * 5.8 - uTime * 0.075 + 5.7, vUv.y * 6.0) + wOff * 0.6)) * lowGroundMist * 0.42;
-
-      float totalDens = dFar + dMid + dNear;
-      float froxTrans = exp(-totalDens * 1.15);
-      float powder = 1.0 - exp(-totalDens * 2.4);
-
-      vec3 baseFogCol = mix(vec3(0.15, 0.23, 0.25), vec3(0.24, 0.34, 0.32), clamp(dNear / max(0.01, totalDens), 0.0, 1.0));
-      vec3 localScatter = (pipFogGI + goblinFogGI) * (0.65 + 0.65 * lowGroundMist);
-      vec3 stormScatter = stormLight * (0.48 + shaftMie * 0.9) * mix(0.45, 1.0, csmShadowFog);
-      vec3 fogLight = baseFogCol * (0.85 + 0.42 * powder) + localScatter + stormScatter;
-
-      col = col * mix(1.0, froxTrans, 0.58) + fogLight * totalDens * 0.72;
-    }
-
-    // ------------------------------------------------------------------
-    // 4. PBR WET MUDDY PATH + ANISOTROPIC SPECULAR + SSR + CSM + GI
+    // 3. PBR WET MUDDY PATH + ANISOTROPIC SPECULAR + SSR + CSM + GI
     // ------------------------------------------------------------------
     vec3 N = estimateSurfaceNormal(vUv);
     vec3 V = normalize(vec3((0.5 - vUv.x) * 0.35, 0.42, 1.0));
