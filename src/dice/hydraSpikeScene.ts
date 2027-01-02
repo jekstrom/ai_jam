@@ -127,6 +127,8 @@ export async function mountHydraSpikeScene(options: {
   let dieFaces = 6;
   let uruzEnabled = false;
   let fluidActive = false;
+  let currentDieScale = 1.0;
+  let targetDieScale = 1.0;
   let speedScale = 1;
   let castSeed = 101;
   let casting = false;
@@ -244,6 +246,10 @@ export async function mountHydraSpikeScene(options: {
       feed.setOverflowRate(0);
       renderer.resetRoom();
       fluidActive = false;
+      currentDieScale = 1.0;
+      targetDieScale = 1.0;
+      renderer.setDieScaleMultiplier(1.0);
+      renderer.setFluidFlowRate(0);
       renderer.setFluidEnabled(false);
       callouts.length = 0;
       shockwaves.length = 0;
@@ -290,7 +296,20 @@ export async function mountHydraSpikeScene(options: {
     totalClonesOdometer = BIG_ZERO;
     updateSlotStrip();
 
-    // Drop the initial N polyhedral Hydra dice into the 3D Rapier arena!
+    // Reset scale to full 1.0x hero size at the start of a fresh cast (shrinks naturally as dice multiply!)
+    const updateTargetDieScale = (total: BigNum) => {
+      // Smooth log curve: <=15 dice -> 1.0x; 200 dice -> ~0.68x; 2,000 dice -> ~0.42x; 50,000+ -> 0.24x grain size!
+      const log10Approx = total.exp10 + Math.log10(Math.max(1, total.mantissa));
+      if (log10Approx <= 1.2) {
+        targetDieScale = 1.0;
+      } else {
+        const t = Math.min(1, (log10Approx - 1.2) / 3.6);
+        targetDieScale = 1.0 - t * 0.74;
+      }
+    };
+
+    // Drop the initial N polyhedral Hydra dice (STRICTLY matching selected dieFaces, zero false polyhedrals!)
+    updateTargetDieScale(totalDiceOdometer);
     feed.spawnWave(hydraCount, dieFaces, 0);
     await wait(620);
 
@@ -326,18 +345,22 @@ export async function mountHydraSpikeScene(options: {
           totalDiceOdometer = addBigNum(totalDiceOdometer, clonesSpawned);
         }
 
-        // Feed the wave into the 3-tier engine (Tier 1 up to 2,000 hero -> Tier 2 granular -> Tier 3 fluid!)
+        // Feed ONLY the exact selected dieFaces into the 3-tier engine (zero false polyhedrals!)
+        // Never set endless overflowRate — dice only spawn for actual Hydra waves and then settle still!
         const worldX = hydraCount === 1 ? 0 : ((i / (hydraCount - 1)) - 0.5) * 14;
         const spawnNum = compareBigNum(clonesSpawned, fromNumber(150_000)) > 0
           ? 150_000
           : Math.max(1, Math.round(toNumber(clonesSpawned)));
         feed.spawnWave(spawnNum, dieFaces, worldX);
+        updateTargetDieScale(totalDiceOdometer);
 
-        // Automatically activate Act 3 GPU Fluid simulation once total dice cross Tier 1/2 threshold!
+        // Smoothly transition into the conical sand/fluid dune once total dice cross FLUID_THRESHOLD
         if (!fluidActive && compareBigNum(totalDiceOdometer, fromNumber(FLUID_THRESHOLD)) >= 0) {
           fluidActive = true;
           renderer.setFluidEnabled(true);
-          feed.setOverflowRate(800);
+        }
+        if (fluidActive) {
+          renderer.setFluidFlowRate(1.0);
         }
       }
 
@@ -364,6 +387,8 @@ export async function mountHydraSpikeScene(options: {
       await wait(680);
     }
 
+    // Decelerate sand/fluid avalanche to complete rest once all Hydra waves have finished!
+    renderer.setFluidFlowRate(0);
     casting = false;
     castBtn.disabled = false;
   };
@@ -396,6 +421,12 @@ export async function mountHydraSpikeScene(options: {
       frameMs = (fpsAccum / fpsFrames) * 1000;
       fpsAccum = 0;
       fpsFrames = 0;
+    }
+
+    // Smoothly interpolate live 3D die scale down toward targetDieScale as count grows
+    if (Math.abs(currentDieScale - targetDieScale) > 0.002) {
+      currentDieScale += (targetDieScale - currentDieScale) * Math.min(1, dt * 4.5);
+      renderer.setDieScaleMultiplier(currentDieScale);
     }
 
     const packet = feed.advance(dt);

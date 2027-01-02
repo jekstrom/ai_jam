@@ -379,6 +379,7 @@ function createInterpolatedDiceMaterial(
   atlas: THREE.Texture,
   uTime: FloatUniform,
   uAlpha: FloatUniform,
+  uDieScale: FloatUniform,
   view: LabelView,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({
@@ -401,7 +402,7 @@ function createInterpolatedDiceMaterial(
   const qw = q.w;
 
   const interpPos = mix(aPrevPos.xyz, aCurrPos.xyz, uAlpha);
-  const interpScale = mix(aPrevPos.w, aCurrPos.w, uAlpha);
+  const interpScale = mix(aPrevPos.w, aCurrPos.w, uAlpha).mul(uDieScale);
 
   const sphereBlend = aMorph.x.clamp(0.0, 1.0);
   const localPos = mix(positionLocal, aSpherePos, sphereBlend);
@@ -933,6 +934,10 @@ export class DiceRenderer {
   private fluidEnabled: boolean;
   private readonly uFluidLevel = makeFloatUniform(0.0);
   private readonly uFluidDt = makeFloatUniform(0.016);
+  private readonly uFluidFlow = makeFloatUniform(0.0);
+  private readonly uDieScale = makeFloatUniform(1.0);
+  private fluidFlowRate = 0;
+  private fluidFlowPhase = 0;
   private readonly uCraterPos = uniform(new THREE.Vector3(0, -100, 0));
   private readonly uCraterStrength = makeFloatUniform(0.0);
 
@@ -1013,7 +1018,7 @@ export class DiceRenderer {
     this.scene.add(floor);
 
     this.atlas = createDiceAtlasTexture();
-    this.dieMat = createInterpolatedDiceMaterial(this.atlas, this.uTime, this.uAlpha, this.labelView);
+    this.dieMat = createInterpolatedDiceMaterial(this.atlas, this.uTime, this.uAlpha, this.uDieScale, this.labelView);
     this.stampMat = createDuneStampMaterial(this.atlas, this.labelView);
 
     // Tier 3 offscreen GPU RenderTarget matching the arena aspect ratio.
@@ -1286,40 +1291,50 @@ export class DiceRenderer {
 
       this.fluidMesh = new THREE.Mesh(geom, mat);
     } else {
+      // Dense conical angle-of-repose sand/gemstone dune matching the dice pile footprint.
+      // Grains cascade while `uFluidFlow` advances and settle completely still when idle.
       const seeds = new Float32Array(n * 4);
       for (let i = 0; i < n; i++) {
         const s1 = Math.sin(i * 12.9898) * 43758.5453;
         const s2 = Math.sin(i * 78.233) * 43758.5453;
+        const s3 = Math.sin(i * 39.425) * 43758.5453;
         const u = s1 - Math.floor(s1);
         const v = s2 - Math.floor(s2);
+        const w = s3 - Math.floor(s3);
         seeds[i * 4] = u * Math.PI * 2;
-        seeds[i * 4 + 1] = 1.0 + Math.sqrt(v) * 18.0;
-        seeds[i * 4 + 2] = (i % 997) / 997;
-        seeds[i * 4 + 3] = (i % 6) / 6;
+        seeds[i * 4 + 1] = Math.pow(v, 0.56) * 10.6;
+        seeds[i * 4 + 2] = w;
+        seeds[i * 4 + 3] = (i % 7) / 7;
       }
       geom.setAttribute('aFluidSeed', new THREE.InstancedBufferAttribute(seeds, 4));
 
       const aSeed = attribute('aFluidSeed', 'vec4');
-      const uTime = this.uTime;
+      const uFlow = this.uFluidFlow;
       const uLevel = this.uFluidLevel;
 
-      const angle = aSeed.x.add(uTime.mul(float(0.45).add(float(1.8).div(aSeed.y.add(1.5)))));
-      const rad = aSeed.y.add(sin(uTime.mul(2.1).add(aSeed.z.mul(18.0))).mul(0.8));
+      const slide = sin(uFlow.mul(1.1).add(aSeed.z.mul(10.0))).mul(0.24).mul(uLevel);
+      const rad = aSeed.y.add(slide).clamp(0.0, 11.4);
+      const angle = aSeed.x.add(uFlow.mul(0.06).mul(float(1.0).sub(rad.div(12.0))));
       const fx = cos(angle).mul(rad);
-      const fz = sin(angle).mul(rad).mul(0.76);
-      const fy = sin(fx.mul(0.35).add(uTime.mul(3.0)))
-        .mul(cos(fz.mul(0.38).sub(uTime.mul(2.3))))
-        .mul(0.28)
-        .add(0.16)
-        .add(uLevel.mul(1.2));
+      const fz = sin(angle).mul(rad).mul(0.72);
+
+      // Conical sand dune mound with natural repose slope + subtle grain height
+      const normR = rad.div(11.2).clamp(0.0, 1.0);
+      const mound = float(1.0).sub(normR).pow(1.45).mul(float(0.6).add(uLevel.mul(3.8)));
+      const fy = mound.add(aSeed.z.mul(0.22)).add(0.05);
 
       const mat = new THREE.MeshBasicNodeMaterial();
-      const scaleNode = float(0.65).add(uLevel.mul(0.6));
+      const scaleNode = float(1.35).add(uLevel.mul(0.95));
       mat.positionNode = positionLocal.mul(scaleNode).add(vec3(fx, fy, fz));
 
-      const glint = sin(uTime.mul(8.5).add(aSeed.z.mul(25.0))).mul(0.35).add(0.65);
-      const baseCol = vec3(0.28, 0.85, 0.72).mul(float(1.0).sub(aSeed.w)).add(vec3(0.98, 0.74, 0.28).mul(aSeed.w));
-      mat.colorNode = baseCol.mul(glint);
+      // Cohesive warm bone / antique-gold / subtle emerald sand palette with conical top-shading
+      const topShade = float(0.42).add(mound.mul(0.22)).clamp(0.36, 1.05);
+      const boneCol = vec3(0.84, 0.76, 0.60);
+      const emeraldCol = vec3(0.28, 0.76, 0.54);
+      const goldCol = vec3(0.92, 0.76, 0.38);
+      const mix1 = boneCol.mul(float(1.0).sub(aSeed.w.mul(0.55))).add(emeraldCol.mul(aSeed.w.mul(0.55)));
+      const baseCol = mix1.mul(0.84).add(goldCol.mul(0.16));
+      mat.colorNode = baseCol.mul(topShade);
 
       this.fluidMesh = new THREE.Mesh(geom, mat);
     }
@@ -1344,6 +1359,16 @@ export class DiceRenderer {
   setFluidEnabled(enabled: boolean): void {
     this.fluidEnabled = enabled;
     if (this.fluidMesh) this.fluidMesh.visible = enabled;
+  }
+
+  /** Smoothly scales 3D dice down into sand-grain size as total spawned count grows. */
+  setDieScaleMultiplier(scale: number): void {
+    this.uDieScale.value = Math.max(0.18, Math.min(1.25, scale));
+  }
+
+  /** Sets sand/fluid avalanche flow speed (1 = actively pouring, 0 = settled completely still). */
+  setFluidFlowRate(rate: number): void {
+    this.fluidFlowRate = Math.max(0, Math.min(2, rate));
   }
 
   setFluidParticleCount(count: number): void {
@@ -1705,6 +1730,10 @@ export class DiceRenderer {
     this.uTime.value = this.elapsed;
     this.uAlpha.value = packet.frame.alpha;
     this.uFluidDt.value = dt;
+    if (this.fluidFlowRate > 0.001) {
+      this.fluidFlowPhase += dt * this.fluidFlowRate;
+      this.uFluidFlow.value = this.fluidFlowPhase;
+    }
     this.uFluidLevel.value = Math.min(1.0, Math.log10(1 + packet.fluid.mass) / 5.0);
     this.uCraterStrength.value = Math.max(0, (this.uCraterStrength.value as number) * Math.exp(-dt * 4.5));
 
