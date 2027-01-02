@@ -1047,23 +1047,24 @@ export class CombatStage {
       ctx.fillRect(0, 0, cssW, cssH);
     }
 
-    // Ground plane aligned to the dark muddy dirt path running left-to-right across the forest floor.
-    const groundY = cssH * 0.665;
+    // Ground plane aligned to the dark muddy dirt path well above the Attack & Parry trays.
+    const groundY = cssH * 0.585;
+    const goblinGroundY = groundY - cssH * 0.035;
     const hostX = cssW * 0.27;
     const enemyX = cssW * 0.725;
 
     // 2. Grounded contact shadows beneath both characters.
     ctx.save();
-    for (const [cx, rx, ry] of [
-      [hostX, cssW * 0.068, cssH * 0.022],
-      [enemyX, cssW * 0.056, cssH * 0.019],
+    for (const [cx, cy, rx, ry] of [
+      [hostX, groundY + 4, cssW * 0.068, cssH * 0.022],
+      [enemyX, goblinGroundY + 4, cssW * 0.056, cssH * 0.019],
     ] as const) {
-      const shadow = ctx.createRadialGradient(cx, groundY + 4, 2, cx, groundY + 4, rx);
+      const shadow = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
       shadow.addColorStop(0, 'rgba(0, 0, 0, 0.66)');
       shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = shadow;
       ctx.beginPath();
-      ctx.ellipse(cx, groundY + 4, rx, ry, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -1205,7 +1206,7 @@ export class CombatStage {
     }
 
     if (this.enemyActor) {
-      drawBundleTo2D(ctx, this.enemyActor.bundle, this.enemyActor.player, enemyX, groundY, goblinScale, true);
+      drawBundleTo2D(ctx, this.enemyActor.bundle, this.enemyActor.player, enemyX, goblinGroundY, goblinScale, true);
     }
 
     // 5. Crisp floating combat callouts & small per-die trigger numbers in Bebas Neue.

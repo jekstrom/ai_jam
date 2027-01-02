@@ -433,10 +433,10 @@ export class ForestRoomRenderer {
     // Shadow-casting proxy silhouettes at host (u=0.27, v=0.365) & goblin (u=0.725, v=0.365)
     const proxyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
     const hostProxy = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.36, 0.08), proxyMat);
-    hostProxy.position.set(0.27 * 2 - 1, 0.365 * 2 - 1 + 0.16, 0.12);
+    hostProxy.position.set(0.27 * 2 - 1, 0.415 * 2 - 1 + 0.16, 0.12);
     hostProxy.castShadow = true;
     const enemyProxy = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.08), proxyMat);
-    enemyProxy.position.set(0.725 * 2 - 1, 0.365 * 2 - 1 + 0.13, 0.12);
+    enemyProxy.position.set(0.725 * 2 - 1, 0.45 * 2 - 1 + 0.13, 0.12);
     enemyProxy.castShadow = true;
     this.csmScene.add(hostProxy, enemyProxy, new THREE.AmbientLight(0xffffff, 0.65));
 
@@ -470,8 +470,8 @@ export class ForestRoomRenderer {
         uShadowMap: { value: this.csmTarget.texture },
         uTime: { value: 0 },
         uResolution: { value: new THREE.Vector2(960, 540) },
-        uHostUv: { value: new THREE.Vector2(0.27, 0.365) },
-        uEnemyUv: { value: new THREE.Vector2(0.725, 0.365) },
+        uHostUv: { value: new THREE.Vector2(0.27, 0.415) },
+        uEnemyUv: { value: new THREE.Vector2(0.725, 0.45) },
         uBoltColor: { value: new THREE.Vector3(0.92, 0.96, 1.0) },
         uBoltIntensity: { value: 0 },
         uBoltOrigin: { value: new THREE.Vector2(0.5, 0.95) },

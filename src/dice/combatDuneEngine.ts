@@ -48,8 +48,8 @@ interface PourJob {
 
 const WORLD_W = 160;
 const WORLD_H = 90;
-// Align floor plane cleanly with the muddy forest path (groundY = 66.5% from top => -14.85 in [-45, +45])
-const FLOOR_Y = -15.5;
+// Align floor plane cleanly with the muddy forest path above the bottom action dock
+const FLOOR_Y = -8.0;
 const WALL_X = 68;
 const COLS = 320;
 const LAYERS = 3;
