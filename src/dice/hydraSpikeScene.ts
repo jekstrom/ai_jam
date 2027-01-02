@@ -378,6 +378,7 @@ export async function mountHydraSpikeScene(options: {
   // 3-layer heightfield for natural 2.5D pyramid piling
   const pileHeight = new Float32Array(LAYERS * COLS);
   let heightDirty = true;
+  const pourStreams: PourStream[] = [];
 
   const clearDuneFbo = () => {
     const prev = renderer.getRenderTarget();
@@ -403,7 +404,6 @@ export async function mountHydraSpikeScene(options: {
   let totalDiceOdometer: BigNum = BIG_ZERO;
   let totalClonesOdometer: BigNum = BIG_ZERO;
   let lastWaves: HydraSlotWave[] = [];
-  const pourStreams: PourStream[] = [];
   const callouts: FloatingLabel[] = [];
   const shockwaves: HydraShockwave[] = [];
   const beams: HydraBeam[] = [];
