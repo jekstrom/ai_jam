@@ -1756,7 +1756,10 @@ export class SliceView {
 
     // Place all 5 steps' drawn ink medallions directly on the parchment map!
     for (let step = 1; step <= 5; step += 1) {
-      const opts = getRoomOptionsForStep(step, fp.floor);
+      const opts = getRoomOptionsForStep(step, fp.floor, {
+        extraShrine: fp.extraShrineThisFloor,
+        seed: snap.seed,
+      });
       const isCleared = fp.clearedRooms.includes(step);
       const isCurrent = step === fp.currentRoomIndex;
 
@@ -1767,7 +1770,7 @@ export class SliceView {
 
         const isHostChoice = isCurrent && opt.branch === preferredBranch;
         const isWhisperChoice = isCurrent && !isHostChoice;
-        const canWhisper = fp.willpower > 0;
+        const canWhisper = fp.boundHost || fp.willpower > 0;
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1784,7 +1787,9 @@ export class SliceView {
         btn.title = isHostChoice
           ? `${opt.title} (Host’s Drive)`
           : isWhisperChoice
-            ? `${opt.title} (Whisper: -1 WP, +1 Susp)`
+            ? fp.boundHost
+              ? `${opt.title} (Bound Whisper: 0 WP, +2 Susp)`
+              : `${opt.title} (Whisper: -1 WP, +1 Susp)`
             : opt.title;
 
         const glyph = document.createElement('span');
@@ -1800,9 +1805,11 @@ export class SliceView {
         if (isCurrent) {
           btn.addEventListener('click', () => {
             if (isWhisperChoice) {
-              if (fp.willpower <= 0) return;
-              fp.willpower = Math.max(0, fp.willpower - 1);
-              fp.suspicion = Math.min(fp.maxSuspicion, fp.suspicion + 1);
+              if (!fp.boundHost && fp.willpower <= 0) return;
+              if (!fp.boundHost) {
+                fp.willpower = Math.max(0, fp.willpower - 1);
+              }
+              fp.suspicion = Math.min(fp.maxSuspicion, fp.suspicion + (fp.boundHost ? 2 : 1));
               fp.alignment = Math.max(-10, fp.alignment - 0.5);
             }
             this.enterMapOption(opt);
@@ -1823,6 +1830,7 @@ export class SliceView {
       return;
     }
     if (opt.kind === 'shrine') {
+      this.floorProgress.activeShrineKind = opt.shrineKind ?? 'mercy';
       this.floorProgress.activeOverlay = 'shrine';
       this.renderImmediate(this.deps.slice.snapshot());
       return;
@@ -1900,13 +1908,171 @@ export class SliceView {
   }
 
   private renderShrine(snap: SliceSnapshot): void {
+    const fp = this.floorProgress;
+    const kind = fp.activeShrineKind;
+
+    interface ShrineCopy {
+      bg: string;
+      title: string;
+      sub: string;
+      goodName: string;
+      goodEpitaph: string;
+      goodSvg: string;
+      evilName: string;
+      evilEpitaph: string;
+      evilSvg: string;
+      onGood: () => void;
+      onEvil: () => void;
+    }
+
+    const triggerShrineFloorMode = (addDeathNotch: boolean) => {
+      const host = snap.fight?.host;
+      enterFloorModeForProgress(
+        fp,
+        host?.name ?? 'Your Vessel',
+        host?.classId ?? 'warrior',
+        snap.seed,
+        { addDeathNotch, boostTraitTier: true },
+      );
+      this.renderImmediate(this.deps.slice.snapshot());
+    };
+
+    const configs: Record<typeof kind, ShrineCopy> = {
+      mercy: {
+        bg: 'assets/ui/shrine_of_mercy_bg.jpg',
+        title: 'Shrine of Mercy',
+        sub: 'An ancient stone altar waits in the moonlit clearing. Choose how the blade answers.',
+        goodName: 'Mercy Offering',
+        goodEpitaph: 'Lay bone upon the silver basin and bow the edge.',
+        goodSvg: '<path d="M18 5v26M10 13h16M12 26c2-2 10-2 12 0"/>',
+        evilName: 'Blood Tithe',
+        evilEpitaph: 'Draw the edge across living flesh and let the iron drink.',
+        evilSvg: '<path d="M18 5C18 5 9 16 9 22a9 9 0 0 0 18 0c0-6-9-17-9-17z"/><path d="M15 23a3 3 0 0 0 3 3"/>',
+        onGood: () => {
+          this.deps.slice.applyRunBonuses({ spendDiceFraction: 0.25, healHostFull: true });
+          fp.alignment = Math.min(10, fp.alignment + 1);
+          fp.suspicion = Math.max(0, fp.suspicion - 1);
+          this.finishNonCombatRoom();
+        },
+        onEvil: () => {
+          this.deps.slice.applyRunBonuses({ bleedHostHalf: true, multiplyDiceFraction: 0.5 });
+          fp.alignment = Math.max(-10, fp.alignment - 1);
+          this.finishNonCombatRoom();
+        },
+      },
+      release: {
+        bg: 'assets/ui/shrine_release_bg.jpg',
+        title: 'Shrine of Release',
+        sub: 'Broken links rest in silver light; black iron shackles wait in the dark.',
+        goodName: 'Release the Vessel',
+        goodEpitaph: 'Unclasp the hilt and let the living walk free beneath the moon.',
+        goodSvg: '<circle cx="12" cy="18" r="5"/><circle cx="24" cy="18" r="5"/><path d="M16 14l4-4M16 22l4 4"/>',
+        evilName: 'Bind the Vessel',
+        evilEpitaph: 'Lock the grip into bone until the carrier’s own will yields.',
+        evilSvg: '<rect x="8" y="15" width="20" height="14" rx="2"/><path d="M13 15v-4a5 5 0 0 1 10 0v4"/>',
+        onGood: () => {
+          fp.alignment = Math.min(10, fp.alignment + 3);
+          triggerShrineFloorMode(false);
+        },
+        onEvil: () => {
+          fp.alignment = Math.max(-10, fp.alignment - 2);
+          fp.boundHost = true;
+          this.finishNonCombatRoom();
+        },
+      },
+      altar: {
+        bg: 'assets/ui/shrine_altar_bg.jpg',
+        title: 'Sanctum Altar',
+        sub: 'Twin stone pillars frame a silver brazier and a cold obsidian slab.',
+        goodName: 'Anoint the Sanctum',
+        goodEpitaph: 'Give a shard of your own steel to awaken another shrine ahead.',
+        goodSvg: '<path d="M18 5l3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9z"/>',
+        evilName: 'Sacrifice the Vessel',
+        evilEpitaph: 'Offer the carrier upon the obsidian stone and claim their echo.',
+        evilSvg: '<path d="M6 26h24M10 26l8-18 8 18M18 14v8"/>',
+        onGood: () => {
+          this.deps.slice.applyRunBonuses({ spendSteel: 1 });
+          fp.alignment = Math.min(10, fp.alignment + 2);
+          fp.extraShrineNextFloor = true;
+          this.finishNonCombatRoom();
+        },
+        onEvil: () => {
+          this.deps.slice.applyRunBonuses({ multiplyDiceFraction: 0.5 });
+          fp.alignment = Math.max(-10, fp.alignment - 3);
+          triggerShrineFloorMode(true);
+        },
+      },
+      forge_saint: {
+        bg: 'assets/ui/shrine_forge_saint_bg.jpg',
+        title: 'Forge-Saint Shrine',
+        sub: 'Cold silver rests on the anvil while a molten crucible hungers beside the coals.',
+        goodName: 'Tithe of Bone',
+        goodEpitaph: 'Cast bone upon the saint’s anvil to mend the blade’s edge.',
+        goodSvg: '<path d="M6 16h24l-4 6H10l-4-6zM12 22v6h12v-6M14 10h8"/>',
+        evilName: 'Melt a Rune',
+        evilEpitaph: 'Unmake an etched rune in white heat to swell your strongest die.',
+        evilSvg: '<path d="M18 5c4 5 7 9 7 14a7 7 0 0 1-14 0c0-5 3-9 7-14z"/><path d="M14 21l8-8"/>',
+        onGood: () => {
+          this.deps.slice.applyRunBonuses({ spendDiceFraction: 0.25, steelRepair: 2 });
+          fp.alignment = Math.min(10, fp.alignment + 1);
+          this.finishNonCombatRoom();
+        },
+        onEvil: () => {
+          // Melt one socketed rune (tip -> edge -> crossguard -> pommel) to double top die faces
+          const meltOrder: readonly BladeSocketId[] = ['tip', 'edge', 'crossguard', 'pommel'];
+          let melted = false;
+          for (const sid of meltOrder) {
+            if (fp.sockets[sid]) {
+              fp.sockets[sid] = null;
+              melted = true;
+              break;
+            }
+          }
+          if (!melted && fp.willpower > 0) {
+            fp.willpower -= 1;
+          }
+          this.deps.slice.applyRunBonuses({
+            doubleTopDiceCount: 1,
+            edgeRuneId: fp.sockets.edge?.nativeEdgeRuneId ?? null,
+          });
+          fp.alignment = Math.max(-10, fp.alignment - 2);
+          this.finishNonCombatRoom();
+        },
+      },
+      whisper_well: {
+        bg: 'assets/ui/shrine_whisper_well_bg.jpg',
+        title: 'Whisper Well',
+        sub: 'Starlight sleeps in the quiet basin; dark violet smoke curls from the cistern.',
+        goodName: 'Still the Waters',
+        goodEpitaph: 'Surrender your will into the mirror basin to quiet the carrier’s dread.',
+        goodSvg: '<circle cx="18" cy="18" r="11"/><path d="M11 20c3-2 11-2 14 0M13 24c2-1 8-1 10 0"/>',
+        evilName: 'Drink the Echo',
+        evilEpitaph: 'Draw deep from the dark cistern and hollow their resolve.',
+        evilSvg: '<path d="M9 18c2-5 6-8 9-8s7 3 9 8c-2 5-6 8-9 8s-7-3-9-8z"/><circle cx="18" cy="18" r="3"/>',
+        onGood: () => {
+          fp.willpower = Math.max(0, fp.willpower - 1);
+          fp.suspicion = 0;
+          fp.alignment = Math.min(10, fp.alignment + 1);
+          this.finishNonCombatRoom();
+        },
+        onEvil: () => {
+          fp.maxWillpower = Math.min(5, fp.maxWillpower + 1);
+          fp.willpower = Math.min(fp.maxWillpower, fp.willpower + 2);
+          fp.alignment = Math.max(-10, fp.alignment - 2);
+          this.finishNonCombatRoom();
+        },
+      },
+    };
+
+    const cfg = configs[kind];
+
     const root = document.createElement('section');
     root.className = 'shrine-diegetic';
     root.dataset.testid = 'shrine-screen';
 
     const frame = document.createElement('div');
     frame.className = 'shrine-diegetic-frame';
-    frame.style.backgroundImage = `url('${assetUrl('assets/ui/shrine_of_mercy_bg.jpg')}')`;
+    frame.style.backgroundImage = `url('${assetUrl(cfg.bg)}')`;
 
     const veil = document.createElement('div');
     veil.className = 'shrine-diegetic-veil';
@@ -1915,52 +2081,38 @@ export class SliceView {
     header.className = 'shrine-diegetic-header';
     const title = document.createElement('h2');
     title.className = 'shrine-diegetic-title';
-    title.textContent = 'Shrine of Mercy';
+    title.textContent = cfg.title;
     const sub = document.createElement('p');
     sub.className = 'shrine-diegetic-sub';
-    sub.textContent = 'An ancient stone altar waits in the moonlit clearing. Choose how the blade answers.';
+    sub.textContent = cfg.sub;
     header.append(title, sub);
 
     const choices = document.createElement('div');
     choices.className = 'shrine-diegetic-choices';
 
-    // Left: Mercy Offering — no mechanical spoiler; player discovers the cost & blessing through play
-    const mercyBtn = document.createElement('button');
-    mercyBtn.type = 'button';
-    mercyBtn.className = 'shrine-altar-plaque shrine-altar-plaque--mercy';
-    mercyBtn.dataset.testid = 'shrine-mercy-offering';
-    mercyBtn.innerHTML =
-      `<svg class="shrine-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
-      `<path d="M18 5v26M10 13h16M12 26c2-2 10-2 12 0"/></svg>` +
-      `<span class="shrine-plaque-name">Mercy Offering</span>` +
-      `<span class="shrine-plaque-epitaph">Lay bone upon the silver basin and bow the edge.</span>`;
-    mercyBtn.addEventListener('click', () => {
-      this.deps.slice.applyRunBonuses({ spendDiceFraction: 0.25, healHostFull: true });
-      this.floorProgress.alignment = Math.min(10, this.floorProgress.alignment + 1);
-      this.floorProgress.suspicion = Math.max(0, this.floorProgress.suspicion - 1);
-      this.finishNonCombatRoom();
-    });
+    const goodBtn = document.createElement('button');
+    goodBtn.type = 'button';
+    goodBtn.className = 'shrine-altar-plaque shrine-altar-plaque--mercy';
+    goodBtn.dataset.testid = `shrine-${kind}-good`;
+    goodBtn.innerHTML =
+      `<svg class="shrine-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${cfg.goodSvg}</svg>` +
+      `<span class="shrine-plaque-name">${cfg.goodName}</span>` +
+      `<span class="shrine-plaque-epitaph">${cfg.goodEpitaph}</span>`;
+    goodBtn.addEventListener('click', cfg.onGood);
 
-    // Right: Blood Tithe — no mechanical spoiler; player discovers the cost & blessing through play
-    const titheBtn = document.createElement('button');
-    titheBtn.type = 'button';
-    titheBtn.className = 'shrine-altar-plaque shrine-altar-plaque--tithe';
-    titheBtn.dataset.testid = 'shrine-blood-tithe';
-    titheBtn.innerHTML =
-      `<svg class="shrine-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
-      `<path d="M18 5C18 5 9 16 9 22a9 9 0 0 0 18 0c0-6-9-17-9-17z"/><path d="M15 23a3 3 0 0 0 3 3"/></svg>` +
-      `<span class="shrine-plaque-name">Blood Tithe</span>` +
-      `<span class="shrine-plaque-epitaph">Draw the edge across living flesh and let the iron drink.</span>`;
-    titheBtn.addEventListener('click', () => {
-      this.deps.slice.applyRunBonuses({ bleedHostHalf: true, multiplyDiceFraction: 0.5 });
-      this.floorProgress.alignment = Math.max(-10, this.floorProgress.alignment - 1);
-      this.finishNonCombatRoom();
-    });
+    const evilBtn = document.createElement('button');
+    evilBtn.type = 'button';
+    evilBtn.className = 'shrine-altar-plaque shrine-altar-plaque--tithe';
+    evilBtn.dataset.testid = `shrine-${kind}-evil`;
+    evilBtn.innerHTML =
+      `<svg class="shrine-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${cfg.evilSvg}</svg>` +
+      `<span class="shrine-plaque-name">${cfg.evilName}</span>` +
+      `<span class="shrine-plaque-epitaph">${cfg.evilEpitaph}</span>`;
+    evilBtn.addEventListener('click', cfg.onEvil);
 
-    choices.append(mercyBtn, titheBtn);
+    choices.append(goodBtn, evilBtn);
     frame.append(veil, header, choices);
     root.appendChild(frame);
-    void snap;
     this.uiRoot.appendChild(root);
   }
 

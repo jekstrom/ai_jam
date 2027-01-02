@@ -506,6 +506,7 @@ export class SliceLoop {
     addCustomDice?: ReadonlyArray<{ faces: number; kind?: 'standard' | 'hydra' }>;
     doubleTopDiceCount?: number;
     steelRepair?: number;
+    spendSteel?: number;
     addMaxSteel?: number;
     addFacesAllDice?: number;
     healHost?: number;
@@ -584,6 +585,9 @@ export class SliceLoop {
     }
     if (bonuses.steelRepair && bonuses.steelRepair > 0) {
       steel = minBigNum(maxSteel, addBigNum(steel, fromNumber(bonuses.steelRepair)));
+    }
+    if (bonuses.spendSteel && bonuses.spendSteel > 0) {
+      steel = fromNumber(Math.max(1, Math.round(toNumber(steel)) - bonuses.spendSteel));
     }
 
     let hostMaxHp = this.currentFight.hostMaxHp;

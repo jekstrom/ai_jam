@@ -251,12 +251,35 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
 ];
 
 export type MapRoomKind = 'fight' | 'elite' | 'boss' | 'campfire' | 'shrine';
+export type ShrineKind = 'mercy' | 'release' | 'altar' | 'forge_saint' | 'whisper_well';
+
+export const SHRINE_TITLES: Readonly<Record<ShrineKind, string>> = {
+  mercy: 'Shrine of Mercy',
+  release: 'Shrine of Release',
+  altar: 'Sanctum Altar',
+  forge_saint: 'Forge-Saint Shrine',
+  whisper_well: 'Whisper Well',
+};
+
+const SHRINE_ORDER: readonly ShrineKind[] = [
+  'mercy',
+  'release',
+  'altar',
+  'forge_saint',
+  'whisper_well',
+];
+
+export function pickShrineKindForRoom(floor: number, roomIndex: number, seed = 1): ShrineKind {
+  const idx = Math.abs((floor - 1) * 2 + (roomIndex === 2 ? 1 : 0) + (seed % 5)) % SHRINE_ORDER.length;
+  return SHRINE_ORDER[idx];
+}
 
 export interface FloorMapOption {
   readonly id: string;
   readonly roomIndex: number; // 1..5
   readonly branch: 'A' | 'B';
   readonly kind: MapRoomKind;
+  readonly shrineKind?: ShrineKind;
   readonly title: string;
   readonly subtitle: string;
   readonly enemyConfig?: FightEnemyConfig;
@@ -337,6 +360,10 @@ export interface FloorRunProgress {
   lastFallenTrait: InheritedGhostTrait | null;
   lastLevelUp: LevelUpNotice | null;
   offeredRunes: BladeRuneDef[];
+  activeShrineKind: ShrineKind;
+  boundHost: boolean;
+  extraShrineNextFloor: boolean;
+  extraShrineThisFloor: boolean;
   activeOverlay:
     | 'none'
     | 'rune_reward'
@@ -468,7 +495,11 @@ const FLOOR1_BOSS_CONFIG: FightEnemyConfig = {
 };
 
 /** Returns the 1 or 2 branching room choices for the given roomIndex (1..5) and floor (1..9). */
-export function getRoomOptionsForStep(roomIndex: number, floor = 1): readonly FloorMapOption[] {
+export function getRoomOptionsForStep(
+  roomIndex: number,
+  floor = 1,
+  options?: { extraShrine?: boolean; seed?: number },
+): readonly FloorMapOption[] {
   const act = getActForFloor(floor).act;
   const f1Name = act === 1 ? 'Dark Forest Pathway' : act === 2 ? 'Slag-Iron Causeway' : 'Rift-Torn Approach';
   const f1EnemyName = act === 1 ? 'Grave Goblin' : act === 2 ? 'Cinder Hound' : 'Void Stalker';
@@ -506,7 +537,9 @@ export function getRoomOptionsForStep(roomIndex: number, floor = 1): readonly Fl
           enemyConfig: e1,
         },
       ];
-    case 2:
+    case 2: {
+      const extraShrine = options?.extraShrine === true;
+      const r2Shrine = pickShrineKindForRoom(floor, 2, options?.seed ?? 1);
       return [
         {
           id: `f${floor}_r2_fight`,
@@ -517,16 +550,28 @@ export function getRoomOptionsForStep(roomIndex: number, floor = 1): readonly Fl
           subtitle: `${e2.name} · ${hpOf(e2)} HP · +Rune & XP`,
           enemyConfig: e2,
         },
-        {
-          id: `f${floor}_r2_campfire`,
-          roomIndex: 2,
-          branch: 'B',
-          kind: 'campfire',
-          title: 'Smoldering Campfire',
-          subtitle: 'Heal Host HP or Temper Dice (No Steel repair)',
-        },
+        extraShrine
+          ? {
+              id: `f${floor}_r2_shrine`,
+              roomIndex: 2,
+              branch: 'B',
+              kind: 'shrine',
+              shrineKind: r2Shrine,
+              title: SHRINE_TITLES[r2Shrine],
+              subtitle: 'Awakened Sanctum',
+            }
+          : {
+              id: `f${floor}_r2_campfire`,
+              roomIndex: 2,
+              branch: 'B',
+              kind: 'campfire',
+              title: 'Smoldering Campfire',
+              subtitle: 'Heal Host HP or Temper Dice (No Steel repair)',
+            },
       ];
-    case 3:
+    }
+    case 3: {
+      const r3Shrine = pickShrineKindForRoom(floor, 3, options?.seed ?? 1);
       return [
         {
           id: `f${floor}_r3_acid`,
@@ -542,10 +587,12 @@ export function getRoomOptionsForStep(roomIndex: number, floor = 1): readonly Fl
           roomIndex: 3,
           branch: 'B',
           kind: 'shrine',
-          title: 'Shrine of Mercy',
-          subtitle: 'Vow (+1) or Devour (−1) Alignment Choice',
+          shrineKind: r3Shrine,
+          title: SHRINE_TITLES[r3Shrine],
+          subtitle: 'An ancient altar awaits',
         },
       ];
+    }
     case 4:
       return [
         {
@@ -637,6 +684,10 @@ export function createInitialFloorProgress(): FloorRunProgress {
     lastFallenTrait: null,
     lastLevelUp: null,
     offeredRunes: [],
+    activeShrineKind: 'mercy',
+    boundHost: false,
+    extraShrineNextFloor: false,
+    extraShrineThisFloor: false,
     activeOverlay: 'none',
   };
 }
@@ -653,6 +704,8 @@ export function advanceToNextFloorProgress(fp: FloorRunProgress): {
   if (fp.floor >= 5) {
     fp.monolithUnlocked = true;
   }
+  fp.extraShrineThisFloor = fp.extraShrineNextFloor;
+  fp.extraShrineNextFloor = false;
   fp.floor = Math.min(MAX_RUN_FLOORS, fp.floor + 1);
   fp.currentRoomIndex = 1;
   fp.clearedRooms = [];
@@ -830,10 +883,20 @@ export function enterFloorModeForProgress(
   fallenHostName: string,
   fallenClassId: AllHostClassId,
   seed: number,
+  options?: { addDeathNotch?: boolean; boostTraitTier?: boolean },
 ): InheritedGhostTrait {
-  fp.deathNotches += 1;
+  if (options?.addDeathNotch !== false) {
+    fp.deathNotches += 1;
+  }
+  fp.boundHost = false;
   const meta = GHOST_TRAIT_META[fallenClassId];
-  const tier = ghostTraitTierForLevel(fp.hostLevel);
+  const tierOrder: readonly GhostTraitTier[] = ['faint', 'tier_2', 'tier_3', 'tier_4', 'legendary'];
+  const baseTier = ghostTraitTierForLevel(fp.hostLevel);
+  const baseIdx = tierOrder.indexOf(baseTier);
+  const tier =
+    options?.boostTraitTier && baseIdx >= 0
+      ? tierOrder[Math.min(tierOrder.length - 1, baseIdx + 1)]
+      : baseTier;
   const trait: InheritedGhostTrait = {
     passiveId: meta.passiveId,
     name: meta.name,
