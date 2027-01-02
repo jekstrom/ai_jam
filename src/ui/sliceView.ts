@@ -16,6 +16,7 @@ import type { AccessibilityStore } from '../systems/accessibility.ts';
 import type { SliceLoop, SliceSnapshot } from '../systems/sliceLoop.ts';
 import { registerWoff2Fonts } from './uiKitHelpers.ts';
 import { CombatStage } from './combatStage.ts';
+import { FloorModeScene } from './floorModeScene.ts';
 import {
   fallbackPolyhedronSvgUrl,
   getDieIconSnapshot,
@@ -385,6 +386,7 @@ export class SliceView {
   private castInProgress = false;
   private bagPeekOpen = false;
   private floorProgress: FloorRunProgress = createInitialFloorProgress();
+  private floorModeScene: FloorModeScene | null = null;
   private pendingPostCastSnap: SliceSnapshot | null = null;
   private odometerAtkCurrent = 0;
   private odometerAtkTarget = 0;
@@ -607,6 +609,8 @@ export class SliceView {
       this.syncStage(snap);
     }
 
+    this.floorModeScene?.dispose();
+    this.floorModeScene = null;
     this.uiRoot.replaceChildren();
     this.layer.dataset.sliceState = snap.sliceState;
 
@@ -1442,78 +1446,29 @@ export class SliceView {
 
   private renderFloorMode(snap: SliceSnapshot): void {
     const fp = this.floorProgress;
-    const panel = document.createElement('section');
-    panel.className = 'run-overlay-panel run-overlay-panel--floor-mode';
-    panel.dataset.testid = 'floor-mode-screen';
-
-    const title = document.createElement('h2');
-    title.className = 'run-overlay-title';
-    title.textContent = '☠ FLOOR MODE — NO HOST';
-
-    const trait = fp.lastFallenTrait;
-    const sub = document.createElement('p');
-    sub.className = 'run-overlay-sub';
-    sub.innerHTML =
-      `<strong>${fp.lastFallenHostName ?? 'Your host'}</strong> fell in Room ${fp.currentRoomIndex}. ` +
-      `Pip clangs to the muddy earth — room loot lost, but Pip keeps all Dice & Runes!`;
-
-    const notchBanner = document.createElement('div');
-    notchBanner.className = 'run-notch-banner';
-    notchBanner.innerHTML =
-      `<span>☠ Death Notches: <strong>${fp.deathNotches}</strong></span>` +
-      (trait
-        ? `<span>👻 Absorbed: <strong>${trait.name} (${trait.tier.toUpperCase()} ×${trait.stacks})</strong> — ${trait.summary}</span>`
-        : '');
-
-    const prompt = document.createElement('div');
-    prompt.className = 'run-map-meta';
-    prompt.textContent = 'Three strangers approach the fallen blade. Flash your runes to claim a new vessel:';
-
-    const grid = document.createElement('div');
-    grid.className = 'run-choice-grid';
-
-    const portraitByClass: Record<'warrior' | 'thief' | 'sorceress', string> = {
-      warrior: assetUrl('assets/ui/portrait_warrior.png'),
-      thief: assetUrl('assets/ui/portrait_thief.png'),
-      sorceress: assetUrl('assets/ui/portrait_sorceress.png'),
-    };
-
-    for (const cand of fp.floorModeCandidates) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'run-choice-card run-choice-card--whisper';
-      card.dataset.testid = `floor-mode-pick-${cand.classId}`;
-      card.innerHTML =
-        `<span class="run-choice-tag">${cand.classId.toUpperCase()} · LV.${cand.level} · ${cand.maxHp} HP</span>` +
-        `<img class="run-cand-portrait" src="${portraitByClass[cand.classId]}" alt="${cand.name}" />` +
-        `<span class="run-choice-name">${cand.name}</span>` +
-        `<span class="run-choice-desc">🧭 ${cand.driveLabel} · Ego ${cand.ego}<br/>👻 If lost: ${cand.ghostPreview}</span>`;
-      card.addEventListener('click', () => {
-        fp.hostLevel = cand.level;
-        fp.hostXp = 0;
-        fp.hostXpToNext = 10 + 5 * (cand.level - 1);
-        fp.hostBaseMaxHp = cand.maxHp;
-        fp.suspicion = 0;
-        fp.lastLevelUp = null;
-        if (!fp.clearedRooms.includes(fp.currentRoomIndex)) {
-          fp.clearedRooms.push(fp.currentRoomIndex);
-        }
-        fp.currentRoomIndex = Math.min(5, fp.currentRoomIndex + 1);
-        fp.activeOverlay = 'floor_map';
-        this.deps.slice.claimNewHost(
-          { classId: cand.classId, name: cand.name, maxHp: cand.maxHp },
-          {
-            handSize: computeHandSizeForProgress(fp),
-            ghostTraitPassives: flattenGhostPassives(fp),
-          },
-        );
-      });
-      grid.appendChild(card);
-    }
-
-    panel.append(title, sub, notchBanner, prompt, grid);
+    this.floorModeScene?.dispose();
+    this.floorModeScene = new FloorModeScene(fp, (cand) => {
+      fp.hostLevel = cand.level;
+      fp.hostXp = 0;
+      fp.hostXpToNext = 10 + 5 * (cand.level - 1);
+      fp.hostBaseMaxHp = cand.maxHp;
+      fp.suspicion = 0;
+      fp.lastLevelUp = null;
+      if (!fp.clearedRooms.includes(fp.currentRoomIndex)) {
+        fp.clearedRooms.push(fp.currentRoomIndex);
+      }
+      fp.currentRoomIndex = Math.min(5, fp.currentRoomIndex + 1);
+      fp.activeOverlay = 'floor_map';
+      this.deps.slice.claimNewHost(
+        { classId: cand.classId, name: cand.name, maxHp: cand.maxHp },
+        {
+          handSize: computeHandSizeForProgress(fp),
+          ghostTraitPassives: flattenGhostPassives(fp),
+        },
+      );
+    });
     void snap;
-    this.uiRoot.appendChild(panel);
+    this.uiRoot.appendChild(this.floorModeScene.root);
   }
 
   private handleWinOverlay(snap: SliceSnapshot): void {
@@ -2150,6 +2105,8 @@ export class SliceView {
   }
 
   dispose(): void {
+    this.floorModeScene?.dispose();
+    this.floorModeScene = null;
     if (this.odometerRaf) {
       cancelAnimationFrame(this.odometerRaf);
       this.odometerRaf = 0;
