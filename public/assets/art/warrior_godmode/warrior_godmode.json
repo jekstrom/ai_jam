@@ -56,28 +56,28 @@
     "hurt": {
       "id": "hurt",
       "relPath": "assets/art/warrior_godmode/hurt.png",
-      "frameWidth": 266,
-      "frameHeight": 238,
+      "frameWidth": 300,
+      "frameHeight": 282,
       "cols": 6,
       "frameCount": 29,
-      "fps": 28,
+      "fps": 24,
       "loop": false,
-      "anchorX": 0.4491,
-      "anchorY": 0.9748,
-      "heightRatio": 0.9015
+      "anchorX": 0.52,
+      "anchorY": 0.9726,
+      "heightRatio": 1.0682
     },
     "die": {
       "id": "die",
       "relPath": "assets/art/warrior_godmode/die.png",
-      "frameWidth": 336,
-      "frameHeight": 312,
+      "frameWidth": 330,
+      "frameHeight": 316,
       "cols": 6,
-      "frameCount": 17,
-      "fps": 22,
+      "frameCount": 25,
+      "fps": 20,
       "loop": false,
-      "anchorX": 0.5721,
-      "anchorY": 0.9519,
-      "heightRatio": 1.1818
+      "anchorX": 0.4968,
+      "anchorY": 0.9509,
+      "heightRatio": 1.197
     },
     "attack_heavy": {
       "id": "attack_heavy",
