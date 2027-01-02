@@ -12,7 +12,11 @@ import { StateMachine } from './sceneFlow.ts';
 import type { FightAudio } from './fightAudio.ts';
 import {
   BIG_ZERO,
+  addBigNum,
   compareBigNum,
+  fromNumber,
+  maxBigNum,
+  minBigNum,
   toNumber,
 } from '../game/core/bigNum.ts';
 import {
@@ -30,6 +34,7 @@ import {
   getStartingDieFaces,
   listFixedHosts,
   type ContentEntryLike,
+  type FightEnemyConfig,
   type FightHostConfig,
   type HostClassId,
 } from '../game/core/fightContentAdapter.ts';
@@ -66,7 +71,7 @@ export type SliceLoopStateId = z.infer<typeof SliceLoopStateIdSchema>;
 export const SLICE_LOOP_TRANSITIONS: Readonly<Record<SliceLoopStateId, readonly SliceLoopStateId[]>> = {
   host_pick: ['fight', 'host_pick'],
   fight: ['win', 'shatter', 'host_fell', 'host_pick'],
-  win: ['host_pick'],
+  win: ['host_pick', 'fight'],
   shatter: ['host_pick'],
   host_fell: ['host_pick'],
 };
@@ -458,6 +463,124 @@ export class SliceLoop {
       sliceState: this.machine.state,
       state: structuredClone(nextState),
       resolution: structuredClone(resolution),
+    };
+  }
+
+  /** Applies Rune / Campfire / Shrine effects directly onto the active run's bag, steel & host HP. */
+  applyRunBonuses(bonuses: {
+    addHydraDice?: number;
+    addStandardDice?: number;
+    steelRepair?: number;
+    addFacesAllDice?: number;
+    healHost?: number;
+    healHostFull?: boolean;
+    bleedHostHalf?: boolean;
+    spendDiceFraction?: number;
+    multiplyDiceFraction?: number;
+    edgeRuneId?: string | null;
+  }): void {
+    if (!this.currentFight) return;
+    let dice = this.currentFight.dice.map((d) => ({ ...d }));
+    let nextDieId = this.currentFight.nextDieId;
+
+    if (bonuses.addFacesAllDice && bonuses.addFacesAllDice > 0) {
+      const addF = fromNumber(bonuses.addFacesAllDice);
+      dice = dice.map((d) => ({ ...d, faces: addBigNum(d.faces, addF) }));
+    }
+
+    if (bonuses.spendDiceFraction && bonuses.spendDiceFraction > 0 && dice.length > 3) {
+      const drop = Math.max(1, Math.floor(dice.length * bonuses.spendDiceFraction));
+      dice = dice.slice(0, Math.max(3, dice.length - drop));
+    }
+
+    if (bonuses.multiplyDiceFraction && bonuses.multiplyDiceFraction > 0) {
+      const addCount = Math.max(1, Math.round(dice.length * bonuses.multiplyDiceFraction));
+      const baseFaces = dice[0]?.faces ?? fromNumber(6);
+      for (let i = 0; i < addCount; i += 1) {
+        dice.push({ id: nextDieId++, faces: baseFaces, rolledValue: null, tray: 'bag', kind: 'standard' });
+      }
+    }
+
+    if (bonuses.addHydraDice && bonuses.addHydraDice > 0) {
+      for (let i = 0; i < bonuses.addHydraDice; i += 1) {
+        dice.push({ id: nextDieId++, faces: fromNumber(6), rolledValue: null, tray: 'bag', kind: 'hydra' });
+      }
+    }
+
+    if (bonuses.addStandardDice && bonuses.addStandardDice > 0) {
+      for (let i = 0; i < bonuses.addStandardDice; i += 1) {
+        dice.push({ id: nextDieId++, faces: fromNumber(6), rolledValue: null, tray: 'bag', kind: 'standard' });
+      }
+    }
+
+    let steel = this.currentFight.steel;
+    if (bonuses.steelRepair && bonuses.steelRepair > 0) {
+      steel = minBigNum(this.currentFight.maxSteel, addBigNum(steel, fromNumber(bonuses.steelRepair)));
+    }
+
+    let hostHp = this.currentFight.hostHp;
+    if (bonuses.healHostFull) {
+      hostHp = this.currentFight.hostMaxHp;
+    } else if (bonuses.healHost && bonuses.healHost > 0) {
+      hostHp = minBigNum(this.currentFight.hostMaxHp, addBigNum(hostHp, fromNumber(bonuses.healHost)));
+    }
+    if (bonuses.bleedHostHalf) {
+      const half = Math.max(1, Math.floor(toNumber(hostHp) * 0.5));
+      hostHp = maxBigNum(fromNumber(1), fromNumber(half));
+    }
+
+    this.currentFight = {
+      ...this.currentFight,
+      dice,
+      nextDieId,
+      steel,
+      hostHp,
+      ...(bonuses.edgeRuneId !== undefined ? { edgeRuneId: bonuses.edgeRuneId } : {}),
+    };
+    this.emit();
+  }
+
+  /** Starts the next room fight on the current floor, carrying over Pip's Bag, Steel, Host HP & Edge Rune! */
+  startNextRoomFight(enemy: FightEnemyConfig, options?: { edgeRuneId?: string | null }): {
+    sliceState: SliceLoopStateId;
+    state: FightState;
+  } {
+    if (!this.currentFight) {
+      throw new Error('Cannot start next room fight without an active run.');
+    }
+    const prev = this.currentFight;
+    const bagDice: FightDie[] = prev.dice.map((d) => ({
+      id: d.id,
+      faces: d.faces,
+      rolledValue: null,
+      tray: 'bag',
+      ...(d.kind ? { kind: d.kind } : {}),
+    }));
+
+    const nextFight = createFightState({
+      host: prev.host,
+      enemy,
+      startingSteel: prev.steel,
+      maxSteel: prev.maxSteel,
+      startingHostHp: prev.hostHp,
+      startingHeat: prev.bladeHeat,
+      existingDice: bagDice,
+      edgeRuneId: options?.edgeRuneId !== undefined ? options.edgeRuneId : prev.edgeRuneId,
+    });
+
+    this.currentFight = drawHandFromBag(nextFight, this.streams.dice, DEFAULT_HAND_SIZE);
+    this.currentLastResolution = null;
+
+    if (this.machine.state !== 'fight') {
+      const trans = this.machine.transition('fight');
+      if (!trans.ok) throw new Error(trans.reason);
+    }
+
+    this.audio?.onEvent({ t: 'turn_start' });
+    this.emit();
+    return {
+      sliceState: this.machine.state,
+      state: structuredClone(this.currentFight),
     };
   }
 

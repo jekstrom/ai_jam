@@ -17,6 +17,17 @@ import type { SliceLoop, SliceSnapshot } from '../systems/sliceLoop.ts';
 import { registerWoff2Fonts } from './uiKitHelpers.ts';
 import { CombatStage } from './combatStage.ts';
 import {
+  alignmentLabel,
+  createInitialFloorProgress,
+  draftThreeRunes,
+  getRoomOptionsForStep,
+  preferredBranchForHost,
+  type BladeRuneDef,
+  type BladeSocketId,
+  type FloorMapOption,
+  type FloorRunProgress,
+} from '../systems/floorProgression.ts';
+import {
   formatBigNum,
   toNumber,
 } from '../game/core/bigNum.ts';
@@ -341,6 +352,7 @@ export class SliceView {
   private visible = false;
   private castInProgress = false;
   private bagPeekOpen = false;
+  private floorProgress: FloorRunProgress = createInitialFloorProgress();
   private pendingPostCastSnap: SliceSnapshot | null = null;
   private odometerAtkCurrent = 0;
   private odometerAtkTarget = 0;
@@ -543,13 +555,15 @@ export class SliceView {
       case 'host_pick':
         this.lastHpRatio = 1;
         this.lastSteelRatio = 1;
+        this.floorProgress = createInitialFloorProgress();
         this.renderHostPick(snap);
         break;
       case 'fight':
+        this.floorProgress.activeOverlay = 'none';
         if (fight) this.renderFight(snap, fight);
         break;
       case 'win':
-        this.renderOutcome(snap, 'win');
+        this.handleWinOverlay(snap);
         break;
       case 'shatter':
         this.renderOutcome(snap, 'shatter');
@@ -801,9 +815,28 @@ export class SliceView {
     const poolNote = document.createElement('div');
     poolNote.className = 'diegetic-unit-sub';
     poolNote.dataset.testid = 'hud-dice-pool';
-    poolNote.textContent = `${poolCount} Dice${pendingDice > 0 ? ` (+${pendingDice})` : ''}`;
+    poolNote.textContent = `F${this.floorProgress.floor}·R${this.floorProgress.currentRoomIndex}/5 · WP ${this.floorProgress.willpower}/${this.floorProgress.maxWillpower} · Susp ${this.floorProgress.suspicion}/${this.floorProgress.maxSuspicion}`;
 
-    pipUnit.append(pipRow, pipCaption, heatBadge, poolNote);
+    // Compact 4-Socket Blade Strip (Pommel -> Crossguard -> Edge -> Tip)
+    const socketStrip = document.createElement('div');
+    socketStrip.className = 'diegetic-socket-strip';
+    socketStrip.dataset.testid = 'hud-blade-sockets';
+    const socketOrder: readonly [BladeSocketId, string][] = [
+      ['pommel', 'P'],
+      ['crossguard', 'C'],
+      ['edge', 'E'],
+      ['tip', 'T'],
+    ];
+    for (const [sid, code] of socketOrder) {
+      const rune = this.floorProgress.sockets[sid];
+      const pill = document.createElement('span');
+      pill.className = `diegetic-socket-pill${rune ? ' diegetic-socket-pill--filled' : ''}`;
+      pill.textContent = rune ? `${code}:${rune.icon}` : `${code}:·`;
+      pill.title = rune ? `${sid.toUpperCase()}: ${rune.name} — ${rune.summary}` : `${sid.toUpperCase()} socket (empty)`;
+      socketStrip.appendChild(pill);
+    }
+
+    pipUnit.append(pipRow, pipCaption, heatBadge, poolNote, socketStrip);
     topLeft.append(hostUnit, pipUnit);
 
     // =========================================================================
@@ -1304,6 +1337,330 @@ export class SliceView {
 
     panel.append(head, body);
     return panel;
+  }
+
+  private handleWinOverlay(snap: SliceSnapshot): void {
+    const fp = this.floorProgress;
+    if (fp.activeOverlay === 'none') {
+      if (!fp.clearedRooms.includes(fp.currentRoomIndex)) {
+        fp.clearedRooms.push(fp.currentRoomIndex);
+      }
+      if (fp.currentRoomIndex >= 5) {
+        fp.activeOverlay = 'floor_clear';
+      } else {
+        fp.offeredRunes = draftThreeRunes(snap.seed, fp.currentRoomIndex, fp.sockets);
+        fp.activeOverlay = 'rune_reward';
+      }
+    }
+
+    switch (fp.activeOverlay) {
+      case 'rune_reward':
+        this.renderRuneReward(snap);
+        break;
+      case 'floor_map':
+        this.renderFloorMap(snap);
+        break;
+      case 'campfire':
+        this.renderCampfire(snap);
+        break;
+      case 'shrine':
+        this.renderShrine(snap);
+        break;
+      default:
+        this.renderOutcome(snap, 'win');
+        break;
+    }
+  }
+
+  private renderBladeSocketsBar(): HTMLElement {
+    const bar = document.createElement('div');
+    bar.className = 'run-sockets-bar';
+    const order: readonly [BladeSocketId, string][] = [
+      ['pommel', 'POMMEL'],
+      ['crossguard', 'CROSSGUARD'],
+      ['edge', 'EDGE'],
+      ['tip', 'TIP'],
+    ];
+    for (let i = 0; i < order.length; i += 1) {
+      const [sid, label] = order[i];
+      const rune = this.floorProgress.sockets[sid];
+      const slot = document.createElement('div');
+      slot.className = `run-socket-box${rune ? ' run-socket-box--filled' : ''}`;
+      slot.innerHTML =
+        `<span class="run-socket-label">${label}</span>` +
+        `<span class="run-socket-val">${rune ? `${rune.icon} ${rune.name}` : 'Empty'}</span>`;
+      bar.appendChild(slot);
+      if (i < order.length - 1) {
+        const arrow = document.createElement('span');
+        arrow.className = 'run-socket-arrow';
+        arrow.textContent = '→';
+        bar.appendChild(arrow);
+      }
+    }
+    return bar;
+  }
+
+  private renderRuneReward(snap: SliceSnapshot): void {
+    const panel = document.createElement('section');
+    panel.className = 'run-overlay-panel';
+    panel.dataset.testid = 'rune-reward-screen';
+
+    const title = document.createElement('h2');
+    title.className = 'run-overlay-title';
+    title.textContent = `ROOM ${this.floorProgress.currentRoomIndex} CLEARED — SOCKET A RUNE`;
+
+    const sub = document.createElement('p');
+    sub.className = 'run-overlay-sub';
+    sub.textContent = 'Energy flows Pommel → Crossguard → Edge → Tip. Choose 1 of 3 runes to etch into Pip.';
+
+    const grid = document.createElement('div');
+    grid.className = 'run-choice-grid';
+
+    for (const rune of this.floorProgress.offeredRunes) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'run-choice-card';
+      card.dataset.testid = `rune-pick-${rune.id}`;
+      card.innerHTML =
+        `<span class="run-choice-tag">${rune.socket.toUpperCase()} SOCKET</span>` +
+        `<span class="run-choice-icon">${rune.icon}</span>` +
+        `<span class="run-choice-name">${rune.name}</span>` +
+        `<span class="run-choice-desc">${rune.summary}</span>`;
+      card.addEventListener('click', () => {
+        this.applySocketedRune(rune);
+        this.floorProgress.currentRoomIndex += 1;
+        this.floorProgress.activeOverlay = 'floor_map';
+        this.renderImmediate(this.deps.slice.snapshot());
+      });
+      grid.appendChild(card);
+    }
+
+    const skipBtn = this.makeButton('Skip Rune → Open Map', 'btn-skip-rune', () => {
+      this.floorProgress.currentRoomIndex += 1;
+      this.floorProgress.activeOverlay = 'floor_map';
+      this.renderImmediate(snap);
+    });
+    skipBtn.classList.add('run-secondary-btn');
+
+    panel.append(title, sub, this.renderBladeSocketsBar(), grid, skipBtn);
+    this.uiRoot.appendChild(panel);
+  }
+
+  private applySocketedRune(rune: BladeRuneDef): void {
+    this.floorProgress.sockets[rune.socket] = rune;
+    const eff = rune.immediateEffect;
+    this.deps.slice.applyRunBonuses({
+      ...(eff ?? {}),
+      ...(rune.nativeEdgeRuneId ? { edgeRuneId: rune.nativeEdgeRuneId } : {}),
+    });
+  }
+
+  private renderFloorMap(snap: SliceSnapshot): void {
+    const fp = this.floorProgress;
+    const fight = snap.fight;
+    const hostClass = fight?.host.classId ?? 'warrior';
+    const hostName = fight?.host.name ?? 'Your Host';
+    const nextOptions = getRoomOptionsForStep(fp.currentRoomIndex);
+    const preferredBranch = preferredBranchForHost(hostClass, nextOptions);
+    const preferredOpt = nextOptions.find((o) => o.branch === preferredBranch) ?? nextOptions[0];
+
+    const panel = document.createElement('section');
+    panel.className = 'run-overlay-panel run-overlay-panel--map';
+    panel.dataset.testid = 'floor-map-screen';
+
+    const title = document.createElement('h2');
+    title.className = 'run-overlay-title';
+    title.textContent = `FLOOR ${fp.floor} MAP — ROOM ${fp.currentRoomIndex} OF 5`;
+
+    const metaBar = document.createElement('div');
+    metaBar.className = 'run-map-meta';
+    metaBar.innerHTML =
+      `<span>🧭 ${hostName}’s Drive: <strong>${preferredOpt.title}</strong></span>` +
+      `<span>🔮 Willpower: <strong>${fp.willpower}/${fp.maxWillpower}</strong></span>` +
+      `<span>👁 Suspicion: <strong>${fp.suspicion}/${fp.maxSuspicion}</strong></span>` +
+      `<span>⚖ ${alignmentLabel(fp.alignment)}</span>`;
+
+    // 5-room trail progress strip
+    const trail = document.createElement('div');
+    trail.className = 'run-map-trail';
+    for (let r = 1; r <= 5; r += 1) {
+      const node = document.createElement('span');
+      const cleared = fp.clearedRooms.includes(r);
+      const current = r === fp.currentRoomIndex;
+      node.className = `run-trail-node${cleared ? ' run-trail-node--done' : current ? ' run-trail-node--now' : ''}`;
+      node.textContent = cleared ? `R${r} ✓` : r === 5 ? `R5 👑` : `R${r}`;
+      trail.appendChild(node);
+    }
+
+    // Branching choices for currentRoomIndex
+    const branchRow = document.createElement('div');
+    branchRow.className = 'run-choice-grid';
+
+    for (const opt of nextOptions) {
+      const isHostChoice = opt.branch === preferredBranch;
+      const canWhisper = fp.willpower > 0;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `run-choice-card${isHostChoice ? ' run-choice-card--drive' : ' run-choice-card--whisper'}`;
+      card.dataset.testid = `map-node-${opt.id}`;
+      card.disabled = !isHostChoice && !canWhisper;
+
+      const icon =
+        opt.kind === 'campfire' ? '🔥' : opt.kind === 'shrine' ? '⛩' : opt.kind === 'boss' ? '👑' : opt.kind === 'elite' ? '💀' : '⚔';
+      const actionBadge = isHostChoice
+        ? `FOLLOW ${hostName.toUpperCase()}’S DRIVE (FREE)`
+        : canWhisper
+          ? '🔮 WHISPER TO OVERRIDE (−1 WP · +1 SUSP · −0.5 DEVOUR)'
+          : 'NO WILLPOWER LEFT TO OVERRIDE';
+
+      card.innerHTML =
+        `<span class="run-choice-tag">${actionBadge}</span>` +
+        `<span class="run-choice-icon">${icon}</span>` +
+        `<span class="run-choice-name">${opt.title}</span>` +
+        `<span class="run-choice-desc">${opt.subtitle}</span>`;
+
+      card.addEventListener('click', () => {
+        if (!isHostChoice) {
+          if (fp.willpower <= 0) return;
+          fp.willpower = Math.max(0, fp.willpower - 1);
+          fp.suspicion = Math.min(fp.maxSuspicion, fp.suspicion + 1);
+          fp.alignment = Math.max(-10, fp.alignment - 0.5);
+        }
+        this.enterMapOption(opt);
+      });
+      branchRow.appendChild(card);
+    }
+
+    panel.append(title, metaBar, trail, this.renderBladeSocketsBar(), branchRow);
+    this.uiRoot.appendChild(panel);
+  }
+
+  private enterMapOption(opt: FloorMapOption): void {
+    if (opt.kind === 'campfire') {
+      this.floorProgress.activeOverlay = 'campfire';
+      this.renderImmediate(this.deps.slice.snapshot());
+      return;
+    }
+    if (opt.kind === 'shrine') {
+      this.floorProgress.activeOverlay = 'shrine';
+      this.renderImmediate(this.deps.slice.snapshot());
+      return;
+    }
+    if (opt.enemyConfig) {
+      const edgeRuneId = this.floorProgress.sockets.edge?.nativeEdgeRuneId ?? null;
+      this.floorProgress.activeOverlay = 'none';
+      this.deps.slice.startNextRoomFight(opt.enemyConfig, { edgeRuneId });
+    }
+  }
+
+  private renderCampfire(snap: SliceSnapshot): void {
+    const panel = document.createElement('section');
+    panel.className = 'run-overlay-panel';
+    panel.dataset.testid = 'campfire-screen';
+
+    const title = document.createElement('h2');
+    title.className = 'run-overlay-title';
+    title.textContent = '🔥 SMOLDERING CAMPFIRE';
+
+    const sub = document.createElement('p');
+    sub.className = 'run-overlay-sub';
+    sub.textContent = 'Campfires mend flesh, never Pip’s Steel. Rest your vessel or temper your dice.';
+
+    const grid = document.createElement('div');
+    grid.className = 'run-choice-grid';
+
+    const restCard = document.createElement('button');
+    restCard.type = 'button';
+    restCard.className = 'run-choice-card';
+    restCard.innerHTML =
+      `<span class="run-choice-tag">MEND HOST</span>` +
+      `<span class="run-choice-icon">❤</span>` +
+      `<span class="run-choice-name">Bind Wounds</span>` +
+      `<span class="run-choice-desc">Restore +6 Host HP (Pip’s Steel stays unchanged).</span>`;
+    restCard.addEventListener('click', () => {
+      this.deps.slice.applyRunBonuses({ healHost: 6 });
+      this.finishNonCombatRoom();
+    });
+
+    const temperCard = document.createElement('button');
+    temperCard.type = 'button';
+    temperCard.className = 'run-choice-card';
+    temperCard.innerHTML =
+      `<span class="run-choice-tag">FORGE DICE</span>` +
+      `<span class="run-choice-icon">🎲</span>` +
+      `<span class="run-choice-name">Temper the Bag</span>` +
+      `<span class="run-choice-desc">Add +1 face to every die in your Bag and restore +1 Willpower.</span>`;
+    temperCard.addEventListener('click', () => {
+      this.deps.slice.applyRunBonuses({ addFacesAllDice: 1 });
+      this.floorProgress.willpower = Math.min(this.floorProgress.maxWillpower, this.floorProgress.willpower + 1);
+      this.finishNonCombatRoom();
+    });
+
+    grid.append(restCard, temperCard);
+    panel.append(title, sub, grid);
+    void snap;
+    this.uiRoot.appendChild(panel);
+  }
+
+  private renderShrine(snap: SliceSnapshot): void {
+    const panel = document.createElement('section');
+    panel.className = 'run-overlay-panel';
+    panel.dataset.testid = 'shrine-screen';
+
+    const title = document.createElement('h2');
+    title.className = 'run-overlay-title';
+    title.textContent = '⛩ SHRINE OF MERCY';
+
+    const sub = document.createElement('p');
+    sub.className = 'run-overlay-sub';
+    sub.textContent = 'A weathered stone altar asks what kind of blade Pip will become.';
+
+    const grid = document.createElement('div');
+    grid.className = 'run-choice-grid';
+
+    const goodCard = document.createElement('button');
+    goodCard.type = 'button';
+    goodCard.className = 'run-choice-card run-choice-card--drive';
+    goodCard.innerHTML =
+      `<span class="run-choice-tag">VOW (+1 ALIGNMENT)</span>` +
+      `<span class="run-choice-icon">✝</span>` +
+      `<span class="run-choice-name">Mercy Offering</span>` +
+      `<span class="run-choice-desc">Spend 25% of Pip’s dice to fully heal your Host and calm Suspicion (−1).</span>`;
+    goodCard.addEventListener('click', () => {
+      this.deps.slice.applyRunBonuses({ spendDiceFraction: 0.25, healHostFull: true });
+      this.floorProgress.alignment = Math.min(10, this.floorProgress.alignment + 1);
+      this.floorProgress.suspicion = Math.max(0, this.floorProgress.suspicion - 1);
+      this.finishNonCombatRoom();
+    });
+
+    const evilCard = document.createElement('button');
+    evilCard.type = 'button';
+    evilCard.className = 'run-choice-card run-choice-card--whisper';
+    evilCard.innerHTML =
+      `<span class="run-choice-tag">DEVOUR (−1 ALIGNMENT)</span>` +
+      `<span class="run-choice-icon">🩸</span>` +
+      `<span class="run-choice-name">Blood Tithe</span>` +
+      `<span class="run-choice-desc">Bleed your Host to half HP to multiply your Dice Bag by ×1.5!</span>`;
+    evilCard.addEventListener('click', () => {
+      this.deps.slice.applyRunBonuses({ bleedHostHalf: true, multiplyDiceFraction: 0.5 });
+      this.floorProgress.alignment = Math.max(-10, this.floorProgress.alignment - 1);
+      this.finishNonCombatRoom();
+    });
+
+    grid.append(goodCard, evilCard);
+    panel.append(title, sub, grid);
+    void snap;
+    this.uiRoot.appendChild(panel);
+  }
+
+  private finishNonCombatRoom(): void {
+    const fp = this.floorProgress;
+    if (!fp.clearedRooms.includes(fp.currentRoomIndex)) {
+      fp.clearedRooms.push(fp.currentRoomIndex);
+    }
+    fp.currentRoomIndex += 1;
+    fp.activeOverlay = 'floor_map';
+    this.renderImmediate(this.deps.slice.snapshot());
   }
 
   private renderOutcome(snap: SliceSnapshot, kind: 'win' | 'shatter' | 'host_fell'): void {
