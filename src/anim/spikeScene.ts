@@ -14,6 +14,7 @@ import {
 import {
   drawSpriteSheetCharacterTo2D,
   getSpriteSheetClipDuration,
+  hasSpriteSheetClip,
   preloadSpriteSheetCharacter,
   type SpriteSheetClipId,
 } from './spriteSheetPlayer.ts';
@@ -100,8 +101,12 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   // Warrior defaults to the new GodModeAI painted sprite sheets; Sorceress uses Hybrid.
   let useOverlay2D = true;
   let spriteClipOverride: SpriteSheetClipId | null = null;
-  if (isSorceress) preloadHybridCharacterPoses('sorceress');
-  else preloadSpriteSheetCharacter('warrior');
+  if (isSorceress) {
+    preloadSpriteSheetCharacter('sorceress');
+    preloadHybridCharacterPoses('sorceress');
+  } else {
+    preloadSpriteSheetCharacter('warrior');
+  }
   const hybridCanvas = document.createElement('canvas');
   hybridCanvas.id = 'rig-spike-hybrid-canvas';
   hybridCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
@@ -160,8 +165,13 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
   const isPaused = () => paused || reducedMotion() || document.hidden || (options.isPaused?.() ?? false);
   const duration = () => {
     const cid = player.currentClipId ?? 'idle';
-    if (!isSorceress && useOverlay2D) {
-      return getSpriteSheetClipDuration('warrior', (spriteClipOverride ?? cid) as SpriteSheetClipId);
+    if (useOverlay2D) {
+      if (!isSorceress) {
+        return getSpriteSheetClipDuration('warrior', (spriteClipOverride ?? cid) as SpriteSheetClipId);
+      }
+      if (hasSpriteSheetClip('sorceress', cid as SpriteSheetClipId)) {
+        return getSpriteSheetClipDuration('sorceress', cid as SpriteSheetClipId);
+      }
     }
     return player.getClip(cid)?.duration ?? 1;
   };
@@ -374,10 +384,27 @@ export async function mountRigSpikeScene(options: RigSpikeMountOptions): Promise
           reducedMotion(),
         );
       } else {
-        const clipId = (player.currentClipId ?? 'idle') as HybridClipId;
-        const eqMode = equipment?.selectedEquipment ?? 'one-hand';
-        const sample = evaluateHybridPose(clipId, player.time, eqMode, reducedMotion());
-        drawHybridCharacterTo2D(hybridCtx, hybridCharId, sample, vw * 0.5, groundY, Math.min(vh * 0.72, vw * 0.56), entry.flipX);
+        const rawClip = player.currentClipId ?? 'idle';
+        let drewSheet = false;
+        if (hasSpriteSheetClip('sorceress', rawClip as SpriteSheetClipId)) {
+          drewSheet = drawSpriteSheetCharacterTo2D(
+            hybridCtx,
+            'sorceress',
+            rawClip as SpriteSheetClipId,
+            player.time,
+            vw * 0.5,
+            groundY,
+            Math.min(vh * 0.62, vw * 0.44),
+            entry.flipX,
+            reducedMotion(),
+          );
+        }
+        if (!drewSheet) {
+          const clipId = rawClip as HybridClipId;
+          const eqMode = equipment?.selectedEquipment ?? 'one-hand';
+          const sample = evaluateHybridPose(clipId, player.time, eqMode, reducedMotion());
+          drawHybridCharacterTo2D(hybridCtx, hybridCharId, sample, vw * 0.5, groundY, Math.min(vh * 0.72, vw * 0.56), entry.flipX);
+        }
       }
     }
     const activeClipLabel = spriteClipOverride ?? player.currentClipId;

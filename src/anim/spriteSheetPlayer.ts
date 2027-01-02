@@ -5,8 +5,9 @@
  * anchoring, smooth playback/scrubbing, horizontal flip, and reduced-motion support.
  */
 import warriorGodmodeMeta from '../../public/assets/art/warrior_godmode/warrior_godmode.json';
+import sorceressGodmodeMeta from '../../public/assets/art/sorceress_godmode/sorceress_godmode.json';
 
-export type SpriteSheetCharacterId = 'warrior';
+export type SpriteSheetCharacterId = 'warrior' | 'sorceress';
 export type SpriteSheetClipId = 'idle' | 'walk' | 'attack' | 'attack_heavy' | 'pickup' | 'hurt' | 'die';
 
 export interface SpriteSheetClipMeta {
@@ -28,11 +29,12 @@ export interface SpriteSheetClipMeta {
 
 export interface SpriteSheetCharacterManifest {
   readonly id: SpriteSheetCharacterId;
-  readonly clips: Readonly<Record<SpriteSheetClipId, SpriteSheetClipMeta>>;
+  readonly clips: Readonly<Partial<Record<SpriteSheetClipId, SpriteSheetClipMeta>>>;
 }
 
 const MANIFESTS: Readonly<Record<SpriteSheetCharacterId, SpriteSheetCharacterManifest>> = {
   warrior: warriorGodmodeMeta as unknown as SpriteSheetCharacterManifest,
+  sorceress: sorceressGodmodeMeta as unknown as SpriteSheetCharacterManifest,
 };
 
 const SHEET_IMAGE_CACHE = new Map<string, HTMLImageElement>();
@@ -57,12 +59,17 @@ function getSheetImage(relPath: string): HTMLImageElement {
 export function preloadSpriteSheetCharacter(charId: SpriteSheetCharacterId): void {
   const manifest = MANIFESTS[charId];
   for (const clip of Object.values(manifest.clips)) {
-    getSheetImage(clip.relPath);
+    if (clip) getSheetImage(clip.relPath);
   }
 }
 
+export function hasSpriteSheetClip(charId: SpriteSheetCharacterId, clipId: SpriteSheetClipId): boolean {
+  return MANIFESTS[charId].clips[clipId] !== undefined;
+}
+
 export function getSpriteSheetClipDuration(charId: SpriteSheetCharacterId, clipId: SpriteSheetClipId): number {
-  const clip = MANIFESTS[charId].clips[clipId];
+  const clip = MANIFESTS[charId].clips[clipId] ?? MANIFESTS[charId].clips.idle;
+  if (!clip) return 0.6;
   return clip.frameCount / Math.max(1, clip.fps);
 }
 
@@ -103,7 +110,8 @@ export function drawSpriteSheetCharacterTo2D(
   reducedMotion = false,
 ): boolean {
   const manifest = MANIFESTS[charId];
-  const clip = manifest.clips[clipId] ?? manifest.clips.idle;
+  const clip = manifest.clips[clipId];
+  if (!clip) return false;
   const img = getSheetImage(clip.relPath);
   if (!img.complete || img.naturalWidth === 0) return false;
 

@@ -1,0 +1,57 @@
+{
+  "id": "sorceress",
+  "clips": {
+    "idle": {
+      "id": "idle",
+      "relPath": "assets/art/sorceress_godmode/idle.png",
+      "frameWidth": 186,
+      "frameHeight": 274,
+      "cols": 6,
+      "frameCount": 21,
+      "fps": 14,
+      "loop": true,
+      "anchorX": 0.3625,
+      "anchorY": 0.9818,
+      "heightRatio": 1.0379
+    },
+    "walk": {
+      "id": "walk",
+      "relPath": "assets/art/sorceress_godmode/walk.png",
+      "frameWidth": 192,
+      "frameHeight": 276,
+      "cols": 6,
+      "frameCount": 12,
+      "fps": 18,
+      "loop": true,
+      "anchorX": 0.4159,
+      "anchorY": 0.971,
+      "heightRatio": 1.0455
+    },
+    "hurt": {
+      "id": "hurt",
+      "relPath": "assets/art/sorceress_godmode/hurt.png",
+      "frameWidth": 454,
+      "frameHeight": 264,
+      "cols": 6,
+      "frameCount": 29,
+      "fps": 24,
+      "loop": false,
+      "anchorX": 0.4652,
+      "anchorY": 0.9962,
+      "heightRatio": 1.0
+    },
+    "die": {
+      "id": "die",
+      "relPath": "assets/art/sorceress_godmode/die.png",
+      "frameWidth": 294,
+      "frameHeight": 278,
+      "cols": 6,
+      "frameCount": 17,
+      "fps": 20,
+      "loop": false,
+      "anchorX": 0.4846,
+      "anchorY": 0.9676,
+      "heightRatio": 1.053
+    }
+  }
+}

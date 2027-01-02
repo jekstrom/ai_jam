@@ -19,6 +19,7 @@ import {
 import {
   drawSpriteSheetCharacterTo2D,
   getSpriteSheetClipDuration,
+  hasSpriteSheetClip,
   preloadSpriteSheetCharacter,
   type SpriteSheetClipId,
 } from '../anim/spriteSheetPlayer.ts';
@@ -318,6 +319,7 @@ export class CombatStage {
   setCombatants(hostClass: AllHostClassId, options?: { enemyId?: string; resetFloorDice?: boolean; playPickup?: boolean }): void {
     if (!this.hostActor || this.hostActor.id !== hostClass) {
       if (hostClass === 'sorceress') {
+        preloadSpriteSheetCharacter('sorceress');
         preloadHybridCharacterPoses(hostClass);
       } else if (hostClass === 'warrior') {
         preloadSpriteSheetCharacter('warrior');
@@ -361,6 +363,9 @@ export class CombatStage {
     if (actor.id === 'warrior') {
       const spriteId = (clipId === 'attack' ? (actor.spriteAttackVariant ?? 'attack') : clipId) as SpriteSheetClipId;
       return Math.round(getSpriteSheetClipDuration('warrior', spriteId) * 1000);
+    }
+    if (actor.id === 'sorceress' && hasSpriteSheetClip('sorceress', clipId as SpriteSheetClipId)) {
+      return Math.round(getSpriteSheetClipDuration('sorceress', clipId as SpriteSheetClipId) * 1000);
     }
     const clip = actor.player.getClip(clipId);
     return Math.round((clip?.duration ?? 0.55) * 1000);
@@ -1145,12 +1150,28 @@ export class CombatStage {
           this.reducedMotion,
         );
       } else if (this.hostActor.id === 'sorceress') {
-        const clipId = (this.hostActor.player.currentClipId ?? 'idle') as HybridClipId;
-        const eqMode = this.hostActor.player instanceof EquipmentRigPlayer
-          ? this.hostActor.player.selectedEquipment
-          : 'one-hand';
-        const sample = evaluateHybridPose(clipId, this.hostActor.player.time, eqMode, this.reducedMotion);
-        drewCustom = drawHybridCharacterTo2D(ctx, this.hostActor.id, sample, hostX, groundY + 4, cssH * 0.40, false);
+        const rawClip = this.hostActor.player.currentClipId ?? 'idle';
+        if (hasSpriteSheetClip('sorceress', rawClip as SpriteSheetClipId)) {
+          drewCustom = drawSpriteSheetCharacterTo2D(
+            ctx,
+            'sorceress',
+            rawClip as SpriteSheetClipId,
+            this.hostActor.player.time,
+            hostX,
+            groundY + 10,
+            cssH * 0.37,
+            false,
+            this.reducedMotion,
+          );
+        }
+        if (!drewCustom) {
+          const clipId = rawClip as HybridClipId;
+          const eqMode = this.hostActor.player instanceof EquipmentRigPlayer
+            ? this.hostActor.player.selectedEquipment
+            : 'one-hand';
+          const sample = evaluateHybridPose(clipId, this.hostActor.player.time, eqMode, this.reducedMotion);
+          drewCustom = drawHybridCharacterTo2D(ctx, this.hostActor.id, sample, hostX, groundY + 4, cssH * 0.40, false);
+        }
       }
       if (!drewCustom) {
         const actorScale = this.hostActor.id === 'warrior' ? (cssH / 720) * 0.62 : hostScale;
