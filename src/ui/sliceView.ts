@@ -959,24 +959,80 @@ export class SliceView {
     intentImg.src = intentGlyphFor(fight);
     intentImg.alt = `${fight.intent.name} telegraph`;
 
+    const intentMult = fight.intent.effect?.multiHit;
+    const intentAmtText =
+      intentMult && intentMult > 1
+        ? `${formatBigNum(fight.intent.amount, 0)}×${intentMult}`
+        : formatBigNum(fight.intent.amount, 0);
+
     const intentAmt = document.createElement('span');
     intentAmt.className = 'diegetic-intent-amount';
-    intentAmt.textContent = formatBigNum(fight.intent.amount, 0);
+    intentAmt.textContent = intentAmtText;
 
     const intentText = document.createElement('div');
     intentText.className = 'diegetic-intent-label';
-    intentText.textContent = `${fight.intent.name} ${formatBigNum(fight.intent.amount, 0)}`;
+    intentText.textContent = `${fight.intent.name} ${intentAmtText}`;
 
     const intentTarget = document.createElement('div');
     intentTarget.className = 'diegetic-intent-target';
-    intentTarget.textContent = fight.enemy.target === 'steel' ? 'HITS PIP STEEL' : 'TARGETS HOST';
+    const effTags: string[] = [];
+    if (fight.enemy.target === 'steel' || fight.intent.effect?.acidSteel) {
+      effTags.push(
+        fight.intent.effect?.acidSteel
+          ? `ACID -${fight.intent.effect.acidSteel} STEEL`
+          : 'HITS PIP STEEL',
+      );
+    } else {
+      effTags.push('TARGETS HOST');
+    }
+    if (fight.intent.effect?.bleed) effTags.push(`BLEED +${fight.intent.effect.bleed}`);
+    if (fight.intent.effect?.fortifyArmor) effTags.push(`SHIELD +${fight.intent.effect.fortifyArmor}`);
+    if (fight.intent.effect?.siphonHeal) effTags.push(`SIPHON +${fight.intent.effect.siphonHeal}`);
+    if (fight.intent.effect?.rustFace) effTags.push(`RUST -${fight.intent.effect.rustFace} FACE`);
+    intentTarget.textContent = effTags.join(' · ');
 
     const glyphWrap = document.createElement('div');
     glyphWrap.className = 'diegetic-intent-glyph-wrap';
     glyphWrap.append(intentImg, intentAmt);
 
     intentBox.append(glyphWrap, intentText, intentTarget);
-    enemyAnchor.append(enemyTitle, enemyBar, intentBox);
+    enemyAnchor.append(enemyTitle, enemyBar);
+
+    // Active Enemy Passives & Defensive Status Badges (Armor, Glass Barrier, Shield, Thorns, Regen)
+    const statusRow = document.createElement('div');
+    statusRow.className = 'diegetic-enemy-effects';
+    const addStatusPill = (label: string, variant: string, tip: string) => {
+      const p = document.createElement('span');
+      p.className = `diegetic-effect-pill diegetic-effect-pill--${variant}`;
+      p.textContent = label;
+      p.title = tip;
+      statusRow.appendChild(p);
+    };
+    const shieldNum = fight.enemyShield ? Math.round(toNumber(fight.enemyShield)) : 0;
+    if (shieldNum > 0) {
+      addStatusPill(`SHIELD ${shieldNum}`, 'shield', `Absorbs ${shieldNum} incoming Attack damage.`);
+    }
+    const glassHits = fight.enemyGlassHits ?? 0;
+    if (glassHits > 0) {
+      addStatusPill(`BARRIER ${glassHits}`, 'glass', `Hit-count barrier: strike ${glassHits} more times with Attack dice to shatter.`);
+    }
+    if (fight.enemy.effects?.flatArmor) {
+      addStatusPill(`ARMOR -${fight.enemy.effects.flatArmor}/DIE`, 'armor', `Reduces each individual Attack die by ${fight.enemy.effects.flatArmor}. Heavy dice punch through.`);
+    }
+    if (fight.enemy.effects?.thorns) {
+      addStatusPill(`THORNS ${fight.enemy.effects.thorns}`, 'thorns', `Deals ${fight.enemy.effects.thorns} damage to your Host whenever you attack.`);
+    }
+    if (fight.enemy.effects?.regenPerTurn) {
+      addStatusPill(`REGEN +${fight.enemy.effects.regenPerTurn}`, 'regen', `Heals +${fight.enemy.effects.regenPerTurn} HP at the end of its turn.`);
+    }
+    if ((fight.hostBleed ?? 0) > 0) {
+      addStatusPill(`HOST BLEED ${fight.hostBleed}`, 'bleed', `Host takes ${fight.hostBleed} bleed damage each enemy turn (decays by 1).`);
+    }
+    if (statusRow.childElementCount > 0) {
+      enemyAnchor.appendChild(statusRow);
+    }
+
+    enemyAnchor.appendChild(intentBox);
 
     if (fight.intent.warning) {
       const warn = document.createElement('div');

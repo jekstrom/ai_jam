@@ -2898,6 +2898,53 @@ body.slice-active .lil-gui {
   color: #231409;
 }
 
+.diegetic-enemy-effects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.diegetic-effect-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(182, 152, 102, 0.55);
+  background: rgba(16, 14, 12, 0.88);
+  color: #e8d8ba;
+  cursor: help;
+}
+
+.diegetic-effect-pill--shield {
+  border-color: #7cc4ff;
+  color: #bce2ff;
+}
+
+.diegetic-effect-pill--glass {
+  border-color: #a4f0ff;
+  color: #d6faff;
+}
+
+.diegetic-effect-pill--armor {
+  border-color: #c2a478;
+  color: #ebd6b2;
+}
+
+.diegetic-effect-pill--thorns,
+.diegetic-effect-pill--bleed {
+  border-color: #d95a5a;
+  color: #ffaaaa;
+}
+
+.diegetic-effect-pill--regen {
+  border-color: #62dc94;
+  color: #a8f7c6;
+}
+
 /* ===== Diegetic Shrine of Mercy ===== */
 .shrine-diegetic {
   position: fixed;

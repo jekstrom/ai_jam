@@ -7,7 +7,6 @@ import { fromNumber } from '../game/core/bigNum.ts';
 import type { AllHostClassId, FightEnemyConfig, GhostPassiveId, HostClassId } from '../game/core/fightContentAdapter.ts';
 import {
   DEFAULT_ACID_OOZE,
-  DEFAULT_BARROW_THRALL_ROOM_1,
   DEFAULT_GRAVE_GOBLIN,
 } from '../game/core/fightContentAdapter.ts';
 import type { GuardId } from '../game/core/guards.ts';
@@ -407,15 +406,51 @@ function scaleEnemyForFloor(base: FightEnemyConfig, floor: number, nameOverride?
   };
 }
 
+const BRAMBLE_STALKER_CONFIG: FightEnemyConfig = {
+  id: 'enemy_bramble_stalker',
+  name: 'Bramble Stalker',
+  maxHp: fromNumber(42),
+  target: 'host',
+  effects: { thorns: 2 },
+  intentCycle: [
+    { name: 'Barbed Rend', amount: fromNumber(4), telegraph: 'strike', warning: 'BLEED +2', effect: { bleed: 2 } },
+    { name: 'Double Lash', amount: fromNumber(3), telegraph: 'heavy', warning: '2 HITS', effect: { multiHit: 2 } },
+    { name: 'Briar Surge', amount: fromNumber(5), telegraph: 'leap', warning: 'SIPHON +3', effect: { siphonHeal: 3 } },
+  ],
+};
+
+const GLASS_GOLEM_CONFIG: FightEnemyConfig = {
+  id: 'enemy_glass_golem',
+  name: 'Glass Golem',
+  maxHp: fromNumber(38),
+  target: 'host',
+  effects: { glassShield: 6 },
+  intentCycle: [
+    { name: 'Prism Slam', amount: fromNumber(5), telegraph: 'heavy', warning: 'SHATTER BARRIER' },
+    { name: 'Refract', amount: fromNumber(3), telegraph: 'hiss', warning: 'FORTIFY +6', effect: { fortifyArmor: 6 } },
+    { name: 'Shard Volley', amount: fromNumber(3), telegraph: 'leap', warning: '2 HITS', effect: { multiHit: 2 } },
+  ],
+};
+
+const ACID_OOZE_RICH_CONFIG: FightEnemyConfig = {
+  ...DEFAULT_ACID_OOZE,
+  intentCycle: [
+    { name: 'Acid Splash', amount: fromNumber(2), telegraph: 'hiss', warning: 'MELTS STEEL', effect: { acidSteel: 1 } },
+    { name: 'Corrode Edge', amount: fromNumber(2), telegraph: 'hiss', warning: 'RUSTS -1 FACE', effect: { rustFace: 1 } },
+    { name: 'Caustic Surge', amount: fromNumber(3), telegraph: 'heavy', warning: 'HEAVY ACID', effect: { acidSteel: 1 } },
+  ],
+};
+
 const ELITE_RAIDER_CONFIG: FightEnemyConfig = {
   id: 'enemy_barrow_captain',
   name: 'Barrow Captain',
   maxHp: fromNumber(68),
   target: 'host',
+  effects: { flatArmor: 2 },
   intentCycle: [
-    { name: 'Cleave', amount: fromNumber(6), telegraph: 'heavy', warning: 'HEAVY BLOW' },
-    { name: 'Guard Break', amount: fromNumber(5), telegraph: 'strike', warning: null },
-    { name: 'Execution', amount: fromNumber(10), telegraph: 'leap', warning: 'LETHAL NEXT' },
+    { name: 'Iron Wall', amount: fromNumber(5), telegraph: 'heavy', warning: 'FORTIFY +8', effect: { fortifyArmor: 8 } },
+    { name: 'Twin Cleave', amount: fromNumber(4), telegraph: 'strike', warning: '2 HITS', effect: { multiHit: 2 } },
+    { name: 'Execution', amount: fromNumber(9), telegraph: 'leap', warning: 'BLEED +2', effect: { bleed: 2 } },
   ],
 };
 
@@ -424,10 +459,11 @@ const FLOOR1_BOSS_CONFIG: FightEnemyConfig = {
   name: 'The Barrow Keeper',
   maxHp: fromNumber(95),
   target: 'host',
+  effects: { flatArmor: 2, regenPerTurn: 3 },
   intentCycle: [
-    { name: 'Tomb Sweep', amount: fromNumber(7), telegraph: 'heavy', warning: null },
-    { name: 'Rust Curse', amount: fromNumber(4), telegraph: 'hiss', warning: 'CORRODES' },
-    { name: 'Sovereign Slam', amount: fromNumber(11), telegraph: 'leap', warning: 'CRUSHING BLOW' },
+    { name: 'Tomb Sweep', amount: fromNumber(4), telegraph: 'heavy', warning: '2 HITS', effect: { multiHit: 2 } },
+    { name: 'Rust Curse', amount: fromNumber(4), telegraph: 'hiss', warning: 'ACID + RUST', effect: { acidSteel: 2, rustFace: 1 } },
+    { name: 'Sovereign Drain', amount: fromNumber(9), telegraph: 'leap', warning: 'SIPHON +6', effect: { siphonHeal: 6, bleed: 2 } },
   ],
 };
 
@@ -436,7 +472,7 @@ export function getRoomOptionsForStep(roomIndex: number, floor = 1): readonly Fl
   const act = getActForFloor(floor).act;
   const f1Name = act === 1 ? 'Dark Forest Pathway' : act === 2 ? 'Slag-Iron Causeway' : 'Rift-Torn Approach';
   const f1EnemyName = act === 1 ? 'Grave Goblin' : act === 2 ? 'Cinder Hound' : 'Void Stalker';
-  const f2EnemyName = act === 1 ? 'Barrow Thrall' : act === 2 ? 'Molten Marauder' : 'Oathbreaker Shade';
+  const f2EnemyName = act === 1 ? 'Bramble Stalker' : act === 2 ? 'Glass Golem' : 'Oathbreaker Shade';
   const f3AcidName = act === 1 ? 'Acid Ooze' : act === 2 ? 'Crucible Slime' : 'Blight Ooze';
   const f4EliteName = act === 1 ? 'Barrow Captain' : act === 2 ? 'Forge Sentinel' : 'Throne Harbinger';
   const bossName =
@@ -449,8 +485,9 @@ export function getRoomOptionsForStep(roomIndex: number, floor = 1): readonly Fl
           : `Floor ${floor} Keeper`;
 
   const e1 = scaleEnemyForFloor(DEFAULT_GRAVE_GOBLIN, floor, f1EnemyName);
-  const e2 = scaleEnemyForFloor(DEFAULT_BARROW_THRALL_ROOM_1, floor, f2EnemyName);
-  const e3 = scaleEnemyForFloor(DEFAULT_ACID_OOZE, floor, f3AcidName);
+  const e2Base = act === 2 ? GLASS_GOLEM_CONFIG : floor % 2 === 0 ? GLASS_GOLEM_CONFIG : BRAMBLE_STALKER_CONFIG;
+  const e2 = scaleEnemyForFloor(e2Base, floor, f2EnemyName);
+  const e3 = scaleEnemyForFloor(ACID_OOZE_RICH_CONFIG, floor, f3AcidName);
   const e4 = scaleEnemyForFloor(ELITE_RAIDER_CONFIG, floor, f4EliteName);
   const e5 = scaleEnemyForFloor(FLOOR1_BOSS_CONFIG, floor, bossName);
 

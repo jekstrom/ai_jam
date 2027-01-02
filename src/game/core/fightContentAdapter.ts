@@ -55,11 +55,30 @@ export type HostClassId = z.infer<typeof HostClassIdSchema>;
 export const AllHostClassIdSchema = z.enum(['warrior', 'thief', 'ranger', 'sorceress']);
 export type AllHostClassId = z.infer<typeof AllHostClassIdSchema>;
 
+export const EnemyMoveEffectSchema = z.strictObject({
+  multiHit: z.number().int().min(2).optional(),
+  acidSteel: z.number().int().min(1).optional(),
+  bleed: z.number().int().min(1).optional(),
+  siphonHeal: z.number().int().min(1).optional(),
+  fortifyArmor: z.number().int().min(1).optional(),
+  rustFace: z.number().int().min(1).optional(),
+});
+export type EnemyMoveEffect = z.infer<typeof EnemyMoveEffectSchema>;
+
+export const EnemyPassiveEffectsSchema = z.strictObject({
+  flatArmor: z.number().int().min(1).optional(),
+  glassShield: z.number().int().min(1).optional(),
+  thorns: z.number().int().min(1).optional(),
+  regenPerTurn: z.number().int().min(1).optional(),
+});
+export type EnemyPassiveEffects = z.infer<typeof EnemyPassiveEffectsSchema>;
+
 export const EnemyIntentSchema = z.strictObject({
   name: z.string().min(1),
   amount: BigNumSchema,
   telegraph: z.string().min(1),
   warning: z.string().nullable(),
+  effect: EnemyMoveEffectSchema.optional(),
 });
 export type EnemyIntent = z.infer<typeof EnemyIntentSchema>;
 
@@ -84,6 +103,7 @@ export const FightEnemyConfigSchema = z.strictObject({
   name: z.string().min(1),
   maxHp: BigNumSchema,
   target: FightEnemyTargetSchema.optional(),
+  effects: EnemyPassiveEffectsSchema.optional(),
   intentCycle: z.array(EnemyIntentSchema).min(1),
 });
 export type FightEnemyConfig = z.infer<typeof FightEnemyConfigSchema>;

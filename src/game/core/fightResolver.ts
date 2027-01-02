@@ -134,6 +134,9 @@ export const FightStateSchema = z.strictObject({
   hostMaxHp: BigNumSchema,
   enemy: FightEnemyConfigSchema,
   enemyHp: BigNumSchema,
+  enemyShield: BigNumSchema.optional(),
+  enemyGlassHits: z.number().int().min(0).optional(),
+  hostBleed: z.number().int().min(0).optional(),
   intent: EnemyIntentSchema,
   dice: z.array(FightDieSchema),
   bulkPool: BulkDicePoolSchema.nullable(),
@@ -174,6 +177,13 @@ export const TurnResolutionSchema = z.strictObject({
   whetstoneFaceGains: z.number().int().min(0).optional(),
   twinCopiesAdded: BigNumSchema.optional(),
   echoBonusDamage: BigNumSchema.optional(),
+  enemyShieldAbsorbed: BigNumSchema.optional(),
+  glassHitsBroken: z.number().int().min(0).optional(),
+  glassShattered: z.boolean().optional(),
+  thornsDamage: BigNumSchema.optional(),
+  bleedDamage: BigNumSchema.optional(),
+  enemyHealed: BigNumSchema.optional(),
+  rustedFaces: z.number().int().min(0).optional(),
 });
 export type TurnResolution = z.infer<typeof TurnResolutionSchema>;
 
@@ -424,6 +434,9 @@ export function createFightState(options: {
     hostMaxHp,
     enemy,
     enemyHp: maxBigNum(BIG_ONE, enemy.maxHp),
+    enemyShield: BIG_ZERO,
+    enemyGlassHits: enemy.effects?.glassShield ?? 0,
+    hostBleed: 0,
     intent,
     dice,
     bulkPool,
@@ -1010,11 +1023,43 @@ export function confirmFightTurn(state: FightState): {
     rawAttack = intAddBigNum(rawAttack, BIG_TWO);
   }
 
+  // Enemy passive: Flat Armor subtracts per individual Attack die (rewards heavy Strength dice!)
+  const flatArmor = state.enemy.effects?.flatArmor ?? 0;
+  if (flatArmor > 0 && compareBigNum(attackDieCount, BIG_ZERO) > 0) {
+    const armorReduction = mulBigNum(attackDieCount, fromNumber(flatArmor));
+    rawAttack = intSubNonNegBigNum(rawAttack, armorReduction);
+  }
+
   const baseAttack = maxBigNum(BIG_ZERO, rawAttack);
   const heatUsed = maxBigNum(BIG_ZERO, state.bladeHeat);
-  const attackDamage = applyBladeHeatDamage(baseAttack, heatUsed);
+  let attackDamage = applyBladeHeatDamage(baseAttack, heatUsed);
 
-  const enemyHpAfter = intSubNonNegBigNum(state.enemyHp, attackDamage);
+  // Enemy passive: Glass Barrier absorbs hits until broken (rewards multi-die / Hydra swarms!)
+  let enemyGlassHitsAfter = state.enemyGlassHits ?? 0;
+  let glassHitsBroken = 0;
+  let glassShattered = false;
+  if (enemyGlassHitsAfter > 0 && compareBigNum(attackDieCount, BIG_ZERO) > 0) {
+    const hits = Math.max(0, Math.min(999, Math.floor(toNumber(attackDieCount))));
+    glassHitsBroken = Math.min(enemyGlassHitsAfter, hits);
+    enemyGlassHitsAfter = Math.max(0, enemyGlassHitsAfter - glassHitsBroken);
+    if (enemyGlassHitsAfter > 0) {
+      attackDamage = BIG_ZERO;
+    } else {
+      glassShattered = true;
+    }
+  }
+
+  // Enemy Shield absorbs incoming Attack damage before enemy HP
+  let enemyShieldAfter = state.enemyShield ?? BIG_ZERO;
+  let enemyShieldAbsorbed = BIG_ZERO;
+  let hpDamage = attackDamage;
+  if (compareBigNum(enemyShieldAfter, BIG_ZERO) > 0 && compareBigNum(hpDamage, BIG_ZERO) > 0) {
+    enemyShieldAbsorbed = minBigNum(enemyShieldAfter, hpDamage);
+    enemyShieldAfter = intSubNonNegBigNum(enemyShieldAfter, enemyShieldAbsorbed);
+    hpDamage = intSubNonNegBigNum(hpDamage, enemyShieldAbsorbed);
+  }
+
+  let enemyHpAfter = intSubNonNegBigNum(state.enemyHp, hpDamage);
   const enemyDied = compareBigNum(enemyHpAfter, BIG_ZERO) <= 0;
 
   const ghostPassives = state.ghostTraitPassives ?? [];
@@ -1105,6 +1150,9 @@ export function confirmFightTurn(state: FightState): {
       ...(hasWhetstone ? { whetstoneFaceGains: whetstoneGainsThisTurn } : {}),
       ...(hasTwinRune ? { twinCopiesAdded } : {}),
       ...(hasEchoRune ? { echoBonusDamage } : {}),
+      ...(compareBigNum(enemyShieldAbsorbed, BIG_ZERO) > 0 ? { enemyShieldAbsorbed } : {}),
+      ...(glassHitsBroken > 0 ? { glassHitsBroken } : {}),
+      ...(glassShattered ? { glassShattered } : {}),
     };
 
     const nextState: FightState = {
@@ -1114,6 +1162,9 @@ export function confirmFightTurn(state: FightState): {
       steel: steelAfterWin,
       bladeHeat: BIG_ZERO,
       enemyHp: enemyHpAfter,
+      enemyShield: enemyShieldAfter,
+      enemyGlassHits: enemyGlassHitsAfter,
+      hostBleed: 0,
       dice: updatedPool.dice,
       bulkPool: updatedPool.bulkPool,
       pendingNewDice: BIG_ZERO,
@@ -1124,9 +1175,11 @@ export function confirmFightTurn(state: FightState): {
     return { state: nextState, resolution };
   }
 
-  // Enemy survived: resolve incoming strike (either 'host' with parry or 'steel' unblockable acid).
+  // Enemy survived: resolve incoming strike + enemy move effects & passives.
   const enemyTarget = state.enemy.target ?? 'host';
-  const intentAmount = maxBigNum(BIG_ZERO, state.intent.amount);
+  const moveEff = state.intent.effect;
+  const hitMult = moveEff?.multiHit && moveEff.multiHit > 1 ? moveEff.multiHit : 1;
+  const intentAmount = mulBigNum(maxBigNum(BIG_ZERO, state.intent.amount), fromNumber(hitMult));
 
   let parryTotal = BIG_ZERO;
   let absorbed = BIG_ZERO;
@@ -1187,9 +1240,66 @@ export function confirmFightTurn(state: FightState): {
     }
   }
 
+  // Extra unblockable Acid Steel corrosion from move effect
+  if (moveEff?.acidSteel && moveEff.acidSteel > 0) {
+    steelDamage = intAddBigNum(steelDamage, fromNumber(moveEff.acidSteel));
+  }
+
+  // Thorns passive: pricks the Host when attacking a thorny enemy
+  const thornsAmt = state.enemy.effects?.thorns ?? 0;
+  const thornsDamage =
+    thornsAmt > 0 && compareBigNum(attackDieCount, BIG_ZERO) > 0
+      ? fromNumber(thornsAmt)
+      : BIG_ZERO;
+
+  // Bleed: enemy move inflicts Bleed; active Bleed ticks onto Host and decays by 1
+  let hostBleedAfter = (state.hostBleed ?? 0) + (moveEff?.bleed ?? 0);
+  const bleedDamage = hostBleedAfter > 0 ? fromNumber(hostBleedAfter) : BIG_ZERO;
+  if (hostBleedAfter > 0) {
+    hostBleedAfter = Math.max(0, hostBleedAfter - 1);
+  }
+
+  // Enemy Fortify Shield + Siphon/Regen healing
+  if (moveEff?.fortifyArmor && moveEff.fortifyArmor > 0) {
+    enemyShieldAfter = intAddBigNum(enemyShieldAfter, fromNumber(moveEff.fortifyArmor));
+  }
+  const healAmt = (moveEff?.siphonHeal ?? 0) + (state.enemy.effects?.regenPerTurn ?? 0);
+  let enemyHealed = BIG_ZERO;
+  if (healAmt > 0) {
+    const healedHp = minBigNum(state.enemy.maxHp, intAddBigNum(enemyHpAfter, fromNumber(healAmt)));
+    enemyHealed = intSubNonNegBigNum(healedHp, enemyHpAfter);
+    enemyHpAfter = healedHp;
+  }
+
+  // Rust Face: corrodes highest-face placed die by -rustFace (down to d4)
+  let rustedFaces = 0;
+  if (moveEff?.rustFace && moveEff.rustFace > 0) {
+    let bestIdx = -1;
+    let bestFaces = 4;
+    for (let i = 0; i < diceAfterWhetstone.length; i += 1) {
+      const d = diceAfterWhetstone[i];
+      if (d.tray !== 'attack' && d.tray !== 'parry') continue;
+      const f = Math.round(toNumber(d.faces));
+      if (f > bestFaces) {
+        bestFaces = f;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx >= 0) {
+      const targetF = Math.max(4, bestFaces - moveEff.rustFace);
+      rustedFaces = bestFaces - targetF;
+      if (rustedFaces > 0) {
+        diceAfterWhetstone = diceAfterWhetstone.map((d, i) =>
+          i === bestIdx ? { ...d, faces: fromNumber(targetF) } : d,
+        );
+      }
+    }
+  }
+
+  const totalHostDamage = intAddBigNum(intAddBigNum(overflow, thornsDamage), bleedDamage);
   const steelAfter = intSubNonNegBigNum(state.steel, steelDamage);
   const steelLost = intSubNonNegBigNum(state.steel, steelAfter);
-  const hostHpAfter = intSubNonNegBigNum(state.hostHp, overflow);
+  const hostHpAfter = intSubNonNegBigNum(state.hostHp, totalHostDamage);
   const watchfulBonus = fullParry ? fromNumber(countGhost('passive_ranger_watchful')) : BIG_ZERO;
   const fullParryDice = fullParry ? intAddBigNum(BIG_ONE, watchfulBonus) : BIG_ZERO;
   const diceAdded = intAddBigNum(fullParryDice, twinCopiesAdded);
@@ -1235,6 +1345,13 @@ export function confirmFightTurn(state: FightState): {
     ...(hasWhetstone ? { whetstoneFaceGains: whetstoneGainsThisTurn } : {}),
     ...(hasTwinRune ? { twinCopiesAdded } : {}),
     ...(hasEchoRune ? { echoBonusDamage } : {}),
+    ...(compareBigNum(enemyShieldAbsorbed, BIG_ZERO) > 0 ? { enemyShieldAbsorbed } : {}),
+    ...(glassHitsBroken > 0 ? { glassHitsBroken } : {}),
+    ...(glassShattered ? { glassShattered } : {}),
+    ...(compareBigNum(thornsDamage, BIG_ZERO) > 0 ? { thornsDamage } : {}),
+    ...(compareBigNum(bleedDamage, BIG_ZERO) > 0 ? { bleedDamage } : {}),
+    ...(compareBigNum(enemyHealed, BIG_ZERO) > 0 ? { enemyHealed } : {}),
+    ...(rustedFaces > 0 ? { rustedFaces } : {}),
   };
 
   const nextDiceClean: FightDie[] =
@@ -1257,6 +1374,9 @@ export function confirmFightTurn(state: FightState): {
     bladeHeat: bladeHeatAfter,
     hostHp: hostHpAfter,
     enemyHp: enemyHpAfter,
+    enemyShield: enemyShieldAfter,
+    enemyGlassHits: enemyGlassHitsAfter,
+    hostBleed: hostBleedAfter,
     intent: nextIntent,
     dice: nextDiceClean,
     bulkPool: bulkAfterWhetstone,
