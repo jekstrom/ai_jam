@@ -193,3 +193,18 @@ if (new URLSearchParams(location.search).get('spike') === 'rig') {
 if (new URLSearchParams(location.search).get('spike') === 'dicebench') {
   void import('./dice/benchHarness.ts').then(({ mountDiceBenchHarness }) => mountDiceBenchHarness());
 }
+
+if (new URLSearchParams(location.search).get('spike') === 'hydra') {
+  void import('./dice/hydraSpikeScene.ts').then(async ({ mountHydraSpikeScene }) => {
+    const spike = await mountHydraSpikeScene({
+      container: document.body,
+      onCanvasReady: (canvas) => {
+        runtime.setCaptureCanvas(canvas);
+      },
+    });
+    runtime.addCleanup(() => {
+      runtime.setCaptureCanvas(null);
+      spike.dispose();
+    });
+  });
+}
