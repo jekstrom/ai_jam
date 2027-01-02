@@ -17,6 +17,7 @@ import type { SliceLoop, SliceSnapshot } from '../systems/sliceLoop.ts';
 import { registerWoff2Fonts } from './uiKitHelpers.ts';
 import { CombatStage } from './combatStage.ts';
 import { FloorModeScene } from './floorModeScene.ts';
+import { buildRoomClearedView } from './roomClearedView.ts';
 import {
   fallbackPolyhedronSvgUrl,
   getDieIconSnapshot,
@@ -1562,64 +1563,24 @@ export class SliceView {
   }
 
   private renderRuneReward(snap: SliceSnapshot): void {
-    const panel = document.createElement('section');
-    panel.className = 'run-overlay-panel';
-    panel.dataset.testid = 'rune-reward-screen';
-
-    const title = document.createElement('h2');
-    title.className = 'run-overlay-title';
-    title.textContent = `ROOM ${this.floorProgress.currentRoomIndex} CLEARED — SOCKET A RUNE`;
-
-    const sub = document.createElement('p');
-    sub.className = 'run-overlay-sub';
-    sub.textContent = 'Energy flows Pommel → Crossguard → Edge → Tip. Choose 1 of 3 runes to etch into Pip.';
-
-    const lvl = this.floorProgress.lastLevelUp;
-    let lvlBanner: HTMLElement | null = null;
-    if (lvl) {
-      lvlBanner = document.createElement('div');
-      lvlBanner.className = `run-level-banner${lvl.levelsGained > 0 ? ' run-level-banner--up' : ''}`;
-      lvlBanner.textContent =
-        lvl.levelsGained > 0
-          ? `⬆ LEVEL UP! ${lvl.hostName} reached Lv.${lvl.newLevel} (+${lvl.xpGained} XP · +${lvl.hpGained} Max HP${lvl.handSizeBonus ? ' · +1 HAND SIZE!' : ''})`
-          : `${lvl.hostName} gained +${lvl.xpGained} XP (Lv.${lvl.newLevel} · ${this.floorProgress.hostXp}/${this.floorProgress.hostXpToNext})`;
-    }
-
-    const grid = document.createElement('div');
-    grid.className = 'run-choice-grid';
-
-    for (const rune of this.floorProgress.offeredRunes) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'run-choice-card';
-      card.dataset.testid = `rune-pick-${rune.id}`;
-      card.innerHTML =
-        `<span class="run-choice-tag">${rune.socket.toUpperCase()} SOCKET</span>` +
-        `<span class="run-choice-icon">${rune.icon}</span>` +
-        `<span class="run-choice-name">${rune.name}</span>` +
-        `<span class="run-choice-desc">${rune.summary}</span>`;
-      card.addEventListener('click', () => {
+    const hostClass = snap.fight?.host.classId ?? 'warrior';
+    const view = buildRoomClearedView({
+      fp: this.floorProgress,
+      hostClass,
+      enemyKind: 'goblin',
+      onPickRune: (rune) => {
         this.applySocketedRune(rune);
         this.floorProgress.currentRoomIndex += 1;
         this.floorProgress.activeOverlay = 'floor_map';
         this.renderImmediate(this.deps.slice.snapshot());
-      });
-      grid.appendChild(card);
-    }
-
-    const skipBtn = this.makeButton('Skip Rune → Open Map', 'btn-skip-rune', () => {
-      this.floorProgress.currentRoomIndex += 1;
-      this.floorProgress.activeOverlay = 'floor_map';
-      this.renderImmediate(snap);
+      },
+      onSkip: () => {
+        this.floorProgress.currentRoomIndex += 1;
+        this.floorProgress.activeOverlay = 'floor_map';
+        this.renderImmediate(snap);
+      },
     });
-    skipBtn.classList.add('run-secondary-btn');
-
-    if (lvlBanner) {
-      panel.append(title, sub, lvlBanner, this.renderBladeSocketsBar(), grid, skipBtn);
-    } else {
-      panel.append(title, sub, this.renderBladeSocketsBar(), grid, skipBtn);
-    }
-    this.uiRoot.appendChild(panel);
+    this.uiRoot.appendChild(view);
   }
 
   private applySocketedRune(rune: BladeRuneDef): void {

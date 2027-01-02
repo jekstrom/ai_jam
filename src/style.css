@@ -2442,3 +2442,451 @@ body.slice-active .lil-gui {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
   pointer-events: none;
 }
+
+/* ===== Diegetic Room Cleared UI (Colored Heavy Metal Comic Panel + Pip Sockets + Spoils) ===== */
+.room-cleared-diegetic {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px;
+  background: radial-gradient(ellipse at 50% 48%, rgba(8, 12, 16, 0.62) 0%, rgba(4, 6, 9, 0.88) 100%);
+  pointer-events: auto;
+  font-family: 'Barlow', system-ui, sans-serif;
+}
+
+.room-cleared-stage {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.35fr) minmax(210px, 0.68fr) minmax(260px, 0.88fr);
+  gap: 20px;
+  width: min(1180px, 95vw);
+  height: min(560px, 84vh);
+  align-items: stretch;
+  transform: scale(var(--ui-scale, 1));
+  transform-origin: center center;
+}
+
+/* Left: Composable Colored Heavy Metal Comic-Book Loot Panel */
+.room-cleared-comic-col {
+  display: flex;
+  align-items: stretch;
+}
+
+.room-cleared-comic-panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 4px solid #14100d;
+  box-shadow:
+    0 0 0 3px #d9c298,
+    0 0 0 6px #2a1d12,
+    0 20px 50px rgba(0, 0, 0, 0.85);
+  background: #141918;
+}
+
+.room-cleared-comic-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 58% 66%, rgba(84, 214, 140, 0.16) 0%, transparent 48%),
+    radial-gradient(ellipse at 28% 32%, rgba(42, 68, 92, 0.42) 0%, transparent 62%),
+    linear-gradient(180deg, #101923 0%, #172022 52%, #1d1610 74%, #110d0a 100%);
+}
+
+.room-cleared-comic-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.28) 1px, transparent 0);
+  background-size: 6px 6px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.room-cleared-corpse-img {
+  position: absolute;
+  right: 3%;
+  bottom: 4%;
+  width: 64%;
+  max-height: 54%;
+  object-fit: contain;
+  object-position: right bottom;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.82)) contrast(1.04);
+  pointer-events: none;
+}
+
+.room-cleared-looter-img {
+  position: absolute;
+  left: 2%;
+  bottom: 4%;
+  width: 62%;
+  max-height: 78%;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.88)) contrast(1.05);
+  pointer-events: none;
+}
+
+.room-cleared-caption {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  max-width: 78%;
+  padding: 8px 13px 7px;
+  background: linear-gradient(175deg, #e7d4ad 0%, #cbb082 100%);
+  border: 2.5px solid #18110b;
+  box-shadow: 4px 4px 0 rgba(16, 11, 7, 0.85);
+  color: #1c120a;
+}
+
+.room-cleared-caption-title {
+  font-family: 'Bebas Neue', Georgia, serif;
+  font-size: 24px;
+  letter-spacing: 0.07em;
+  line-height: 1;
+  color: #1a0f07;
+}
+
+.room-cleared-caption-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #462e18;
+}
+
+.room-cleared-caption-sub--up {
+  color: #1f5c2e;
+}
+
+/* Center: Pip the Sword with 4 Physical Directional Sockets */
+.room-cleared-sword-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 8px;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(28, 36, 34, 0.72) 0%, rgba(12, 14, 16, 0.84) 100%);
+  border: 1.5px solid rgba(154, 120, 74, 0.45);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
+}
+
+.room-cleared-sword-stage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.room-cleared-sword-img {
+  height: 94%;
+  width: auto;
+  max-width: 72%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 18px rgba(92, 224, 148, 0.22)) drop-shadow(0 12px 22px rgba(0, 0, 0, 0.85));
+  pointer-events: none;
+}
+
+.room-cleared-flow-line {
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  bottom: 18%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(240, 198, 108, 0.55) 0%, rgba(92, 232, 152, 0.65) 55%, rgba(164, 112, 255, 0.55) 100%);
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.room-cleared-socket {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.room-cleared-socket-medallion {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 38% 32%, #2a2420 0%, #120f0d 100%);
+  border: 2px solid #7d6342;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.9),
+    0 3px 10px rgba(0, 0, 0, 0.78);
+  color: #79f2ad;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.room-cleared-socket-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(178, 150, 106, 0.55);
+}
+
+.room-cleared-socket--filled .room-cleared-socket-medallion {
+  background: radial-gradient(circle at 38% 32%, #234736 0%, #0d1d16 100%);
+  border-color: #6ee6a2;
+  box-shadow:
+    0 0 14px rgba(96, 236, 158, 0.55),
+    inset 0 0 8px rgba(130, 255, 185, 0.35);
+}
+
+.room-cleared-socket--target .room-cleared-socket-medallion,
+.room-cleared-socket:hover .room-cleared-socket-medallion {
+  transform: scale(1.16);
+  border-color: #f4cf7a;
+  box-shadow:
+    0 0 0 4px rgba(244, 207, 122, 0.35),
+    0 0 18px rgba(244, 207, 122, 0.78);
+}
+
+.room-cleared-socket-tag {
+  position: absolute;
+  left: calc(100% + 6px);
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(14, 12, 10, 0.84);
+  border: 1px solid rgba(154, 122, 76, 0.48);
+  color: #dfd0b2;
+  pointer-events: none;
+}
+
+.room-cleared-socket--filled .room-cleared-socket-tag {
+  border-color: rgba(110, 230, 162, 0.65);
+  color: #aef7cb;
+}
+
+.room-cleared-socket--target .room-cleared-socket-tag {
+  border-color: #f4cf7a;
+  color: #ffe8a8;
+}
+
+.room-cleared-flow-note {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(218, 200, 166, 0.76);
+}
+
+/* Right: Spoils & New Rune Options */
+.room-cleared-spoils-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 15px 14px;
+  border-radius: 8px;
+  background:
+    linear-gradient(170deg, rgba(226, 207, 174, 0.96) 0%, rgba(196, 171, 132, 0.97) 58%, rgba(168, 142, 104, 0.98) 100%);
+  border: 2px solid #6e5230;
+  box-shadow:
+    inset 0 0 24px rgba(56, 36, 16, 0.32),
+    0 16px 38px rgba(0, 0, 0, 0.78);
+  color: #21140a;
+}
+
+.room-cleared-spoils-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid rgba(72, 46, 22, 0.42);
+}
+
+.room-cleared-spoils-title {
+  margin: 0;
+  font-family: 'Bebas Neue', Georgia, serif;
+  font-size: 25px;
+  letter-spacing: 0.07em;
+  line-height: 1;
+  color: #1f1108;
+}
+
+.room-cleared-spoils-sub {
+  font-size: 11px;
+  font-style: italic;
+  color: #543a20;
+}
+
+.room-cleared-spoils-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  justify-content: center;
+}
+
+.room-cleared-rune-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 6px;
+  background: linear-gradient(175deg, rgba(44, 32, 22, 0.92) 0%, rgba(25, 18, 13, 0.96) 100%);
+  border: 1.5px solid #7d5d36;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  color: #f0e1c4;
+  cursor: pointer;
+  transition: transform 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+}
+
+.room-cleared-rune-btn:hover,
+.room-cleared-rune-btn:focus-visible {
+  transform: translateX(-3px);
+  border-color: #f4cf7a;
+  box-shadow: 0 0 0 2px rgba(244, 207, 122, 0.35), 0 8px 20px rgba(0, 0, 0, 0.58);
+  outline: none;
+}
+
+.room-cleared-rune-sigil {
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 38% 32%, #1d3c2e 0%, #0d1a14 100%);
+  border: 1.5px solid #67de9a;
+  color: #82f6b4;
+  box-shadow: inset 0 0 10px rgba(96, 236, 158, 0.28);
+}
+
+.room-cleared-rune-svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.room-cleared-rune-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-cleared-rune-name {
+  font-family: 'Bebas Neue', Georgia, serif;
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  line-height: 1.05;
+  color: #f8ecd2;
+}
+
+.room-cleared-rune-socket {
+  font-size: 11px;
+  font-weight: 600;
+  color: #c8b08a;
+}
+
+.room-cleared-skip-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 5px;
+  background: rgba(42, 28, 16, 0.16);
+  border: 1.5px solid rgba(78, 50, 24, 0.52);
+  font-family: 'Bebas Neue', Georgia, serif;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  color: #362110;
+  cursor: pointer;
+  transition: background 130ms ease, color 130ms ease;
+}
+
+.room-cleared-skip-btn:hover {
+  background: rgba(42, 28, 16, 0.88);
+  color: #f2e2c2;
+}
+
+/* Diegetic Hover Tooltip for Offered Runes & Pip Sockets */
+.room-cleared-tooltip {
+  position: absolute;
+  z-index: 52;
+  width: 256px;
+  padding: 11px 13px 10px;
+  border-radius: 7px;
+  pointer-events: none;
+  background: linear-gradient(175deg, rgba(235, 218, 186, 0.98) 0%, rgba(198, 174, 136, 0.98) 100%);
+  border: 2px solid #8a6434;
+  box-shadow:
+    inset 0 0 18px rgba(58, 36, 14, 0.28),
+    0 14px 32px rgba(0, 0, 0, 0.82);
+  color: #21140a;
+}
+
+.rc-tip-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid rgba(74, 48, 22, 0.36);
+}
+
+.rc-tip-name {
+  font-family: 'Bebas Neue', Georgia, serif;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+  color: #1c0f06;
+}
+
+.rc-tip-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b431d;
+}
+
+.rc-tip-desc {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: #2c1b0e;
+}
+
+.rc-tip-replace {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(118, 38, 32, 0.45);
+  font-size: 11px;
+  color: #6f2020;
+}
+
+.rc-tip-cta {
+  margin-top: 7px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(74, 48, 22, 0.24);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #2f5c2a;
+}
