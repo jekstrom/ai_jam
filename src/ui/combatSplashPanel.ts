@@ -20,17 +20,84 @@ export interface ComicSplashRequest {
   durationMs?: number;
 }
 
-const ATTACKER_LAYERS: Readonly<Record<string, string>> = {
-  warrior: 'assets/splash/attacker_warrior.png',
-  sorceress: 'assets/splash/attacker_sorceress.png',
-  ranger: 'assets/splash/attacker_ranger.png',
-  thief: 'assets/splash/attacker_thief.png',
+const ATTACKER_VARIANT_SETS: Readonly<Record<string, readonly string[]>> = {
+  warrior: [
+    'assets/splash/attacker_warrior.png',
+    'assets/splash/attacker_warrior_v2.png',
+    'assets/splash/attacker_warrior_v3.png',
+    'assets/splash/attacker_warrior_v4.png',
+    'assets/splash/attacker_warrior_v5.png',
+    'assets/splash/attacker_warrior_v6.png',
+    'assets/splash/attacker_warrior_v7.png',
+    'assets/splash/attacker_warrior_v8.png',
+    'assets/splash/attacker_warrior_v9.png',
+    'assets/splash/attacker_warrior_v10.png',
+  ],
+  sorceress: [
+    'assets/splash/attacker_sorceress.png',
+    'assets/splash/attacker_sorceress_v2.png',
+    'assets/splash/attacker_sorceress_v3.png',
+    'assets/splash/attacker_sorceress_v4.png',
+    'assets/splash/attacker_sorceress_v5.png',
+    'assets/splash/attacker_sorceress_v6.png',
+    'assets/splash/attacker_sorceress_v7.png',
+    'assets/splash/attacker_sorceress_v8.png',
+    'assets/splash/attacker_sorceress_v9.png',
+    'assets/splash/attacker_sorceress_v10.png',
+  ],
+  ranger: [
+    'assets/splash/attacker_ranger.png',
+    'assets/splash/attacker_ranger_v2.png',
+    'assets/splash/attacker_ranger_v3.png',
+    'assets/splash/attacker_ranger_v4.png',
+    'assets/splash/attacker_ranger_v5.png',
+    'assets/splash/attacker_ranger_v6.png',
+    'assets/splash/attacker_ranger_v7.png',
+    'assets/splash/attacker_ranger_v8.png',
+    'assets/splash/attacker_ranger_v9.png',
+    'assets/splash/attacker_ranger_v10.png',
+  ],
+  thief: [
+    'assets/splash/attacker_thief.png',
+    'assets/splash/attacker_thief_v2.png',
+    'assets/splash/attacker_thief_v3.png',
+    'assets/splash/attacker_thief_v4.png',
+    'assets/splash/attacker_thief_v5.png',
+    'assets/splash/attacker_thief_v6.png',
+    'assets/splash/attacker_thief_v7.png',
+    'assets/splash/attacker_thief_v8.png',
+    'assets/splash/attacker_thief_v9.png',
+    'assets/splash/attacker_thief_v10.png',
+  ],
 };
 
-const VICTIM_LAYERS: Readonly<Record<string, string>> = {
-  enemy_grave_goblin: 'assets/splash/victim_goblin.png',
-  goblin: 'assets/splash/victim_goblin.png',
+const GOBLIN_VICTIM_VARIANTS: readonly string[] = [
+  'assets/splash/victim_goblin.png',
+  'assets/splash/victim_goblin_v2.png',
+  'assets/splash/victim_goblin_v3.png',
+  'assets/splash/victim_goblin_v4.png',
+  'assets/splash/victim_goblin_v5.png',
+  'assets/splash/victim_goblin_v6.png',
+  'assets/splash/victim_goblin_v7.png',
+  'assets/splash/victim_goblin_v8.png',
+  'assets/splash/victim_goblin_v9.png',
+  'assets/splash/victim_goblin_v10.png',
+];
+
+const VICTIM_VARIANT_SETS: Readonly<Record<string, readonly string[]>> = {
+  enemy_grave_goblin: GOBLIN_VICTIM_VARIANTS,
+  goblin: GOBLIN_VICTIM_VARIANTS,
 };
+
+/** Classifies an attack's weight from its damage label & crit flag -> light [0..3], medium [3..6], heavy [7..9]. */
+function pickWeightBand(damageLabel?: string, isCrit?: boolean): readonly [number, number] {
+  if (isCrit) return [7, 9];
+  const digits = damageLabel ? Number.parseFloat(damageLabel.replace(/[^0-9.]/g, '')) : Number.NaN;
+  if (!Number.isFinite(digits) || digits <= 0) return [0, 9];
+  if (digits < 12) return [0, 3];
+  if (digits < 28) return [3, 6];
+  return [7, 9];
+}
 
 function assetUrl(relPath: string): string {
   const base = import.meta.env.BASE_URL || './';
@@ -59,6 +126,8 @@ export class CombatSplashPanel {
   private currentReq: ComicSplashRequest | null = null;
   private attackerImg: HTMLImageElement | null = null;
   private victimImg: HTMLImageElement | null = null;
+  private lastAttackerVariant = -1;
+  private lastVictimVariant = -1;
   private droplets: InkDroplet[] = [];
   private raf = 0;
   private lastTs = 0;
@@ -94,19 +163,35 @@ export class CombatSplashPanel {
   }
 
   preload(attackerId: string, enemyId: string): void {
-    const atkRel = ATTACKER_LAYERS[attackerId] ?? ATTACKER_LAYERS.warrior;
-    const vicRel = VICTIM_LAYERS[enemyId] ?? VICTIM_LAYERS.goblin;
-    if (atkRel) this.getImage(atkRel);
-    if (vicRel) this.getImage(vicRel);
+    const atkSet = ATTACKER_VARIANT_SETS[attackerId] ?? ATTACKER_VARIANT_SETS.warrior;
+    const vicSet = VICTIM_VARIANT_SETS[enemyId] ?? GOBLIN_VICTIM_VARIANTS;
+    for (const rel of atkSet) this.getImage(rel);
+    for (const rel of vicSet) this.getImage(rel);
   }
 
-  /** Triggers the composable comic-panel impact splash for ~1.5s! */
+  private pickVariantIndex(setLen: number, band: readonly [number, number], lastIdx: number): number {
+    const lo = Math.max(0, Math.min(setLen - 1, band[0]));
+    const hi = Math.max(lo, Math.min(setLen - 1, band[1]));
+    const candidates: number[] = [];
+    for (let i = lo; i <= hi; i += 1) {
+      if (i !== lastIdx) candidates.push(i);
+    }
+    if (candidates.length === 0) return lo;
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  /** Triggers a weight-matched, non-repeating composable comic-panel impact splash for ~1.5s! */
   trigger(req: ComicSplashRequest): void {
     if (this.disposed) return;
-    const atkRel = ATTACKER_LAYERS[req.attackerId] ?? ATTACKER_LAYERS.warrior;
-    const vicRel = VICTIM_LAYERS[req.enemyId] ?? VICTIM_LAYERS.goblin;
-    this.attackerImg = atkRel ? this.getImage(atkRel) : null;
-    this.victimImg = vicRel ? this.getImage(vicRel) : null;
+    const atkSet = ATTACKER_VARIANT_SETS[req.attackerId] ?? ATTACKER_VARIANT_SETS.warrior;
+    const vicSet = VICTIM_VARIANT_SETS[req.enemyId] ?? GOBLIN_VICTIM_VARIANTS;
+    const band = pickWeightBand(req.damageLabel, req.isCrit);
+    const atkIdx = this.pickVariantIndex(atkSet.length, band, this.lastAttackerVariant);
+    const vicIdx = this.pickVariantIndex(vicSet.length, band, this.lastVictimVariant);
+    this.lastAttackerVariant = atkIdx;
+    this.lastVictimVariant = vicIdx;
+    this.attackerImg = this.getImage(atkSet[atkIdx]);
+    this.victimImg = this.getImage(vicSet[vicIdx]);
 
     this.currentReq = req;
     this.durationSec = Math.max(0.8, (req.durationMs ?? 1500) / 1000);
