@@ -53,8 +53,11 @@ interface PourJob {
 
 const WORLD_W = 160;
 const WORLD_H = 90;
-// Align floor plane cleanly with the muddy forest path above the bottom action dock
-const FLOOR_Y = -8.0;
+// Grounded on the muddy forest road at the battlers' feet (just above the bottom Cast bar),
+// with 3 perspective depth bands so dice read as strewn naturally across the landscape.
+const FLOOR_Y = -22.5;
+const LAYER_FLOOR_Y = [-22.5, -18.8, -15.2] as const;
+const LAYER_PERSP_SCALE = [1.0, 0.87, 0.75] as const;
 const WALL_X = 68;
 const COLS = 320;
 const LAYERS = 3;
@@ -351,7 +354,10 @@ export class CombatDuneEngine {
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.clear(true, true, false);
     this.renderer.setRenderTarget(prev);
-    this.pileHeight.fill(FLOOR_Y);
+    for (let l = 0; l < LAYERS; l += 1) {
+      const base = l * COLS;
+      this.pileHeight.fill(LAYER_FLOOR_Y[l], base, base + COLS);
+    }
     this.heightDirty = true;
     this.liveCount = 0;
     this.bakedCount = 0;
@@ -379,7 +385,7 @@ export class CombatDuneEngine {
       this.wx[i] = (this.rand() - 0.5) * 16;
       this.wy[i] = (this.rand() - 0.5) * 16;
       this.wz[i] = (this.rand() - 0.5) * 16;
-      const baseScale = this.computeDieScale() * (spec.scaleBoost ?? 1.0);
+      const baseScale = this.computeDieScale() * (spec.scaleBoost ?? 1.0) * LAYER_PERSP_SCALE[layer];
       this.pScale[i] = baseScale * (0.92 + this.rand() * 0.16);
       this.pColorIdx[i] = tintToColorIdx(spec.tint);
       this.pShapeIdx[i] = facesToShapeIdx(spec.faces);
@@ -434,7 +440,7 @@ export class CombatDuneEngine {
     this.wx[i] = (this.rand() - 0.5) * 12;
     this.wy[i] = (this.rand() - 0.5) * 12;
     this.wz[i] = (this.rand() - 0.5) * 12;
-    this.pScale[i] = job.dieScale * (0.9 + this.rand() * 0.2);
+    this.pScale[i] = job.dieScale * LAYER_PERSP_SCALE[layer] * (0.9 + this.rand() * 0.2);
     this.pColorIdx[i] = job.colorIdx;
     this.pShapeIdx[i] = job.shapeIdx;
     this.pLayer[i] = layer;

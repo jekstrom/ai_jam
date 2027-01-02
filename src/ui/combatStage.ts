@@ -284,7 +284,7 @@ export class CombatStage {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'crypt-room-canvas';
     this.canvas.style.position = 'relative';
-    this.canvas.style.zIndex = '1';
+    this.canvas.style.zIndex = '2';
     this.canvas.width = 1280;
     this.canvas.height = 720;
     const ctx = this.canvas.getContext('2d');
@@ -311,7 +311,8 @@ export class CombatStage {
     }
 
     this.splashPanel = new CombatSplashPanel();
-    this.root.append(this.canvas, this.diceArena, this.splashPanel.root);
+    // Layer order: forest backdrop (0) -> dice strewn on the ground (1) -> battlers & VFX (2) -> splash (5)
+    this.root.append(this.diceArena, this.canvas, this.splashPanel.root);
 
     this.bgImg = getCachedImage(assetUrl('assets/ui/room1_forest_bg.jpg'));
     this.dieImgs = [1, 2, 3, 4, 5, 6].map((n) => getCachedImage(assetUrl(`assets/ui/bone_die_${n}.png`)));
@@ -477,7 +478,7 @@ export class CombatStage {
       const trig = baseTriggers[i];
       const frac = n === 1 ? 0.5 : i / (n - 1);
       const startX = 0.30 + frac * 0.40;
-      const targetY = 0.62 + (i % 3) * 0.025;
+      const targetY = 0.69 + (i % 3) * 0.025;
       const face = Math.max(1, Math.min(6, ((Math.trunc(trig.rolledValue) - 1) % 6 + 6) % 6 + 1));
       const tint: CombatDieTint =
         trig.kind === 'hydra'
