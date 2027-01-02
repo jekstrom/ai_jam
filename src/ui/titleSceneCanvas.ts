@@ -112,14 +112,14 @@ interface MistBand {
 const W = 960;
 const H = 540;
 
-// Where Pip slams into the stony clearing (left-of-center so right-side menu never obscures it)
-const SWORD_X = 330;
-const GROUND_Y = 444;
-const SINK_EXTRA_PX = 34; // Sinks a few inches deeper into the cracked stone after initial bite
+// Where Pip slams into the painted wet-slate flagstone clearing (left-of-center)
+const SWORD_X = 345;
+const GROUND_Y = 456;
+const SINK_EXTRA_PX = 38; // Sinks a few inches deeper into the cracked stone after initial bite
 
-// Sword sprite draw height & geometry (oath.png is ~300x450 aspect with blade tip near bottom)
-const SWORD_DRAW_H = 268;
-const SWORD_DRAW_W = 178;
+// Painted Pip broadsword draw dimensions (pip_title_sword.png is 170x520)
+const SWORD_DRAW_H = 292;
+const SWORD_DRAW_W = Math.round(SWORD_DRAW_H * (170 / 520));
 
 const LIGHTNING_PALETTE: Record<
   LightningColor,
@@ -174,10 +174,9 @@ export class TitleSceneCanvas {
   private elapsed = 0;
   private disposed = false;
 
-  // Sword assets (canonical Frazetta-painted Pip parts)
-  private readonly imgBlade: HTMLImageElement;
-  private readonly imgGuard: HTMLImageElement;
-  private readonly imgEye: HTMLImageElement;
+  // Painted Frazetta × Heavy Metal oil-and-gouache assets
+  private readonly imgBackdrop: HTMLImageElement;
+  private readonly imgPipSword: HTMLImageElement;
 
   // Sword fall -> slam -> sink -> embedded state machine
   private phase: 'delay' | 'falling' | 'hitstop' | 'sinking' | 'embedded' = 'delay';
@@ -228,9 +227,8 @@ export class TitleSceneCanvas {
     }
     this.ctx = ctx;
 
-    this.imgBlade = loadImage('./assets/art/warrior/oath.png');
-    this.imgGuard = loadImage('./assets/art/warrior/oath_guard.png');
-    this.imgEye = loadImage('./assets/art/warrior/oath_eye.png');
+    this.imgBackdrop = loadImage('./assets/ui/title_bg_painted.jpg');
+    this.imgPipSword = loadImage('./assets/ui/pip_title_sword.png');
 
     this.buildStaticScenery();
     this.buildCracks();
@@ -791,22 +789,85 @@ export class TitleSceneCanvas {
     ctx.save();
     ctx.translate(this.shakeX, this.shakeY);
 
-    this.drawSkyAndClouds(ctx);
-    this.drawLightningBolts(ctx);
-    this.drawDistantMountainsAndCastle(ctx);
-    this.drawForestLayer(ctx, 0);
-    this.drawMist(ctx, 0, 4);
-    this.drawForestLayer(ctx, 1);
-    this.drawStonyGround(ctx);
-    this.drawStoneCracks(ctx);
-    this.drawSkyfallStreaks(ctx);
-    this.drawSword(ctx);
-    this.drawImpactVfx(ctx);
-    this.drawMist(ctx, 4, this.mist.length);
-    this.drawForestLayer(ctx, 2);
-    this.drawRainAndEmbers(ctx);
-    this.drawVignette(ctx);
+    const hasPaintedBg = this.imgBackdrop.complete && this.imgBackdrop.naturalWidth > 0;
+    if (hasPaintedBg) {
+      this.drawPaintedBackdrop(ctx);
+      this.drawLightningBolts(ctx);
+      this.drawMist(ctx, 2, this.mist.length);
+      this.drawStoneCracks(ctx);
+      this.drawSkyfallStreaks(ctx);
+      this.drawSword(ctx);
+      this.drawImpactVfx(ctx);
+      this.drawRainAndEmbers(ctx);
+      this.drawVignette(ctx);
+    } else {
+      // Procedural fallback while painted oil backdrop decodes
+      this.drawSkyAndClouds(ctx);
+      this.drawLightningBolts(ctx);
+      this.drawDistantMountainsAndCastle(ctx);
+      this.drawForestLayer(ctx, 0);
+      this.drawMist(ctx, 0, 4);
+      this.drawForestLayer(ctx, 1);
+      this.drawStonyGround(ctx);
+      this.drawStoneCracks(ctx);
+      this.drawSkyfallStreaks(ctx);
+      this.drawSword(ctx);
+      this.drawImpactVfx(ctx);
+      this.drawMist(ctx, 4, this.mist.length);
+      this.drawForestLayer(ctx, 2);
+      this.drawRainAndEmbers(ctx);
+      this.drawVignette(ctx);
+    }
 
+    ctx.restore();
+  }
+
+  private drawPaintedBackdrop(ctx: CanvasRenderingContext2D): void {
+    const flash = this.flashIntensity;
+    const pal = LIGHTNING_PALETTE[this.flashColor];
+
+    // Overscan slightly by 24px so camera shake never reveals black edges
+    ctx.drawImage(this.imgBackdrop, -20, -14, W + 40, H + 28);
+
+    // Dynamic storm-sky & wet-stone lightning illumination over the oil painting
+    if (flash > 0.015) {
+      const originX = this.bolts.length > 0 ? this.bolts[0].originX : 580;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+
+      // Sky cloud burst behind the menacing castle
+      const skyGlow = ctx.createRadialGradient(originX, 118, 12, originX, 150, 460);
+      skyGlow.addColorStop(0, pal.skyTint);
+      skyGlow.addColorStop(0.45, pal.glow);
+      skyGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = flash * 0.48;
+      ctx.fillStyle = skyGlow;
+      ctx.fillRect(-20, -14, W + 40, 390);
+
+      // Wet flagstone specular reflection on the stony clearing
+      const wetStone = ctx.createRadialGradient(SWORD_X + 30, GROUND_Y + 6, 12, SWORD_X + 30, GROUND_Y + 10, 300);
+      wetStone.addColorStop(0, pal.rim);
+      wetStone.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = flash * 0.24;
+      ctx.fillStyle = wetStone;
+      ctx.fillRect(-20, 395, W + 40, 160);
+
+      ctx.restore();
+    }
+
+    // Subtle breathing eerie glow on the castle's painted emerald & violet windows
+    const pulse = 0.65 + 0.35 * Math.sin(this.elapsed * 3.1);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const castleGlow = ctx.createRadialGradient(638, 210, 4, 638, 210, 74);
+    castleGlow.addColorStop(0, `rgba(140, 255, 185, ${0.12 * pulse + flash * 0.14})`);
+    castleGlow.addColorStop(0.5, `rgba(176, 86, 255, ${0.09 * pulse + flash * 0.12})`);
+    castleGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = castleGlow;
+    ctx.beginPath();
+    ctx.arc(638, 210, 74, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -1327,47 +1388,41 @@ export class TitleSceneCanvas {
     ctx.arc(0, -SWORD_DRAW_H * 0.62, 82, 0, Math.PI * 2);
     ctx.fill();
 
-    const loaded =
-      this.imgBlade.complete &&
-      this.imgBlade.naturalWidth > 0 &&
-      this.imgGuard.complete &&
-      this.imgGuard.naturalWidth > 0;
+    const loaded = this.imgPipSword.complete && this.imgPipSword.naturalWidth > 0;
 
     if (loaded) {
       const dx = -SWORD_DRAW_W * 0.5;
       const dy = -SWORD_DRAW_H;
 
-      // Drop shadow for depth against dark woods
+      // Grounded drop shadow for depth against the painted stony clearing
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
-      ctx.shadowBlur = 16;
-      ctx.shadowOffsetX = 6;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.84)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetX = 7;
       ctx.shadowOffsetY = 6;
-      ctx.drawImage(this.imgBlade, dx, dy, SWORD_DRAW_W, SWORD_DRAW_H);
-      ctx.drawImage(this.imgGuard, dx, dy, SWORD_DRAW_W, SWORD_DRAW_H);
-      if (this.imgEye.complete && this.imgEye.naturalWidth > 0) {
-        ctx.drawImage(this.imgEye, dx, dy, SWORD_DRAW_W, SWORD_DRAW_H);
-      }
+      ctx.drawImage(this.imgPipSword, dx, dy, SWORD_DRAW_W, SWORD_DRAW_H);
       ctx.restore();
 
-      // Sentient amethyst eye glow on Pip's crossguard
-      const eyeY = dy + SWORD_DRAW_H * 0.212;
+      // Living sentient violet eye pulse on Pip's crossguard (centered at ~35.5% from top of pip_title_sword.png)
+      const eyeY = dy + SWORD_DRAW_H * 0.355;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const eyeGlow = ctx.createRadialGradient(0, eyeY, 1, 0, eyeY, 18);
-      eyeGlow.addColorStop(0, `rgba(232, 162, 255, ${0.85 * eyePulse})`);
-      eyeGlow.addColorStop(0.5, `rgba(164, 62, 255, ${0.42 * eyePulse})`);
+      const eyeGlow = ctx.createRadialGradient(0, eyeY, 1, 0, eyeY, 22);
+      eyeGlow.addColorStop(0, `rgba(235, 160, 255, ${0.72 * eyePulse})`);
+      eyeGlow.addColorStop(0.5, `rgba(176, 62, 255, ${0.34 * eyePulse})`);
       eyeGlow.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = eyeGlow;
       ctx.beginPath();
-      ctx.arc(0, eyeY, 18, 0, Math.PI * 2);
+      ctx.arc(0, eyeY, 22, 0, Math.PI * 2);
       ctx.fill();
 
-      // Vertical slit pupil highlight
-      ctx.fillStyle = `rgba(255, 240, 255, ${0.9 * eyePulse})`;
-      ctx.beginPath();
-      ctx.ellipse(0, eyeY, 1.3, 4.8, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Luminous emerald rune shimmer along the blade fuller
+      const runeGlow = ctx.createLinearGradient(0, dy + SWORD_DRAW_H * 0.45, 0, dy + SWORD_DRAW_H * 0.84);
+      runeGlow.addColorStop(0, 'rgba(60, 255, 150, 0)');
+      runeGlow.addColorStop(0.5, `rgba(74, 255, 156, ${0.22 * eyePulse + this.flashIntensity * 0.2})`);
+      runeGlow.addColorStop(1, 'rgba(60, 255, 150, 0)');
+      ctx.fillStyle = runeGlow;
+      ctx.fillRect(-7, dy + SWORD_DRAW_H * 0.45, 14, SWORD_DRAW_H * 0.39);
       ctx.restore();
     } else {
       // Crisp procedural fallback while images decode
