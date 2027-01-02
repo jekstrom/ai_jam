@@ -386,6 +386,48 @@ export class PhysicsDiceFeed {
     });
   }
 
+  /**
+   * Spawns a Hydra/combat wave into the 3-tier engine:
+   * - Fills Tier 1 up to the 2,000 polyhedral hero die cap with real Rapier3D bodies
+   * - Automatically overflows excess dice into Tier 2 granular heightfield piles!
+   */
+  spawnWave(count: number, faces = 6, centerX = 0): void {
+    const total = Math.max(0, Math.trunc(count));
+    if (total <= 0) return;
+    const faceType =
+      faces <= 4 ? 'd4' : faces <= 6 ? 'd6' : faces <= 8 ? 'd8' : faces <= 10 ? 'd10' : faces <= 12 ? 'd12' : 'd20';
+    this.enqueue(async () => {
+      const curT1 = this.packet.frame.tiers ? this.packet.frame.tiers.tier1.count : this.packet.frame.count;
+      const heroRoom = Math.max(0, Math.min(HERO_DIE_CAP_DEFAULT, this.packet.heroCap) - curT1);
+      const t1Spawn = Math.min(total, heroRoom, 600);
+      const t2Overflow = Math.min(150_000, Math.max(0, total - t1Spawn));
+
+      if (t1Spawn > 0) {
+        const specs: SpawnDieSpec[] = new Array(t1Spawn);
+        for (let i = 0; i < t1Spawn; i += 1) {
+          const rolled = this.rng.intRange(1, Math.max(2, faces));
+          specs[i] = {
+            id: this.nextId++,
+            type: faceType,
+            faces,
+            targetFace: Math.min(rolled, DIE_SIDES[faceType]),
+            value: bigNumFromNumber(rolled),
+            position: [
+              centerX + (this.rng.nextFloat() - 0.5) * 14,
+              4 + this.rng.nextFloat() * 6,
+              (this.rng.nextFloat() - 0.5) * 10,
+            ],
+          };
+        }
+        await this.client.spawn(specs, this.seed + this.generation);
+      }
+
+      if (t2Overflow > 0) {
+        await this.client.spawnTier2(t2Overflow, faceType, centerX, 0, this.seed + this.generation + 7);
+      }
+    });
+  }
+
   setAutoTune(enabled: boolean): void {
     this.enqueue(async () => { await this.client.setAutoTune(enabled); });
   }
