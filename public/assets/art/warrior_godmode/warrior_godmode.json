@@ -30,15 +30,15 @@
     "attack": {
       "id": "attack",
       "relPath": "assets/art/warrior_godmode/attack.png",
-      "frameWidth": 584,
-      "frameHeight": 310,
+      "frameWidth": 502,
+      "frameHeight": 308,
       "cols": 6,
-      "frameCount": 17,
-      "fps": 24,
+      "frameCount": 12,
+      "fps": 18,
       "loop": false,
-      "anchorX": 0.301,
-      "anchorY": 0.9806,
-      "heightRatio": 1.1742
+      "anchorX": 0.2852,
+      "anchorY": 0.9935,
+      "heightRatio": 1.1667
     },
     "pickup": {
       "id": "pickup",
