@@ -38,6 +38,7 @@ interface PourStream {
   spreadX: number;
   tierColor: number;
   dieScale: number;
+  shapeIdx: number;
   carry: number;
 }
 
@@ -85,6 +86,8 @@ const COL_W = WORLD_W / COLS;
 const MAX_ACTIVE_DICE = 4_500;
 const MAX_STAMP_PER_FRAME = 4_500;
 const STATISTICAL_ROLL_LIMIT = 512;
+const POLY_SHAPES = [4, 6, 8, 12, 20] as const;
+const NUM_SHAPES = POLY_SHAPES.length;
 
 const PALETTE: readonly THREE.Color[] = [
   new THREE.Color(0xe3d2b0), // Warm bone ivory
@@ -331,30 +334,20 @@ export async function mountHydraSpikeScene(options: {
   bgQuad.position.z = -20;
   bgScene.add(bgQuad);
 
-  // Live & Stamp scenes (rebuilt strictly to match selected dieFaces — ZERO false polyhedrals!)
+  // Live & Stamp scenes with 5 real instanced polyhedron buckets (d4, d6, d8, d12, d20).
+  // Supports both pure homogeneous piles (e.g. d6 only) and genuine heterogeneous mixes — ZERO fake polyhedrals!
   const liveScene = new THREE.Scene();
   const stampScene = new THREE.Scene();
   const polyMat = createInstancedPolyMaterial();
-  let dieFaces = 6;
-  let currentBaseGeom = createPolyhedronGeometry(dieFaces);
-  let liveBucket = buildInstancedBucket(currentBaseGeom, MAX_ACTIVE_DICE, polyMat);
-  let stampBucket = buildInstancedBucket(currentBaseGeom, MAX_STAMP_PER_FRAME, polyMat);
-  liveScene.add(liveBucket.mesh);
-  stampScene.add(stampBucket.mesh);
-
-  const rebuildPolyShape = (faces: number) => {
-    liveScene.remove(liveBucket.mesh);
-    stampScene.remove(stampBucket.mesh);
-    liveBucket.geom.dispose();
-    stampBucket.geom.dispose();
-    currentBaseGeom.dispose();
-
-    currentBaseGeom = createPolyhedronGeometry(faces);
-    liveBucket = buildInstancedBucket(currentBaseGeom, MAX_ACTIVE_DICE, polyMat);
-    stampBucket = buildInstancedBucket(currentBaseGeom, MAX_STAMP_PER_FRAME, polyMat);
-    liveScene.add(liveBucket.mesh);
-    stampScene.add(stampBucket.mesh);
-  };
+  const baseGeoms = POLY_SHAPES.map((faces) => createPolyhedronGeometry(faces));
+  const liveBuckets = baseGeoms.map((g) => buildInstancedBucket(g, MAX_ACTIVE_DICE, polyMat));
+  const stampBuckets = baseGeoms.map((g) => buildInstancedBucket(g, MAX_STAMP_PER_FRAME, polyMat));
+  for (let s = 0; s < NUM_SHAPES; s += 1) {
+    liveScene.add(liveBuckets[s].mesh);
+    stampScene.add(stampBuckets[s].mesh);
+  }
+  const liveBucketCounts = new Int32Array(NUM_SHAPES);
+  const stampBucketCounts = new Int32Array(NUM_SHAPES);
 
   // Zero-GC SoA active moving dice buffers
   const px = new Float32Array(MAX_ACTIVE_DICE);
@@ -370,10 +363,12 @@ export async function mountHydraSpikeScene(options: {
   const wz = new Float32Array(MAX_ACTIVE_DICE);
   const pScale = new Float32Array(MAX_ACTIVE_DICE);
   const pColorIdx = new Uint8Array(MAX_ACTIVE_DICE);
+  const pShapeIdx = new Uint8Array(MAX_ACTIVE_DICE);
   const pLayer = new Uint8Array(MAX_ACTIVE_DICE);
   const pBounce = new Uint8Array(MAX_ACTIVE_DICE);
   let liveCount = 0;
   let bakedCount = 0;
+  let peakHeightWorld = FLOOR_Y;
 
   // 3-layer heightfield for natural 2.5D pyramid piling
   const pileHeight = new Float32Array(LAYERS * COLS);
@@ -390,12 +385,25 @@ export async function mountHydraSpikeScene(options: {
     heightDirty = true;
     liveCount = 0;
     bakedCount = 0;
+    peakHeightWorld = FLOOR_Y;
     pourStreams.length = 0;
   };
   clearDuneFbo();
 
   // State
+  type TrayMode = 'mixed' | '4' | '6' | '8' | '12' | '20';
   let hydraCount = 5;
+  let trayMode: TrayMode = 'mixed';
+  const slotShapes: number[] = Array.from({ length: 20 }, (_, i) => i % NUM_SHAPES);
+  const applyTrayMode = (mode: TrayMode) => {
+    trayMode = mode;
+    if (mode === 'mixed') {
+      for (let i = 0; i < slotShapes.length; i += 1) slotShapes[i] = i % NUM_SHAPES;
+    } else {
+      const idx = Math.max(0, POLY_SHAPES.indexOf(Number(mode) as (typeof POLY_SHAPES)[number]));
+      for (let i = 0; i < slotShapes.length; i += 1) slotShapes[i] = idx;
+    }
+  };
   let uruzEnabled = false;
   let speedScale = 1;
   let castSeed = 101;
@@ -427,15 +435,22 @@ export async function mountHydraSpikeScene(options: {
     return 2.6 - t * 1.92; // smoothly shrinks from 2.6 -> 0.68!
   };
 
-  const spawnOneDie = (originX: number, originY: number, spreadX: number, colorI: number, dieScale: number) => {
+  const spawnOneDie = (
+    originX: number,
+    originY: number,
+    spreadX: number,
+    colorI: number,
+    dieScale: number,
+    shapeIdx: number,
+  ) => {
     if (liveCount >= MAX_ACTIVE_DICE) return;
     const i = liveCount++;
     const layer = Math.floor(rand() * LAYERS);
     px[i] = Math.max(-WALL_X, Math.min(WALL_X, originX + (rand() - 0.5) * spreadX));
     py[i] = originY + (rand() - 0.5) * 4;
     pz[i] = -layer * 2.2 - rand() * 0.8;
-    vx[i] = (rand() - 0.5) * 14;
-    vy[i] = -12 - rand() * 14;
+    vx[i] = (rand() - 0.5) * 20;
+    vy[i] = -14 - rand() * 14;
     rx[i] = rand() * Math.PI * 2;
     ry[i] = rand() * Math.PI * 2;
     rz[i] = rand() * Math.PI * 2;
@@ -444,6 +459,7 @@ export async function mountHydraSpikeScene(options: {
     wz[i] = (rand() - 0.5) * 12;
     pScale[i] = dieScale * (0.9 + rand() * 0.2);
     pColorIdx[i] = colorI % PALETTE.length;
+    pShapeIdx[i] = shapeIdx % NUM_SHAPES;
     pLayer[i] = layer;
     pBounce[i] = 0;
   };
@@ -468,22 +484,37 @@ export async function mountHydraSpikeScene(options: {
   const slotStrip = document.createElement('div');
   slotStrip.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
 
+  const getActiveShapeSummary = (): string => {
+    const used = new Set<number>();
+    for (let i = 0; i < hydraCount; i += 1) used.add(POLY_SHAPES[slotShapes[i]]);
+    const list = [...used].sort((a, b) => a - b);
+    return list.length === 1 ? `d${list[0]} ONLY` : `MIXED (${list.map((f) => `d${f}`).join('/')})`;
+  };
+
   const updateSlotStrip = () => {
-    countLabel.textContent = `Hydras: ${hydraCount} (d${dieFaces})`;
+    countLabel.textContent = `Hydras: ${hydraCount}`;
     slotStrip.replaceChildren();
     for (let i = 0; i < hydraCount; i += 1) {
       const wave = lastWaves[i];
-      const pill = document.createElement('div');
+      const faces = POLY_SHAPES[slotShapes[i]];
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.title = 'Click to cycle this slot die shape (d4 → d6 → d8 → d12 → d20)';
       pill.style.cssText =
-        'background:#192820;border:1px solid #3c8c5e;border-radius:6px;padding:5px 9px;font-size:11px;font-family:monospace;color:#c9ffe0;display:flex;flex-direction:column;align-items:center;min-width:78px;';
+        'background:#192820;border:1px solid #3c8c5e;border-radius:6px;padding:5px 9px;font-size:11px;font-family:monospace;color:#c9ffe0;display:flex;flex-direction:column;align-items:center;min-width:78px;cursor:pointer;';
+      pill.addEventListener('click', () => {
+        if (casting) return;
+        slotShapes[i] = (slotShapes[i] + 1) % NUM_SHAPES;
+        updateSlotStrip();
+      });
       const title = document.createElement('span');
-      title.textContent = `🐍 H${i + 1} d${dieFaces}`;
+      title.textContent = `🐍 H${i + 1} d${faces}`;
       title.style.fontWeight = '700';
       const sub = document.createElement('span');
       sub.style.color = '#7cffb2';
       sub.textContent = wave
         ? `×${formatBigNum(wave.instancesFired, 0)} → +${formatBigNum(wave.clonesSpawned, 0)}`
-        : 'ready';
+        : 'click shape';
       pill.append(title, sub);
       slotStrip.appendChild(pill);
     }
@@ -501,17 +532,24 @@ export async function mountHydraSpikeScene(options: {
 
   const faceSelect = document.createElement('select');
   faceSelect.style.cssText = 'background:#221e30;color:#ece7ff;border:1px solid #54496e;border-radius:6px;padding:6px 8px;font-size:12px;';
-  for (const f of [4, 6, 8, 12, 20]) {
+  const modeOptions: readonly [TrayMode, string][] = [
+    ['mixed', 'Mixed (d4–d20)'],
+    ['6', 'All d6'],
+    ['4', 'All d4'],
+    ['8', 'All d8'],
+    ['12', 'All d12'],
+    ['20', 'All d20'],
+  ];
+  for (const [val, lbl] of modeOptions) {
     const opt = document.createElement('option');
-    opt.value = String(f);
-    opt.textContent = `d${f}`;
-    opt.selected = f === dieFaces;
+    opt.value = val;
+    opt.textContent = lbl;
+    opt.selected = val === trayMode;
     faceSelect.appendChild(opt);
   }
   faceSelect.addEventListener('change', () => {
-    dieFaces = Number(faceSelect.value);
+    applyTrayMode(faceSelect.value as TrayMode);
     clearDuneFbo();
-    rebuildPolyShape(dieFaces);
     totalDiceOdometer = BIG_ZERO;
     totalClonesOdometer = BIG_ZERO;
     lastWaves = [];
@@ -566,7 +604,6 @@ export async function mountHydraSpikeScene(options: {
     castBtn.disabled = true;
     castSeed += 1;
     const rng = createRunStreams(castSeed).dice;
-    const facesBig = fromNumber(dieFaces);
 
     const slotCounts: BigNum[] = Array.from({ length: hydraCount }, () => BIG_ONE);
     lastWaves = [];
@@ -574,22 +611,26 @@ export async function mountHydraSpikeScene(options: {
     totalClonesOdometer = BIG_ZERO;
     updateSlotStrip();
 
-    // Initial hero Hydra drop from top center
-    pourStreams.push({
-      remaining: hydraCount,
-      ratePerSec: 60,
-      originX: 0,
-      originY: 36,
-      spreadX: 18,
-      tierColor: 1,
-      dieScale: computeDieScaleForTotal(totalDiceOdometer),
-      carry: 0,
-    });
+    // Initial hero Hydra drop: each slot drops its own exact polyhedral shape!
+    for (let s = 0; s < hydraCount; s += 1) {
+      pourStreams.push({
+        remaining: 1,
+        ratePerSec: 60,
+        originX: hydraCount === 1 ? 0 : -24 + (s / (hydraCount - 1)) * 48,
+        originY: 36,
+        spreadX: 6,
+        tierColor: s % PALETTE.length,
+        dieScale: computeDieScaleForTotal(totalDiceOdometer),
+        shapeIdx: slotShapes[s],
+        carry: 0,
+      });
+    }
     await wait(550);
 
     for (let i = 0; i < hydraCount; i += 1) {
       if (disposed) return;
       const instances = slotCounts[i];
+      const slotFacesBig = fromNumber(POLY_SHAPES[slotShapes[i]]);
       const hasTargetRight = i + 1 < hydraCount;
       let clonesSpawned: BigNum = BIG_ZERO;
 
@@ -598,42 +639,52 @@ export async function mountHydraSpikeScene(options: {
           const exactN = Math.max(1, Math.round(toNumber(instances)));
           let sum = 0;
           for (let k = 0; k < exactN; k += 1) {
-            sum += Math.round(toNumber(rollUniform(rng, facesBig)));
+            sum += Math.round(toNumber(rollUniform(rng, slotFacesBig)));
           }
           clonesSpawned = fromNumber(sum);
         } else {
-          const pooled = rollDicePool(facesBig, instances, rng, { exactThreshold: 0 });
+          const pooled = rollDicePool(slotFacesBig, instances, rng, { exactThreshold: 0 });
           clonesSpawned = floorBigNum(pooled.total);
         }
 
+        const targetIndices: number[] = [];
         if (uruzEnabled) {
           for (let j = i + 1; j < hydraCount; j += 1) {
             slotCounts[j] = addBigNum(slotCounts[j], clonesSpawned);
+            targetIndices.push(j);
           }
           const targets = hydraCount - 1 - i;
           totalClonesOdometer = addBigNum(totalClonesOdometer, mulBigNum(clonesSpawned, fromNumber(targets)));
           totalDiceOdometer = addBigNum(totalDiceOdometer, mulBigNum(clonesSpawned, fromNumber(targets)));
         } else {
           slotCounts[i + 1] = addBigNum(slotCounts[i + 1], clonesSpawned);
+          targetIndices.push(i + 1);
           totalClonesOdometer = addBigNum(totalClonesOdometer, clonesSpawned);
           totalDiceOdometer = addBigNum(totalDiceOdometer, clonesSpawned);
         }
 
-        // Funnel-pour the wave right onto the rising mountain (visual pour capped at 18K per wave so mounds grow tall smoothly!)
-        const visualPour = compareBigNum(clonesSpawned, fromNumber(18_000)) > 0
-          ? 18_000
+        // Pour each cloned target slot using THAT target slot's EXACT polyhedron (zero fake shapes!)
+        const perTargetCap = uruzEnabled ? Math.max(6_000, Math.floor(24_000 / targetIndices.length)) : 24_000;
+        const visualPour = compareBigNum(clonesSpawned, fromNumber(perTargetCap)) > 0
+          ? perTargetCap
           : Math.max(1, Math.round(toNumber(clonesSpawned)));
-        const peakX = (rand() - 0.5) * 28;
-        pourStreams.push({
-          remaining: visualPour,
-          ratePerSec: Math.min(14_000, Math.max(120, visualPour * 2.1)),
-          originX: peakX,
-          originY: 40,
-          spreadX: visualPour > 500 ? 12 : 18,
-          tierColor: (i + 1) % PALETTE.length,
-          dieScale: computeDieScaleForTotal(totalDiceOdometer),
-          carry: 0,
-        });
+        const peakFillFrac = Math.max(0, Math.min(1, (peakHeightWorld - FLOOR_Y) / (WORLD_H * 0.85)));
+        const pourSpread = 16 + peakFillFrac * 44;
+
+        for (const targetIdx of targetIndices) {
+          const peakX = (rand() - 0.5) * (32 + peakFillFrac * 56);
+          pourStreams.push({
+            remaining: visualPour,
+            ratePerSec: Math.min(16_000, Math.max(140, visualPour * 2.2)),
+            originX: peakX,
+            originY: 41,
+            spreadX: pourSpread,
+            tierColor: targetIdx % PALETTE.length,
+            dieScale: computeDieScaleForTotal(totalDiceOdometer),
+            shapeIdx: slotShapes[targetIdx],
+            carry: 0,
+          });
+        }
       }
 
       lastWaves.push({ slotIndex: i, instancesFired: instances, clonesSpawned });
@@ -708,7 +759,7 @@ export async function mountHydraSpikeScene(options: {
       const budget = Math.min(job.remaining, Math.floor(job.carry), MAX_ACTIVE_DICE - liveCount);
       if (budget > 0) {
         for (let k = 0; k < budget; k += 1) {
-          spawnOneDie(job.originX, job.originY, job.spreadX, job.tierColor, job.dieScale);
+          spawnOneDie(job.originX, job.originY, job.spreadX, job.tierColor, job.dieScale, job.shapeIdx);
         }
         job.remaining -= budget;
         job.carry -= budget;
@@ -721,7 +772,8 @@ export async function mountHydraSpikeScene(options: {
     // 2. Step active falling/avalanching polyhedra & stamp settled dice ONCE into Tier-3 FBO!
     const gravity = -92;
     const maxStep = COL_W * 0.72; // Natural ~36 deg angle of repose for tall pyramid dunes!
-    let stampCount = 0;
+    stampBucketCounts.fill(0);
+    let totalStampedThisFrame = 0;
 
     let idx = 0;
     while (idx < liveCount) {
@@ -744,45 +796,47 @@ export async function mountHydraSpikeScene(options: {
       if (py[idx] - rRad <= surfY) {
         py[idx] = surfY + rRad;
         // Check slope to left/right — avalanche downhill if steeper than repose angle!
-        const leftH = col > 0 ? pileHeight[layer * COLS + (col - 1)] : surfY;
-        const rightH = col < COLS - 1 ? pileHeight[layer * COLS + (col + 1)] : surfY;
+        const leftH = col > 0 ? pileHeight[layer * COLS + (col - 1)] : surfY + 10;
+        const rightH = col < COLS - 1 ? pileHeight[layer * COLS + (col + 1)] : surfY + 10;
         const slopeL = surfY - leftH;
         const slopeR = surfY - rightH;
 
-        if (pBounce[idx] === 0 && (slopeL > maxStep * 0.9 || slopeR > maxStep * 0.9)) {
-          // Tumble downhill once along the steeper flank
-          pBounce[idx] = 1;
+        if (pBounce[idx] < 2 && (slopeL > maxStep * 0.85 || slopeR > maxStep * 0.85)) {
+          // Tumble downhill along the steeper flank to visibly widen the growing mountain
+          pBounce[idx] += 1;
           const dir = slopeL > slopeR ? -1 : 1;
-          vx[idx] = dir * (16 + rand() * 14);
-          vy[idx] = 4 + rand() * 5;
-          wx[idx] *= 0.8;
-          wy[idx] *= 0.8;
+          vx[idx] = dir * (18 + rand() * 18);
+          vy[idx] = 3.5 + rand() * 4.5;
+          wx[idx] *= 0.82;
+          wy[idx] *= 0.82;
           idx += 1;
           continue;
         }
 
         // Settle immediately & stamp ONCE into Tier-3 Baked Dune FBO (ZERO jumping beans!)
-        if (stampCount < MAX_STAMP_PER_FRAME) {
-          const s4 = stampCount * 4;
-          const s3 = stampCount * 3;
-          stampBucket.posScale[s4] = px[idx];
-          stampBucket.posScale[s4 + 1] = py[idx];
-          stampBucket.posScale[s4 + 2] = pz[idx];
-          stampBucket.posScale[s4 + 3] = pScale[idx];
-          stampBucket.rot[s3] = rx[idx];
-          stampBucket.rot[s3 + 1] = ry[idx];
-          stampBucket.rot[s3 + 2] = rz[idx];
+        const sIdx = pShapeIdx[idx];
+        const sCount = stampBucketCounts[sIdx];
+        if (sCount < MAX_STAMP_PER_FRAME) {
+          const bucket = stampBuckets[sIdx];
+          const s4 = sCount * 4;
+          const s3 = sCount * 3;
+          bucket.posScale[s4] = px[idx];
+          bucket.posScale[s4 + 1] = py[idx];
+          bucket.posScale[s4 + 2] = pz[idx];
+          bucket.posScale[s4 + 3] = pScale[idx];
+          bucket.rot[s3] = rx[idx];
+          bucket.rot[s3 + 1] = ry[idx];
+          bucket.rot[s3 + 2] = rz[idx];
           const colObj = PALETTE[pColorIdx[idx]];
-          stampBucket.color[s3] = colObj.r;
-          stampBucket.color[s3 + 1] = colObj.g;
-          stampBucket.color[s3 + 2] = colObj.b;
-          stampCount += 1;
+          bucket.color[s3] = colObj.r;
+          bucket.color[s3 + 1] = colObj.g;
+          bucket.color[s3 + 2] = colObj.b;
+          stampBucketCounts[sIdx] = sCount + 1;
+          totalStampedThisFrame += 1;
 
-          // Raise heightfield smoothly with micro-spread
-          const gain = pScale[idx] * 0.24;
-          pileHeight[hIdx] = Math.min(WORLD_H * 0.44, pileHeight[hIdx] + gain);
-          if (col > 0) pileHeight[layer * COLS + (col - 1)] = Math.max(pileHeight[layer * COLS + (col - 1)], pileHeight[hIdx] - maxStep);
-          if (col < COLS - 1) pileHeight[layer * COLS + (col + 1)] = Math.max(pileHeight[layer * COLS + (col + 1)], pileHeight[hIdx] - maxStep);
+          // Add true volume to heightfield (conserved during avalanche relaxation so the mound grows continuously!)
+          const gain = Math.max(0.22, pScale[idx] * 0.42);
+          pileHeight[hIdx] = Math.min(WORLD_H * 0.46, pileHeight[hIdx] + gain);
           heightDirty = true;
           bakedCount += 1;
         }
@@ -796,6 +850,7 @@ export async function mountHydraSpikeScene(options: {
           wx[idx] = wx[last]; wy[idx] = wy[last]; wz[idx] = wz[last];
           pScale[idx] = pScale[last];
           pColorIdx[idx] = pColorIdx[last];
+          pShapeIdx[idx] = pShapeIdx[last];
           pLayer[idx] = pLayer[last];
           pBounce[idx] = pBounce[last];
         }
@@ -806,67 +861,110 @@ export async function mountHydraSpikeScene(options: {
       idx += 1;
     }
 
-    // 3. Bilateral angle-of-repose relaxation (guarantees smooth natural pyramids!)
+    // 3. Mass-conserving cellular sandpile avalanche relaxation!
+    // Excess height above the 36° repose angle flows downhill to neighbors instead of being deleted,
+    // so the mound continuously widens across the entire room and climbs steadily toward the ceiling!
     if (heightDirty) {
-      for (let l = 0; l < LAYERS; l += 1) {
-        const base = l * COLS;
-        for (let c = 1; c < COLS; c += 1) {
-          if (pileHeight[base + c] > pileHeight[base + c - 1] + maxStep) {
-            pileHeight[base + c] = pileHeight[base + c - 1] + maxStep;
-          }
-        }
-        for (let c = COLS - 2; c >= 0; c -= 1) {
-          if (pileHeight[base + c] > pileHeight[base + c + 1] + maxStep) {
-            pileHeight[base + c] = pileHeight[base + c + 1] + maxStep;
+      for (let pass = 0; pass < 6; pass += 1) {
+        const forward = (pass & 1) === 0;
+        for (let l = 0; l < LAYERS; l += 1) {
+          const base = l * COLS;
+          if (forward) {
+            for (let c = 0; c < COLS - 1; c += 1) {
+              const diff = pileHeight[base + c] - pileHeight[base + c + 1];
+              if (diff > maxStep) {
+                const flow = (diff - maxStep) * 0.5;
+                pileHeight[base + c] -= flow;
+                pileHeight[base + c + 1] = Math.min(WORLD_H * 0.46, pileHeight[base + c + 1] + flow);
+              } else if (diff < -maxStep) {
+                const flow = (-diff - maxStep) * 0.5;
+                pileHeight[base + c + 1] -= flow;
+                pileHeight[base + c] = Math.min(WORLD_H * 0.46, pileHeight[base + c] + flow);
+              }
+            }
+          } else {
+            for (let c = COLS - 1; c > 0; c -= 1) {
+              const diff = pileHeight[base + c] - pileHeight[base + c - 1];
+              if (diff > maxStep) {
+                const flow = (diff - maxStep) * 0.5;
+                pileHeight[base + c] -= flow;
+                pileHeight[base + c - 1] = Math.min(WORLD_H * 0.46, pileHeight[base + c - 1] + flow);
+              } else if (diff < -maxStep) {
+                const flow = (-diff - maxStep) * 0.5;
+                pileHeight[base + c - 1] -= flow;
+                pileHeight[base + c] = Math.min(WORLD_H * 0.46, pileHeight[base + c] + flow);
+              }
+            }
           }
         }
       }
+      let globalPeak = FLOOR_Y;
       for (let c = 0; c < COLS; c += 1) {
         let maxH = FLOOR_Y;
         for (let l = 0; l < LAYERS; l += 1) {
           const h = pileHeight[l * COLS + c];
           if (h > maxH) maxH = h;
         }
+        if (maxH > globalPeak) globalPeak = maxH;
         const norm = Math.max(0, Math.min(1, (maxH + WORLD_H * 0.5) / WORLD_H));
         heightTexData[c * 4] = Math.round(norm * 255);
         heightTexData[c * 4 + 3] = 255;
       }
+      peakHeightWorld = globalPeak;
       heightTex.needsUpdate = true;
       heightDirty = false;
     }
 
-    // 4. Stamp newly settled dice ONCE into Tier-3 Baked Dune FBO
-    if (stampCount > 0) {
-      stampBucket.geom.instanceCount = stampCount;
-      stampBucket.posAttr.needsUpdate = true;
-      stampBucket.rotAttr.needsUpdate = true;
-      stampBucket.colAttr.needsUpdate = true;
+    // 4. Stamp newly settled dice ONCE into Tier-3 Baked Dune FBO (per-shape buckets!)
+    if (totalStampedThisFrame > 0) {
+      for (let s = 0; s < NUM_SHAPES; s += 1) {
+        const cnt = stampBucketCounts[s];
+        const b = stampBuckets[s];
+        b.geom.instanceCount = cnt;
+        b.mesh.visible = cnt > 0;
+        if (cnt > 0) {
+          b.posAttr.needsUpdate = true;
+          b.rotAttr.needsUpdate = true;
+          b.colAttr.needsUpdate = true;
+        }
+      }
       renderer.setRenderTarget(bakedDuneTarget);
       renderer.render(stampScene, camera);
       renderer.setRenderTarget(null);
     }
 
-    // 5. Pack active moving dice into GPU instanced buffer
+    // 5. Pack active moving dice into their exact polyhedral GPU instanced buckets
+    liveBucketCounts.fill(0);
     for (let i = 0; i < liveCount; i += 1) {
-      const i4 = i * 4;
-      const i3 = i * 3;
-      liveBucket.posScale[i4] = px[i];
-      liveBucket.posScale[i4 + 1] = py[i];
-      liveBucket.posScale[i4 + 2] = pz[i];
-      liveBucket.posScale[i4 + 3] = pScale[i];
-      liveBucket.rot[i3] = rx[i];
-      liveBucket.rot[i3 + 1] = ry[i];
-      liveBucket.rot[i3 + 2] = rz[i];
+      const sIdx = pShapeIdx[i];
+      const b = liveBuckets[sIdx];
+      const slot = liveBucketCounts[sIdx]++;
+      const i4 = slot * 4;
+      const i3 = slot * 3;
+      b.posScale[i4] = px[i];
+      b.posScale[i4 + 1] = py[i];
+      b.posScale[i4 + 2] = pz[i];
+      b.posScale[i4 + 3] = pScale[i];
+      b.rot[i3] = rx[i];
+      b.rot[i3 + 1] = ry[i];
+      b.rot[i3 + 2] = rz[i];
       const colObj = PALETTE[pColorIdx[i]];
-      liveBucket.color[i3] = colObj.r;
-      liveBucket.color[i3 + 1] = colObj.g;
-      liveBucket.color[i3 + 2] = colObj.b;
+      b.color[i3] = colObj.r;
+      b.color[i3 + 1] = colObj.g;
+      b.color[i3 + 2] = colObj.b;
     }
-    liveBucket.geom.instanceCount = liveCount;
-    if (liveCount > 0) {
-      liveBucket.posAttr.needsUpdate = true;
-      liveBucket.rotAttr.needsUpdate = true;
-      liveBucket.colAttr.needsUpdate = true;
+    let activeLiveDrawCalls = 0;
+    for (let s = 0; s < NUM_SHAPES; s += 1) {
+      const cnt = liveBucketCounts[s];
+      const b = liveBuckets[s];
+      b.geom.instanceCount = cnt;
+      b.mesh.visible = cnt > 0;
+      if (cnt > 0) {
+        activeLiveDrawCalls += 1;
+        b.posAttr.needsUpdate = true;
+        b.rotAttr.needsUpdate = true;
+        b.colAttr.needsUpdate = true;
+      }
     }
 
     // 6. Composite final frame: Background -> Tier-3 Baked Dune Mound -> Active Falling Polyhedra
@@ -939,13 +1037,14 @@ export async function mountHydraSpikeScene(options: {
       }
     }
 
-    const drawCalls = liveCount > 0 ? 3 : 2;
+    const drawCalls = 2 + activeLiveDrawCalls;
+    const peakPct = Math.round(Math.max(0, Math.min(100, ((peakHeightWorld - FLOOR_Y) / (WORLD_H * 0.86)) * 100)));
     telemetry.innerHTML =
-      `<div style="font-weight:700;color:#5ef59b;font-size:13px;margin-bottom:4px;">🐍 3-TIER POLYHEDRAL DUNE (d${dieFaces} ONLY)</div>` +
+      `<div style="font-weight:700;color:#5ef59b;font-size:13px;margin-bottom:4px;">🐍 3-TIER POLYHEDRAL DUNE (${getActiveShapeSummary()})</div>` +
       `<div style="font-family:monospace;font-size:11.5px;line-height:1.55;">` +
       `Total Dice Rolled: <strong style="color:#fff;">${formatBigNum(totalDiceOdometer, 0)}</strong><br/>` +
       `Clones Spawned: <strong style="color:#7cffb2;">${formatBigNum(totalClonesOdometer, 0)}</strong><br/>` +
-      `Active Falling: <strong>${liveCount}</strong> · Baked in Mound: <strong style="color:#f2c15a;">${bakedCount.toLocaleString()}</strong><br/>` +
+      `Active Falling: <strong>${liveCount}</strong> · Baked: <strong style="color:#f2c15a;">${bakedCount.toLocaleString()}</strong> · Peak: <strong style="color:#7cffb2;">${peakPct}%</strong><br/>` +
       `Die Scale: <strong>${computeDieScaleForTotal(totalDiceOdometer).toFixed(2)}×</strong> · Draw Calls: <strong>${drawCalls}</strong><br/>` +
       `Perf: <strong>${fps} FPS</strong> (${frameMs.toFixed(1)} ms)` +
       `</div>`;
@@ -962,9 +1061,11 @@ export async function mountHydraSpikeScene(options: {
       ro.disconnect();
       bakedDuneTarget.dispose();
       heightTex.dispose();
-      liveBucket.geom.dispose();
-      stampBucket.geom.dispose();
-      currentBaseGeom.dispose();
+      for (let s = 0; s < NUM_SHAPES; s += 1) {
+        liveBuckets[s].geom.dispose();
+        stampBuckets[s].geom.dispose();
+        baseGeoms[s].dispose();
+      }
       polyMat.dispose();
       duneDisplayMat.dispose();
       bgMat.dispose();
