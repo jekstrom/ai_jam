@@ -32,6 +32,7 @@ import {
   type CompiledRig,
 } from '../anim/solver.ts';
 import type { AllHostClassId, CastDieTrigger } from '../game/core/index.ts';
+import { ForestRoomRenderer } from './forestRoomRenderer.ts';
 
 // Static JSON imports for rigs & clips (zero runtime fetch race in dev & release ZIP).
 import warriorRigJson from '../../content/rigs/warrior_spine.rig.json';
@@ -251,6 +252,8 @@ export class CombatStage {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly bgImg: HTMLImageElement;
   private readonly dieImgs: HTMLImageElement[];
+  private forestBg: ForestRoomRenderer | null = null;
+  private lastDt = 0.016;
 
   private hostActor: ActiveActor | null = null;
   private enemyActor: ActiveActor | null = null;
@@ -276,11 +279,21 @@ export class CombatStage {
 
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'crypt-room-canvas';
+    this.canvas.style.position = 'relative';
+    this.canvas.style.zIndex = '1';
     this.canvas.width = 1280;
     this.canvas.height = 720;
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('Failed to initialize 2D context for CombatStage.');
     this.ctx = ctx;
+
+    // WebGL2 PBR / Volumetric / SSR / CSM / GI / SSS / Anisotropic Dark Forest Pathway (Room 1)
+    try {
+      this.forestBg = new ForestRoomRenderer(assetUrl('assets/ui/room1_forest_bg.jpg'));
+      this.root.appendChild(this.forestBg.canvas);
+    } catch {
+      this.forestBg = null;
+    }
 
     // Transparent floor arena overlay reserved for 3D hero dice & fluid sand simulation.
     this.diceArena = document.createElement('div');
@@ -289,7 +302,7 @@ export class CombatStage {
 
     this.root.append(this.canvas, this.diceArena);
 
-    this.bgImg = getCachedImage(assetUrl('assets/ui/crypt_bg.png'));
+    this.bgImg = getCachedImage(assetUrl('assets/ui/room1_forest_bg.jpg'));
     this.dieImgs = [1, 2, 3, 4, 5, 6].map((n) => getCachedImage(assetUrl(`assets/ui/bone_die_${n}.png`)));
   }
 
@@ -971,6 +984,7 @@ export class CombatStage {
       }
     }
 
+    this.lastDt = dt;
     this.drawFrame();
     this.raf = requestAnimationFrame(this.loop);
   };
@@ -988,8 +1002,10 @@ export class CombatStage {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    // 1. Crypt room background (cover fit)
-    if (this.bgImg.complete && this.bgImg.naturalWidth > 0) {
+    // 1. Room 1: Dark Forest Pathway WebGL2 PBR/Volumetric/SSR/CSM/GI/SSS/Anisotropic backdrop
+    if (this.forestBg) {
+      this.forestBg.render(this.lastDt, cssW, cssH, this.reducedMotion);
+    } else if (this.bgImg.complete && this.bgImg.naturalWidth > 0) {
       const imgAspect = this.bgImg.naturalWidth / this.bgImg.naturalHeight;
       const viewAspect = cssW / cssH;
       let drawW = cssW;
@@ -1006,25 +1022,14 @@ export class CombatStage {
       ctx.drawImage(this.bgImg, ox, oy, drawW, drawH);
     } else {
       const grad = ctx.createRadialGradient(cssW * 0.5, cssH * 0.35, cssW * 0.08, cssW * 0.5, cssH * 0.5, cssW * 0.7);
-      grad.addColorStop(0, '#23202a');
-      grad.addColorStop(1, '#0c0b10');
+      grad.addColorStop(0, '#181e1c');
+      grad.addColorStop(1, '#07080a');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, cssW, cssH);
     }
 
-    // Subtle emerald brazier glow flicker along the left & right crypt pillars.
-    const flicker = this.reducedMotion ? 0.14 : 0.11 + 0.04 * Math.sin(this.clock * 4.3);
-    for (const bx of [0.1, 0.9]) {
-      const glow = ctx.createRadialGradient(cssW * bx, cssH * 0.35, 6, cssW * bx, cssH * 0.38, cssW * 0.18);
-      glow.addColorStop(0, `rgba(74, 245, 138, ${flicker.toFixed(3)})`);
-      glow.addColorStop(1, 'rgba(74, 245, 138, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, cssW, cssH);
-    }
-
-    // Ground plane reference: keeps both characters fully visible head-to-boot above the bottom dock
-    // with wide-open stone flagstones between them for piles of millions of dice.
-    const groundY = cssH * 0.635;
+    // Ground plane aligned to the dark muddy dirt path running left-to-right across the forest floor.
+    const groundY = cssH * 0.665;
     const hostX = cssW * 0.27;
     const enemyX = cssW * 0.725;
 
@@ -1206,17 +1211,83 @@ export class CombatStage {
       ctx.restore();
     }
 
-    // Soft bottom floor vignette so the bottom actions dock blends diegetically into the stone.
-    const bottomGrad = ctx.createLinearGradient(0, cssH * 0.74, 0, cssH);
-    bottomGrad.addColorStop(0, 'rgba(8, 7, 11, 0)');
-    bottomGrad.addColorStop(1, 'rgba(8, 7, 11, 0.86)');
+    // 6. Foreground outlines of dark forest trees, overhanging gnarled limbs & shrubs (deep-forest parallax depth).
+    this.drawForegroundForestSilhouettes(ctx, cssW, cssH);
+
+    // Soft bottom floor vignette so the bottom actions dock blends diegetically into the muddy forest edge.
+    const bottomGrad = ctx.createLinearGradient(0, cssH * 0.75, 0, cssH);
+    bottomGrad.addColorStop(0, 'rgba(6, 7, 9, 0)');
+    bottomGrad.addColorStop(1, 'rgba(5, 6, 8, 0.88)');
     ctx.fillStyle = bottomGrad;
-    ctx.fillRect(0, cssH * 0.74, cssW, cssH * 0.26);
+    ctx.fillRect(0, cssH * 0.75, cssW, cssH * 0.25);
+  }
+
+  private drawForegroundForestSilhouettes(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    const sway = this.reducedMotion ? 0 : Math.sin(this.clock * 1.15) * (w * 0.004);
+    const flash = this.forestBg?.getFlashState() ?? { intensity: 0, colorCss: 'rgba(225,238,255,1)' };
+
+    ctx.save();
+    ctx.fillStyle = '#050608';
+
+    // Left foreground gnarled tree trunk & overhanging thorny limb
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(w * 0.12 + sway, 0);
+    ctx.quadraticCurveTo(w * 0.07 + sway * 0.6, h * 0.12, w * 0.055, h * 0.28);
+    ctx.quadraticCurveTo(w * 0.095 + sway * 0.8, h * 0.22, w * 0.145 + sway, h * 0.18);
+    ctx.quadraticCurveTo(w * 0.08 + sway * 0.5, h * 0.29, w * 0.048, h * 0.36);
+    ctx.lineTo(w * 0.042, h * 0.68);
+    ctx.quadraticCurveTo(w * 0.07, h * 0.78, w * 0.115, h * 0.84);
+    ctx.lineTo(w * 0.06, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right foreground gnarled tree trunk & dark bough
+    ctx.beginPath();
+    ctx.moveTo(w, h);
+    ctx.lineTo(w, 0);
+    ctx.lineTo(w * 0.88 - sway, 0);
+    ctx.quadraticCurveTo(w * 0.925 - sway * 0.6, h * 0.14, w * 0.945, h * 0.31);
+    ctx.quadraticCurveTo(w * 0.895 - sway * 0.8, h * 0.24, w * 0.84 - sway, h * 0.2);
+    ctx.quadraticCurveTo(w * 0.91 - sway * 0.5, h * 0.32, w * 0.952, h * 0.4);
+    ctx.lineTo(w * 0.958, h * 0.7);
+    ctx.quadraticCurveTo(w * 0.925, h * 0.8, w * 0.875, h * 0.86);
+    ctx.lineTo(w * 0.93, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Foreground jagged forest shrubs & fern/bramble silhouettes framing bottom-left & bottom-right
+    const drawShrubCluster = (cx: number, baseY: number, scaleX: number, dir: 1 | -1) => {
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * w * 0.09 * scaleX, baseY);
+      ctx.quadraticCurveTo(cx - dir * w * 0.05 * scaleX + sway * 0.5, baseY - h * 0.11, cx - dir * w * 0.01 * scaleX + sway, baseY - h * 0.15);
+      ctx.quadraticCurveTo(cx + dir * w * 0.015 * scaleX + sway * 0.7, baseY - h * 0.09, cx + dir * w * 0.045 * scaleX + sway, baseY - h * 0.13);
+      ctx.quadraticCurveTo(cx + dir * w * 0.075 * scaleX + sway * 0.5, baseY - h * 0.06, cx + dir * w * 0.11 * scaleX, baseY);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawShrubCluster(w * 0.06, h * 0.98, 1.15, 1);
+    drawShrubCluster(w * 0.15, h * 1.0, 0.85, 1);
+    drawShrubCluster(w * 0.94, h * 0.98, 1.15, -1);
+    drawShrubCluster(w * 0.85, h * 1.0, 0.85, -1);
+
+    // Subtle rim-light outline catch on the foreground shrubs & trunks during distant lightning flashes
+    if (flash.intensity > 0.04) {
+      ctx.strokeStyle = flash.colorCss;
+      ctx.globalAlpha = Math.min(0.28, flash.intensity * 0.34);
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
+    ctx.restore();
   }
 
   dispose(): void {
     this.disposed = true;
     this.setActive(false);
+    this.forestBg?.dispose();
+    this.forestBg = null;
     this.root.remove();
   }
 }
