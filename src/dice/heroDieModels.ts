@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 export const HERO_MODEL_FACES = [4, 6, 8, 10, 12, 20] as const;
 export const HERO_MODEL_MIN_FACES = 4;
-export const HERO_MODEL_MAX_FACES = 20;
+export const HERO_MODEL_MAX_FACES = 100;
 
 /** Dice promoted so far are listed here, so the game never requests a model that does not exist. */
 export const AVAILABLE_HERO_MODELS = new Set<number>([4, 6, 8, 10, 12, 20]);
