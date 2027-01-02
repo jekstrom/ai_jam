@@ -6343,7 +6343,7 @@
       "id": "warrior_godmode_hurt",
       "kind": "image",
       "path": "public/assets/art/warrior_godmode/hurt.png",
-      "sha256": "24418f4409fc4abb26d02889dfd278858d54555055cebf2ff4c3b6f8ed998522",
+      "sha256": "09fe16974a5e638375778b3cfcc2432707a350080d9f502f0b242958c7e3d7ea",
       "tags": [
         "warrior",
         "godmode",
@@ -6365,7 +6365,7 @@
       "id": "warrior_godmode_manifest",
       "kind": "data",
       "path": "public/assets/art/warrior_godmode/warrior_godmode.json",
-      "sha256": "b4c9ef3e4974e7fc00faf95ce37d681a5bb9bc26f10fc90e274b37706e16d158",
+      "sha256": "a489d6d7c33b8de7ba7f44afd66c9abf0b786dd541bf58bd963ef3d9cc1fd544",
       "tags": [
         "warrior",
         "godmode",
@@ -6376,7 +6376,7 @@
       "id": "warrior_godmode_pickup",
       "kind": "image",
       "path": "public/assets/art/warrior_godmode/pickup.png",
-      "sha256": "f5aa737f90a38994bf9a4b30843b2498cb3b4e4e23286d50c640fa76ff092c5c",
+      "sha256": "9192eaa1b52dc11f7984ea548a538b001edc9b00abb710932e0ac331332ae819",
       "tags": [
         "warrior",
         "godmode",
@@ -6387,7 +6387,7 @@
       "id": "warrior_godmode_walk",
       "kind": "image",
       "path": "public/assets/art/warrior_godmode/walk.png",
-      "sha256": "a54d47c369ec5a4fa818d220200c39fb385010ffe38d7fad3a731356112cc050",
+      "sha256": "beaa741404e4aa69f47dc8c563e793549e0c541800b1719256c11d370d467253",
       "tags": [
         "warrior",
         "godmode",
