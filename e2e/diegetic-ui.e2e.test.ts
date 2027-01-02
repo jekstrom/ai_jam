@@ -182,29 +182,21 @@ describe('Diegetic Combat UI & Crypt Room Stage', () => {
     const openHeightRatio = dockBox!.y / 720;
     expect(openHeightRatio).toBeGreaterThanOrEqual(0.64);
 
-    // Hand of Dice shows unrolled dice before roll (starting hand is 3d6).
-    expect(await page.locator('[data-testid="dice-hand"] [data-testid^="hand-die-"]').count()).toBeGreaterThanOrEqual(3);
-
-    // 6. Roll dice -> painted bone dice appear in Attack tray; drag-and-drop moves die-0 to Defense tray and back!
-    await page.click('[data-testid="btn-roll"]');
+    // 6. Unrolled dice start directly in trays so players drag-and-drop & order BEFORE casting!
     await page.waitForSelector('[data-testid="die-0"]');
     await waitForImagesLoaded(page, '[data-testid="actions-dock"] img');
     expect(await page.getAttribute('[data-testid="die-0"]', 'data-tray')).toBe('attack');
-    await maybeShot(page, '03_fight_player_turn.png');
+    await maybeShot(page, '03_fight_pre_cast.png');
 
-    // HTML5 drag-and-drop from Attack tray -> Defense tray
+    // HTML5 drag-and-drop from Attack tray -> Defense tray (before casting!)
     await page.dragAndDrop('[data-testid="die-0"]', '[data-testid="tray-parry"]');
-    expect(await page.getAttribute('[data-testid="die-0"]', 'data-tray')).toBe('parry');
+    expect(await page.locator('[data-testid="tray-parry"] [data-testid^="die-"]').count()).toBe(1);
     await maybeShot(page, '04_fight_split_trays.png');
 
-    // Drag back to Attack tray, then click to move back to Parry so Blade Heat rises on commit.
-    await page.dragAndDrop('[data-testid="die-0"]', '[data-testid="tray-attack"]');
-    expect(await page.getAttribute('[data-testid="die-0"]', 'data-tray')).toBe('attack');
-    await page.click('[data-testid="die-0"]');
-    expect(await page.getAttribute('[data-testid="die-0"]', 'data-tray')).toBe('parry');
-
-    await page.click('[data-testid="btn-commit"]');
-    await page.waitForSelector('[data-testid="hud-enemy-warning"]');
+    // Cast all selected Attack & Parry dice at once -> throws dice, rolls odometers L->R,
+    // plays Player attack then Monster attack sequentially, and only then transitions to Turn 2!
+    await page.click('[data-testid="btn-cast"]');
+    await page.waitForSelector('[data-testid="hud-enemy-warning"]', { timeout: 10000 });
     expect(await page.textContent('[data-testid="hud-enemy-warning"]')).toContain('LUNGE NEXT');
     await maybeShot(page, '06_fight_turn2_warning.png');
 

@@ -37,12 +37,15 @@ import {
   DieTraySchema,
   FightStateSchema,
   TurnResolutionSchema,
+  buildCastTriggerSequence,
   confirmFightTurn,
   createFightState,
   getTotalPoolCount,
+  reorderDieInTray,
   rerollFightDice,
   rollFightTurn,
   setDieTray,
+  type CastDieTrigger,
   type DieTray,
   type FightState,
   type TurnResolution,
@@ -298,7 +301,7 @@ export class SliceLoop {
     if (this.machine.state !== 'fight' || this.currentFight === null) {
       throw new Error(`Cannot set die tray while in slice state "${this.machine.state}".`);
     }
-    if (this.currentFight.phase !== 'player_turn') {
+    if (this.currentFight.phase !== 'awaiting_roll' && this.currentFight.phase !== 'player_turn') {
       throw new Error(`Cannot set die tray while fight phase is "${this.currentFight.phase}".`);
     }
 
@@ -324,6 +327,77 @@ export class SliceLoop {
     return {
       sliceState: this.machine.state,
       state: structuredClone(this.currentFight),
+    };
+  }
+
+  /**
+   * Moves a die to a target tray and reorders its left-to-right placement slot.
+   */
+  reorderDie(
+    dieIndex: number,
+    tray: DieTray,
+    insertBeforeIndex?: number,
+  ): { sliceState: SliceLoopStateId; state: FightState } {
+    const validTray = DieTraySchema.parse(tray);
+    if (this.machine.state !== 'fight' || this.currentFight === null) {
+      throw new Error(`Cannot reorder die while in slice state "${this.machine.state}".`);
+    }
+    this.currentFight = reorderDieInTray(this.currentFight, dieIndex, validTray, insertBeforeIndex);
+    this.audio?.onEvent({ t: 'die_place', tray: validTray });
+    this.audioBridge?.onDiePlace(validTray);
+    this.emit();
+    return {
+      sliceState: this.machine.state,
+      state: structuredClone(this.currentFight),
+    };
+  }
+
+  /**
+   * Casts all placed Attack & Parry dice at once, triggering them left-to-right
+   * and resolving the turn (Player acts first, then Monster).
+   */
+  cast(): {
+    sliceState: SliceLoopStateId;
+    state: FightState;
+    resolution: TurnResolution;
+    triggers: CastDieTrigger[];
+  } {
+    if (this.machine.state !== 'fight' || this.currentFight === null) {
+      throw new Error(`Cannot cast dice while in slice state "${this.machine.state}".`);
+    }
+    const rolledState =
+      this.currentFight.phase === 'awaiting_roll'
+        ? rollFightTurn(this.currentFight, this.streams.dice)
+        : this.currentFight;
+
+    this.audio?.onEvent({
+      t: 'dice_roll',
+      count: getTotalPoolCount(rolledState),
+      tray: 'attack',
+    });
+
+    const { state: nextState, resolution } = confirmFightTurn(rolledState);
+    const triggers = buildCastTriggerSequence(rolledState, resolution);
+
+    this.currentFight = nextState;
+    this.currentLastResolution = resolution;
+
+    if (resolution.outcome === 'victory') {
+      this.machine.transition('win');
+    } else if (resolution.outcome === 'shattered') {
+      this.machine.transition('shatter');
+    } else if (resolution.outcome === 'host_fell') {
+      this.machine.transition('host_fell');
+    }
+
+    this.emitTurnAudio(resolution);
+    this.emit();
+
+    return {
+      sliceState: this.machine.state,
+      state: structuredClone(this.currentFight),
+      resolution: structuredClone(resolution),
+      triggers,
     };
   }
 

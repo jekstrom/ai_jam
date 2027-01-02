@@ -477,7 +477,7 @@ export function rollFightTurn(
   const rolledDice: FightDie[] = materialized.dice.map((die) => ({
     ...die,
     rolledValue: rollSingleDie(die, diceRng, options?.rollDie),
-    tray: 'attack',
+    tray: die.tray,
   }));
 
   let rolledBulkPool: BulkDicePool | null = null;
@@ -578,13 +578,14 @@ export function rerollFightDice(
 
 /**
  * Moves a single exact die into either the attack or parry tray.
+ * Allowed both during pre-cast planning (`awaiting_roll`) and `player_turn`.
  */
 export function setDieTray(
   state: FightState,
   dieIndex: number,
   tray: DieTray,
 ): FightState {
-  if (state.phase !== 'player_turn') {
+  if (state.phase !== 'awaiting_roll' && state.phase !== 'player_turn') {
     throw new Error(`Cannot change die tray while phase is "${state.phase}".`);
   }
   if (!Number.isInteger(dieIndex) || dieIndex < 0 || dieIndex >= state.dice.length) {
@@ -602,6 +603,154 @@ export function setDieTray(
 }
 
 /**
+ * Moves a die to a target tray and places it at a specific left-to-right position
+ * (before `insertBeforeIndex`, or at the right end of that tray if omitted).
+ */
+export function reorderDieInTray(
+  state: FightState,
+  dieIndex: number,
+  tray: DieTray,
+  insertBeforeIndex?: number,
+): FightState {
+  if (state.phase !== 'awaiting_roll' && state.phase !== 'player_turn') {
+    throw new Error(`Cannot reorder die while phase is "${state.phase}".`);
+  }
+  if (!Number.isInteger(dieIndex) || dieIndex < 0 || dieIndex >= state.dice.length) {
+    throw new Error(`Die index ${String(dieIndex)} is out of bounds.`);
+  }
+
+  const moved: FightDie = { ...state.dice[dieIndex], tray };
+  const remaining = state.dice.filter((_, i) => i !== dieIndex);
+
+  if (
+    insertBeforeIndex !== undefined &&
+    Number.isInteger(insertBeforeIndex) &&
+    insertBeforeIndex >= 0 &&
+    insertBeforeIndex < state.dice.length &&
+    insertBeforeIndex !== dieIndex
+  ) {
+    const targetId = state.dice[insertBeforeIndex].id;
+    const targetPos = remaining.findIndex((d) => d.id === targetId);
+    if (targetPos >= 0) {
+      remaining.splice(targetPos, 0, moved);
+      return { ...state, dice: remaining };
+    }
+  }
+
+  remaining.push(moved);
+  return { ...state, dice: remaining };
+}
+
+export interface CastDieTrigger {
+  readonly dieId: number;
+  readonly dieIndex: number;
+  readonly tray: DieTray;
+  readonly faces: number;
+  readonly rolledValue: number;
+  readonly bonus: number;
+  readonly totalContribution: number;
+  readonly runningAttackTotal: number;
+  readonly runningParryTotal: number;
+  readonly label: string;
+}
+
+/**
+ * Builds the ordered left-to-right per-die trigger sequence for a rolled turn
+ * (Attack tray L->R, then Parry tray L->R) so the UI can animate floating die numbers
+ * and odometer roll-ups in exact placement order.
+ */
+export function buildCastTriggerSequence(
+  rolledState: FightState,
+  resolution: TurnResolution,
+): CastDieTrigger[] {
+  const triggers: CastDieTrigger[] = [];
+  let runningAttack = 0;
+  let runningParry = 0;
+
+  const heavySwingBonus = rolledState.host.trayBonus === 'tray_warrior_heavy_swing' ? 1 : 0;
+  const steadyGuardBonus = rolledState.host.trayBonus === 'tray_ranger_steady_guard' ? 1 : 0;
+  const attackIndices: number[] = [];
+  const parryIndices: number[] = [];
+
+  rolledState.dice.forEach((die, idx) => {
+    if (die.tray === 'attack') attackIndices.push(idx);
+    else parryIndices.push(idx);
+  });
+
+  // 1. Trigger Attack dice left-to-right
+  for (let i = 0; i < attackIndices.length; i += 1) {
+    const idx = attackIndices[i];
+    const die = rolledState.dice[idx];
+    const rolled = die.rolledValue ? Math.round(toNumber(die.rolledValue)) : 1;
+    const faces = Math.max(1, Math.round(toNumber(die.faces)));
+    const isLastAttack = i === attackIndices.length - 1;
+    const stepBonus = heavySwingBonus;
+    let contribution = rolled + stepBonus;
+    runningAttack += contribution;
+
+    // On the final attack die, reconcile any flat/heat/echo multipliers onto the final odometer tick
+    const finalAtk = Math.round(toNumber(resolution.attackDamage));
+    let label = stepBonus > 0 ? `+${rolled}+${stepBonus}` : `+${rolled}`;
+    if (isLastAttack && finalAtk > runningAttack) {
+      const extra = finalAtk - runningAttack;
+      contribution += extra;
+      runningAttack = finalAtk;
+      const heat = Math.round(toNumber(resolution.heatUsed));
+      label = heat > 0 ? `+${rolled} (🔥+${extra})` : `+${rolled} (+${extra})`;
+    }
+
+    triggers.push({
+      dieId: die.id,
+      dieIndex: idx,
+      tray: 'attack',
+      faces,
+      rolledValue: rolled,
+      bonus: contribution - rolled,
+      totalContribution: contribution,
+      runningAttackTotal: runningAttack,
+      runningParryTotal: runningParry,
+      label,
+    });
+  }
+
+  // 2. Trigger Parry dice left-to-right
+  for (let i = 0; i < parryIndices.length; i += 1) {
+    const idx = parryIndices[i];
+    const die = rolledState.dice[idx];
+    const rolled = die.rolledValue ? Math.round(toNumber(die.rolledValue)) : 1;
+    const faces = Math.max(1, Math.round(toNumber(die.faces)));
+    const isLastParry = i === parryIndices.length - 1;
+    const stepBonus = steadyGuardBonus;
+    let contribution = rolled + stepBonus;
+    runningParry += contribution;
+
+    const finalParry = Math.round(toNumber(resolution.parryTotal));
+    let label = stepBonus > 0 ? `🛡+${rolled}+${stepBonus}` : `🛡+${rolled}`;
+    if (isLastParry && finalParry > runningParry) {
+      const extra = finalParry - runningParry;
+      contribution += extra;
+      runningParry = finalParry;
+      label = `🛡+${rolled} (+${extra})`;
+    }
+
+    triggers.push({
+      dieId: die.id,
+      dieIndex: idx,
+      tray: 'parry',
+      faces,
+      rolledValue: rolled,
+      bonus: contribution - rolled,
+      totalContribution: contribution,
+      runningAttackTotal: runningAttack,
+      runningParryTotal: runningParry,
+      label,
+    });
+  }
+
+  return triggers;
+}
+
+/**
  * Assigns exact dice to the parry or attack tray and optionally splits bulk dice
  * between parry and attack in O(1) while preserving the rolled total.
  */
@@ -610,7 +759,7 @@ export function setFightTrays(
   parryIndices: readonly number[],
   bulkParryFraction?: number,
 ): FightState {
-  if (state.phase !== 'player_turn') {
+  if (state.phase !== 'awaiting_roll' && state.phase !== 'player_turn') {
     throw new Error(`Cannot assign trays while phase is "${state.phase}".`);
   }
 

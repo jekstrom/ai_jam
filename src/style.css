@@ -1393,3 +1393,13 @@ body.slice-active .lil-gui {
 }
 
 .cutout-stage-message[hidden] { display: none; }
+
+/* Odometer roll-up counter highlight during Cast Dice left-to-right trigger sequence */
+.diegetic-odometer {
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.12s ease, color 0.15s ease, text-shadow 0.15s ease;
+}
+.diegetic-odometer--rolling {
+  transform: scale(1.08);
+  text-shadow: 0 0 10px rgba(255, 196, 110, 0.7);
+}

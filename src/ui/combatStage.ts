@@ -30,7 +30,7 @@ import {
   type CompiledClip,
   type CompiledRig,
 } from '../anim/solver.ts';
-import type { AllHostClassId } from '../game/core/index.ts';
+import type { AllHostClassId, CastDieTrigger } from '../game/core/index.ts';
 
 // Static JSON imports for rigs & clips (zero runtime fetch race in dev & release ZIP).
 import warriorRigJson from '../../content/rigs/warrior_spine.rig.json';
@@ -95,6 +95,7 @@ interface ActiveActor {
 }
 
 interface FloorDieParticle {
+  id?: number;
   x: number; // normalized 0..1 of stage width
   y: number; // normalized 0..1 of stage height
   vx: number;
@@ -105,6 +106,7 @@ interface FloorDieParticle {
   size: number;
   settled: boolean;
   tint: 'bone' | 'ember' | 'steel';
+  pulseAge?: number; // >0 while pulsing on left-to-right trigger
 }
 
 interface FloatingCallout {
@@ -114,6 +116,7 @@ interface FloatingCallout {
   age: number;
   duration: number;
   color: string;
+  small?: boolean;
 }
 
 function assetUrl(relPath: string): string {
@@ -226,6 +229,7 @@ export class CombatStage {
   private lastTs = 0;
   private clock = 0;
   private seedCursor = 1;
+  private sequenceToken = 0;
 
   constructor() {
     this.root = document.createElement('div');
@@ -290,6 +294,7 @@ export class CombatStage {
       this.enemyActor = this.createActor('goblin');
     }
     if (options?.resetFloorDice) {
+      this.sequenceToken += 1;
       this.floorDice = [];
       this.callouts = [];
       this.hostActor.isDead = false;
@@ -298,6 +303,192 @@ export class CombatStage {
       this.enemyActor.player.play('idle', 0);
     }
     if (this.active) this.drawFrame();
+  }
+
+  private waitMs(ms: number, token: number): Promise<void> {
+    if (this.reducedMotion || ms <= 0) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      window.setTimeout(() => {
+        resolve();
+      }, ms);
+    }).then(() => {
+      if (this.disposed || token !== this.sequenceToken) return;
+    });
+  }
+
+  private getClipDurationMs(actor: ActiveActor | null, clipId: string): number {
+    if (!actor) return 350;
+    if (actor.id === 'warrior') {
+      const spriteId = (clipId === 'attack' ? (actor.spriteAttackVariant ?? 'attack') : clipId) as SpriteSheetClipId;
+      return Math.round(getSpriteSheetClipDuration('warrior', spriteId) * 1000);
+    }
+    const clip = actor.player.getClip(clipId);
+    return Math.round((clip?.duration ?? 0.55) * 1000);
+  }
+
+  /**
+   * Full choreographed Cast Turn sequence:
+   *   1. Throws all placed Attack & Parry dice onto the crypt floor at once
+   *   2. Triggers each die left-to-right (pulse + small floating number + odometer tick)
+   *   3. Player acts first (Attack animation -> Enemy hurt/die -> wait for completion)
+   *   4. Monster acts next (Enemy attack -> Parry/Host hurt/die -> wait for completion)
+   */
+  async playCastSequence(options: {
+    triggers: readonly CastDieTrigger[];
+    hostAttacked: boolean;
+    hostHurt: boolean;
+    hostDied: boolean;
+    enemyAttacked: boolean;
+    enemyHurt: boolean;
+    enemyDied: boolean;
+    attackDamageLabel?: string;
+    parryLabel?: string;
+    bladeHeat?: number;
+    onDieTrigger?: (trigger: CastDieTrigger) => void;
+    onPlayerStrikeImpact?: () => void;
+    onEnemyStrikeImpact?: () => void;
+  }): Promise<void> {
+    const token = ++this.sequenceToken;
+    const isStale = () => this.disposed || token !== this.sequenceToken;
+
+    // 1. Throw all cast dice onto the stone floor in left-to-right landing lanes
+    const thrownParticles: FloorDieParticle[] = [];
+    const n = Math.max(1, options.triggers.length);
+    for (let i = 0; i < options.triggers.length; i += 1) {
+      const trig = options.triggers[i];
+      const frac = n === 1 ? 0.5 : i / (n - 1);
+      const targetX = 0.35 + frac * 0.30;
+      const face = Math.max(1, Math.min(6, ((Math.trunc(trig.rolledValue) - 1) % 6 + 6) % 6 + 1));
+      const p: FloorDieParticle = {
+        id: trig.dieId,
+        x: targetX,
+        y: this.reducedMotion ? 0.635 : 0.44 - (i % 3) * 0.025,
+        vx: (frac - 0.5) * 0.05,
+        vy: this.reducedMotion ? 0 : -0.14 - (i % 2) * 0.05,
+        rot: (i - n * 0.5) * 0.45,
+        vrot: this.reducedMotion ? 0 : (i % 2 === 0 ? 7 : -7),
+        face,
+        size: 23,
+        settled: this.reducedMotion,
+        tint: trig.tray === 'parry' ? 'steel' : (options.bladeHeat ?? 0) > 0 ? 'ember' : 'bone',
+      };
+      this.floorDice.push(p);
+      thrownParticles.push(p);
+    }
+    if (this.floorDice.length > 240) {
+      this.floorDice.splice(0, this.floorDice.length - 240);
+    }
+
+    // Wait for dice to bounce and settle on the flagstones
+    await this.waitMs(340, token);
+    if (isStale()) return;
+
+    // 2. Trigger each die in exact left-to-right placement order
+    const perDieMs = options.triggers.length > 8 ? 90 : 175;
+    for (let i = 0; i < options.triggers.length; i += 1) {
+      if (isStale()) return;
+      const trig = options.triggers[i];
+      const particle = thrownParticles[i];
+      if (particle) {
+        particle.pulseAge = 0.001;
+        particle.settled = true;
+        particle.vx = 0;
+        particle.vy = 0;
+        particle.vrot = 0;
+      }
+      this.callouts.push({
+        text: trig.label,
+        x: particle ? particle.x : 0.48,
+        y: (particle ? particle.y : 0.62) - 0.045,
+        age: 0,
+        duration: 0.95,
+        color: trig.tray === 'parry' ? '#86ccff' : '#ff9b72',
+        small: true,
+      });
+      options.onDieTrigger?.(trig);
+      await this.waitMs(perDieMs, token);
+    }
+    if (isStale()) return;
+
+    // Brief beat so the player reads the final odometer total before the swing
+    await this.waitMs(180, token);
+    if (isStale()) return;
+
+    // 3. Player acts FIRST (wait for Host attack + Enemy reaction to finish!)
+    if (options.hostAttacked && this.hostActor) {
+      const useHeavy = this.hostActor.id === 'warrior' && ((options.bladeHeat ?? 0) > 0 || options.enemyDied);
+      this.hostActor.spriteAttackVariant = useHeavy ? 'attack_heavy' : 'attack';
+      this.queueClips(this.hostActor, ['attack']);
+      const atkMs = this.getClipDurationMs(this.hostActor, 'attack');
+
+      const impactDelay = Math.min(280, Math.round(atkMs * 0.45));
+      await this.waitMs(impactDelay, token);
+      if (isStale()) return;
+
+      options.onPlayerStrikeImpact?.();
+      if (options.attackDamageLabel) {
+        this.callouts.push({
+          text: options.attackDamageLabel,
+          x: 0.72,
+          y: 0.49,
+          age: 0,
+          duration: 1.2,
+          color: (options.bladeHeat ?? 0) > 0 ? '#ffab4c' : '#ff7b72',
+        });
+      }
+      if (this.enemyActor) {
+        if (options.enemyDied) {
+          this.enemyActor.isDead = true;
+          this.queueClips(this.enemyActor, ['die']);
+        } else if (options.enemyHurt) {
+          this.queueClips(this.enemyActor, ['hurt']);
+        }
+      }
+
+      const enemyReactMs = this.enemyActor
+        ? this.getClipDurationMs(this.enemyActor, options.enemyDied ? 'die' : 'hurt')
+        : 320;
+      const waitAfterImpact = Math.max(atkMs - impactDelay, enemyReactMs) + 120;
+      await this.waitMs(waitAfterImpact, token);
+      if (isStale()) return;
+    }
+
+    // 4. Monster acts NEXT (only if alive; wait for Monster attack + Host reaction to finish!)
+    if (options.enemyAttacked && !options.enemyDied && this.enemyActor) {
+      this.queueClips(this.enemyActor, ['attack']);
+      const enemyAtkMs = this.getClipDurationMs(this.enemyActor, 'attack');
+      const impactDelay = Math.min(300, Math.round(enemyAtkMs * 0.48));
+
+      await this.waitMs(impactDelay, token);
+      if (isStale()) return;
+
+      options.onEnemyStrikeImpact?.();
+      if (options.parryLabel) {
+        this.callouts.push({
+          text: options.parryLabel,
+          x: 0.30,
+          y: 0.43,
+          age: 0,
+          duration: 1.2,
+          color: '#86ccff',
+        });
+      }
+      if (this.hostActor) {
+        if (options.hostDied) {
+          this.hostActor.isDead = true;
+          this.queueClips(this.hostActor, ['die']);
+        } else if (options.hostHurt) {
+          this.queueClips(this.hostActor, ['hurt']);
+        }
+      }
+
+      const hostReactMs =
+        this.hostActor && (options.hostDied || options.hostHurt)
+          ? this.getClipDurationMs(this.hostActor, options.hostDied ? 'die' : 'hurt')
+          : 260;
+      const waitAfterImpact = Math.max(enemyAtkMs - impactDelay, hostReactMs) + 140;
+      await this.waitMs(waitAfterImpact, token);
+    }
   }
 
   /** Plays combat beat animations and scatters rolled bone dice onto the crypt floor! */
@@ -459,6 +650,10 @@ export class CombatStage {
 
     // Step tumbling bone dice particles resting into piles on the crypt flagstones.
     for (const d of this.floorDice) {
+      if (d.pulseAge !== undefined && d.pulseAge > 0) {
+        d.pulseAge += dt;
+        if (d.pulseAge >= 0.42) d.pulseAge = 0;
+      }
       if (d.settled) continue;
       d.vy += 3.6 * dt;
       d.x += d.vx * dt;
@@ -564,11 +759,19 @@ export class CombatStage {
     for (const d of this.floorDice) {
       const img = this.dieImgs[d.face - 1];
       if (!img || !img.complete || img.naturalWidth === 0) continue;
+      const pulseT = d.pulseAge && d.pulseAge > 0 ? Math.sin(Math.min(1, d.pulseAge / 0.42) * Math.PI) : 0;
       const px = d.x * cssW;
-      const py = d.y * cssH;
-      const sz = d.size * (cssH / 720);
+      const py = d.y * cssH - pulseT * 10 * (cssH / 720);
+      const sz = d.size * (cssH / 720) * (1 + pulseT * 0.35);
       ctx.save();
       ctx.translate(px, py);
+      if (pulseT > 0.05) {
+        ctx.strokeStyle = d.tint === 'steel' ? `rgba(134, 204, 255, ${(pulseT * 0.9).toFixed(2)})` : `rgba(255, 171, 76, ${(pulseT * 0.9).toFixed(2)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, sz * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.rotate(d.rot);
       ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.beginPath();
@@ -617,20 +820,21 @@ export class CombatStage {
       drawBundleTo2D(ctx, this.enemyActor.bundle, this.enemyActor.player, enemyX, groundY, goblinScale, true);
     }
 
-    // 5. Crisp floating combat callouts in Bebas Neue.
+    // 5. Crisp floating combat callouts & small per-die trigger numbers in Bebas Neue.
     if (this.callouts.length > 0) {
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = `700 ${Math.round(cssH * 0.045)}px "Bebas Neue", Impact, sans-serif`;
       for (const c of this.callouts) {
         const t = Math.min(1, c.age / c.duration);
         const alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
-        const rise = this.reducedMotion ? 0 : t * cssH * 0.07;
+        const rise = this.reducedMotion ? 0 : t * cssH * (c.small ? 0.05 : 0.07);
+        const fontPx = Math.round(cssH * (c.small ? 0.028 : 0.045));
+        ctx.font = `700 ${fontPx}px "Bebas Neue", Impact, sans-serif`;
         const x = c.x * cssW;
         const y = c.y * cssH - rise;
         ctx.globalAlpha = Math.max(0, alpha);
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = 'rgba(10, 8, 12, 0.9)';
+        ctx.lineWidth = c.small ? 3 : 4;
+        ctx.strokeStyle = 'rgba(10, 8, 12, 0.92)';
         ctx.strokeText(c.text, x, y);
         ctx.fillStyle = c.color;
         ctx.fillText(c.text, x, y);

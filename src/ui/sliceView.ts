@@ -339,6 +339,17 @@ export class SliceView {
   private lastHpRatio = 1;
   private lastSteelRatio = 1;
   private visible = false;
+  private castInProgress = false;
+  private pendingPostCastSnap: SliceSnapshot | null = null;
+  private odometerAtkCurrent = 0;
+  private odometerAtkTarget = 0;
+  private odometerParryCurrent = 0;
+  private odometerParryTarget = 0;
+  private odometerRaf = 0;
+  private atkOdometerEl: HTMLElement | null = null;
+  private parryOdometerEl: HTMLElement | null = null;
+  private enemyHpFillEl: HTMLElement | null = null;
+  private enemyHpValEl: HTMLElement | null = null;
 
   constructor(deps: SliceViewDeps) {
     this.deps = deps;
@@ -407,7 +418,104 @@ export class SliceView {
     }
   };
 
+  private startOdometerAnimation(): void {
+    if (this.odometerRaf) return;
+    const step = () => {
+      this.odometerRaf = 0;
+      let moving = false;
+      if (this.odometerAtkCurrent < this.odometerAtkTarget) {
+        const diff = this.odometerAtkTarget - this.odometerAtkCurrent;
+        this.odometerAtkCurrent = Math.min(this.odometerAtkTarget, this.odometerAtkCurrent + Math.max(1, Math.ceil(diff * 0.28)));
+        moving = true;
+      }
+      if (this.odometerParryCurrent < this.odometerParryTarget) {
+        const diff = this.odometerParryTarget - this.odometerParryCurrent;
+        this.odometerParryCurrent = Math.min(this.odometerParryTarget, this.odometerParryCurrent + Math.max(1, Math.ceil(diff * 0.28)));
+        moving = true;
+      }
+      if (this.atkOdometerEl) {
+        this.atkOdometerEl.textContent = `${this.odometerAtkCurrent} DMG`;
+        this.atkOdometerEl.classList.toggle('diegetic-odometer--rolling', this.odometerAtkCurrent > 0);
+      }
+      if (this.parryOdometerEl) {
+        this.parryOdometerEl.textContent = `${this.odometerParryCurrent} BLK`;
+        this.parryOdometerEl.classList.toggle('diegetic-odometer--rolling', this.odometerParryCurrent > 0);
+      }
+      if (moving && this.visible) {
+        this.odometerRaf = requestAnimationFrame(step);
+      }
+    };
+    this.odometerRaf = requestAnimationFrame(step);
+  }
+
+  private async triggerCastTurn(): Promise<void> {
+    if (this.castInProgress) return;
+    const preSnap = this.deps.slice.snapshot();
+    if (preSnap.sliceState !== 'fight' || !preSnap.fight) return;
+
+    this.castInProgress = true;
+    this.pendingPostCastSnap = null;
+    this.odometerAtkCurrent = 0;
+    this.odometerAtkTarget = 0;
+    this.odometerParryCurrent = 0;
+    this.odometerParryTarget = 0;
+
+    // Lock UI immediately in casting state before resolving
+    this.renderImmediate(preSnap);
+
+    const castResult = this.deps.slice.cast();
+    const res = castResult.resolution;
+    this.lastResolutionTurn = res.turn;
+    const atkDmg = toNumber(res.attackDamage);
+    const overflow = toNumber(res.overflow);
+    const absorbed = toNumber(res.absorbed);
+    const heat = Math.round(toNumber(res.heatUsed));
+    const enemyMaxHp = Math.max(1, toNumber(preSnap.fight.enemy.maxHp));
+    const enemyAfterHp = toNumber(res.enemyHpAfter);
+
+    await this.stage.playCastSequence({
+      triggers: castResult.triggers,
+      hostAttacked: atkDmg > 0,
+      hostHurt: overflow > 0,
+      hostDied: res.outcome === 'host_fell',
+      enemyAttacked: !res.enemyDied,
+      enemyHurt: atkDmg > 0,
+      enemyDied: res.enemyDied,
+      attackDamageLabel: atkDmg > 0 ? `-${formatBigNum(res.attackDamage, 0)}` : undefined,
+      parryLabel: absorbed > 0 ? `PARRY ${formatBigNum(res.absorbed, 0)}` : undefined,
+      bladeHeat: heat,
+      onDieTrigger: (trig) => {
+        this.odometerAtkTarget = trig.runningAttackTotal;
+        this.odometerParryTarget = trig.runningParryTotal;
+        this.startOdometerAnimation();
+      },
+      onPlayerStrikeImpact: () => {
+        if (this.enemyHpFillEl && this.enemyHpValEl) {
+          const pct = Math.max(0, Math.min(100, Math.round((enemyAfterHp / enemyMaxHp) * 100)));
+          this.enemyHpFillEl.style.width = `${pct}%`;
+          this.enemyHpValEl.textContent = `${formatBigNum(res.enemyHpAfter, 0)} / ${formatBigNum(preSnap.fight!.enemy.maxHp, 0)}`;
+        }
+      },
+    });
+
+    this.castInProgress = false;
+    const finalSnap = this.pendingPostCastSnap ?? this.deps.slice.snapshot();
+    this.pendingPostCastSnap = null;
+    if (this.visible) {
+      this.renderImmediate(finalSnap);
+    }
+  }
+
   private render(snap: SliceSnapshot): void {
+    if (!this.visible) return;
+    if (this.castInProgress) {
+      this.pendingPostCastSnap = snap;
+      return;
+    }
+    this.renderImmediate(snap);
+  }
+
+  private renderImmediate(snap: SliceSnapshot): void {
     if (!this.visible) return;
 
     const fight = snap.fight;
@@ -422,8 +530,10 @@ export class SliceView {
     const stateChanged = stateKey !== this.lastRenderedStateKey;
     this.lastRenderedStateKey = stateKey;
 
-    // Sync live crypt room characters & turn combat beats
-    this.syncStage(snap);
+    // Sync live crypt room characters & turn combat beats (skip during orchestrated Cast sequence)
+    if (!this.castInProgress) {
+      this.syncStage(snap);
+    }
 
     this.uiRoot.replaceChildren();
     this.layer.dataset.sliceState = snap.sliceState;
@@ -724,6 +834,8 @@ export class SliceView {
     const enemyVal = document.createElement('span');
     enemyVal.className = 'diegetic-enemy-hp-val';
     enemyVal.textContent = `${formatBigNum(fight.enemyHp, 0)} / ${formatBigNum(fight.enemy.maxHp, 0)}`;
+    this.enemyHpFillEl = enemyFill;
+    this.enemyHpValEl = enemyVal;
     enemyBar.append(enemyFill, enemyVal);
 
     const intentBox = document.createElement('div');
@@ -774,10 +886,12 @@ export class SliceView {
     logTicker.className = 'diegetic-log-ticker';
     logTicker.dataset.testid = 'fight-log';
     logTicker.setAttribute('role', 'status');
-    if (snap.lastResolution) {
+    if (this.castInProgress) {
+      logTicker.textContent = `Turn ${fight.turn} · Casting dice left-to-right…`;
+    } else if (snap.lastResolution) {
       logTicker.textContent = formatLastResolution(snap.lastResolution);
     } else if (fight.phase === 'awaiting_roll') {
-      logTicker.textContent = `Turn ${fight.turn} · Roll Pip’s Memory Dice`;
+      logTicker.textContent = `Turn ${fight.turn} · Drag dice into Attack & Defense (L→R order), then Cast`;
     } else {
       logTicker.textContent = `Drag or click dice between Attack & Defense · ${TRAY_BONUS_LABELS[fight.host.trayBonus]}`;
     }
@@ -811,43 +925,28 @@ export class SliceView {
       `<span class="diegetic-hand-title">HAND OF DICE</span>` +
       `<span class="diegetic-hand-count">${poolCount}${pendingDice > 0 ? ` (+${pendingDice})` : ''}</span>`;
 
-    // Visual hand strip: shows unrolled bone dice before roll, or compact hand summary / pending dice during player turn.
     const handStrip = document.createElement('div');
     handStrip.className = 'diegetic-hand-strip';
-    if (fight.phase === 'awaiting_roll') {
-      fight.dice.slice(0, 8).forEach((die, idx) => {
-        const chip = document.createElement('div');
-        chip.className = 'diegetic-hand-die';
-        chip.dataset.testid = `hand-die-${idx}`;
-        const img = document.createElement('img');
-        img.className = 'diegetic-hand-die-img';
-        img.src = boneDieArtFor(((idx + fight.turn) % 6) + 1);
-        img.alt = `Unrolled d${formatBigNum(die.faces, 0)}`;
-        const lbl = document.createElement('span');
-        lbl.className = 'diegetic-hand-die-face';
-        lbl.textContent = `d${formatBigNum(die.faces, 0)}`;
-        chip.append(img, lbl);
-        handStrip.appendChild(chip);
-      });
-    } else {
-      const atkCount = fight.dice.filter((d) => d.tray === 'attack').length;
-      const parryCount = fight.dice.filter((d) => d.tray === 'parry').length;
-      const statusChip = document.createElement('div');
-      statusChip.className = 'diegetic-hand-split';
-      statusChip.textContent = `Attack: ${atkCount} · Defense: ${parryCount}`;
-      handStrip.appendChild(statusChip);
-    }
+    const atkCount = fight.dice.filter((d) => d.tray === 'attack').length;
+    const parryCount = fight.dice.filter((d) => d.tray === 'parry').length;
+    const statusChip = document.createElement('div');
+    statusChip.className = 'diegetic-hand-split';
+    statusChip.textContent = this.castInProgress
+      ? 'Resolving triggers…'
+      : `Attack: ${atkCount} · Defense: ${parryCount}`;
+    handStrip.appendChild(statusChip);
 
     const controls = document.createElement('div');
     controls.className = 'diegetic-action-controls';
 
     if (fight.phase === 'awaiting_roll') {
-      const rollBtn = this.makeButton('Roll Dice', 'btn-roll', () => {
-        this.deps.slice.roll();
+      const castBtn = this.makeButton(this.castInProgress ? 'Casting…' : 'Cast Dice', 'btn-cast', () => {
+        void this.triggerCastTurn();
       }, 'primary');
-      rollBtn.classList.add('diegetic-btn--hero');
-      rollBtn.dataset.autofocus = 'true';
-      controls.appendChild(rollBtn);
+      castBtn.classList.add('diegetic-btn--hero');
+      castBtn.disabled = this.castInProgress;
+      castBtn.dataset.autofocus = 'true';
+      controls.appendChild(castBtn);
     } else if (fight.phase === 'player_turn') {
       const selected = Array.from(this.selectedForReroll).sort((a, b) => a - b);
 
@@ -897,9 +996,10 @@ export class SliceView {
     panel.className = `diegetic-tray diegetic-tray--${tray}`;
     panel.dataset.testid = `tray-${tray}`;
 
-    // Drag-and-drop dropzone wiring so players can drag dice freely between Attack & Defense trays!
+    // Drag-and-drop dropzone wiring so players can drag dice freely between Attack & Defense trays BEFORE casting!
+    const canArrange = !this.castInProgress && (fight.phase === 'awaiting_roll' || fight.phase === 'player_turn');
     panel.addEventListener('dragover', (e) => {
-      if (fight.phase !== 'player_turn') return;
+      if (!canArrange) return;
       e.preventDefault();
       panel.classList.add('diegetic-tray--dragover');
     });
@@ -909,11 +1009,11 @@ export class SliceView {
     panel.addEventListener('drop', (e) => {
       e.preventDefault();
       panel.classList.remove('diegetic-tray--dragover');
-      if (fight.phase !== 'player_turn') return;
+      if (!canArrange) return;
       const raw = e.dataTransfer?.getData('text/plain');
       const dieIdx = raw !== undefined ? Number.parseInt(raw, 10) : Number.NaN;
       if (Number.isInteger(dieIdx) && dieIdx >= 0 && dieIdx < fight.dice.length) {
-        this.deps.slice.setTray([dieIdx], tray);
+        this.deps.slice.reorderDie(dieIdx, tray);
       }
     });
 
@@ -933,10 +1033,17 @@ export class SliceView {
     title.textContent = tray === 'attack' ? 'ATTACK' : 'DEFENSE';
 
     const summary = document.createElement('span');
-    summary.className = 'diegetic-tray-preview';
+    summary.className = 'diegetic-tray-preview diegetic-odometer';
     summary.dataset.testid = `tray-${tray}-preview`;
 
-    if (preview) {
+    if (tray === 'attack') this.atkOdometerEl = summary;
+    else this.parryOdometerEl = summary;
+
+    if (this.castInProgress) {
+      summary.textContent = tray === 'attack'
+        ? `${this.odometerAtkCurrent} DMG`
+        : `${this.odometerParryCurrent} BLK`;
+    } else if (preview) {
       if (tray === 'attack') {
         const heatUsed = Math.round(toNumber(preview.heatUsed));
         summary.textContent = heatUsed > 0
@@ -949,7 +1056,7 @@ export class SliceView {
         summary.textContent = `${formatBigNum(preview.parryTotal, 0)} BLK · -${formatBigNum(preview.steelLost, 0)} ST${fullTag}`;
       }
     } else {
-      summary.textContent = tray === 'attack' ? 'READY' : 'GUARD';
+      summary.textContent = tray === 'attack' ? '0 DMG' : '0 BLK';
     }
 
     head.append(title, summary);
@@ -961,20 +1068,36 @@ export class SliceView {
       .map((die, index) => ({ die, index }))
       .filter((item) => item.die.tray === tray);
 
-    if (fight.phase === 'awaiting_roll' || matching.length === 0) {
+    if (matching.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'diegetic-tray-empty';
-      empty.textContent = fight.phase === 'awaiting_roll'
-        ? (tray === 'attack' ? 'Roll to strike' : 'Drop dice to parry')
-        : (tray === 'attack' ? 'Drop dice to attack' : 'Click or drop dice to guard');
+      empty.textContent = tray === 'attack' ? 'Drag dice here to attack' : 'Drag or click dice to parry';
       diceWrap.appendChild(empty);
     } else {
       for (const { die, index } of matching) {
         const slot = document.createElement('div');
         slot.className = 'diegetic-die-slot';
 
+        // Allow dropping another die onto this slot to reorder left-to-right!
+        slot.addEventListener('dragover', (e) => {
+          if (!canArrange) return;
+          e.preventDefault();
+          e.stopPropagation();
+        });
+        slot.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          panel.classList.remove('diegetic-tray--dragover');
+          if (!canArrange) return;
+          const raw = e.dataTransfer?.getData('text/plain');
+          const fromIdx = raw !== undefined ? Number.parseInt(raw, 10) : Number.NaN;
+          if (Number.isInteger(fromIdx) && fromIdx >= 0 && fromIdx < fight.dice.length && fromIdx !== index) {
+            this.deps.slice.reorderDie(fromIdx, tray, index);
+          }
+        });
+
         const otherTray = tray === 'attack' ? 'parry' : 'attack';
-        const rolledNum = die.rolledValue ? toNumber(die.rolledValue) : 1;
+        const rolledNum = die.rolledValue ? toNumber(die.rolledValue) : ((index + fight.turn) % 6) + 1;
         const valText = die.rolledValue ? formatBigNum(die.rolledValue, 0) : '?';
         const facesText = `d${formatBigNum(die.faces, 0)}`;
 
@@ -983,11 +1106,13 @@ export class SliceView {
         dieBtn.className = `diegetic-die-btn diegetic-die-btn--${tray}`;
         dieBtn.dataset.testid = `die-${index}`;
         dieBtn.dataset.tray = tray;
-        dieBtn.disabled = fight.phase !== 'player_turn';
-        dieBtn.draggable = fight.phase === 'player_turn';
+        dieBtn.disabled = !canArrange;
+        dieBtn.draggable = canArrange;
         dieBtn.setAttribute(
           'aria-label',
-          `Die ${index + 1}, rolled ${valText} on ${facesText}, in ${tray} tray. Activate or drag to move to ${otherTray} tray.`,
+          die.rolledValue
+            ? `Die ${index + 1}, rolled ${valText} on ${facesText}, in ${tray} tray. Click or drag to move to ${otherTray} tray.`
+            : `Unrolled ${facesText} die ${index + 1} in ${tray} tray. Click or drag to move to ${otherTray} tray or reorder.`,
         );
 
         const dieImg = document.createElement('img');
@@ -1131,6 +1256,10 @@ export class SliceView {
   }
 
   dispose(): void {
+    if (this.odometerRaf) {
+      cancelAnimationFrame(this.odometerRaf);
+      this.odometerRaf = 0;
+    }
     this.unsubSlice?.();
     this.unsubFlow?.();
     this.unsubAcc?.();
