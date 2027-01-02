@@ -3032,6 +3032,20 @@ body.slice-active .lil-gui {
   color: #df6464;
 }
 
+.shrine-altar-plaque--campfire .shrine-sigil {
+  color: #f4b660;
+}
+
+.shrine-altar-plaque--campfire:hover,
+.shrine-altar-plaque--campfire:focus-visible {
+  transform: translateY(-4px);
+  border-color: #f4b660;
+  box-shadow:
+    0 0 0 2px rgba(244, 182, 96, 0.34),
+    0 14px 32px rgba(72, 36, 12, 0.78);
+  outline: none;
+}
+
 .shrine-plaque-name {
   font-family: 'Bebas Neue', Georgia, serif;
   font-size: 25px;

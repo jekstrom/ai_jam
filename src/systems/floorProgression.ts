@@ -33,20 +33,27 @@ export interface BladeRuneDef {
   readonly immediateEffect?: {
     addHydraDice?: number;
     addStandardDice?: number;
+    addCustomDice?: ReadonlyArray<{ faces: number; kind?: 'standard' | 'hydra' }>;
+    doubleTopDiceCount?: number;
     steelRepair?: number;
+    addMaxSteel?: number;
     addFacesAllDice?: number;
     healHost?: number;
+    addHostMaxHp?: number;
+    addBladeHeat?: number;
+    restoreWillpower?: number;
+    calmSuspicion?: number;
   };
 }
 
 export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
-  // --- POMMEL (Passive / Bag Growth) ---
+  // --- POMMEL (6 Runes: Bag Growth, Heavy Dice & Willpower) ---
   {
     id: 'pommel_hydra_brood',
     name: 'Hydra Brood',
     socket: 'pommel',
     icon: 'HYD',
-    summary: 'Add +1 Hydra d6 into your Dice Bag (clones N copies of the next die).',
+    summary: 'Etch +1 Hydra d6 into Pip’s Bag (clones N copies of the next die to its right).',
     immediateEffect: { addHydraDice: 1 },
   },
   {
@@ -54,7 +61,7 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     name: 'Median Memory',
     socket: 'pommel',
     icon: 'BAG',
-    summary: 'Add +2 Memory d6 dice to your Bag and +1 face to all dice.',
+    summary: 'Add +2 Memory d6 dice into your Bag and forge +1 face onto every die.',
     immediateEffect: { addStandardDice: 2, addFacesAllDice: 1 },
   },
   {
@@ -62,16 +69,41 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     name: 'Quenched Oath',
     socket: 'pommel',
     icon: 'FRG',
-    summary: 'Restore +4 Pip Steel durability and add +1 d6 to your Bag.',
+    summary: 'Restore +4 Pip Steel durability and add +1 d6 into your Bag.',
     immediateEffect: { steelRepair: 4, addStandardDice: 1 },
   },
-  // --- CROSSGUARD (Parry Triggers) ---
+  {
+    id: 'pommel_obsidian_core',
+    name: 'Obsidian Core',
+    socket: 'pommel',
+    icon: 'OBS',
+    summary: 'Forge a heavy d12 monolith shard directly into your Bag (+2 Blade Heat).',
+    immediateEffect: { addCustomDice: [{ faces: 12 }], addBladeHeat: 2 },
+  },
+  {
+    id: 'pommel_scribes_weight',
+    name: 'Scribe’s Weight',
+    socket: 'pommel',
+    icon: 'SCR',
+    summary: 'Etch two crisp d8 dice into your Bag and restore +1 Willpower.',
+    immediateEffect: { addCustomDice: [{ faces: 8 }, { faces: 8 }], restoreWillpower: 1 },
+  },
+  {
+    id: 'pommel_ember_cap',
+    name: 'Ember Cap',
+    socket: 'pommel',
+    icon: 'EMB',
+    summary: 'Stoke +4 Blade Heat for your next strike and add +1 d8 into your Bag.',
+    immediateEffect: { addBladeHeat: 4, addCustomDice: [{ faces: 8 }] },
+  },
+
+  // --- CROSSGUARD (6 Runes: Steel, Parrying & Vessel Endurance) ---
   {
     id: 'crossguard_temper',
     name: 'Temper',
     socket: 'crossguard',
     icon: 'WRD',
-    summary: 'Parry-forged edge: +2 faces to your dice now & +2 Steel restored.',
+    summary: 'Parry-forged steel: +2 faces to every die in your Bag and +2 Steel restored.',
     immediateEffect: { addFacesAllDice: 2, steelRepair: 2 },
   },
   {
@@ -79,16 +111,49 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     name: 'Chapel Ward',
     socket: 'crossguard',
     icon: 'VOW',
-    summary: 'Hardens guard: restores +5 Pip Steel durability immediately.',
-    immediateEffect: { steelRepair: 5 },
+    summary: 'Reinforce the crossguard: +2 Max Steel and restore +5 Pip Steel immediately.',
+    immediateEffect: { addMaxSteel: 2, steelRepair: 5 },
   },
-  // --- EDGE (Attack Triggers) ---
+  {
+    id: 'crossguard_iron_ribs',
+    name: 'Iron Ribs',
+    socket: 'crossguard',
+    icon: 'RIB',
+    summary: 'Fortify your vessel (+4 Host Max HP) and add a stalwart d10 to your Bag.',
+    immediateEffect: { addHostMaxHp: 4, addCustomDice: [{ faces: 10 }] },
+  },
+  {
+    id: 'crossguard_calm_hymn',
+    name: 'Quiet Hilt',
+    socket: 'crossguard',
+    icon: 'HMN',
+    summary: 'Soothe the carrier: −2 Suspicion, +1 Willpower, and +3 Steel repaired.',
+    immediateEffect: { calmSuspicion: 2, restoreWillpower: 1, steelRepair: 3 },
+  },
+  {
+    id: 'crossguard_vengeance_coil',
+    name: 'Vengeance Coil',
+    socket: 'crossguard',
+    icon: 'VNG',
+    summary: 'Charge +5 Blade Heat into the fuller and add +1 Hydra d6 to your Bag.',
+    immediateEffect: { addBladeHeat: 5, addHydraDice: 1 },
+  },
+  {
+    id: 'crossguard_bastion_plate',
+    name: 'Bastion Plate',
+    socket: 'crossguard',
+    icon: 'BST',
+    summary: 'Add +3 Max Steel, +3 Steel repaired, and +1 d8 to bolster your Parry tray.',
+    immediateEffect: { addMaxSteel: 3, steelRepair: 3, addCustomDice: [{ faces: 8 }] },
+  },
+
+  // --- EDGE (6 Runes: Combat Strike & Face-Growth Engines) ---
   {
     id: 'rune_warrior_whetstone',
     name: 'Whetstone',
     socket: 'edge',
     icon: 'EDG',
-    summary: 'Each die that hits permanently gains +1 face (up to 6 gains per fight).',
+    summary: 'Each Attack die that hits permanently gains +1 face (up to 6 gains per fight).',
     nativeEdgeRuneId: 'rune_warrior_whetstone',
   },
   {
@@ -107,13 +172,41 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     summary: 'Your leftmost Attack die echoes its rolled damage a second time.',
     nativeEdgeRuneId: 'rune_sorceress_echo',
   },
-  // --- TIP (Finisher) ---
+  {
+    id: 'edge_serrated_tooth',
+    name: 'Serrated Tooth',
+    socket: 'edge',
+    icon: 'SER',
+    summary: 'Whetstone edge (+1 face per hit) plus etch a jagged d10 directly into your Bag.',
+    nativeEdgeRuneId: 'rune_warrior_whetstone',
+    immediateEffect: { addCustomDice: [{ faces: 10 }] },
+  },
+  {
+    id: 'edge_mirror_fuller',
+    name: 'Mirror Fuller',
+    socket: 'edge',
+    icon: 'MIR',
+    summary: 'Echoes your leftmost Attack die twice and adds +1 d8 into your Bag.',
+    nativeEdgeRuneId: 'rune_sorceress_echo',
+    immediateEffect: { addCustomDice: [{ faces: 8 }] },
+  },
+  {
+    id: 'edge_split_vein',
+    name: 'Split Vein',
+    socket: 'edge',
+    icon: 'SPL',
+    summary: 'Copies leftmost Attack die on 5+ and spawns +1 Hydra d6 into your Bag.',
+    nativeEdgeRuneId: 'rune_thief_twin',
+    immediateEffect: { addHydraDice: 1 },
+  },
+
+  // --- TIP (6 Runes: Finishers, Face Doubling & Escalation) ---
   {
     id: 'tip_crucible',
     name: 'Crucible Tip',
     socket: 'tip',
     icon: 'HT',
-    summary: 'Superheats your pool: +2 faces to every die in your Bag.',
+    summary: 'Superheats your pool: permanently add +2 faces to every die in your Bag.',
     immediateEffect: { addFacesAllDice: 2 },
   },
   {
@@ -121,8 +214,40 @@ export const BLADE_RUNE_CATALOG: readonly BladeRuneDef[] = [
     name: 'Blood Harvest',
     socket: 'tip',
     icon: 'BLD',
-    summary: 'Siphons enemy vitality: heals your Host +5 HP and adds +1 d6.',
-    immediateEffect: { healHost: 5, addStandardDice: 1 },
+    summary: 'Siphons enemy vitality: heal your Host +6 HP and add +1 d8 into your Bag.',
+    immediateEffect: { healHost: 6, addCustomDice: [{ faces: 8 }] },
+  },
+  {
+    id: 'tip_chaos_spire',
+    name: 'Chaos Spire',
+    socket: 'tip',
+    icon: 'CHS',
+    summary: 'Double the faces on your 2 largest dice in the Bag (d6 → d12 → d24).',
+    immediateEffect: { doubleTopDiceCount: 2 },
+  },
+  {
+    id: 'tip_titan_point',
+    name: 'Titan Point',
+    socket: 'tip',
+    icon: 'TTN',
+    summary: 'Carve a massive d20 war-die into Pip’s Bag and stoke +3 Blade Heat.',
+    immediateEffect: { addCustomDice: [{ faces: 20 }], addBladeHeat: 3 },
+  },
+  {
+    id: 'tip_hydra_fang',
+    name: 'Hydra Fang',
+    socket: 'tip',
+    icon: 'FNG',
+    summary: 'Etch an upgraded Hydra d8 directly into your Bag (clones up to 8 dice!).',
+    immediateEffect: { addCustomDice: [{ faces: 8, kind: 'hydra' }] },
+  },
+  {
+    id: 'tip_singularity_needle',
+    name: 'Singularity Needle',
+    socket: 'tip',
+    icon: 'SNG',
+    summary: 'Double your top die’s faces and add +2 standard dice to fuel the avalanche.',
+    immediateEffect: { doubleTopDiceCount: 1, addStandardDice: 2 },
   },
 ];
 

@@ -503,13 +503,18 @@ export class SliceLoop {
   applyRunBonuses(bonuses: {
     addHydraDice?: number;
     addStandardDice?: number;
+    addCustomDice?: ReadonlyArray<{ faces: number; kind?: 'standard' | 'hydra' }>;
+    doubleTopDiceCount?: number;
     steelRepair?: number;
+    addMaxSteel?: number;
     addFacesAllDice?: number;
     healHost?: number;
+    addHostMaxHp?: number;
     healHostFull?: boolean;
     bleedHostHalf?: boolean;
     spendDiceFraction?: number;
     multiplyDiceFraction?: number;
+    addBladeHeat?: number;
     edgeRuneId?: string | null;
   }): void {
     if (!this.currentFight) return;
@@ -519,6 +524,18 @@ export class SliceLoop {
     if (bonuses.addFacesAllDice && bonuses.addFacesAllDice > 0) {
       const addF = fromNumber(bonuses.addFacesAllDice);
       dice = dice.map((d) => ({ ...d, faces: addBigNum(d.faces, addF) }));
+    }
+
+    if (bonuses.doubleTopDiceCount && bonuses.doubleTopDiceCount > 0 && dice.length > 0) {
+      // Double the face count of the highest-face dice in the Bag (d6 -> d12 -> d24)
+      const indices = dice
+        .map((d, idx) => ({ idx, f: toNumber(d.faces) }))
+        .sort((a, b) => b.f - a.f)
+        .slice(0, bonuses.doubleTopDiceCount);
+      for (const { idx } of indices) {
+        const cur = dice[idx];
+        dice[idx] = { ...cur, faces: addBigNum(cur.faces, cur.faces) };
+      }
     }
 
     if (bonuses.spendDiceFraction && bonuses.spendDiceFraction > 0 && dice.length > 3) {
@@ -546,20 +563,49 @@ export class SliceLoop {
       }
     }
 
-    let steel = this.currentFight.steel;
-    if (bonuses.steelRepair && bonuses.steelRepair > 0) {
-      steel = minBigNum(this.currentFight.maxSteel, addBigNum(steel, fromNumber(bonuses.steelRepair)));
+    if (bonuses.addCustomDice && bonuses.addCustomDice.length > 0) {
+      for (const spec of bonuses.addCustomDice) {
+        dice.push({
+          id: nextDieId++,
+          faces: fromNumber(Math.max(4, Math.round(spec.faces))),
+          rolledValue: null,
+          tray: 'bag',
+          kind: spec.kind ?? 'standard',
+        });
+      }
     }
 
+    let maxSteel = this.currentFight.maxSteel;
+    let steel = this.currentFight.steel;
+    if (bonuses.addMaxSteel && bonuses.addMaxSteel > 0) {
+      const gain = fromNumber(bonuses.addMaxSteel);
+      maxSteel = addBigNum(maxSteel, gain);
+      steel = addBigNum(steel, gain);
+    }
+    if (bonuses.steelRepair && bonuses.steelRepair > 0) {
+      steel = minBigNum(maxSteel, addBigNum(steel, fromNumber(bonuses.steelRepair)));
+    }
+
+    let hostMaxHp = this.currentFight.hostMaxHp;
     let hostHp = this.currentFight.hostHp;
+    if (bonuses.addHostMaxHp && bonuses.addHostMaxHp > 0) {
+      const gain = fromNumber(bonuses.addHostMaxHp);
+      hostMaxHp = addBigNum(hostMaxHp, gain);
+      hostHp = addBigNum(hostHp, gain);
+    }
     if (bonuses.healHostFull) {
-      hostHp = this.currentFight.hostMaxHp;
+      hostHp = hostMaxHp;
     } else if (bonuses.healHost && bonuses.healHost > 0) {
-      hostHp = minBigNum(this.currentFight.hostMaxHp, addBigNum(hostHp, fromNumber(bonuses.healHost)));
+      hostHp = minBigNum(hostMaxHp, addBigNum(hostHp, fromNumber(bonuses.healHost)));
     }
     if (bonuses.bleedHostHalf) {
       const half = Math.max(1, Math.floor(toNumber(hostHp) * 0.5));
       hostHp = maxBigNum(fromNumber(1), fromNumber(half));
+    }
+
+    let bladeHeat = this.currentFight.bladeHeat;
+    if (bonuses.addBladeHeat && bonuses.addBladeHeat > 0) {
+      bladeHeat = addBigNum(bladeHeat, fromNumber(bonuses.addBladeHeat));
     }
 
     this.currentFight = {
@@ -567,7 +613,10 @@ export class SliceLoop {
       dice,
       nextDieId,
       steel,
+      maxSteel,
       hostHp,
+      hostMaxHp,
+      bladeHeat,
       ...(bonuses.edgeRuneId !== undefined ? { edgeRuneId: bonuses.edgeRuneId } : {}),
     };
     this.emit();

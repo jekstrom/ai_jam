@@ -1585,6 +1585,15 @@ export class SliceView {
   private applySocketedRune(rune: BladeRuneDef): void {
     this.floorProgress.sockets[rune.socket] = rune;
     const eff = rune.immediateEffect;
+    if (eff?.restoreWillpower) {
+      this.floorProgress.willpower = Math.min(
+        this.floorProgress.maxWillpower,
+        this.floorProgress.willpower + eff.restoreWillpower,
+      );
+    }
+    if (eff?.calmSuspicion) {
+      this.floorProgress.suspicion = Math.max(0, this.floorProgress.suspicion - eff.calmSuspicion);
+    }
     this.deps.slice.applyRunBonuses({
       ...(eff ?? {}),
       ...(rune.nativeEdgeRuneId ? { edgeRuneId: rune.nativeEdgeRuneId } : {}),
@@ -1772,50 +1781,66 @@ export class SliceView {
   }
 
   private renderCampfire(snap: SliceSnapshot): void {
-    const panel = document.createElement('section');
-    panel.className = 'run-overlay-panel';
-    panel.dataset.testid = 'campfire-screen';
+    const root = document.createElement('section');
+    root.className = 'shrine-diegetic';
+    root.dataset.testid = 'campfire-screen';
 
+    const frame = document.createElement('div');
+    frame.className = 'shrine-diegetic-frame shrine-diegetic-frame--campfire';
+    frame.style.backgroundImage = `url('${assetUrl('assets/ui/campfire_bg.jpg')}')`;
+
+    const veil = document.createElement('div');
+    veil.className = 'shrine-diegetic-veil';
+
+    const header = document.createElement('header');
+    header.className = 'shrine-diegetic-header';
     const title = document.createElement('h2');
-    title.className = 'run-overlay-title';
-    title.textContent = 'SMOLDERING CAMPFIRE';
-
+    title.className = 'shrine-diegetic-title';
+    title.textContent = 'Smoldering Campfire';
     const sub = document.createElement('p');
-    sub.className = 'run-overlay-sub';
-    sub.textContent = 'Campfires mend flesh, never Pip’s Steel. Rest your vessel or temper your dice.';
+    sub.className = 'shrine-diegetic-sub';
+    sub.textContent = 'Campfires mend flesh, never Pip’s Steel. Tend your vessel or temper your dice beside the coals.';
+    header.append(title, sub);
 
-    const grid = document.createElement('div');
-    grid.className = 'run-choice-grid';
+    const choices = document.createElement('div');
+    choices.className = 'shrine-diegetic-choices';
 
+    // Left: Bind Wounds (aligned above the fur bedroll & bandages in the painting)
     const restCard = document.createElement('button');
     restCard.type = 'button';
-    restCard.className = 'run-choice-card';
+    restCard.className = 'shrine-altar-plaque shrine-altar-plaque--campfire';
+    restCard.dataset.testid = 'campfire-bind-wounds';
     restCard.innerHTML =
-      `<span class="run-choice-tag">MEND HOST</span>` +
-      `<span class="run-choice-name">Bind Wounds</span>` +
-      `<span class="run-choice-desc">Restore +6 Host HP (Pip’s Steel stays unchanged).</span>`;
+      `<svg class="shrine-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+      `<path d="M18 6v24M8 18h20"/><circle cx="18" cy="18" r="12" stroke-dasharray="4 3"/></svg>` +
+      `<span class="shrine-plaque-name">Bind Wounds</span>` +
+      `<span class="shrine-plaque-epitaph">Restore +6 Host HP. Pip’s Steel remains untouched.</span>`;
     restCard.addEventListener('click', () => {
       this.deps.slice.applyRunBonuses({ healHost: 6 });
       this.finishNonCombatRoom();
     });
 
+    // Right: Temper the Bag (aligned above the whetstone & warming dice in the painting)
     const temperCard = document.createElement('button');
     temperCard.type = 'button';
-    temperCard.className = 'run-choice-card';
+    temperCard.className = 'shrine-altar-plaque shrine-altar-plaque--campfire';
+    temperCard.dataset.testid = 'campfire-temper-bag';
     temperCard.innerHTML =
-      `<span class="run-choice-tag">FORGE DICE</span>` +
-      `<span class="run-choice-name">Temper the Bag</span>` +
-      `<span class="run-choice-desc">Add +1 face to every die in your Bag and restore +1 Willpower.</span>`;
+      `<svg class="shrine-sigil" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+      `<polygon points="18,4 30,11 30,25 18,32 6,25 6,11"/><path d="M18 4v14l12 7M18 18L6 25"/></svg>` +
+      `<span class="shrine-plaque-name">Temper the Bag</span>` +
+      `<span class="shrine-plaque-epitaph">Forge +1 face onto every die in your Bag and restore +1 Willpower.</span>`;
     temperCard.addEventListener('click', () => {
       this.deps.slice.applyRunBonuses({ addFacesAllDice: 1 });
       this.floorProgress.willpower = Math.min(this.floorProgress.maxWillpower, this.floorProgress.willpower + 1);
       this.finishNonCombatRoom();
     });
 
-    grid.append(restCard, temperCard);
-    panel.append(title, sub, grid);
+    choices.append(restCard, temperCard);
+    frame.append(veil, header, choices);
+    root.appendChild(frame);
     void snap;
-    this.uiRoot.appendChild(panel);
+    this.uiRoot.appendChild(root);
   }
 
   private renderShrine(snap: SliceSnapshot): void {

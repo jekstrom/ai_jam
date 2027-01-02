@@ -22,39 +22,28 @@ function assetUrl(relPath: string): string {
 
 /** Custom etched Norse/Elder-Futhark SVG rune sigils (zero emojis). */
 function runeSvgFor(runeId: string): string {
-  let path = '';
-  switch (runeId) {
-    case 'rune_pommel_ember':
-      path = '<path d="M16 4 L16 28 M16 10 L24 6 M16 17 L24 13"/>'; // Ansuz
-      break;
-    case 'rune_pommel_quicksilver':
-      path = '<path d="M12 4 L12 28 M12 6 L22 12 L12 18 L23 28"/>'; // Raido
-      break;
-    case 'rune_guard_iron':
-      path = '<path d="M9 27 L9 9 L21 15 L23 27"/>'; // Uruz
-      break;
-    case 'rune_guard_vengeance':
-      path = '<path d="M11 4 L11 28 M11 10 L23 16 L11 22"/>'; // Thurisaz
-      break;
-    case 'rune_edge_whetstone':
-      path = '<path d="M16 4 L16 28 M8 12 L16 4 L24 12"/>'; // Tiwaz
-      break;
-    case 'rune_edge_twin':
-      path = '<path d="M9 6 L23 26 M23 6 L9 26"/>'; // Gebo
-      break;
-    case 'rune_tip_hydra':
-      path = '<path d="M16 28 L16 6 M16 15 L8 7 M16 15 L24 7"/>'; // Algiz
-      break;
-    case 'rune_tip_crucible':
-      path = '<path d="M21 5 L10 15 L22 17 L11 27"/>'; // Sowilo
-      break;
-    default:
-      path = '<path d="M16 4 L24 16 L16 28 L8 16 Z M16 9 L16 23"/>';
-      break;
+  const sigils: readonly string[] = [
+    '<path d="M16 4 L16 28 M16 10 L24 6 M16 17 L24 13"/>', // Ansuz
+    '<path d="M12 4 L12 28 M12 6 L22 12 L12 18 L23 28"/>', // Raido
+    '<path d="M9 27 L9 9 L21 15 L23 27"/>', // Uruz
+    '<path d="M11 4 L11 28 M11 10 L23 16 L11 22"/>', // Thurisaz
+    '<path d="M16 4 L16 28 M8 12 L16 4 L24 12"/>', // Tiwaz
+    '<path d="M9 6 L23 26 M23 6 L9 26"/>', // Gebo
+    '<path d="M16 28 L16 6 M16 15 L8 7 M16 15 L24 7"/>', // Algiz
+    '<path d="M21 5 L10 15 L22 17 L11 27"/>', // Sowilo
+    '<path d="M10 4 L10 28 M22 4 L22 28 M10 12 L22 20"/>', // Hagalaz
+    '<path d="M16 4 L25 13 L16 22 L7 13 Z M16 22 L16 28"/>', // Othala
+    '<path d="M11 4 L11 28 M11 6 L21 11 L11 16 L21 21 L11 27"/>', // Berkano
+    '<path d="M9 4 L9 28 M23 4 L23 28 M9 7 L16 15 L23 7"/>', // Mannaz
+  ];
+  let hash = 0;
+  for (let i = 0; i < runeId.length; i += 1) {
+    hash = (hash * 31 + runeId.charCodeAt(i)) >>> 0;
   }
+  const path = sigils[hash % sigils.length];
   return (
     `<svg class="room-cleared-rune-svg" viewBox="0 0 32 32" fill="none" ` +
-    `stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+    `stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
     `${path}</svg>`
   );
 }
